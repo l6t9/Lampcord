@@ -55,6 +55,12 @@ pub struct Prefs {
     /// Use Material 3 Expressive switch styling throughout settings.
     pub m3e_switches: Option<bool>,
 
+    /// Show on/off glyphs inside switches, like Discord's accessibility option.
+    pub show_on_off_indicators: Option<bool>,
+
+    /// ThemesPlus iconpack id, or `None` for Discord's bundled icons.
+    pub iconpack: Option<String>,
+
     /// `cozy` (default) or `compact` message spacing.
     pub message_display: Option<String>,
 
@@ -170,6 +176,34 @@ pub fn set_m3e_switches(on: bool) {
     };
     save(&saved);
     requiem_ui::widget::primitives::SwitchWidget::set_m3e_style(on);
+}
+
+pub fn show_on_off_indicators() -> bool {
+    load().show_on_off_indicators.unwrap_or(false)
+}
+
+pub fn set_show_on_off_indicators(on: bool) {
+    let saved = Prefs {
+        show_on_off_indicators: Some(on),
+        ..load()
+    };
+    save(&saved);
+    requiem_ui::widget::primitives::SwitchWidget::set_show_indicators(on);
+}
+
+pub fn iconpack() -> Option<String> {
+    let saved = load().iconpack;
+    super::iconpack::find(saved.as_deref()).map(|pack| pack.id.clone())
+}
+
+pub fn set_iconpack(id: Option<&str>) {
+    let chosen = super::iconpack::find(id).map(|pack| pack.id.clone());
+    let saved = Prefs {
+        iconpack: chosen.clone(),
+        ..load()
+    };
+    save(&saved);
+    super::iconpack::select(chosen.as_deref());
 }
 
 pub fn dynamic_color() -> bool {
@@ -388,6 +422,10 @@ pub fn apply_theme() {
     requiem_ui::widget::primitives::SwitchWidget::set_m3e_style(
         prefs.m3e_switches.unwrap_or(false),
     );
+    requiem_ui::widget::primitives::SwitchWidget::set_show_indicators(
+        prefs.show_on_off_indicators.unwrap_or(false),
+    );
+    super::iconpack::select(prefs.iconpack.as_deref());
 }
 
 pub fn log_dir() -> Option<PathBuf> {

@@ -1548,6 +1548,10 @@ interface Translations {
   "settings-modal-gift-inventory": undefined;
   "settings-modal-glide-when-you-scroll-with-the": undefined;
   "settings-modal-hide": undefined;
+  "settings-modal-iconpack": undefined;
+  "settings-modal-iconpack-default": undefined;
+  "settings-modal-iconpack-description": undefined;
+  "settings-modal-iconpacks": undefined;
   "settings-modal-keyboard-shortcuts": undefined;
   "settings-modal-language-time": undefined;
   "settings-modal-loading": undefined;
@@ -1598,6 +1602,8 @@ interface Translations {
   "settings-modal-server-boost": undefined;
   "settings-modal-set-up": undefined;
   "settings-modal-set-up-family-center": undefined;
+  "settings-modal-show-on-off-indicators": undefined;
+  "settings-modal-show-on-off-indicators-description": undefined;
   "settings-modal-smooth-scrolling": undefined;
   "settings-modal-some-older-devices-may-not-be": undefined;
   "settings-modal-stay-informed-about-your-teen-s": undefined;

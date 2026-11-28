@@ -4,6 +4,7 @@
 
 use requiem_core::ui::ComposedMessage;
 use requiem_core::ui::emoji_anim;
+use requiem_core::utils::iconpack;
 use requiem_core::ui::requiem_emoji;
 use requiem_core::video::VideoCache;
 use requiem_ui::perf;
@@ -106,6 +107,7 @@ impl Services {
             wake.clone(),
         ))));
 
+        iconpack::install(images.borrow().clone());
         requiem_emoji::init(images.borrow().clone());
         if let Some(images) = images.borrow().as_ref() {
             images.register_mem_probe();

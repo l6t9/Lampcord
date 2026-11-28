@@ -21,6 +21,7 @@ pub struct SwitchWidget {
 
 thread_local! {
     static M3E_STYLE: Cell<bool> = const { Cell::new(false) };
+    static SHOW_INDICATORS: Cell<bool> = const { Cell::new(false) };
 }
 
 // Metrolist's `ExpressiveSwitch` uses Material 3's `Switch` with these two
@@ -98,6 +99,15 @@ impl SwitchWidget {
 
     pub fn m3e_style() -> bool {
         M3E_STYLE.with(Cell::get)
+    }
+
+    /// Discord's "Show on/off indicators" accessibility setting.
+    pub fn set_show_indicators(on: bool) {
+        SHOW_INDICATORS.with(|slot| slot.set(on));
+    }
+
+    pub fn show_indicators() -> bool {
+        SHOW_INDICATORS.with(Cell::get)
     }
 
     pub fn with_icons(mut self) -> Self {
@@ -493,5 +503,19 @@ mod tests {
         let (offset, _, animating) = widget.m3e_motion(true, pressed.set(true));
         assert_eq!(offset, 22.0);
         assert!(!animating);
+    }
+
+    #[test]
+    fn on_off_indicators_are_independent_from_m3e_style() {
+        let m3e_before = SwitchWidget::m3e_style();
+        let indicators_before = SwitchWidget::show_indicators();
+        SwitchWidget::set_m3e_style(false);
+        SwitchWidget::set_show_indicators(true);
+        assert!(!SwitchWidget::m3e_style());
+        assert!(SwitchWidget::show_indicators());
+        SwitchWidget::set_show_indicators(false);
+        SwitchWidget::set_m3e_style(m3e_before);
+        assert_eq!(SwitchWidget::show_indicators(), indicators_before);
+        assert_eq!(SwitchWidget::m3e_style(), m3e_before);
     }
 }

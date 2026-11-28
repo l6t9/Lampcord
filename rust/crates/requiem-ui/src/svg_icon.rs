@@ -30,6 +30,9 @@ pub struct ParsedSvg {
     pub width: f32,
     pub height: f32,
     pub parts: Vec<SvgPart>,
+
+    /// Iconpacks ship bitmaps instead of Discord's vector paths.
+    pub image: Option<Rc<skia_safe::Image>>,
 }
 
 thread_local! {
@@ -53,6 +56,7 @@ pub fn from_path_data(d: &str) -> Option<Rc<ParsedSvg>> {
                 color: None,
                 opacity: 1.0,
             }],
+            image: None,
         })
     })
 }
@@ -69,7 +73,27 @@ fn cached(key: &str, make: impl FnOnce(&str) -> Option<ParsedSvg>) -> Option<Rc<
 }
 
 impl ParsedSvg {
+    pub fn raster(image: Rc<skia_safe::Image>) -> Self {
+        Self {
+            width: image.width() as f32,
+            height: image.height() as f32,
+            parts: Vec::new(),
+            image: Some(image),
+        }
+    }
+
     pub fn draw(&self, canvas: &skia_safe::Canvas, tint: Color, alpha: f32) {
+        if let Some(image) = &self.image {
+            let mut paint = Paint::default();
+            paint.set_alpha_f(alpha);
+            canvas.draw_image_rect(
+                image.as_ref(),
+                None,
+                skia_safe::Rect::from_wh(self.width, self.height),
+                &paint,
+            );
+            return;
+        }
         for part in &self.parts {
             let mut paint = part.paint(tint);
             paint.set_alpha_f(paint.alpha_f() * alpha);
@@ -134,6 +158,7 @@ fn parse_uncached(svg: &str) -> Option<ParsedSvg> {
         width: size.width(),
         height: size.height(),
         parts,
+        image: None,
     })
 }
 

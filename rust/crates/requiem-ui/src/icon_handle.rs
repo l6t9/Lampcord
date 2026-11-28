@@ -21,6 +21,28 @@ pub fn install_svg_resolver(
     SVG_RESOLVER.set(Box::new(resolver)).is_ok()
 }
 
+type RasterResolver = Box<dyn Fn(&str) -> Option<rc::Rc<svg_icon::ParsedSvg>>>;
+
+thread_local! {
+    static RASTER_RESOLVER: std::cell::RefCell<Option<RasterResolver>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Installed by the desktop shell for ThemesPlus-style iconpacks. Bitmaps win
+/// over Discord's bundled vector art for named icons only.
+pub fn install_raster_resolver(
+    resolver: impl Fn(&str) -> Option<rc::Rc<svg_icon::ParsedSvg>> + 'static,
+) -> bool {
+    RASTER_RESOLVER.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        if slot.is_some() {
+            return false;
+        }
+        *slot = Some(Box::new(resolver));
+        true
+    })
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Icon {
     Named(&'static str),
@@ -115,6 +137,15 @@ pub trait IconPath {
 
 impl IconPath for Icon {
     fn art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
+        if let Icon::Named(name) = self {
+            if let Some(raster) = RASTER_RESOLVER.with(|slot| {
+                slot.borrow()
+                    .as_ref()
+                    .and_then(|resolve| resolve(name))
+            }) {
+                return Some(raster);
+            }
+        }
         match self.svg() {
             Some(svg) => svg_icon::parse(svg),
             None => svg_icon::from_path_data(self.path()),
@@ -155,5 +186,27 @@ mod tests {
         assert_eq!(Icon::Local("M0 0h24").path(), "M0 0h24");
         assert_eq!(Icon::Named("icon/unknown").path(), "");
         assert_eq!(String::from(Icon::Local("M2 2")), "M2 2");
+    }
+
+    #[test]
+    fn raster_resolver_only_replaces_named_icons() {
+        let mut surface = skia_safe::surfaces::raster_n32_premul((1, 1)).expect("surface");
+        let bitmap = rc::Rc::new(svg_icon::ParsedSvg::raster(rc::Rc::new(
+            surface.image_snapshot(),
+        )));
+        let override_art = bitmap.clone();
+        assert!(install_raster_resolver(move |name| {
+            (name == "icon/BellIcon").then(|| override_art.clone())
+        }));
+
+        let named = Icon::Named("icon/BellIcon")
+            .art()
+            .expect("bitmap icon");
+        assert!(named.image.is_some());
+        assert_eq!(named.width, 1.0);
+
+        let local = Icon::Local("M0 0h1v1h-1Z").art().expect("vector icon");
+        assert!(local.image.is_none());
+        assert!(!local.parts.is_empty());
     }
 }

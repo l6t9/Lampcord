@@ -284,6 +284,7 @@ pub fn build(
             http,
             viewer: media_viewer,
         };
+        panel = panel.child(outer_banner(&ctx));
         let layout = if is_bot {
             bot_layout(&ctx)
         } else {
@@ -339,29 +340,35 @@ fn banner(ctx: &Ctx<'_>, class: &'static str) -> Node {
     }
 }
 
-fn has_banner_image(ctx: &Ctx<'_>) -> bool {
-    let user = &ctx.profile.user;
-    user.banner.as_deref().is_some_and(|hash| {
-        ctx.images
-            .get_or_decode_image(&ctx.backend.banner_url(user.id, hash))
-            .is_some()
-    })
-}
-
-fn banner_fade(ctx: &Ctx<'_>) -> Node {
+/// The banner is repeated behind the whole expanded profile, including the
+/// tab column, and fades into the panel surface like Discord's profile modal.
+fn outer_banner(ctx: &Ctx<'_>) -> Node {
+    if ctx.profile.user.banner.is_none() {
+        return div();
+    }
     let surface = profile_theme::resolve(ctx.profile)
         .theme
         .map(|(primary, _)| primary)
-        .unwrap_or_else(profile_theme::default_background);
-    Node::new(
-        "div",
-        ui_profile_card::GradientBoxWidget {
-            top: Color::from_argb(0, 0, 0, 0),
-            stop: 44.0,
-            bottom: surface,
-        },
-    )
-    .class(cls::BANNER_FADE)
+        .unwrap_or_else(|| {
+            requiem_ui::colors::token(
+                "background-base-lower",
+                Color::from_rgb(0x1e, 0x1f, 0x22),
+            )
+        });
+    div()
+        .class(cls::PANEL_BANNER)
+        .child(banner(ctx, cls::PANEL_BANNER_IMAGE))
+        .child(
+            Node::new(
+                "div",
+                ui_profile_card::GradientBoxWidget {
+                    top: Color::from_argb(0, 0, 0, 0),
+                    stop: 50.0,
+                    bottom: surface,
+                },
+            )
+            .class(cls::PANEL_BANNER_FADE),
+        )
 }
 
 fn avatar_120(ctx: &Ctx<'_>, class: &str) -> Node {
@@ -429,11 +436,9 @@ fn profile_card(ctx: &Ctx<'_>) -> Node {
     }
     let mut header = div()
         .class(cls::HEADER)
-        .child(banner(ctx, cls::BANNER));
-    if has_banner_image(ctx) {
-        header = header.child(banner_fade(ctx));
-    }
-    header = header.child(ring).child(avatar_120(ctx, cls::AVATAR));
+        .child(banner(ctx, cls::BANNER))
+        .child(ring)
+        .child(avatar_120(ctx, cls::AVATAR));
     if ctx.is_self {
         let overlays = ctx.overlays.clone();
         let current = ctx.custom_status.clone();

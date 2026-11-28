@@ -34,8 +34,6 @@ declare module "*/full_profile.module.css" {
     readonly "banner": string;
     readonly "banner-dim": string;
     readonly bannerDim: string;
-    readonly "banner-fade": string;
-    readonly bannerFade: string;
     readonly "block-avatar": string;
     readonly blockAvatar: string;
     readonly "block-avatar-image": string;
@@ -190,6 +188,12 @@ declare module "*/full_profile.module.css" {
     readonly "note-wrap": string;
     readonly noteWrap: string;
     readonly "panel": string;
+    readonly "panel-banner": string;
+    readonly panelBanner: string;
+    readonly "panel-banner-fade": string;
+    readonly panelBannerFade: string;
+    readonly "panel-banner-image": string;
+    readonly panelBannerImage: string;
     readonly "panel-base": string;
     readonly panelBase: string;
     readonly "panel-bot": string;

@@ -12,6 +12,7 @@ use requiem_core::ui::language_settings as ls;
 use requiem_core::ui::plugin_install;
 use requiem_core::ui::plugins_settings;
 use requiem_core::utils::dynamic_color::{self, AccentSource, PaletteStyle};
+use requiem_core::utils::iconpack;
 use requiem_core::utils::link;
 use requiem_core::utils::notification_settings;
 use requiem_core::utils::prefs;
@@ -41,8 +42,8 @@ use std::rc::Rc;
 
 use requiem_ui::components::{
     ButtonProps, ButtonSize, ButtonVariant, ColorPickerProps, ConfirmModalProps, HeadingProps,
-    HelpMessageProps, ModalProps, ScrollViewProps, TextProps, div, help_message_warning, icon,
-    modal_search_box, parse_hex_color, scroll_view, scroll_view_with,
+    HelpMessageProps, ModalProps, ScrollViewProps, TextProps, TooltipProps, div,
+    help_message_warning, icon, modal_search_box, parse_hex_color, scroll_view, scroll_view_with,
 };
 use requiem_ui::node::Node;
 use requiem_ui::signal::Signal;
@@ -66,6 +67,14 @@ use requiem_ui::icons::{
 };
 
 const SESSIONS_QUERY_KEY: &str = "auth/sessions";
+
+/// Discord's Auto theme glyph: two curved arrows chasing each other.
+const THEME_AUTO_ICON: &str = concat!(
+    "M21 2a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 1 1 0-2h3.93A8 8 0 0 0 6.97 5.78",
+    "a1 1 0 0 1-1.26-1.56A9.98 9.98 0 0 1 20 6V3a1 1 0 0 1 1-1Z",
+    "M3 22a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H5.07a8 8 0 0 0 11.96 2.22",
+    "a1 1 0 1 1 1.26 1.56A9.99 9.99 0 0 1 4 18v3a1 1 0 0 1-1 1Z",
+);
 
 const LOG_OUT_LABEL: &str = requiem_i18n::key!("settings-modal-log-out");
 
@@ -177,6 +186,7 @@ const ACCOUNT_SUBNAV: &[&str] = &[
 
 const APPEARANCE_SUBNAV: &[&str] = &[
     requiem_i18n::key!("settings-modal-theme"),
+    requiem_i18n::key!("settings-modal-iconpacks"),
     requiem_i18n::key!("settings-modal-app-icon"),
     requiem_i18n::key!("settings-modal-messages"),
     requiem_i18n::key!("settings-modal-chat-box"),
@@ -1188,19 +1198,49 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         .build()
     });
 
-    let m3e_switch = Node::reactive(move || {
-        let (value, toggle) = M3E_SWITCHES.with(|(value, toggle)| (value.clone(), toggle.get()));
-        let on = value.get();
-        let state = toggle.set(on);
-        M3E_SWITCHES.with(|(_, toggle)| toggle.set(state));
-        SwitchProps::new(state, move |on: bool| {
-            prefs::set_m3e_switches(on);
-            value.set(on);
+    let show_indicators = {
+        let refresh = refresh.clone();
+        Node::reactive(move || {
+            let refresh = refresh.clone();
+            SwitchProps::new(
+                appearance_toggle(
+                    "show-on-off-indicators",
+                    prefs::show_on_off_indicators(),
+                ),
+                move |on: bool| {
+                    prefs::set_show_on_off_indicators(on);
+                    refresh();
+                },
+            )
+            .label(requiem_i18n::t!("settings-modal-show-on-off-indicators").to_string())
+            .description(
+                requiem_i18n::t!("settings-modal-show-on-off-indicators-description").to_string(),
+            )
+            .build()
         })
-        .label(requiem_i18n::t!("settings-modal-m3e-style-switches").to_string())
-        .description(requiem_i18n::t!("settings-modal-m3e-style-switches-description").to_string())
-        .build()
-    });
+    };
+
+    let m3e_switch = {
+        let refresh = refresh.clone();
+        Node::reactive(move || {
+            let refresh = refresh.clone();
+            let (value, toggle) =
+                M3E_SWITCHES.with(|(value, toggle)| (value.clone(), toggle.get()));
+            let on = value.get();
+            let state = toggle.set(on);
+            M3E_SWITCHES.with(|(_, toggle)| toggle.set(state));
+            SwitchProps::new(state, move |on: bool| {
+                prefs::set_m3e_switches(on);
+                value.set(on);
+                refresh();
+            })
+            .label(requiem_i18n::t!("settings-modal-m3e-style-switches").to_string())
+            .description(
+                requiem_i18n::t!("settings-modal-m3e-style-switches-description").to_string(),
+            )
+            .build()
+        })
+    };
 
     let reduce_motion = {
         let refresh = refresh.clone();
@@ -1359,8 +1399,9 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
                         .build()
                     },
                 )
-                .build()],
-            ),
+                .build(),
+                show_indicators,
+            ]),
         ),
         accessibility_anchored(
             2,
@@ -1402,6 +1443,7 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
 thread_local! {
     static APPEARANCE_SOURCE_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
     static APPEARANCE_PALETTE_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
+    static APPEARANCE_ICONPACK_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
     static APPEARANCE_SEED: Signal<u32> = requiem_ui_signal::signal(0x1b6e_f3);
     static APPEARANCE_TOGGLES: RefCell<HashMap<&'static str, ToggleMemo>> =
         RefCell::new(HashMap::new());
@@ -1482,6 +1524,11 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
             "dark" => settings_modal::SETTINGS_THEME_SWATCH_DARK,
             _ => settings_modal::SETTINGS_THEME_SWATCH_ONYX,
         };
+        let foreground = if value == "light" {
+            Color::from_rgb(0x2e, 0x33, 0x38)
+        } else {
+            Color::WHITE
+        };
         let mut classes = vec![
             settings_modal::SETTINGS_THEME_SWATCH.to_string(),
             preview_class.to_string(),
@@ -1509,34 +1556,41 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
             .variant(ButtonVariant::Bare)
             .extra_classes(classes)
             .on_click(on_pick)
-            .build()
-            .child(preview);
+            .build();
+        if value == "auto" {
+            card = card.child(
+                icon(THEME_AUTO_ICON, foreground).class(settings_modal::SETTINGS_THEME_SWATCH_ICON),
+            );
+        } else {
+            card = card.child(preview);
+        }
         if chosen {
             card = card.child(
-                icon(CHECKMARK_SMALL, Color::WHITE)
-                    .class(settings_modal::SETTINGS_THEME_SWATCH_CHECK),
+                div()
+                    .class(settings_modal::SETTINGS_THEME_SWATCH_CHECK_CIRCLE)
+                    .child(
+                        icon(CHECKMARK_SMALL, Color::WHITE)
+                            .class(settings_modal::SETTINGS_THEME_SWATCH_CHECK),
+                    ),
             );
         }
-        StackProps::vertical()
-            .align(Align::Center)
-            .gap(8)
-            .full_width(false)
-            .build()
-            .class(settings_modal::SETTINGS_THEME_SWATCH_ITEM)
-            .children([
-                card,
-                TextProps::styled(label.to_string(), TextVariant::TEXT_XS_MEDIUM)
-                    .color(if chosen { TEXT_STRONG } else { TEXT_MUTED })
-                    .build(),
-            ])
+        TooltipProps::default().text(label.to_string()).build(card)
     })
     .collect::<Vec<_>>();
+    // Discord's selection ring uses the brand color; with dynamic color off it
+    // stays the classic blurple instead of following the wallpaper accent.
+    let selection_color = if prefs::dynamic_color() {
+        "var(--brand-500)"
+    } else {
+        "#5865f2"
+    };
     let swatches = StackProps::horizontal()
         .align(Align::Center)
-        .gap(24)
+        .gap(8)
         .full_width(false)
         .build()
         .class(settings_modal::SETTINGS_THEME_SWATCHES)
+        .style(format!("--theme-selection-color: {selection_color}"))
         .children(theme_cards);
 
     let sync_switch = Node::reactive({
@@ -1786,6 +1840,46 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         ],
     );
 
+    let iconpack_open = APPEARANCE_ICONPACK_OPEN.with(|slot| slot.clone());
+    let iconpack_select = {
+        let open = iconpack_open.clone();
+        let refresh = refresh.clone();
+        SelectProps::new(
+            {
+                let open = open.clone();
+                move || open.set(!open.peek())
+            },
+            move |value: String| {
+                open.set(false);
+                prefs::set_iconpack((!value.is_empty()).then_some(value.as_str()));
+                refresh();
+            },
+        )
+        .options(
+            std::iter::once(SelectOption::new(
+                "",
+                requiem_i18n::t!("settings-modal-iconpack-default"),
+            ))
+            .chain(iconpack::packs().iter().map(|pack| {
+                SelectOption::new(pack.id.clone(), pack.name.clone())
+            }))
+            .collect::<Vec<_>>(),
+        )
+        .selected(prefs::iconpack().unwrap_or_default())
+        .open(iconpack_open.get())
+        .build()
+    };
+    let iconpack = FormItemProps::new(
+        requiem_i18n::t!("settings-modal-iconpack"),
+        iconpack_select,
+    )
+    .description(requiem_i18n::t!("settings-modal-iconpack-description").to_string())
+    .build();
+    let iconpack_section = build_section_group(
+        &requiem_i18n::t!("settings-modal-iconpacks"),
+        vec![iconpack],
+    );
+
     let open = requiem_ui_signal::signal(false);
     let select = SelectProps::new(
         {
@@ -1859,11 +1953,12 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
 
     let sections = [
         appearance_anchored(0, theme_section),
-        appearance_anchored(1, app_icon_section),
-        appearance_anchored(2, messages_section),
-        appearance_anchored(3, chat_box_section),
-        appearance_anchored(4, search_section),
-        appearance_anchored(5, streamer_mode_section),
+        appearance_anchored(1, iconpack_section),
+        appearance_anchored(2, app_icon_section),
+        appearance_anchored(3, messages_section),
+        appearance_anchored(4, chat_box_section),
+        appearance_anchored(5, search_section),
+        appearance_anchored(6, streamer_mode_section),
     ];
     let mut children = Vec::with_capacity(sections.len() * 2);
     for (index, section) in sections.into_iter().enumerate() {
