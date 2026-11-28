@@ -122,6 +122,8 @@
     <string name="lampcord_settings_downloading_fmt">Downloading %1$s</string>
     <string name="lampcord_settings_enable_notifications">Enable Notifications</string>
     <string name="lampcord_settings_enable_notifications_desc">Show notifications in your system tray when Lampcord is in the background.</string>
+    <string name="lampcord_settings_background_gateway">Background Gateway</string>
+    <string name="lampcord_settings_background_gateway_desc">Keep the gateway connection running in the background so notifications work without FCM. Uses more battery.</string>
     <string name="lampcord_settings_friend_requests">Friend Requests</string>
     <string name="lampcord_settings_general">General</string>
     <string name="lampcord_settings_hide_blocked_messages">Hide Blocked Messages</string>
