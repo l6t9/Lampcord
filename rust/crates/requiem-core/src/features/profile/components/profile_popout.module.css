@@ -347,6 +347,7 @@
 
 .footer {
   width: 100%;
+  flex-shrink: 0;
   padding: 0px 16px 12px 16px;
   position: relative;
   z-index: 2;
@@ -526,7 +527,10 @@
 .themed-panel {
   position: relative;
   gap: 0px;
-  padding: 2px;
+  padding-top: 2px;
+  padding-right: 2px;
+  padding-bottom: 0px;
+  padding-left: 2px;
   overflow: hidden;
   background-color: transparent;
 }
@@ -562,10 +566,11 @@
   flex-direction: column;
   width: 100%;
   gap: 8px;
-  padding-bottom: 4px;
+  padding-bottom: 0px;
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background-color: var(--background-surface-high);
+  /* Let the Nitro gradient read through while keeping text legible. */
+  background-color: #00000059;
 }
 
 .body-roomy {

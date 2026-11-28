@@ -50,12 +50,14 @@
   border-top-left-radius: var(--radius-lg);
   border-top-right-radius: var(--radius-lg);
   background-color: var(--background-surface-high);
-  box-shadow: 0px 0px 0px 1px var(--border-muted), var(--shadow-medium);
+  box-shadow: var(--shadow-medium);
   overflow: hidden;
 }
 
 .card-themed {
-  padding: 2px;
+  /* Expanded profiles use the Nitro colors as the whole card surface, not as
+     the 2px border that frames the smaller popout. */
+  padding: 0px;
   background-color: transparent;
 }
 

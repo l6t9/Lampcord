@@ -1789,6 +1789,59 @@ mod tests {
     }
 
     #[test]
+    fn themed_footer_overlay_layers_do_not_change_height() {
+        use crate::ui::classes::profile_popout as cls;
+
+        let mut tree = WidgetTree::new(Box::new(BoxWidget), ComputedStyle::default());
+        let panel = tree.mount(
+            tree.root,
+            div()
+                .class(cls::PANEL)
+                .class(cls::THEMED_PANEL)
+                .style("width: 300px"),
+        );
+        let card = tree.mount(panel, div().class(cls::THEMED_PANEL_CARD));
+        tree.mount(card, div().class(cls::THEMED_PANEL_GRADIENT));
+        let inner = tree.mount(card, div().class(cls::THEMED_PANEL_INNER));
+        tree.mount(inner, div().style("height: 100px"));
+        tree.mount(inner, div().style("height: 120px"));
+        let footer = tree.mount(inner, div().class(cls::FOOTER).style("height: 46px"));
+        let overlays = tree.mount(card, div().class(cls::CARD_OVERLAYS));
+        tree.mount(
+            overlays,
+            div()
+                .class(cls::PROFILE_FRAME)
+                .style("width: 100%; height: 100%"),
+        );
+
+        let theme = parser::parse_stylesheet(&format!(
+            "{}\n{}",
+            requiem_ui::BUNDLED_CSS,
+            ui::THEME_CSS
+        ));
+        cascade::apply_stylesheet(&mut tree, &theme);
+        let space = Size {
+            width: AvailableSpace::Definite(300.0),
+            height: AvailableSpace::Definite(600.0),
+        };
+        layout::compute_layout(&mut tree, space);
+        let first = requiem_ui_paint::all_absolute_rects(&tree);
+        tree.mark_dirty(panel);
+        layout::compute_layout(&mut tree, space);
+        let second = requiem_ui_paint::all_absolute_rects(&tree);
+        for (name, id) in [
+            ("panel", panel),
+            ("card", card),
+            ("inner", inner),
+            ("footer", footer),
+            ("overlays", overlays),
+        ] {
+            assert_eq!(first[&id].height, second[&id].height, "{name} grew");
+        }
+        assert_eq!(first[&footer].height, 46.0);
+    }
+
+    #[test]
     fn the_loading_skeleton_has_the_clients_proportions() {
         let (tree, skeleton) = mounted();
         let rects = requiem_ui_paint::all_absolute_rects(&tree);
