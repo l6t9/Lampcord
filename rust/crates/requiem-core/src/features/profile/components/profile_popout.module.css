@@ -534,9 +534,12 @@
   padding-bottom: 0px;
   padding-left: 2px;
   /* Frames hang past the card; clipping here would turn them into a theme
-     colour that appears to continue below the footer. */
+     colour that appears to continue below the footer. The base panel shadow
+     is skipped too: with a transparent themed surface it reads as a dark strip
+     below the clipped card/footer. */
   overflow: visible;
   background-color: transparent;
+  box-shadow: none;
 }
 
 .card-surface {

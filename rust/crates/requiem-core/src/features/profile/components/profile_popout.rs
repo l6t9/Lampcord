@@ -1899,6 +1899,10 @@ mod tests {
             ui::THEME_CSS
         ));
         cascade::apply_stylesheet(&mut tree, &theme);
+        assert!(
+            tree.nodes[panel].style.box_shadows.is_empty(),
+            "themed panel shadow extends past the clipped card"
+        );
         let space = Size {
             width: AvailableSpace::Definite(300.0),
             height: AvailableSpace::Definite(600.0),
