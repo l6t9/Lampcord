@@ -42,6 +42,8 @@ declare module "*/profile_popout.module.css" {
     readonly bubbleSlot: string;
     readonly "card-overlays": string;
     readonly cardOverlays: string;
+    readonly "card-surface": string;
+    readonly cardSurface: string;
     readonly "display-name": string;
     readonly displayName: string;
     readonly "emoji-btn": string;
@@ -87,8 +89,12 @@ declare module "*/profile_popout.module.css" {
     readonly panelInline: string;
     readonly "profile-effect": string;
     readonly profileEffect: string;
-    readonly "profile-frame": string;
-    readonly profileFrame: string;
+    readonly "profile-frame-area": string;
+    readonly profileFrameArea: string;
+    readonly "profile-frame-back": string;
+    readonly profileFrameBack: string;
+    readonly "profile-frame-front": string;
+    readonly profileFrameFront: string;
     readonly "profile-frame-layer": string;
     readonly profileFrameLayer: string;
     readonly "role-chip": string;

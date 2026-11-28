@@ -310,7 +310,7 @@ pub fn build(
         .child(card_accounts);
     let header_layers = profile
         .as_deref()
-        .map(|profile| profile_decorations::layers(queries, http, profile, images, backend))
+        .map(|profile| profile_decorations::effect_layers(queries, http, profile, images, backend))
         .unwrap_or_default();
     let nameplate_asset = profile
         .as_ref()

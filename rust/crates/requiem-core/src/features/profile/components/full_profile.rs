@@ -13,6 +13,7 @@ use crate::ui::author_style::TagPlace;
 use crate::ui::channel_sidebar;
 use crate::ui::classes::full_profile;
 use crate::ui::classes::full_profile as cls;
+use crate::ui::classes::profile_popout as popout_cls;
 use crate::ui::custom_status::BubbleContent;
 use crate::ui::custom_status;
 use crate::ui::dim;
@@ -514,20 +515,19 @@ fn profile_card(ctx: &Ctx<'_>) -> Node {
         note_field(ctx),
     ));
 
-    let frame_layers = profile_decorations::layers_with_frame_class(
+    let effect_layers = profile_decorations::effect_layers(
         ctx.queries,
         ctx.http,
         ctx.profile,
         ctx.images,
         ctx.backend,
-        full_profile::PROFILE_FRAME,
     );
     let card_content = div()
         .class(cls::CARD_CONTENT)
         .child(header)
         .child(body);
 
-    let card = if let Some((primary, secondary)) = colors.theme {
+    let mut card = if let Some((primary, secondary)) = colors.theme {
         Node::new(
             "div",
             ui_profile_card::GradientBoxWidget {
@@ -542,9 +542,34 @@ fn profile_card(ctx: &Ctx<'_>) -> Node {
     } else {
         div().class(cls::CARD).child(card_content)
     };
-    // The content paints first; frame layers are children of the same card and
-    // therefore resolve against it, with insertion order deciding paint order.
-    card.children(frame_layers)
+    if !effect_layers.is_empty() {
+        card = card.child(
+            div()
+                .class(popout_cls::CARD_OVERLAYS)
+                .children(effect_layers),
+        );
+    }
+
+    // Discord omits the frame's foot on the full profile; the rest wraps the
+    // card as an absolute sibling so the body cannot grow below the footer.
+    let frame_layers = profile_decorations::frame_area_nodes(
+        ctx.queries,
+        ctx.http,
+        ctx.profile,
+        ctx.images,
+        ctx.backend,
+        400.0,
+        140.0,
+        true,
+    );
+    match frame_layers {
+        Some((back, front)) => div()
+            .class(cls::CARD_FRAME_SURFACE)
+            .child(back)
+            .child(card)
+            .child(front),
+        None => div().class(cls::CARD_FRAME_SURFACE).child(card),
+    }
 }
 
 fn profile_buttons(ctx: &Ctx<'_>) -> Node {

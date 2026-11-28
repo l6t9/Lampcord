@@ -133,6 +133,8 @@ declare module "*/full_profile.module.css" {
     readonly "card": string;
     readonly "card-content": string;
     readonly cardContent: string;
+    readonly "card-frame-surface": string;
+    readonly cardFrameSurface: string;
     readonly "card-themed": string;
     readonly cardThemed: string;
     readonly "card-themed-content": string;

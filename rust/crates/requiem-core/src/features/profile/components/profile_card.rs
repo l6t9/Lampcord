@@ -117,8 +117,13 @@ pub struct CardParts {
 
     pub header_extra: Vec<Node>,
 
-    /// Effect and frame layers that cover the whole card, behind its content.
+    /// Effect layers that play over the card, behind its content.
     pub header_layers: Vec<Node>,
+
+    /// Profile frame layers, as the back and front halves of an absolute
+    /// surface around the card. They are siblings of the card so they can
+    /// overhang it without affecting its measured height.
+    pub frame_layers: Option<(Node, Node)>,
 
     /// A nameplate at 40% opacity behind the whole card.
     pub background_layers: Vec<Node>,
@@ -178,6 +183,7 @@ pub fn profile_card(
 ) -> Node {
     let themed = view.theme;
     let background_layers = std::mem::take(&mut parts.background_layers);
+    let frame_layers = parts.frame_layers.take();
 
     let banner = match &view.banner_image {
         Some(image) => Node::new(
@@ -370,7 +376,7 @@ pub fn profile_card(
                 content.push(footer);
             }
 
-            // One positioned surface owns the gradient and the overlay layers, so
+            // One positioned surface owns the gradient and the effect layers, so
             // they resolve against the visible card instead of the outer panel
             // (which also hosts the friend/more menus).
             let is_themed = themed.is_some();
@@ -391,9 +397,9 @@ pub fn profile_card(
             } else {
                 card = card.children(content);
             }
-            // Overlays are decorative and must not contribute to the card's
-            // intrinsic height. Without this wrapper a hidden frame layer with
-            // `height: 100%` can create a self-referential grow loop.
+            // Effects are decorative and must not contribute to the card's
+            // intrinsic height. Frames live on the surface around the card so
+            // they can wrap it instead of stretching it.
             if !overlay_layers.is_empty() {
                 card = card.child(
                     div()
@@ -402,10 +408,20 @@ pub fn profile_card(
                 );
             }
 
+            let surface = match frame_layers {
+                Some((back, front)) => div()
+                    .class(cls::CARD_SURFACE)
+                    .child(back)
+                    .child(card)
+                    .child(front),
+                None => div().class(cls::CARD_SURFACE).child(card),
+            };
+
+            let panel = panel.child(surface);
             if is_themed {
-                panel.class(cls::THEMED_PANEL).child(card)
+                panel.class(cls::THEMED_PANEL)
             } else {
-                panel.child(card)
+                panel
             }
         }
         CardContainer::Inline => {

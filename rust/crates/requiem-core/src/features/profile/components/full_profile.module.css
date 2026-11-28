@@ -2,7 +2,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  /* The full profile's frame reaches above the card, past the modal padding. */
+  overflow: visible;
 }
 
 .panel {
@@ -20,6 +21,7 @@
   position: absolute;
   top: 8px;
   right: 8px;
+  z-index: 4;
   display: flex;
 }
 
@@ -38,7 +40,8 @@
   flex-direction: row;
 }
 
-.card {
+.card-frame-surface {
+  position: relative;
   width: 400px;
   flex-shrink: 0;
   align-self: flex-start;
@@ -46,7 +49,18 @@
   max-height: 100%;
   display: flex;
   flex-direction: column;
+  overflow: visible;
+}
+
+.card {
   position: relative;
+  z-index: 1;
+  width: 100%;
+  flex-shrink: 0;
+  height: fit-content;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
   border-top-left-radius: var(--radius-lg);
   border-top-right-radius: var(--radius-lg);
   background-color: var(--background-surface-high);

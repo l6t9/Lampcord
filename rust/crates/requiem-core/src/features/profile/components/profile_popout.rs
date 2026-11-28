@@ -867,11 +867,29 @@ pub fn build(
         bot: profile.user.bot,
         badges_from: Some(&profile),
     };
-    let header_layers = profile_decorations::layers(queries, http, &profile, images, backend);
+    // The compact REST view can omit frame and effect metadata; the plain
+    // profile merged above is authoritative for cosmetics as well as colors.
+    let header_layers = profile_decorations::effect_layers(
+        queries, http, &color_profile, images, backend,
+    );
+    // The themed panel has a 2px border on each side, so its card is 4px
+    // narrower than the popout itself.
+    let card_width = if colors.theme.is_some() { 296.0 } else { 300.0 };
+    let frame_layers = profile_decorations::frame_area_nodes(
+        queries,
+        http,
+        &color_profile,
+        images,
+        backend,
+        card_width,
+        105.0,
+        false,
+    );
     let open_for_card = open_full.clone();
     let parts = profile_card::CardParts {
         open_profile: Some(Rc::new(move || open_for_card(false))),
         header_layers,
+        frame_layers,
         background_layers: Vec::new(),
         name_suffix: vec![note_slot],
         header_extra,
@@ -1800,18 +1818,27 @@ mod tests {
                 .class(cls::THEMED_PANEL)
                 .style("width: 300px"),
         );
-        let card = tree.mount(panel, div().class(cls::THEMED_PANEL_CARD));
+        let surface = tree.mount(panel, div().class(cls::CARD_SURFACE));
+        let card = tree.mount(surface, div().class(cls::THEMED_PANEL_CARD));
         tree.mount(card, div().class(cls::THEMED_PANEL_GRADIENT));
         let inner = tree.mount(card, div().class(cls::THEMED_PANEL_INNER));
         tree.mount(inner, div().style("height: 100px"));
         tree.mount(inner, div().style("height: 120px"));
         let footer = tree.mount(inner, div().class(cls::FOOTER).style("height: 46px"));
         let overlays = tree.mount(card, div().class(cls::CARD_OVERLAYS));
-        tree.mount(
-            overlays,
+        tree.mount(overlays, div().style("width: 100%; height: 100%"));
+        let frame = tree.mount(
+            surface,
             div()
-                .class(cls::PROFILE_FRAME)
-                .style("width: 100%; height: 100%"),
+                .class(cls::PROFILE_FRAME_AREA)
+                .class(cls::PROFILE_FRAME_BACK)
+                .style("left: -12px; right: -12px; top: -75px; bottom: -52px;"),
+        );
+        tree.mount(
+            frame,
+            div()
+                .class(cls::PROFILE_FRAME_LAYER)
+                .style("position: absolute; inset: 0px;"),
         );
 
         let theme = parser::parse_stylesheet(&format!(
@@ -1831,14 +1858,21 @@ mod tests {
         let second = requiem_ui_paint::all_absolute_rects(&tree);
         for (name, id) in [
             ("panel", panel),
+            ("surface", surface),
             ("card", card),
             ("inner", inner),
             ("footer", footer),
             ("overlays", overlays),
+            ("frame", frame),
         ] {
             assert_eq!(first[&id].height, second[&id].height, "{name} grew");
         }
         assert_eq!(first[&footer].height, 46.0);
+        assert!(first[&frame].x < first[&card].x);
+        assert!(first[&frame].y < first[&card].y);
+        assert!(
+            first[&frame].x + first[&frame].width > first[&card].x + first[&card].width
+        );
     }
 
     #[test]
