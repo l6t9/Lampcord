@@ -1,3 +1,4 @@
+use super::settings_page::Anchors;
 use crate::features::voice::voice_settings;
 use crate::shell::classes::profile_settings;
 use crate::shell::classes::settings_modal;
@@ -33,7 +34,8 @@ use requiem_ui::reveal;
 use requiem_ui::scroll_animation;
 use requiem_ui::signal as requiem_ui_signal;
 use requiem_ui::widget::anim::ToggleMemo;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use requiem_ui::components::{
@@ -180,6 +182,34 @@ const APPEARANCE_SUBNAV: &[&str] = &[
     requiem_i18n::key!("settings-modal-streamer-mode"),
 ];
 
+thread_local! {
+    static APPEARANCE_ANCHORS: &'static Anchors = Anchors::leak(APPEARANCE_SUBNAV.len());
+}
+
+fn appearance_anchors() -> &'static Anchors {
+    APPEARANCE_ANCHORS.with(|anchors| *anchors)
+}
+
+fn reset_appearance_scroll() {
+    appearance_anchors().reset();
+}
+
+fn active_appearance_subnav() -> usize {
+    appearance_anchors().active()
+}
+
+fn jump_appearance_to(index: usize, rebuild: impl FnOnce()) {
+    appearance_anchors().jump_to(index, rebuild);
+}
+
+fn appearance_scroll_view(class: &'static str, page: Node) -> Node {
+    appearance_anchors().scroll_view(class, page)
+}
+
+fn appearance_anchored(index: usize, node: Node) -> Node {
+    appearance_anchors().anchored(index, node)
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn build_logout_confirm(
     open: ToggleState,
@@ -263,6 +293,9 @@ pub fn build(
     } else if sub_page.is_none() && category == NOTIFICATIONS_CATEGORY {
         voice_settings::on_leave();
         super::notification_settings::scroll_view(settings_modal::SETTINGS_CONTENT_SCROLL, page)
+    } else if sub_page.is_none() && category == APPEARANCE_CATEGORY {
+        voice_settings::on_leave();
+        appearance_scroll_view(settings_modal::SETTINGS_CONTENT_SCROLL, page)
     } else {
         voice_settings::on_leave();
 
@@ -1020,6 +1053,18 @@ thread_local! {
     static APPEARANCE_PALETTE_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
     static APPEARANCE_ACCENT_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
     static APPEARANCE_SEED: Signal<u32> = requiem_ui_signal::signal(0x1b6e_f3);
+    static APPEARANCE_TOGGLES: RefCell<HashMap<&'static str, ToggleMemo>> =
+        RefCell::new(HashMap::new());
+}
+
+fn appearance_toggle(key: &'static str, on: bool) -> ToggleState {
+    APPEARANCE_TOGGLES.with(|toggles| {
+        toggles
+            .borrow_mut()
+            .entry(key)
+            .or_insert_with(|| ToggleMemo::new(on))
+            .track(on)
+    })
 }
 
 fn palette_label(style: PaletteStyle) -> String {
@@ -1096,37 +1141,52 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         .options(theme_options)
         .build();
 
-    let sync_switch = {
+    let sync_switch = Node::reactive({
         let refresh = refresh.clone();
-        SwitchProps::new(ToggleState::new(prefs::sync_theme()), move |on: bool| {
-            prefs::set_sync_theme(on);
-            if on {
-                prefs::set_theme("auto");
-            } else if prefs::theme() == "auto" {
-                let frozen = if prefs::system_prefers_dark() {
-                    "dark"
-                } else {
-                    "light"
-                };
-                prefs::set_theme(frozen);
-            }
-            refresh();
-        })
-        .label(requiem_i18n::t!("settings-modal-sync-with-computer").to_string())
-        .description(requiem_i18n::t!("settings-modal-sync-with-computer-description").to_string())
-        .build()
-    };
+        move || {
+            SwitchProps::new(appearance_toggle("sync-theme", prefs::sync_theme()), {
+                let refresh = refresh.clone();
+                move |on: bool| {
+                    prefs::set_sync_theme(on);
+                    if on {
+                        prefs::set_theme("auto");
+                    } else if prefs::theme() == "auto" {
+                        let frozen = if prefs::system_prefers_dark() {
+                            "dark"
+                        } else {
+                            "light"
+                        };
+                        prefs::set_theme(frozen);
+                    }
+                    refresh();
+                }
+            })
+            .label(requiem_i18n::t!("settings-modal-sync-with-computer").to_string())
+            .description(
+                requiem_i18n::t!("settings-modal-sync-with-computer-description").to_string(),
+            )
+            .build()
+        }
+    });
 
-    let dynamic_switch = {
+    let dynamic_switch = Node::reactive({
         let refresh = refresh.clone();
-        SwitchProps::new(ToggleState::new(prefs::dynamic_color()), move |on: bool| {
-            prefs::set_dynamic_color(on);
-            refresh();
-        })
-        .label(requiem_i18n::t!("settings-modal-dynamic-color").to_string())
-        .description(requiem_i18n::t!("settings-modal-dynamic-color-description").to_string())
-        .build()
-    };
+        move || {
+            SwitchProps::new(
+                appearance_toggle("dynamic-color", prefs::dynamic_color()),
+                {
+                    let refresh = refresh.clone();
+                    move |on: bool| {
+                        prefs::set_dynamic_color(on);
+                        refresh();
+                    }
+                },
+            )
+            .label(requiem_i18n::t!("settings-modal-dynamic-color").to_string())
+            .description(requiem_i18n::t!("settings-modal-dynamic-color-description").to_string())
+            .build()
+        }
+    });
 
     let accent_source_open = APPEARANCE_SOURCE_OPEN.with(|slot| slot.clone());
     let accent_source_select = {
@@ -1352,16 +1412,24 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
     let message_display =
         FormItemProps::new(requiem_i18n::t!("settings-modal-message-display"), select).build();
 
-    let reduce_motion = {
+    let reduce_motion = Node::reactive({
         let refresh = refresh.clone();
-        SwitchProps::new(ToggleState::new(prefs::reduce_motion()), move |on: bool| {
-            prefs::set_reduce_motion(on);
-            refresh();
-        })
-        .label(requiem_i18n::t!("settings-modal-reduce-motion").to_string())
-        .description(requiem_i18n::t!("settings-modal-reduce-motion-description").to_string())
-        .build()
-    };
+        move || {
+            SwitchProps::new(
+                appearance_toggle("reduce-motion", prefs::reduce_motion()),
+                {
+                    let refresh = refresh.clone();
+                    move |on: bool| {
+                        prefs::set_reduce_motion(on);
+                        refresh();
+                    }
+                },
+            )
+            .label(requiem_i18n::t!("settings-modal-reduce-motion").to_string())
+            .description(requiem_i18n::t!("settings-modal-reduce-motion-description").to_string())
+            .build()
+        }
+    });
 
     let keyboard_shortcuts = build_chevron_row_with(
         None,
@@ -1383,21 +1451,24 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
     let streamer_mode_section =
         build_section_group(&requiem_i18n::t!("settings-modal-streamer-mode"), vec![]);
 
+    let sections = [
+        appearance_anchored(0, theme_section),
+        appearance_anchored(1, app_icon_section),
+        appearance_anchored(2, messages_section),
+        appearance_anchored(3, chat_box_section),
+        appearance_anchored(4, search_section),
+        appearance_anchored(5, streamer_mode_section),
+    ];
+    let mut children = Vec::with_capacity(sections.len() * 2);
+    for (index, section) in sections.into_iter().enumerate() {
+        if index > 0 {
+            children.push(div().class(settings_modal::SETTINGS_SECTION_DIVIDER));
+        }
+        children.push(section);
+    }
     div()
         .class(settings_modal::SETTINGS_ACCOUNT_PAGE)
-        .children([
-            theme_section,
-            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
-            app_icon_section,
-            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
-            messages_section,
-            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
-            chat_box_section,
-            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
-            search_section,
-            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
-            streamer_mode_section,
-        ])
+        .children(children)
 }
 
 thread_local! {
@@ -1858,6 +1929,7 @@ fn build_nav_item(
 
                 voice_settings::reset_scroll();
                 super::notification_settings::reset_scroll();
+                reset_appearance_scroll();
                 reveal::request(SIDEBAR_REVEAL_KEY);
 
                 ui.email_revealed = false;
@@ -1883,11 +1955,18 @@ fn build_nav_item(
             .build()
             .children([row, build_subnav(ACCOUNT_SUBNAV, active, None)])
     } else if is_active && nav_item.key == APPEARANCE_CATEGORY {
+        let settings_ui = settings_ui.clone();
+        let subnav = Node::reactive(move || {
+            let settings_ui = settings_ui.clone();
+            let on_pick: Rc<dyn Fn(usize)> =
+                Rc::new(move |index| jump_appearance_to(index, || settings_ui.update(|_| {})));
+            build_subnav(APPEARANCE_SUBNAV, active_appearance_subnav(), Some(on_pick))
+        });
         StackProps::vertical()
             .gap(0)
             .full_width(false)
             .build()
-            .children([row, build_subnav(APPEARANCE_SUBNAV, 0, None)])
+            .children([row, subnav])
     } else if is_active && nav_item.key == VOICE_CATEGORY {
         let settings_ui = settings_ui.clone();
         let subnav = Node::reactive(move || {

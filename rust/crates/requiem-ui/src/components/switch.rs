@@ -2,6 +2,7 @@ use crate::classes::switch as classes_switch;
 use crate::colors::{TEXT_CRITICAL, TEXT_SECONDARY, TEXT_STRONG};
 use crate::font_system;
 use skia_safe::font_style::Weight;
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::font_system::TextFonts;
@@ -82,9 +83,23 @@ impl SwitchProps {
 pub fn switch(props: SwitchProps) -> Node {
     let on = props.state.on;
     let on_change = props.on_change.0;
-    let btn = ButtonWidget::new().with_on_click(move || on_change(!on));
+    let press = Rc::new(Cell::new(ToggleState::new(false)));
+    let hovered = Rc::new(Cell::new(false));
+    let btn = ButtonWidget::new()
+        .with_on_click(move || on_change(!on))
+        .with_on_press_change({
+            let press = press.clone();
+            move |on| {
+                let state = press.get().set(on);
+                press.set(state);
+            }
+        })
+        .with_on_hover_change({
+            let hovered = hovered.clone();
+            move |on| hovered.set(on)
+        });
 
-    let mut widget = SwitchWidget::new(props.state);
+    let mut widget = SwitchWidget::new(props.state).with_interaction(press, hovered);
     if props.icon || SwitchWidget::m3e_style() {
         widget = widget.with_icons();
     }

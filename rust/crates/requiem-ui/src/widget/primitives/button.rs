@@ -19,6 +19,7 @@ pub struct ButtonWidget {
 
     hovered: bool,
     on_hover_change: Option<Box<dyn FnMut(bool)>>,
+    on_press_change: Option<Box<dyn FnMut(bool)>>,
     on_click_at: Option<Box<dyn FnMut(AbsoluteRect)>>,
 
     focusable: bool,
@@ -34,6 +35,7 @@ impl ButtonWidget {
             transition: ColorTransition::default(),
             hovered: false,
             on_hover_change: None,
+            on_press_change: None,
             on_click_at: None,
             focusable: true,
         }
@@ -61,6 +63,11 @@ impl ButtonWidget {
 
     pub fn with_on_hover_change(mut self, on_hover_change: impl FnMut(bool) + 'static) -> Self {
         self.on_hover_change = Some(Box::new(on_hover_change));
+        self
+    }
+
+    pub fn with_on_press_change(mut self, on_press_change: impl FnMut(bool) + 'static) -> Self {
+        self.on_press_change = Some(Box::new(on_press_change));
         self
     }
 }
@@ -115,6 +122,9 @@ impl Widget for ButtonWidget {
             } => {
                 self.pressed = true;
                 self.pressed_shift = shift;
+                if let Some(on_press_change) = &mut self.on_press_change {
+                    on_press_change(true);
+                }
                 EventResult::Handled
             }
             UiEvent::MouseUp {
@@ -123,6 +133,9 @@ impl Widget for ButtonWidget {
             } => {
                 let was_pressed = self.pressed;
                 self.pressed = false;
+                if let Some(on_press_change) = &mut self.on_press_change {
+                    on_press_change(false);
+                }
                 if was_pressed {
                     if let Some(on_click) = &mut self.on_click {
                         on_click();
@@ -163,6 +176,11 @@ impl Widget for ButtonWidget {
     }
 
     fn clear_press(&mut self) {
+        if self.pressed {
+            if let Some(on_press_change) = &mut self.on_press_change {
+                on_press_change(false);
+            }
+        }
         self.pressed = false;
     }
 
