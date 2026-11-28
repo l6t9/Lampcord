@@ -909,9 +909,10 @@ pub fn build(
         backend,
         card_width,
         105.0,
-        // The message footer ends at the card bottom; leaving a frame foot
-        // below it paints a coloured strip that looks like a stray footer.
-        true,
+        // Compact profile popups keep the frame's bottom foot; full profiles
+        // intentionally omit it. Frame layers are absolute and do not grow the
+        // card, so this cannot push the message footer past the card.
+        false,
     );
     let open_for_card = open_full.clone();
     let parts = profile_card::CardParts {

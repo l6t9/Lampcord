@@ -430,10 +430,8 @@ pub const REACTOR_LIST_DOM_ID: &str = "reaction-users-panel";
 
 pub const REACTION_HOVER_CARD_DOM_ID: &str = "reaction-hover-card-panel";
 
-// The compact tooltip is only a brief fallback while the reactor hover card is delayed in.
-const TOOLTIP_DELAY: Duration = Duration::from_millis(100);
-const HOVER_CARD_SHOW_DELAY: Duration = Duration::from_millis(280);
-const HOVER_CARD_HIDE_DELAY: Duration = Duration::from_millis(200);
+// Discord shows the reaction tooltip immediately; the reactor list is click-only.
+const TOOLTIP_DELAY: Duration = Duration::ZERO;
 
 #[derive(Clone)]
 struct ReactionTarget {
@@ -480,27 +478,6 @@ pub fn close_hover_card() {
     REACTION_HOVER_CARD.with(|slot| slot.set(None));
 }
 
-/// `Some` schedules a show, `None` schedules the grace-period hide.
-fn schedule_hover_card(target: Option<ReactionTarget>, delay: Duration) {
-    cancel_hover_card_timers();
-    let generation = HOVER_CARD_GENERATION.with(Cell::get);
-    let handle = timer::set_timeout(delay, move || {
-        if HOVER_CARD_GENERATION.with(Cell::get) != generation {
-            return;
-        }
-        match target {
-            Some(target) => {
-                if list_open() {
-                    return;
-                }
-                hide_tooltip();
-                REACTION_HOVER_CARD.with(|slot| slot.set(Some(target)));
-            }
-            None => REACTION_HOVER_CARD.with(|slot| slot.set(None)),
-        }
-    });
-    HOVER_CARD_TIMER.with(|slot| slot.set(Some(handle)));
-}
 
 fn show_tooltip(target: ReactionTarget) {
     if list_open() || hover_card_open() {
@@ -682,7 +659,7 @@ fn tooltip_panel(env: &MenuEnv) -> Node {
         TooltipPosition::Top,
         TooltipColor::Primary,
         false,
-        Some(2),
+        None,
         font_system::resolve(None),
     );
     PopoverProps::default()
@@ -832,40 +809,7 @@ fn reactor_list_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
         )
 }
 
-fn reactor_hover_card_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
-    let Some(target) = REACTION_HOVER_CARD.with(Signal::get) else {
-        return div();
-    };
-    let reactors = load_reactors(env, &target);
-    let users = reactors.data.as_deref().cloned().unwrap_or_default();
-    let on_select: Rc<dyn Fn(Reaction)> = Rc::new(|reaction| {
-        cancel_hover_card_timers();
-        REACTION_HOVER_CARD.with(|slot| {
-            if let Some(mut current) = slot.peek() {
-                current.reaction = reaction;
-                slot.set(Some(current));
-            }
-        });
-    });
-    let panel = reactor_card_body(env, fonts, &target, &users, reactors.is_loading, on_select)
-        .class(cls::REACTOR_LIST);
-    // A hover path on the popover keeps the card alive while the pointer is over its rows.
-    PopoverProps::default()
-        .anchor(reaction_anchor(target.anchor))
-        .dom_id(REACTION_HOVER_CARD_DOM_ID)
-        .on_hover_change(|inside| {
-            if inside {
-                cancel_hover_card_timers();
-            } else {
-                schedule_hover_card(None, HOVER_CARD_HIDE_DELAY);
-            }
-        })
-        .build()
-        .class(cls::REACTOR_LIST_POPOVER)
-        .child(panel)
-}
-
-/// Tooltip, click-to-open reactor list, and hover-card layers, mounted alongside the reaction picker.
+/// Tooltip and click-to-open reactor-list layers, mounted alongside the reaction picker.
 pub fn overlays(env: &MenuEnv, fonts: &Fonts) -> Node {
     let (env, fonts) = (env.clone(), fonts.clone());
     Node::reactive(move || {
@@ -873,7 +817,6 @@ pub fn overlays(env: &MenuEnv, fonts: &Fonts) -> Node {
             .class(cls::REACTION_OVERLAYS_LAYER)
             .child(tooltip_panel(&env))
             .child(reactor_list_panel(&env, &fonts))
-            .child(reactor_hover_card_panel(&env, &fonts))
     })
 }
 
@@ -986,12 +929,10 @@ fn pill(
                     reactions: row_reactions.clone(),
                     anchor,
                 };
-                show_tooltip(target.clone());
-                schedule_hover_card(Some(target), HOVER_CARD_SHOW_DELAY);
+                show_tooltip(target);
             },
             || {
                 hide_tooltip();
-                schedule_hover_card(None, HOVER_CARD_HIDE_DELAY);
             },
         ),
     )

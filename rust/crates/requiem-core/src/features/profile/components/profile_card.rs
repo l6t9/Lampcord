@@ -381,19 +381,8 @@ pub fn profile_card(
             // (which also hosts the friend/more menus).
             let is_themed = themed.is_some();
             let mut card = div().class(cls::THEMED_PANEL_CARD);
-            if let Some((primary, accent)) = themed {
-                let gradient = Node::new(
-                    "div",
-                    GradientBoxWidget {
-                        top: primary,
-                        stop: 105.0,
-                        bottom: accent,
-                    },
-                )
-                .class(cls::THEMED_PANEL_GRADIENT);
-                card = card
-                    .child(gradient)
-                    .child(div().class(cls::THEMED_PANEL_INNER).children(content));
+            if is_themed {
+                card = card.child(div().class(cls::THEMED_PANEL_INNER).children(content));
             } else {
                 card = card.children(content);
             }
@@ -417,7 +406,23 @@ pub fn profile_card(
                 None => div().class(cls::CARD_SURFACE).child(card),
             };
 
-            let panel = panel.child(surface);
+            let panel = if let Some((primary, accent)) = themed {
+                panel
+                    .child(
+                        Node::new(
+                            "div",
+                            GradientBoxWidget {
+                                top: primary,
+                                stop: 105.0,
+                                bottom: accent,
+                            },
+                        )
+                        .class(cls::THEMED_PANEL_GRADIENT),
+                    )
+                    .child(surface)
+            } else {
+                panel.child(surface)
+            };
             if is_themed {
                 panel.class(cls::THEMED_PANEL)
             } else {
