@@ -1,9 +1,9 @@
 use crate::colors::{BACKGROUND_MOD_SUBTLE, BRAND, token};
 use crate::icon_handle::Icon;
 use skia_safe::{Canvas, Color, Paint, PaintStyle, Path, RRect, Rect};
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::Duration;
 
 use crate::style::ComputedStyle;
 use crate::widget::anim::{ToggleState, keyframe, lerp_color};
@@ -17,7 +17,6 @@ pub struct SwitchWidget {
 
     press: Rc<Cell<ToggleState>>,
     hovered: Rc<Cell<bool>>,
-    m3e_motion: RefCell<M3eMotion>,
 }
 
 thread_local! {
@@ -62,118 +61,34 @@ const M3E_STATE_LAYER: f32 = 40.0;
 // Material 3's expressive `FastSpatial` spring: stiffness 800, damping ratio 0.6.
 const M3E_SPRING_STIFFNESS: f32 = 800.0;
 const M3E_SPRING_DAMPING_RATIO: f32 = 0.6;
+const M3E_SPRING_DURATION: Duration = Duration::from_millis(700);
 const M3E_SETTLE_THRESHOLD: f32 = 0.01;
-const M3E_MAX_DELTA: f32 = 1.0 / 30.0;
 
-#[derive(Clone, Copy, Debug)]
-struct SpringValue {
-    value: f32,
-    velocity: f32,
-    target: f32,
-}
-
-impl SpringValue {
-    fn new(value: f32) -> Self {
-        Self {
-            value,
-            velocity: 0.0,
-            target: value,
-        }
+/// Analytic underdamped spring. Using elapsed time rather than accumulated
+/// state is important: the settings UI rebuilds switch widgets through
+/// `Node::reactive`, so incremental spring state would be discarded on every
+/// toggle and the switch would snap instead of animating.
+fn m3e_spring(t: f32, from: f32, to: f32) -> f32 {
+    if t <= 0.0 {
+        return from;
     }
-
-    fn snap_to(&mut self, target: f32) {
-        self.value = target;
-        self.velocity = 0.0;
-        self.target = target;
-    }
-
-    fn step(&mut self, dt: f32) -> bool {
-        let damping = 2.0 * M3E_SPRING_DAMPING_RATIO * M3E_SPRING_STIFFNESS.sqrt();
-        let acceleration =
-            -M3E_SPRING_STIFFNESS * (self.value - self.target) - damping * self.velocity;
-        self.velocity += acceleration * dt;
-        self.value += self.velocity * dt;
-
-        if (self.value - self.target).abs() < M3E_SETTLE_THRESHOLD
-            && self.velocity.abs() < M3E_SETTLE_THRESHOLD
-        {
-            self.snap_to(self.target);
-            false
-        } else {
-            true
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-struct M3eMotion {
-    offset: SpringValue,
-    size: SpringValue,
-    last: Option<Instant>,
-}
-
-impl M3eMotion {
-    fn advance(&mut self, offset_target: f32, size_target: f32, snap: bool) -> bool {
-        let now = Instant::now();
-        let Some(last) = self.last else {
-            self.last = Some(now);
-            self.offset.snap_to(offset_target);
-            self.size.snap_to(size_target);
-            return false;
-        };
-        self.last = Some(now);
-
-        if snap {
-            self.offset.snap_to(offset_target);
-            self.size.snap_to(size_target);
-            self.last = Some(now);
-            return false;
-        }
-
-        let target_changed = self.offset.target != offset_target || self.size.target != size_target;
-        if target_changed {
-            // The UI can sit idle for a long time. Keep the current value and
-            // velocity, but do not integrate the whole idle gap into the spring.
-            self.offset.target = offset_target;
-            self.size.target = size_target;
-            self.last = Some(now);
-            return (self.offset.value - offset_target).abs() > M3E_SETTLE_THRESHOLD
-                || (self.size.value - size_target).abs() > M3E_SETTLE_THRESHOLD;
-        }
-
-        let elapsed = (now - last).as_secs_f32();
-        if elapsed > M3E_MAX_DELTA * 4.0 {
-            self.offset.snap_to(offset_target);
-            self.size.snap_to(size_target);
-            return false;
-        }
-
-        let elapsed = elapsed.min(M3E_MAX_DELTA);
-        let steps = ((elapsed / (1.0 / 120.0)).ceil() as usize).clamp(1, 8);
-        let step = elapsed / steps as f32;
-        let mut animating = false;
-        for _ in 0..steps {
-            animating |= self.offset.step(step);
-            animating |= self.size.step(step);
-        }
-        animating
-    }
+    let omega = M3E_SPRING_STIFFNESS.sqrt();
+    let zeta = M3E_SPRING_DAMPING_RATIO;
+    let omega_d = omega * (1.0 - zeta * zeta).sqrt();
+    let phase = omega_d * t;
+    let envelope =
+        (-zeta * omega * t).exp() * (phase.cos() + (zeta * omega / omega_d) * phase.sin());
+    to + (from - to) * envelope
 }
 
 impl SwitchWidget {
     pub fn new(state: ToggleState) -> Self {
-        let (offset, size) = m3e_targets(state.on, false, false);
         Self {
             state,
             icons: false,
             m3e: Self::m3e_style(),
             press: Rc::new(Cell::new(ToggleState::new(false))),
             hovered: Rc::new(Cell::new(false)),
-            m3e_motion: RefCell::new(M3eMotion {
-                offset: SpringValue::new(offset),
-                size: SpringValue::new(size),
-                last: None,
-            }),
         }
     }
 
@@ -203,15 +118,10 @@ impl SwitchWidget {
 
 impl Widget for SwitchWidget {
     fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, _style: &ComputedStyle) {
-        let elapsed = self.state.changed_at.elapsed().as_secs_f32();
         if self.m3e {
             let press = self.press.get();
             let pressed = press.on;
-            let (offset_target, size_target) = m3e_targets(self.state.on, pressed, self.icons);
-            let animating =
-                self.m3e_motion
-                    .borrow_mut()
-                    .advance(offset_target, size_target, pressed);
+            let (offset, size, animating) = self.m3e_motion(pressed, press);
             if animating {
                 let pad = (M3E_STATE_LAYER - M3E_TRACK_HEIGHT) / 2.0;
                 crate::paint::animate_region(
@@ -224,13 +134,12 @@ impl Widget for SwitchWidget {
                     ),
                 );
             }
-            let motion = self.m3e_motion.borrow();
             paint_m3e(
                 canvas,
                 rect,
                 self.state.on,
-                motion.offset.value,
-                motion.size.value,
+                offset,
+                size,
                 pressed,
                 self.hovered.get(),
                 self.icons,
@@ -238,6 +147,7 @@ impl Widget for SwitchWidget {
             return;
         }
 
+        let elapsed = self.state.changed_at.elapsed().as_secs_f32();
         let t = (elapsed / DURATION_SECS).min(1.0);
 
         let (bg_from, bg_to, border_from, border_to) = if self.state.on {
@@ -338,6 +248,47 @@ impl Widget for SwitchWidget {
             }
             canvas.restore();
         }
+    }
+}
+
+impl SwitchWidget {
+    /// Compute the current thumb offset/size from the two toggle timestamps.
+    /// Press snaps (Material's `SnapSpec`); toggle and release use the
+    /// expressive spring.
+    fn m3e_motion(&self, pressed: bool, press: ToggleState) -> (f32, f32, bool) {
+        let toggle_elapsed = self.state.changed_at.elapsed();
+        let press_elapsed = press.changed_at.elapsed();
+        let (target_offset, target_size) = m3e_targets(self.state.on, pressed, self.icons);
+
+        if pressed {
+            return (target_offset, target_size, false);
+        }
+
+        // Use whichever interaction happened more recently as the spring's
+        // starting point. `ToggleState::new` backdates `changed_at` so an
+        // untouched switch is already settled.
+        let use_press = press_elapsed < toggle_elapsed;
+        let (from_offset, from_size) = if use_press {
+            m3e_targets(self.state.on, true, self.icons)
+        } else {
+            m3e_targets(!self.state.on, false, self.icons)
+        };
+        let elapsed = if use_press {
+            press_elapsed
+        } else {
+            toggle_elapsed
+        };
+
+        if elapsed >= M3E_SPRING_DURATION {
+            return (target_offset, target_size, false);
+        }
+
+        let t = elapsed.as_secs_f32();
+        let offset = m3e_spring(t, from_offset, target_offset);
+        let size = m3e_spring(t, from_size, target_size);
+        let animating = (offset - target_offset).abs() > M3E_SETTLE_THRESHOLD
+            || (size - target_size).abs() > M3E_SETTLE_THRESHOLD;
+        (offset, size, animating)
     }
 }
 
@@ -507,26 +458,33 @@ mod tests {
     }
 
     #[test]
-    fn m3e_motion_uses_the_expressive_fast_spatial_spring() {
-        let mut motion = M3eMotion {
-            offset: SpringValue::new(4.0),
-            size: SpringValue::new(24.0),
-            last: None,
+    fn m3e_spring_moves_and_settles() {
+        assert_eq!(m3e_spring(0.0, 4.0, 24.0), 4.0);
+        let mid = m3e_spring(0.12, 4.0, 24.0);
+        assert!(mid > 4.0 && mid < 30.0);
+        let settled = m3e_spring(0.7, 4.0, 24.0);
+        assert!((settled - 24.0).abs() < M3E_SETTLE_THRESHOLD);
+    }
+
+    #[test]
+    fn m3e_motion_animates_after_toggle() {
+        let pressed = ToggleState::new(false);
+        let mut state = ToggleState::new(false).set(true);
+        state.changed_at = std::time::Instant::now();
+        let widget = SwitchWidget {
+            state,
+            icons: true,
+            m3e: true,
+            press: Rc::new(Cell::new(pressed)),
+            hovered: Rc::new(Cell::new(false)),
         };
-        motion.last = Some(Instant::now());
-        assert!(motion.advance(24.0, 24.0, false));
-        assert_eq!(motion.offset.value, 4.0);
-
-        let mut animating = false;
-        for _ in 0..12 {
-            motion.last = Some(Instant::now() - std::time::Duration::from_millis(16));
-            animating |= motion.advance(24.0, 24.0, false);
-        }
+        let (offset, size, animating) = widget.m3e_motion(false, pressed);
         assert!(animating);
-        assert!(motion.offset.value > 4.0);
+        assert!(offset > 4.0 && offset < 24.0);
+        assert_eq!(size, 24.0);
 
-        motion.advance(2.0, 28.0, true);
-        assert_eq!(motion.offset.value, 2.0);
-        assert_eq!(motion.size.value, 28.0);
+        let (offset, _, animating) = widget.m3e_motion(true, pressed.set(true));
+        assert_eq!(offset, 22.0);
+        assert!(!animating);
     }
 }
