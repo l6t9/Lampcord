@@ -1636,6 +1636,7 @@ fn build_footer(
             on_pick_sticker,
             None,
             None,
+            None,
         )
         .dom_id(EMOJI_PANEL_DOM_ID)
         .class(profile_popout::EMOJI_PICKER_POS);

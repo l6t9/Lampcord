@@ -1396,7 +1396,6 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
     }
     div()
         .class(settings_modal::SETTINGS_ACCOUNT_PAGE)
-        .class(settings_modal::SETTINGS_APPEARANCE_PAGE)
         .children(children)
 }
 

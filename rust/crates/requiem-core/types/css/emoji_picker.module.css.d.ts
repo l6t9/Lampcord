@@ -80,6 +80,8 @@ declare module "*/emoji_picker.module.css" {
     readonly pickerTileRow: string;
     readonly "picker-tile-selected": string;
     readonly pickerTileSelected: string;
+    readonly "sticker-footer-image": string;
+    readonly stickerFooterImage: string;
     readonly "sticker-grid": string;
     readonly stickerGrid: string;
     readonly "sticker-section": string;
@@ -88,6 +90,8 @@ declare module "*/emoji_picker.module.css" {
     readonly stickerTile: string;
     readonly "sticker-tile-image": string;
     readonly stickerTileImage: string;
+    readonly "sticker-tile-selected": string;
+    readonly stickerTileSelected: string;
   };
   export default classes;
 }

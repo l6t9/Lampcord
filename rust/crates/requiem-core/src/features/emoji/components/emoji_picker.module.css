@@ -381,9 +381,19 @@
   background-color: var(--interactive-background-selected);
 }
 
+.sticker-tile-selected {
+  background-color: var(--interactive-background-selected);
+}
+
 .sticker-tile-image {
   width: 56px;
   height: 56px;
+  flex-shrink: 0;
+}
+
+.sticker-footer-image {
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
 }
 

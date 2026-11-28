@@ -40,6 +40,7 @@ use requiem_ui::components::{
     ButtonProps, PopoverProps, ScrollViewProps, TextInputProps, TextProps, div, icon, text,
 };
 use requiem_ui::node::Node;
+use requiem_ui::scroll_animation;
 use requiem_ui::signal::{Signal, signal};
 use requiem_ui::widget::Widget;
 use requiem_ui::widget::primitives::ImageWidget;
@@ -404,48 +405,54 @@ impl CustomEmojiSource {
     }
 }
 
+/// Servers in the order the rail actually shows them, including folders, with
+/// the current server first. Both the emoji and sticker tabs use this order.
+fn rail_guilds(
+    state: &state::AppState,
+    current_guild: Option<Id<GuildMarker>>,
+) -> Vec<models::Guild> {
+    state.guilds.list.with_untracked(|guilds| {
+        let mut order: Vec<models::Guild> = Vec::new();
+        for entry in state.folders.arrange(guilds) {
+            match entry {
+                state::RailEntry::Guild(guild) => order.push(guild),
+                state::RailEntry::Folder { guilds, .. } => order.extend(guilds),
+            }
+        }
+
+        order.sort_by_key(|g| Some(g.id) != current_guild);
+        order
+    })
+}
+
 pub fn guild_sections(
     state: &state::AppState,
     current_guild: Option<Id<GuildMarker>>,
     can_use_elsewhere: bool,
 ) -> Vec<GuildSection> {
     state.emojis.by_guild.with_untracked(|by_guild| {
-        state.guilds.list.with_untracked(|guilds| {
-            // The picker follows the server rail, including folders. Reading
-            // `guilds.list` directly puts folder members in their stored order
-            // instead of the order the user actually sees on the rail.
-            let mut order: Vec<models::Guild> = Vec::new();
-            for entry in state.folders.arrange(guilds) {
-                match entry {
-                    state::RailEntry::Guild(guild) => order.push(guild),
-                    state::RailEntry::Folder { guilds, .. } => order.extend(guilds),
-                }
-            }
-
-            order.sort_by_key(|g| Some(g.id) != current_guild);
-            order
-                .into_iter()
-                .filter_map(|guild| {
-                    let emojis = by_guild.get(&guild.id).filter(|e| !e.is_empty())?;
-                    let here = Some(guild.id) == current_guild;
-                    let emojis = emojis
-                        .iter()
-                        .map(|e| CustomTile {
-                            locked: !e.available
-                                || !(here || can_use_elsewhere)
-                                || (e.animated && !can_use_elsewhere),
-                            emoji: e.clone(),
-                        })
-                        .collect();
-                    Some(GuildSection {
-                        guild_id: guild.id,
-                        name: guild.name.clone(),
-                        icon: guild.icon.clone(),
-                        emojis,
+        rail_guilds(state, current_guild)
+            .into_iter()
+            .filter_map(|guild| {
+                let emojis = by_guild.get(&guild.id).filter(|e| !e.is_empty())?;
+                let here = Some(guild.id) == current_guild;
+                let emojis = emojis
+                    .iter()
+                    .map(|e| CustomTile {
+                        locked: !e.available
+                            || !(here || can_use_elsewhere)
+                            || (e.animated && !can_use_elsewhere),
+                        emoji: e.clone(),
                     })
+                    .collect();
+                Some(GuildSection {
+                    guild_id: guild.id,
+                    name: guild.name.clone(),
+                    icon: guild.icon.clone(),
+                    emojis,
                 })
-                .collect()
-        })
+            })
+            .collect()
     })
 }
 
@@ -473,6 +480,36 @@ fn occurrence_key(tile_key: usize, salt: usize) -> usize {
     tile_key.wrapping_mul(0x9E37_79B1).wrapping_add(salt)
 }
 
+fn guild_icon_node_from(
+    images: &ImageCache,
+    backend: &BackendConfig,
+    image_tick: &Signal<u64>,
+    name: &str,
+    icon: Option<&str>,
+    guild_id: Id<GuildMarker>,
+    class: &'static str,
+) -> Node {
+    match icon {
+        Some(hash) => {
+            let url = backend.guild_icon_url(guild_id, hash);
+            let initial = images.get_or_decode_image(&url);
+            let images = images.clone();
+            Node::new("div", ImageWidget::new(initial))
+                .class(class)
+                .bind_image(image_tick.clone(), move || {
+                    images.get_or_decode_image(&url)
+                })
+        }
+        None => div().class(class).child(text(TextProps {
+            content: guild::acronym(name),
+            size: 9.0,
+            color: TEXT_DEFAULT,
+            weight: Weight::SEMI_BOLD.into(),
+            ..Default::default()
+        })),
+    }
+}
+
 fn guild_icon_node(
     source: &CustomEmojiSource,
     guild_id: Id<GuildMarker>,
@@ -481,25 +518,15 @@ fn guild_icon_node(
     let Some((name, icon)) = source.section(guild_id) else {
         return div().class(class);
     };
-    match icon.as_deref() {
-        Some(hash) => {
-            let url = source.backend.guild_icon_url(guild_id, hash);
-            let initial = source.images.get_or_decode_image(&url);
-            let images = source.images.clone();
-            Node::new("div", ImageWidget::new(initial))
-                .class(class)
-                .bind_image(source.image_tick.clone(), move || {
-                    images.get_or_decode_image(&url)
-                })
-        }
-        None => div().class(class).child(text(TextProps {
-            content: guild::acronym(&name),
-            size: 9.0,
-            color: TEXT_DEFAULT,
-            weight: Weight::SEMI_BOLD.into(),
-            ..Default::default()
-        })),
-    }
+    guild_icon_node_from(
+        &source.images,
+        &source.backend,
+        &source.image_tick,
+        &name,
+        icon.as_deref(),
+        guild_id,
+        class,
+    )
 }
 
 fn custom_emoji_node(source: &CustomEmojiSource, emoji: &CustomEmoji, class: &'static str) -> Node {
@@ -616,6 +643,7 @@ pub fn build(
     on_pick_sticker: Rc<dyn Fn(Id<StickerMarker>)>,
     current_guild: Option<Id<GuildMarker>>,
     custom: Option<CustomEmojiSource>,
+    env: Option<&context_menus::MenuEnv>,
 ) -> Node {
     let tab = state.tab.get();
 
@@ -629,6 +657,7 @@ pub fn build(
             images,
             &state.gif.signals.image_tick,
             current_guild,
+            env,
             on_pick_sticker,
         ),
     };
@@ -708,47 +737,178 @@ fn build_nav_row(
     row
 }
 
+const STICKER_SCROLL_ID: &str = "sticker-picker-scroll";
+const STICKER_COLUMNS: usize = 6;
+const STICKER_TILE_SIZE: f32 = 64.0;
+const STICKER_TILE_GAP: f32 = 4.0;
+const STICKER_HEADER_HEIGHT: f32 = 32.0;
+const STICKER_GRID_BOTTOM_PADDING: f32 = 12.0;
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct StickerKey {
+    guild: Id<GuildMarker>,
+    sticker: Id<StickerMarker>,
+}
+
+/// Sticker rows are a fixed-size flex grid, so the rail can jump to a section
+/// without waiting for a layout pass. Keep this in sync with the CSS tile size.
+fn sticker_section_offsets(sizes: &[(Id<GuildMarker>, usize)]) -> Vec<(f32, Id<GuildMarker>)> {
+    let mut y = 0.0;
+    sizes
+        .iter()
+        .map(|(guild_id, count)| {
+            let offset = y;
+            let rows = count.div_ceil(STICKER_COLUMNS);
+            y += STICKER_HEADER_HEIGHT
+                + rows as f32 * STICKER_TILE_SIZE
+                + rows.saturating_sub(1) as f32 * STICKER_TILE_GAP
+                + STICKER_GRID_BOTTOM_PADDING;
+            (offset, *guild_id)
+        })
+        .collect()
+}
+
 fn build_sticker_tab(
     stickers: &state::StickerStore,
     images: &ImageCache,
     image_tick: &Signal<u64>,
     current_guild: Option<Id<GuildMarker>>,
+    env: Option<&context_menus::MenuEnv>,
     on_pick: Rc<dyn Fn(Id<StickerMarker>)>,
 ) -> Node {
-    let mut order = stickers.order.get();
-    stickers.by_guild.with_untracked(|by_guild| {
-        for guild_id in by_guild.keys() {
-            if !order.contains(guild_id) {
-                order.push(*guild_id);
-            }
-        }
-    });
-    // The picker opens on the current server first, like the emoji tab.
-    order.sort_by_key(|guild_id| Some(*guild_id) != current_guild);
-
     let names = stickers.names.get();
     let by_guild = stickers.by_guild.get();
-    let mut sections = Vec::new();
-    for guild_id in order {
-        let Some(available) = by_guild.get(&guild_id) else {
-            continue;
-        };
-        let tiles: Vec<Node> = available
-            .iter()
-            .filter(|sticker| sticker.available)
-            .map(|sticker| sticker_tile(sticker, images, image_tick, &on_pick))
-            .collect();
-        if tiles.is_empty() {
+    let mut ordered: Vec<(Id<GuildMarker>, String, Option<String>)> = Vec::new();
+
+    if let Some(env) = env {
+        for guild in rail_guilds(&env.state, current_guild) {
+            if ordered.iter().any(|(id, _, _)| *id == guild.id) {
+                continue;
+            }
+            ordered.push((guild.id, guild.name, guild.icon));
+        }
+    }
+    for guild_id in stickers.order.get() {
+        if ordered.iter().any(|(id, _, _)| *id == guild_id) {
             continue;
         }
         let name = names
             .get(&guild_id)
             .cloned()
             .unwrap_or_else(|| requiem_i18n::t!("emoji-picker-stickers").to_string());
+        ordered.push((guild_id, name, None));
+    }
+    stickers.by_guild.with_untracked(|by_guild| {
+        for guild_id in by_guild.keys() {
+            if ordered.iter().any(|(id, _, _)| *id == *guild_id) {
+                continue;
+            }
+            let name = names
+                .get(guild_id)
+                .cloned()
+                .unwrap_or_else(|| requiem_i18n::t!("emoji-picker-stickers").to_string());
+            ordered.push((*guild_id, name, None));
+        }
+    });
+    if env.is_none() {
+        ordered.sort_by_key(|(guild_id, _, _)| Some(*guild_id) != current_guild);
+    }
+
+    let mut sections_data = Vec::new();
+    for (guild_id, name, icon) in ordered {
+        let available: Vec<Sticker> = by_guild
+            .get(&guild_id)
+            .map(|stickers| {
+                stickers
+                    .iter()
+                    .filter(|sticker| sticker.available)
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        if available.is_empty() {
+            continue;
+        }
+        sections_data.push((guild_id, name, icon, available));
+    }
+
+    let mut lookup = HashMap::new();
+    let mut guild_names = HashMap::new();
+    let mut first_by_guild = HashMap::new();
+    let mut first_key = None;
+    for (guild_id, name, _, available) in &sections_data {
+        guild_names.insert(*guild_id, name.clone());
+        for sticker in available {
+            let key = StickerKey {
+                guild: *guild_id,
+                sticker: sticker.id,
+            };
+            if first_key.is_none() {
+                first_key = Some(key);
+            }
+            first_by_guild.entry(*guild_id).or_insert(key);
+            lookup.insert(key, sticker.clone());
+        }
+    }
+
+    let flags = Rc::new(RefCell::new(HashMap::new()));
+    for key in lookup.keys() {
+        flags.borrow_mut().insert(*key, signal(Some(*key) == first_key));
+    }
+    let hovered = signal(first_key);
+    let set_hovered = {
+        let hovered = hovered.clone();
+        let flags = flags.clone();
+        Rc::new(move |key: Option<StickerKey>| {
+            let target = key.or(first_key);
+            let updates: Vec<(Signal<bool>, bool)> = flags
+                .borrow()
+                .iter()
+                .map(|(key, flag)| (flag.clone(), Some(*key) == target))
+                .collect();
+            for (flag, wanted) in updates {
+                if flag.peek() != wanted {
+                    flag.set(wanted);
+                }
+            }
+            if hovered.peek() != target {
+                hovered.set(target);
+            }
+        })
+    };
+
+    let mut sections = Vec::new();
+    for (guild_id, name, _, available) in &sections_data {
+        let mut tiles = Vec::new();
+        for sticker in available {
+            let key = StickerKey {
+                guild: *guild_id,
+                sticker: sticker.id,
+            };
+            let selected = flags
+                .borrow()
+                .get(&key)
+                .cloned()
+                .unwrap_or_else(|| signal(false));
+            let leave_hovered = hovered.clone();
+            let on_hover = {
+                let set_hovered = set_hovered.clone();
+                move |entered: bool| {
+                    if entered {
+                        set_hovered(Some(key));
+                    } else if leave_hovered.peek() == Some(key) {
+                        set_hovered(None);
+                    }
+                }
+            };
+            tiles.push(sticker_tile(
+                sticker, images, image_tick, &on_pick, selected, on_hover,
+            ));
+        }
         sections.push(
             div().class(emoji_picker::STICKER_SECTION).children([
                 div().class(emoji_picker::PICKER_CATEGORY_HEADER).child(
-                    TextProps::new(name, 14.0)
+                    TextProps::new(name.clone(), 14.0)
                         .color(TEXT_STRONG)
                         .weight(Weight::BOLD)
                         .build(),
@@ -757,6 +917,164 @@ fn build_sticker_tab(
             ]),
         );
     }
+
+    let offsets = sticker_section_offsets(
+        &sections_data
+            .iter()
+            .map(|(guild_id, _, _, available)| (*guild_id, available.len()))
+            .collect::<Vec<_>>(),
+    );
+    let active = signal(
+        current_guild
+            .filter(|id| sections_data.iter().any(|(guild_id, _, _, _)| guild_id == id))
+            .or_else(|| sections_data.first().map(|(guild_id, _, _, _)| *guild_id)),
+    );
+    let mut rail = ScrollViewProps::default().build().class(emoji_picker::PICKER_RAIL);
+    for (guild_id, name, icon, _) in &sections_data {
+        let flag = signal(active.peek() == Some(*guild_id));
+        let pill = Node::new("div", RailPillWidget::new())
+            .class(emoji_picker::PICKER_RAIL_PILL)
+            .bind_class(flag.clone(), emoji_picker::PICKER_RAIL_PILL_SELECTED, "");
+        let y = offsets
+            .iter()
+            .find(|(_, id)| id == guild_id)
+            .map(|(y, _)| *y)
+            .unwrap_or_default();
+        let jump_guild = *guild_id;
+        let jump_active = active.clone();
+        let jump_hover = set_hovered.clone();
+        let jump_key = first_by_guild.get(guild_id).copied();
+        let item = ButtonProps::default()
+            .variant(ButtonVariant::Bare)
+            .extra_classes(vec![emoji_picker::PICKER_RAIL_ITEM.to_string()])
+            .on_click(move || {
+                scroll_animation::scroll_to(STICKER_SCROLL_ID, y);
+                jump_active.set(Some(jump_guild));
+                if let Some(key) = jump_key {
+                    jump_hover(Some(key));
+                }
+            })
+            .build()
+            .bind_class(flag, emoji_picker::PICKER_RAIL_ITEM_SELECTED, "")
+            .child(pill);
+        let icon_node = match env {
+            Some(env) => guild_icon_node_from(
+                images,
+                &env.backend,
+                image_tick,
+                name,
+                icon.as_deref(),
+                *guild_id,
+                emoji_picker::PICKER_RAIL_GUILD_ICON,
+            ),
+            None => div().class(emoji_picker::PICKER_RAIL_GUILD_ICON).child(
+                text(TextProps {
+                    content: guild::acronym(name),
+                    size: 9.0,
+                    color: TEXT_DEFAULT,
+                    weight: Weight::SEMI_BOLD.into(),
+                    ..Default::default()
+                }),
+            ),
+        };
+        rail = rail.child(item.child(icon_node));
+    }
+
+    let footer = {
+        let hovered = hovered.clone();
+        let images = images.clone();
+        let image_tick = image_tick.clone();
+        Node::reactive(move || {
+            let key = hovered.get().or(first_key);
+            let (Some(key), Some(sticker)) = (
+                key,
+                key.and_then(|key| lookup.get(&key).cloned()),
+            ) else {
+                return div().class(emoji_picker::PICKER_FOOTER);
+            };
+            let guild = guild_names
+                .get(&key.guild)
+                .cloned()
+                .unwrap_or_default();
+            div()
+                .class(emoji_picker::PICKER_FOOTER)
+                .child(sticker_image_node(
+                    &sticker,
+                    &images,
+                    &image_tick,
+                    emoji_picker::STICKER_FOOTER_IMAGE,
+                ))
+                .child(
+                    div()
+                        .class(emoji_picker::PICKER_FOOTER_TEXT)
+                        .child(text(TextProps {
+                            content: sticker.name.clone(),
+                            size: 16.0,
+                            color: TEXT_STRONG,
+                            weight: Weight::SEMI_BOLD.into(),
+                            ..Default::default()
+                        }))
+                        .child(
+                            div()
+                                .class(emoji_picker::PICKER_FOOTER_FROM)
+                                .child(text(TextProps {
+                                    content: requiem_i18n::t!("emoji-picker-from"),
+                                    size: 12.0,
+                                    color: TEXT_SECONDARY,
+                                    ..Default::default()
+                                }))
+                                .child(text(TextProps {
+                                    content: guild,
+                                    size: 12.0,
+                                    color: TEXT_SECONDARY,
+                                    weight: Weight::SEMI_BOLD.into(),
+                                    ..Default::default()
+                                })),
+                        ),
+                )
+        })
+    };
+
+    let mut grid_column = div().class(emoji_picker::PICKER_GRID_TAB_COLUMN);
+    if sections_data.is_empty() {
+        grid_column = grid_column.child(div().class(emoji_picker::PICKER_EMPTY).child(
+            TextProps::new(
+                requiem_i18n::t!("emoji-picker-stickers-empty").to_string(),
+                14.0,
+            )
+            .color(TEXT_SECONDARY)
+            .build(),
+        ));
+    } else {
+        let offsets_for_scroll = offsets.clone();
+        let active_for_scroll = active.clone();
+        let scroll = ScrollViewProps::default()
+            .on_scroll(move |offset_y, _| {
+                let current = offsets_for_scroll
+                    .iter()
+                    .rev()
+                    .find(|(y, _)| *y <= offset_y + 20.0)
+                    .map(|(_, guild_id)| *guild_id);
+                if active_for_scroll.peek() != current {
+                    active_for_scroll.set(current);
+                }
+            })
+            .build()
+            .class(emoji_picker::PICKER_GRID_SCROLL)
+            .dom_id(STICKER_SCROLL_ID)
+            .child(div().class(emoji_picker::PICKER_GRID_COLUMN).children(sections));
+        grid_column = grid_column.child(scroll);
+    }
+    grid_column = grid_column.child(footer);
+    let body = if sections_data.is_empty() {
+        grid_column
+    } else {
+        div()
+            .class(emoji_picker::PICKER_BODY)
+            .child(rail)
+            .child(grid_column)
+    }
+    .style("flex-grow: 1; flex-shrink: 1; min-height: 0px; width: 100%");
 
     let header = div()
         .class(emoji_picker::PICKER_HEADER)
@@ -768,25 +1086,26 @@ fn build_sticker_tab(
             .color(TEXT_MUTED)
             .build(),
         );
-    let body = if sections.is_empty() {
-        div().class(emoji_picker::PICKER_EMPTY).child(
-            TextProps::new(
-                requiem_i18n::t!("emoji-picker-stickers-empty").to_string(),
-                14.0,
-            )
-            .color(TEXT_SECONDARY)
-            .build(),
-        )
-    } else {
-        ScrollViewProps::default()
-            .build()
-            .class(emoji_picker::PICKER_GRID_SCROLL)
-            .child(div().class(emoji_picker::PICKER_GRID_COLUMN).children(sections))
-    };
     div()
         .class(emoji_picker::PICKER_TAB_CONTENT)
         .child(header)
         .child(body)
+}
+
+fn sticker_image_node(
+    sticker: &Sticker,
+    images: &ImageCache,
+    image_tick: &Signal<u64>,
+    class: &'static str,
+) -> Node {
+    let url = sticker.image_url();
+    let initial = images.get_or_decode_image(&url);
+    let image = Node::new("div", ImageWidget::new(initial.clone())).class(class);
+    if initial.is_some() {
+        return image;
+    }
+    let images = images.clone();
+    image.bind_image(image_tick.clone(), move || images.get_or_decode_image(&url))
 }
 
 fn sticker_tile(
@@ -794,28 +1113,24 @@ fn sticker_tile(
     images: &ImageCache,
     image_tick: &Signal<u64>,
     on_pick: &Rc<dyn Fn(Id<StickerMarker>)>,
+    selected: Signal<bool>,
+    on_hover: impl FnMut(bool) + 'static,
 ) -> Node {
     let id = sticker.id;
     let on_pick = on_pick.clone();
-    let url = sticker.image_url();
-    let initial = images.get_or_decode_image(&url);
-    let image = Node::new("div", ImageWidget::new(initial.clone()))
-        .class(emoji_picker::STICKER_TILE_IMAGE);
-    let image = if initial.is_some() {
-        image
-    } else {
-        let images = images.clone();
-        let url = url.clone();
-        image.bind_image(image_tick.clone(), move || {
-            images.get_or_decode_image(&url)
-        })
-    };
     ButtonProps::default()
         .variant(ButtonVariant::Bare)
         .extra_classes(vec![emoji_picker::STICKER_TILE.to_string()])
         .on_click(move || on_pick(id))
+        .on_hover_change(on_hover)
         .build()
-        .child(image)
+        .bind_class(selected, emoji_picker::STICKER_TILE_SELECTED, "")
+        .child(sticker_image_node(
+            sticker,
+            images,
+            image_tick,
+            emoji_picker::STICKER_TILE_IMAGE,
+        ))
 }
 
 fn nav_tab_label(content: &str) -> Node {
@@ -1861,6 +2176,18 @@ mod lookup_tests {
         );
         state.apply_event(&event);
         state
+    }
+
+    #[test]
+    fn sticker_rail_jumps_to_the_start_of_each_fixed_grid_section() {
+        let first = Id::<GuildMarker>::new(1);
+        let second = Id::<GuildMarker>::new(2);
+        let offsets = sticker_section_offsets(&[(first, 13), (second, 6)]);
+
+        assert_eq!(offsets[0].1, first);
+        assert_eq!(offsets[0].0, 0.0);
+        assert_eq!(offsets[1].1, second);
+        assert_eq!(offsets[1].0, 244.0);
     }
 
     #[test]

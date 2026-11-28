@@ -4252,6 +4252,7 @@ fn build_composer(
                 on_pick_sticker.clone(),
                 picker_guild,
                 Some(custom),
+                Some(&picker_env),
             )
             .style("right: 0px; bottom: 0px")
         });
