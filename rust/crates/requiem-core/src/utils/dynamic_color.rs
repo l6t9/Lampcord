@@ -647,6 +647,9 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_color(&mut out, "control-primary-background-active", brand_active);
     // Foreground on the brand fill (tooltips and primary buttons).
     insert_color(&mut out, "control-primary-text-default", scheme.on_primary());
+    // Material 3 switch roles, matching Metrolist's MaterialTheme colors.
+    insert_color(&mut out, "control-primary-container-text-default", scheme.on_primary_container());
+    insert_color(&mut out, "outline", scheme.outline());
     insert_color(&mut out, "gif-category-fade-blurple", brand);
     insert_alpha(&mut out, "mention-background", brand, 0x2e);
     insert_alpha(&mut out, "background-mod-subtle", brand, 0x12);

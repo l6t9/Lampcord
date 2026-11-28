@@ -1,8 +1,9 @@
 use crate::colors::{BACKGROUND_MOD_SUBTLE, BRAND, token};
 use crate::icon_handle::Icon;
-use skia_safe::{Canvas, Color, Paint, PaintStyle, PathBuilder, RRect, Rect, paint::Cap};
-use std::cell::Cell;
+use skia_safe::{Canvas, Color, Paint, PaintStyle, Path, RRect, Rect};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::time::Instant;
 
 use crate::style::ComputedStyle;
 use crate::widget::anim::{ToggleState, keyframe, lerp_color};
@@ -16,20 +17,19 @@ pub struct SwitchWidget {
 
     press: Rc<Cell<ToggleState>>,
     hovered: Rc<Cell<bool>>,
+    m3e_motion: RefCell<M3eMotion>,
 }
 
 thread_local! {
     static M3E_STYLE: Cell<bool> = const { Cell::new(false) };
 }
 
-const THUMB_X: [Icon; 2] = [
-    Icon::Named("shape/switch_thumb_x_a"),
-    Icon::Named("shape/switch_thumb_x_b"),
-];
-const THUMB_CHECK: [Icon; 2] = [
-    Icon::Named("shape/switch_thumb_check_a"),
-    Icon::Named("shape/switch_thumb_check_b"),
-];
+// Metrolist's `ExpressiveSwitch` uses Material 3's `Switch` with these two
+// filled Material Symbols in a 16dp thumb icon slot.
+const THUMB_CHECK: Icon = Icon::Local("M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z");
+const THUMB_CLOSE: Icon = Icon::Local(
+    "m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z",
+);
 
 const THUMB_ICON_OFF: Color = Color::from_argb(255, 0x2f, 0x30, 0x35);
 
@@ -52,51 +52,128 @@ const COLOR_RAMP: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 
 const M3E_TRACK_WIDTH: f32 = 52.0;
 const M3E_TRACK_HEIGHT: f32 = 32.0;
-const M3E_THUMB_UNCHECKED: f32 = 16.0;
 const M3E_THUMB_CHECKED: f32 = 24.0;
 const M3E_THUMB_PRESSED: f32 = 28.0;
-const M3E_STATE_LAYER: f32 = 40.0;
+const M3E_TRACK_PADDING: f32 = (M3E_TRACK_HEIGHT - M3E_THUMB_CHECKED) / 2.0;
 const M3E_ICON_SIZE: f32 = 16.0;
-const M3E_STROKE_WIDTH: f32 = 2.0;
-const M3E_SPRING_OMEGA: f32 = 12.0;
-const M3E_SETTLE_SECS: f32 = 0.75;
+const M3E_ICON_VIEWPORT: f32 = 960.0;
+const M3E_OUTLINE_WIDTH: f32 = 2.0;
+const M3E_STATE_LAYER: f32 = 40.0;
+// Material 3's expressive `FastSpatial` spring: stiffness 800, damping ratio 0.6.
+const M3E_SPRING_STIFFNESS: f32 = 800.0;
+const M3E_SPRING_DAMPING_RATIO: f32 = 0.6;
+const M3E_SETTLE_THRESHOLD: f32 = 0.01;
+const M3E_MAX_DELTA: f32 = 1.0 / 30.0;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct IconSegment {
-    start_x: f32,
-    start_y: f32,
-    end_x: f32,
-    end_y: f32,
+#[derive(Clone, Copy, Debug)]
+struct SpringValue {
+    value: f32,
+    velocity: f32,
+    target: f32,
 }
 
-impl IconSegment {
-    const fn new(sx: f32, sy: f32, ex: f32, ey: f32) -> Self {
+impl SpringValue {
+    fn new(value: f32) -> Self {
         Self {
-            start_x: sx,
-            start_y: sy,
-            end_x: ex,
-            end_y: ey,
+            value,
+            velocity: 0.0,
+            target: value,
         }
     }
 
-    fn lerp(self, other: Self, t: f32) -> Self {
-        Self {
-            start_x: self.start_x + (other.start_x - self.start_x) * t,
-            start_y: self.start_y + (other.start_y - self.start_y) * t,
-            end_x: self.end_x + (other.end_x - self.end_x) * t,
-            end_y: self.end_y + (other.end_y - self.end_y) * t,
+    fn snap_to(&mut self, target: f32) {
+        self.value = target;
+        self.velocity = 0.0;
+        self.target = target;
+    }
+
+    fn step(&mut self, dt: f32) -> bool {
+        let damping = 2.0 * M3E_SPRING_DAMPING_RATIO * M3E_SPRING_STIFFNESS.sqrt();
+        let acceleration =
+            -M3E_SPRING_STIFFNESS * (self.value - self.target) - damping * self.velocity;
+        self.velocity += acceleration * dt;
+        self.value += self.velocity * dt;
+
+        if (self.value - self.target).abs() < M3E_SETTLE_THRESHOLD
+            && self.velocity.abs() < M3E_SETTLE_THRESHOLD
+        {
+            self.snap_to(self.target);
+            false
+        } else {
+            true
         }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct M3eMotion {
+    offset: SpringValue,
+    size: SpringValue,
+    last: Option<Instant>,
+}
+
+impl M3eMotion {
+    fn advance(&mut self, offset_target: f32, size_target: f32, snap: bool) -> bool {
+        let now = Instant::now();
+        let Some(last) = self.last else {
+            self.last = Some(now);
+            self.offset.snap_to(offset_target);
+            self.size.snap_to(size_target);
+            return false;
+        };
+        self.last = Some(now);
+
+        if snap {
+            self.offset.snap_to(offset_target);
+            self.size.snap_to(size_target);
+            self.last = Some(now);
+            return false;
+        }
+
+        let target_changed = self.offset.target != offset_target || self.size.target != size_target;
+        if target_changed {
+            // The UI can sit idle for a long time. Keep the current value and
+            // velocity, but do not integrate the whole idle gap into the spring.
+            self.offset.target = offset_target;
+            self.size.target = size_target;
+            self.last = Some(now);
+            return (self.offset.value - offset_target).abs() > M3E_SETTLE_THRESHOLD
+                || (self.size.value - size_target).abs() > M3E_SETTLE_THRESHOLD;
+        }
+
+        let elapsed = (now - last).as_secs_f32();
+        if elapsed > M3E_MAX_DELTA * 4.0 {
+            self.offset.snap_to(offset_target);
+            self.size.snap_to(size_target);
+            return false;
+        }
+
+        let elapsed = elapsed.min(M3E_MAX_DELTA);
+        let steps = ((elapsed / (1.0 / 120.0)).ceil() as usize).clamp(1, 8);
+        let step = elapsed / steps as f32;
+        let mut animating = false;
+        for _ in 0..steps {
+            animating |= self.offset.step(step);
+            animating |= self.size.step(step);
+        }
+        animating
     }
 }
 
 impl SwitchWidget {
     pub fn new(state: ToggleState) -> Self {
+        let (offset, size) = m3e_targets(state.on, false, false);
         Self {
             state,
             icons: false,
             m3e: Self::m3e_style(),
             press: Rc::new(Cell::new(ToggleState::new(false))),
             hovered: Rc::new(Cell::new(false)),
+            m3e_motion: RefCell::new(M3eMotion {
+                offset: SpringValue::new(offset),
+                size: SpringValue::new(size),
+                last: None,
+            }),
         }
     }
 
@@ -129,19 +206,32 @@ impl Widget for SwitchWidget {
         let elapsed = self.state.changed_at.elapsed().as_secs_f32();
         if self.m3e {
             let press = self.press.get();
-            let press_elapsed = press.changed_at.elapsed().as_secs_f32();
-            if elapsed < M3E_SETTLE_SECS || press_elapsed < M3E_SETTLE_SECS {
+            let pressed = press.on;
+            let (offset_target, size_target) = m3e_targets(self.state.on, pressed, self.icons);
+            let animating =
+                self.m3e_motion
+                    .borrow_mut()
+                    .advance(offset_target, size_target, pressed);
+            if animating {
+                let pad = (M3E_STATE_LAYER - M3E_TRACK_HEIGHT) / 2.0;
                 crate::paint::animate_region(
                     canvas,
-                    Rect::from_xywh(rect.x, rect.y, rect.width, rect.height),
+                    Rect::from_xywh(
+                        rect.x - pad,
+                        rect.y - pad,
+                        rect.width + pad * 2.0,
+                        rect.height + pad * 2.0,
+                    ),
                 );
             }
+            let motion = self.m3e_motion.borrow();
             paint_m3e(
                 canvas,
                 rect,
                 self.state.on,
-                elapsed,
-                press,
+                motion.offset.value,
+                motion.size.value,
+                pressed,
                 self.hovered.get(),
                 self.icons,
             );
@@ -230,10 +320,10 @@ impl Widget for SwitchWidget {
             } else {
                 self.state.on
             };
-            let (paths, color) = if showing_on {
+            let (icon, color) = if showing_on {
                 (THUMB_CHECK, BRAND)
             } else {
-                (THUMB_X, THUMB_ICON_OFF)
+                (THUMB_CLOSE, THUMB_ICON_OFF)
             };
 
             let unit = box_size / 24.0;
@@ -243,87 +333,53 @@ impl Widget for SwitchWidget {
             let mut icon_paint = Paint::default();
             icon_paint.set_color(color);
             icon_paint.set_anti_alias(true);
-            for glyph in paths {
-                if let Some(path) = skia_safe::Path::from_svg(glyph.path()) {
-                    canvas.draw_path(&path, &icon_paint);
-                }
+            if let Some(path) = Path::from_svg(icon.path()) {
+                canvas.draw_path(&path, &icon_paint);
             }
             canvas.restore();
         }
     }
 }
 
-fn m3e_position(on: bool, elapsed: f32) -> f32 {
-    // Critical damping from Kiite's standard spring profile (k=144, c=24).
-    let tail = (1.0 + M3E_SPRING_OMEGA * elapsed) * (-M3E_SPRING_OMEGA * elapsed).exp();
-    if on { 1.0 - tail } else { tail }.clamp(0.0, 1.0)
-}
-
-fn m3e_thumb_geometry(pos: f32, press_pos: f32, icons: bool) -> (f32, f32, f32) {
-    let off = if icons {
+fn m3e_targets(on: bool, pressed: bool, icons: bool) -> (f32, f32) {
+    let size = if pressed {
+        M3E_THUMB_PRESSED
+    } else if icons || on {
         M3E_THUMB_CHECKED
     } else {
-        M3E_THUMB_UNCHECKED
+        16.0
     };
-    let idle = off + (M3E_THUMB_CHECKED - off) * pos;
-    let size = idle + (M3E_THUMB_PRESSED - idle) * press_pos;
-    let half_h = M3E_TRACK_HEIGHT / 2.0;
-    let cx = half_h + (M3E_TRACK_WIDTH - M3E_TRACK_HEIGHT) * pos;
-    (cx - size / 2.0, half_h - size / 2.0, size)
+    let min_offset = (M3E_TRACK_HEIGHT - size) / 2.0;
+    let max_offset = M3E_TRACK_WIDTH - M3E_THUMB_CHECKED - M3E_TRACK_PADDING;
+    let offset = if pressed {
+        if on {
+            max_offset - M3E_OUTLINE_WIDTH
+        } else {
+            min_offset
+        }
+    } else if on {
+        max_offset
+    } else {
+        min_offset
+    };
+    (offset, size)
 }
 
-fn m3e_icon_segments(pos: f32) -> (IconSegment, IconSegment) {
-    let unchecked = (
-        IconSegment::new(3.5, 3.5, 12.5, 12.5),
-        IconSegment::new(3.5, 12.5, 12.5, 3.5),
-    );
-    let checked = (
-        IconSegment::new(2.7, 8.4, 6.0, 11.7),
-        IconSegment::new(6.0, 11.7, 13.3, 4.4),
-    );
-    (
-        unchecked.0.lerp(checked.0, pos),
-        unchecked.1.lerp(checked.1, pos),
-    )
-}
-
-fn draw_m3e_icon(
-    canvas: &Canvas,
-    thumb: Rect,
-    first: IconSegment,
-    second: IconSegment,
-    color: Color,
-    icon_box: f32,
-) {
-    let scale = icon_box / M3E_ICON_SIZE;
-    let origin_x = thumb.x() + (thumb.width() - icon_box) / 2.0;
-    let origin_y = thumb.y() + (thumb.height() - icon_box) / 2.0;
-    let mut builder = PathBuilder::new();
-    builder.move_to((
-        origin_x + first.start_x * scale,
-        origin_y + first.start_y * scale,
-    ));
-    builder.line_to((
-        origin_x + first.end_x * scale,
-        origin_y + first.end_y * scale,
-    ));
-    builder.move_to((
-        origin_x + second.start_x * scale,
-        origin_y + second.start_y * scale,
-    ));
-    builder.line_to((
-        origin_x + second.end_x * scale,
-        origin_y + second.end_y * scale,
-    ));
-    let path = builder.detach();
-
+fn draw_thumb_icon(canvas: &Canvas, thumb: Rect, icon: Icon, color: Color) {
+    let scale = M3E_ICON_SIZE / M3E_ICON_VIEWPORT;
+    let left = thumb.x() + (thumb.width() - M3E_ICON_SIZE) / 2.0;
+    let top = thumb.y() + (thumb.height() - M3E_ICON_SIZE) / 2.0;
+    canvas.save();
+    canvas.translate((left, top));
+    canvas.scale((scale, scale));
+    canvas.translate((0.0, M3E_ICON_VIEWPORT));
     let mut paint = Paint::default();
     paint.set_color(color);
     paint.set_anti_alias(true);
-    paint.set_style(PaintStyle::Stroke);
-    paint.set_stroke_width(M3E_STROKE_WIDTH * scale);
-    paint.set_stroke_cap(Cap::Round);
-    canvas.draw_path(&path, &paint);
+    if let Some(path) = Path::from_svg(icon.path()) {
+        canvas.draw_path(&path, &paint);
+    }
+    canvas.restore();
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -331,15 +387,12 @@ fn paint_m3e(
     canvas: &Canvas,
     rect: AbsoluteRect,
     on: bool,
-    elapsed: f32,
-    press: ToggleState,
+    offset: f32,
+    size: f32,
+    pressed: bool,
     hovered: bool,
     icons: bool,
 ) {
-    let pos = m3e_position(on, elapsed);
-    let press_pos = m3e_position(press.on, press.changed_at.elapsed().as_secs_f32());
-    let (left, top, size) = m3e_thumb_geometry(pos, press_pos, icons);
-
     let track_width = rect.width.max(M3E_TRACK_WIDTH);
     let track_height = rect.height.max(M3E_TRACK_HEIGHT);
     let track = Rect::from_xywh(
@@ -351,36 +404,42 @@ fn paint_m3e(
     let radius = track_height / 2.0;
 
     let primary = token("control-primary-background-default", BRAND);
-    let unchecked = token(
+    let on_primary = token("control-primary-text-default", Color::WHITE);
+    let surface_highest = token(
         "background-surface-highest",
         Color::from_argb(255, 0x2b, 0x2d, 0x31),
     );
-    let outline = token("text-muted", OFF_BORDER);
-    let track_color = lerp_color(unchecked, primary, pos);
+    let outline = token("outline", token("text-muted", OFF_BORDER));
 
     let mut track_paint = Paint::default();
-    track_paint.set_color(track_color);
+    track_paint.set_color(if on { primary } else { surface_highest });
     track_paint.set_anti_alias(true);
     canvas.draw_rrect(RRect::new_rect_xy(track, radius, radius), &track_paint);
 
-    let mut border_paint = Paint::default();
-    border_paint.set_color(outline.with_a((255.0 * (1.0 - pos)).round() as u8));
-    border_paint.set_anti_alias(true);
-    border_paint.set_style(PaintStyle::Stroke);
-    border_paint.set_stroke_width(M3E_STROKE_WIDTH);
-    canvas.draw_rrect(
-        RRect::new_rect_xy(
-            track.with_inset((M3E_STROKE_WIDTH / 2.0, M3E_STROKE_WIDTH / 2.0)),
-            radius - M3E_STROKE_WIDTH / 2.0,
-            radius - M3E_STROKE_WIDTH / 2.0,
-        ),
-        &border_paint,
+    if !on {
+        let mut border_paint = Paint::default();
+        border_paint.set_color(outline);
+        border_paint.set_anti_alias(true);
+        border_paint.set_style(PaintStyle::Stroke);
+        border_paint.set_stroke_width(M3E_OUTLINE_WIDTH);
+        canvas.draw_rrect(
+            RRect::new_rect_xy(
+                track.with_inset((M3E_OUTLINE_WIDTH / 2.0, M3E_OUTLINE_WIDTH / 2.0)),
+                radius - M3E_OUTLINE_WIDTH / 2.0,
+                radius - M3E_OUTLINE_WIDTH / 2.0,
+            ),
+            &border_paint,
+        );
+    }
+
+    let thumb_bounds = Rect::from_xywh(
+        track.x() + offset,
+        track.y() + (M3E_TRACK_HEIGHT - size) / 2.0,
+        size,
+        size,
     );
 
-    let thumb_bounds = Rect::from_xywh(track.x() + left, track.y() + top, size, size);
-
-    let active = hovered || press.on;
-    let state_opacity: f32 = if press.on {
+    let state_opacity: f32 = if pressed {
         0.1
     } else if hovered {
         0.08
@@ -388,11 +447,7 @@ fn paint_m3e(
         0.0
     };
     if state_opacity > 0.0 {
-        let state_color = if on {
-            primary
-        } else {
-            token("text-strong", Color::WHITE)
-        };
+        let state_color = if on { on_primary } else { outline };
         let layer_radius = M3E_STATE_LAYER / 2.0;
         let cx = thumb_bounds.x() + size / 2.0;
         let cy = thumb_bounds.y() + size / 2.0;
@@ -411,17 +466,7 @@ fn paint_m3e(
         );
     }
 
-    let thumb_color = if on {
-        if active {
-            token("control-primary-background-hover", BRAND)
-        } else {
-            token("control-primary-text-default", Color::WHITE)
-        }
-    } else if active {
-        token("text-strong", Color::WHITE)
-    } else {
-        outline
-    };
+    let thumb_color = if on { on_primary } else { outline };
     let mut thumb_paint = Paint::default();
     thumb_paint.set_color(thumb_color);
     thumb_paint.set_anti_alias(true);
@@ -432,13 +477,16 @@ fn paint_m3e(
 
     if icons {
         let icon_color = if on {
-            primary
+            token("control-primary-container-text-default", primary)
         } else {
-            token("background-surface-highest", THUMB_ICON_OFF)
+            surface_highest
         };
-        let icon_box = M3E_ICON_SIZE * (size / M3E_THUMB_CHECKED).min(1.0);
-        let (first, second) = m3e_icon_segments(pos);
-        draw_m3e_icon(canvas, thumb_bounds, first, second, icon_color, icon_box);
+        draw_thumb_icon(
+            canvas,
+            thumb_bounds,
+            if on { THUMB_CHECK } else { THUMB_CLOSE },
+            icon_color,
+        );
     }
 }
 
@@ -447,18 +495,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn m3e_geometry_matches_kiite() {
-        assert_eq!(m3e_thumb_geometry(0.0, 0.0, false), (8.0, 8.0, 16.0));
-        assert_eq!(m3e_thumb_geometry(0.0, 0.0, true), (4.0, 4.0, 24.0));
-        assert_eq!(m3e_thumb_geometry(1.0, 0.0, false), (24.0, 4.0, 24.0));
-        assert_eq!(m3e_thumb_geometry(1.0, 1.0, true), (22.0, 2.0, 28.0));
+    fn m3e_geometry_matches_material_switch() {
+        assert_eq!(m3e_targets(false, false, true), (4.0, 24.0));
+        assert_eq!(m3e_targets(true, false, true), (24.0, 24.0));
+        assert_eq!(m3e_targets(false, true, true), (2.0, 28.0));
+        assert_eq!(m3e_targets(true, true, true), (22.0, 28.0));
+        assert_eq!(m3e_targets(false, false, false), (8.0, 16.0));
+        assert_eq!(m3e_targets(true, false, false), (24.0, 24.0));
+        assert!(Path::from_svg(THUMB_CHECK.path()).is_some());
+        assert!(Path::from_svg(THUMB_CLOSE.path()).is_some());
     }
 
     #[test]
-    fn m3e_spring_starts_at_the_old_state_and_settles() {
-        assert_eq!(m3e_position(true, 0.0), 0.0);
-        assert_eq!(m3e_position(false, 0.0), 1.0);
-        assert!(m3e_position(true, M3E_SETTLE_SECS) > 0.99);
-        assert!(m3e_position(false, M3E_SETTLE_SECS) < 0.01);
+    fn m3e_motion_uses_the_expressive_fast_spatial_spring() {
+        let mut motion = M3eMotion {
+            offset: SpringValue::new(4.0),
+            size: SpringValue::new(24.0),
+            last: None,
+        };
+        motion.last = Some(Instant::now());
+        assert!(motion.advance(24.0, 24.0, false));
+        assert_eq!(motion.offset.value, 4.0);
+
+        let mut animating = false;
+        for _ in 0..12 {
+            motion.last = Some(Instant::now() - std::time::Duration::from_millis(16));
+            animating |= motion.advance(24.0, 24.0, false);
+        }
+        assert!(animating);
+        assert!(motion.offset.value > 4.0);
+
+        motion.advance(2.0, 28.0, true);
+        assert_eq!(motion.offset.value, 2.0);
+        assert_eq!(motion.size.value, 28.0);
     }
 }
