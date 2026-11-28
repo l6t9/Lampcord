@@ -85,10 +85,13 @@ pub fn switch(props: SwitchProps) -> Node {
     let btn = ButtonWidget::new().with_on_click(move || on_change(!on));
 
     let mut widget = SwitchWidget::new(props.state);
-    if props.icon {
+    if props.icon || SwitchWidget::m3e_style() {
         widget = widget.with_icons();
     }
     let mut track = Node::new("div", widget).class(classes_switch::TRACK);
+    if SwitchWidget::m3e_style() {
+        track = track.style("width: 52px; height: 32px;");
+    }
     if props.disabled {
         track = track.class(classes_switch::DISABLED);
     }

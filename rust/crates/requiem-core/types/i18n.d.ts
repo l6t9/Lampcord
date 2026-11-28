@@ -1479,12 +1479,14 @@ interface Translations {
   "settings-modal-activity": undefined;
   "settings-modal-activity-privacy": undefined;
   "settings-modal-add": undefined;
+  "settings-modal-app-icon": undefined;
   "settings-modal-app-updates": undefined;
   "settings-modal-appearance": undefined;
   "settings-modal-are-you-sure-you-want-to": undefined;
   "settings-modal-authorized-apps": undefined;
   "settings-modal-billing": undefined;
   "settings-modal-change-your-password": undefined;
+  "settings-modal-chat-box": undefined;
   "settings-modal-connections": undefined;
   "settings-modal-content-social": undefined;
   "settings-modal-current-device": undefined;
@@ -1512,10 +1514,13 @@ interface Translations {
   "settings-modal-log-out-all-known-devices": undefined;
   "settings-modal-log-out-of-all-known-devices": undefined;
   "settings-modal-logged-in-devices": undefined;
+  "settings-modal-m3e-style-switches": undefined;
+  "settings-modal-m3e-style-switches-description": undefined;
   "settings-modal-manage": undefined;
   "settings-modal-message-display": undefined;
   "settings-modal-message-display-compact": undefined;
   "settings-modal-message-display-cozy": undefined;
+  "settings-modal-messages": undefined;
   "settings-modal-multi-factor-authentication": undefined;
   "settings-modal-n-devices": { count: number };
   "settings-modal-nitro": undefined;
@@ -1550,7 +1555,9 @@ interface Translations {
   "settings-modal-smooth-scrolling": undefined;
   "settings-modal-some-older-devices-may-not-be": undefined;
   "settings-modal-stay-informed-about-your-teen-s": undefined;
+  "settings-modal-streamer-mode": undefined;
   "settings-modal-subscriptions": undefined;
+  "settings-modal-switches": undefined;
   "settings-modal-sync-with-computer": undefined;
   "settings-modal-sync-with-computer-description": undefined;
   "settings-modal-system": undefined;

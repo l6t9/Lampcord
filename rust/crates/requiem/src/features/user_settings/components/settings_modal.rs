@@ -1,32 +1,32 @@
-use requiem_core::ui::language_settings as ls;
-use requiem_core::utils::dynamic_color::{self, AccentSource, PaletteStyle};
-use requiem_ui::components::FormItemProps;
-use requiem_ui::components::RadioGroupProps;
-use requiem_ui::components::RadioOption;
-use requiem_ui::components::SelectOption;
-use requiem_ui::components::SelectProps;
-use requiem_ui::widget::anim::ToggleState;
-use requiem_ui::widget::primitives::PopoverPanelWidget;
 use crate::features::voice::voice_settings;
 use crate::shell::classes::profile_settings;
 use crate::shell::classes::settings_modal;
 use requiem_core::plugins;
 use requiem_core::rest::endpoints::auth;
+use requiem_core::ui;
 use requiem_core::ui::account_popout;
 use requiem_core::ui::context_menu;
 use requiem_core::ui::emoji_picker;
+use requiem_core::ui::language_settings as ls;
 use requiem_core::ui::plugin_install;
 use requiem_core::ui::plugins_settings;
-use requiem_core::ui;
+use requiem_core::utils::dynamic_color::{self, AccentSource, PaletteStyle};
 use requiem_core::utils::link;
 use requiem_core::utils::prefs;
 use requiem_core::utils::time::TimeFormat;
 use requiem_ui::classes::modal;
 use requiem_ui::colors::{TEXT_ANCHOR, TEXT_LINK, TEXT_MUTED};
+use requiem_ui::components::FormItemProps;
 use requiem_ui::components::ModalSize;
+use requiem_ui::components::RadioGroupProps;
+use requiem_ui::components::RadioOption;
+use requiem_ui::components::SelectOption;
+use requiem_ui::components::SelectProps;
 use requiem_ui::components::SwitchProps;
 use requiem_ui::components::{Align, Justify, Padding, StackProps};
-use requiem_ui::components::{BadgeProps, BadgeVariant, badge};
+use requiem_ui::widget::anim::ToggleState;
+use requiem_ui::widget::primitives::PopoverPanelWidget;
+
 use requiem_ui::components::{HeadingLevel, TextVariant};
 use requiem_ui::icons::Icon;
 use requiem_ui::reveal;
@@ -56,10 +56,10 @@ use requiem_core::ui::{
     Fonts, SettingsSubPage, SettingsUiState, TEXT_DEFAULT, TEXT_SECONDARY, TEXT_STRONG,
 };
 use requiem_ui::icons::{
-    ACCESSIBILITY, ANGLE_BRACKETS, APPS, ARROWS_UP_DOWN, ARROW_SMALL_LEFT, BELL, BOOST_GEM,
-    CHECKMARK_SMALL_BOLD, CHEVRON_LARGE_RIGHT, CIRCLE_QUESTION, CREDIT_CARD, DOOR_EXIT, DOWNLOAD,
-    GIFT, KEYBOARD, LANGUAGE, LINK, MICROPHONE, NITRO_WHEEL, PAINT_PALETTE, PUZZLE_PIECE, SCREEN,
-    SHIELD_LOCK, SHIELD_USER, SUBSCRIPTION, USER, USER_PLATFORM, X_LARGE, X_SMALL,
+    ACCESSIBILITY, ANGLE_BRACKETS, APPS, ARROW_SMALL_LEFT, ARROWS_UP_DOWN, BELL, BOOST_GEM,
+    CHEVRON_LARGE_RIGHT, CIRCLE_QUESTION, CREDIT_CARD, DOOR_EXIT, DOWNLOAD, GIFT, KEYBOARD,
+    LANGUAGE, LINK, MICROPHONE, NITRO_WHEEL, PAINT_PALETTE, PUZZLE_PIECE, SCREEN, SHIELD_LOCK,
+    SHIELD_USER, SUBSCRIPTION, USER, USER_PLATFORM, X_LARGE, X_SMALL,
 };
 
 const SESSIONS_QUERY_KEY: &str = "auth/sessions";
@@ -69,16 +69,10 @@ const LOG_OUT_LABEL: &str = requiem_i18n::key!("settings-modal-log-out");
 struct NavItem {
     key: &'static str,
     icon_path: Icon,
-
-    badge: bool,
 }
 
 const fn item(key: &'static str, icon_path: Icon) -> NavItem {
-    NavItem {
-        key,
-        icon_path,
-        badge: false,
-    }
+    NavItem { key, icon_path }
 }
 
 fn nav_sections() -> Vec<(Option<&'static str>, Vec<NavItem>)> {
@@ -117,11 +111,10 @@ fn nav_sections() -> Vec<(Option<&'static str>, Vec<NavItem>)> {
             Some(requiem_i18n::key!("settings-modal-experience")),
             vec![
                 item(requiem_i18n::key!("settings-modal-voice-video"), MICROPHONE),
-                NavItem {
-                    key: requiem_i18n::key!("settings-modal-appearance"),
-                    icon_path: PAINT_PALETTE,
-                    badge: true,
-                },
+                item(
+                    requiem_i18n::key!("settings-modal-appearance"),
+                    PAINT_PALETTE,
+                ),
                 item(
                     requiem_i18n::key!("settings-modal-accessibility"),
                     ACCESSIBILITY,
@@ -153,11 +146,10 @@ fn nav_sections() -> Vec<(Option<&'static str>, Vec<NavItem>)> {
         ),
         (
             None,
-            vec![NavItem {
-                key: requiem_i18n::key!("settings-modal-log-out"),
-                icon_path: DOOR_EXIT,
-                badge: false,
-            }],
+            vec![item(
+                requiem_i18n::key!("settings-modal-log-out"),
+                DOOR_EXIT,
+            )],
         ),
     ]
 }
@@ -177,6 +169,15 @@ const ACCOUNT_SUBNAV: &[&str] = &[
     requiem_i18n::key!("settings-modal-password-security"),
     requiem_i18n::key!("settings-modal-account-standing"),
     requiem_i18n::key!("settings-modal-family-center"),
+];
+
+const APPEARANCE_SUBNAV: &[&str] = &[
+    requiem_i18n::key!("settings-modal-theme"),
+    requiem_i18n::key!("settings-modal-app-icon"),
+    requiem_i18n::key!("settings-modal-messages"),
+    requiem_i18n::key!("settings-modal-chat-box"),
+    requiem_i18n::key!("settings-modal-search"),
+    requiem_i18n::key!("settings-modal-streamer-mode"),
 ];
 
 #[allow(clippy::too_many_arguments)]
@@ -258,16 +259,10 @@ pub fn build(
     };
 
     let content_page = if sub_page.is_none() && category == VOICE_CATEGORY {
-        voice_settings::scroll_view(
-            settings_modal::SETTINGS_CONTENT_SCROLL,
-            page,
-        )
+        voice_settings::scroll_view(settings_modal::SETTINGS_CONTENT_SCROLL, page)
     } else if sub_page.is_none() && category == NOTIFICATIONS_CATEGORY {
         voice_settings::on_leave();
-        super::notification_settings::scroll_view(
-            settings_modal::SETTINGS_CONTENT_SCROLL,
-            page,
-        )
+        super::notification_settings::scroll_view(settings_modal::SETTINGS_CONTENT_SCROLL, page)
     } else {
         voice_settings::on_leave();
 
@@ -287,21 +282,17 @@ pub fn build(
         }) as Rc<dyn Fn()>
     });
 
-    let mut content = div()
-        .class(settings_modal::SETTINGS_CONTENT)
-        .children([
-            build_content_header(&category, sub_page, on_back, on_dismiss.clone()),
-            content_page,
-        ]);
+    let mut content = div().class(settings_modal::SETTINGS_CONTENT).children([
+        build_content_header(&category, sub_page, on_back, on_dismiss.clone()),
+        content_page,
+    ]);
 
     if sub_page.is_none() && category == super::profile_settings::PROFILES_CATEGORY {
         content = content.child(
-            div()
-                .class(profile_settings::BAR_WRAP)
-                .child(
-                    super::profile_settings::build_bottom_bar(state, settings_ui, queries, http)
-                        .class(profile_settings::BAR_HOST),
-                ),
+            div().class(profile_settings::BAR_WRAP).child(
+                super::profile_settings::build_bottom_bar(state, settings_ui, queries, http)
+                    .class(profile_settings::BAR_HOST),
+            ),
         );
     }
     let body = div()
@@ -327,8 +318,8 @@ pub(super) fn build_content_header(
 ) -> Node {
     let mut title_children: Vec<Node> = Vec::new();
     if let Some(back) = on_back {
-        let arrow = icon(ARROW_SMALL_LEFT, TEXT_SECONDARY)
-            .class(settings_modal::SETTINGS_CLOSE_ICON);
+        let arrow =
+            icon(ARROW_SMALL_LEFT, TEXT_SECONDARY).class(settings_modal::SETTINGS_CLOSE_ICON);
         title_children.push(
             ButtonProps::default()
                 .variant(ButtonVariant::Bare)
@@ -371,10 +362,8 @@ pub(super) fn build_content_header(
         .class(settings_modal::SETTINGS_CONTENT_TITLE)
         .children(title_children);
 
-    let close_icon = icon(X_LARGE, TEXT_SECONDARY).classes([
-        modal::MODAL_CLOSE_ICON,
-        settings_modal::SETTINGS_CLOSE_ICON,
-    ]);
+    let close_icon = icon(X_LARGE, TEXT_SECONDARY)
+        .classes([modal::MODAL_CLOSE_ICON, settings_modal::SETTINGS_CLOSE_ICON]);
     let close_btn = ButtonProps::default()
         .variant(ButtonVariant::Bare)
         .extra_classes(vec![
@@ -505,8 +494,7 @@ fn build_account_standing_section() -> Node {
 }
 
 fn build_leading_icon(path: Icon, color: Color) -> Node {
-    let glyph = icon(path, color)
-        .class(settings_modal::SETTINGS_INFO_ROW_LEADING_ICON);
+    let glyph = icon(path, color).class(settings_modal::SETTINGS_INFO_ROW_LEADING_ICON);
     div()
         .class(settings_modal::SETTINGS_INFO_ROW_LEADING)
         .child(glyph)
@@ -521,8 +509,7 @@ fn build_section_group(title: &str, rows: Vec<Node>) -> Node {
         .color(TEXT_STRONG)
         .build()
         .class(settings_modal::SETTINGS_SECTION_HEADING);
-    let heading_divider =
-        div().class(settings_modal::SETTINGS_SECTION_HEADING_DIVIDER);
+    let heading_divider = div().class(settings_modal::SETTINGS_SECTION_HEADING_DIVIDER);
     let rows_container = div()
         .class(settings_modal::SETTINGS_SECTION_ROWS)
         .children(rows);
@@ -677,13 +664,10 @@ fn build_devices_row(
     let trailing = match http {
         Some(http) => {
             let http = http.clone();
-            let result =
-                queries.query_default::<SessionsResponse, _, RestError>(
-                    SESSIONS_QUERY_KEY,
-                    move || async move {
-                        auth::get_sessions(&http).await
-                    },
-                );
+            let result = queries.query_default::<SessionsResponse, _, RestError>(
+                SESSIONS_QUERY_KEY,
+                move || async move { auth::get_sessions(&http).await },
+            );
             match (result.data.as_deref(), result.is_loading) {
                 (Some(sessions), _) => device_count_label(sessions.user_sessions.len()),
                 (None, true) => String::new(),
@@ -739,9 +723,7 @@ fn build_devices_page(state: &AppState, queries: &QueryClient, http: Option<&Htt
             queries
                 .query_default::<SessionsResponse, _, RestError>(
                     SESSIONS_QUERY_KEY,
-                    move || async move {
-                        auth::get_sessions(&http_for_query).await
-                    },
+                    move || async move { auth::get_sessions(&http_for_query).await },
                 )
                 .data
         }
@@ -837,8 +819,7 @@ fn build_device_group(label: &str, rows: Vec<Node>) -> Node {
 }
 
 fn build_device_row(session: &AuthSession, on_revoke: Option<Rc<dyn Fn()>>) -> Node {
-    let icon_node = icon(SCREEN, TEXT_DEFAULT)
-        .class(settings_modal::SETTINGS_DEVICE_ICON);
+    let icon_node = icon(SCREEN, TEXT_DEFAULT).class(settings_modal::SETTINGS_DEVICE_ICON);
 
     let os = session
         .client_info
@@ -882,14 +863,12 @@ fn build_device_row(session: &AuthSession, on_revoke: Option<Rc<dyn Fn()>>) -> N
 
     let mut row_children = vec![icon_node, stack];
     if let Some(on_revoke) = on_revoke {
-        let glyph = icon(X_SMALL, TEXT_SECONDARY)
-            .class(settings_modal::SETTINGS_DEVICE_REVOKE_ICON);
+        let glyph =
+            icon(X_SMALL, TEXT_SECONDARY).class(settings_modal::SETTINGS_DEVICE_REVOKE_ICON);
         row_children.push(
             ButtonProps::default()
                 .variant(ButtonVariant::Bare)
-                .extra_classes(vec![
-                    settings_modal::SETTINGS_DEVICE_REVOKE.to_string(),
-                ])
+                .extra_classes(vec![settings_modal::SETTINGS_DEVICE_REVOKE.to_string()])
                 .on_click(move || on_revoke())
                 .build()
                 .child(glyph),
@@ -902,8 +881,7 @@ fn build_device_row(session: &AuthSession, on_revoke: Option<Rc<dyn Fn()>>) -> N
 }
 
 fn build_older_devices_note() -> Node {
-    let icon_node = icon(SCREEN, TEXT_SECONDARY)
-        .class(settings_modal::SETTINGS_DEVICE_ICON);
+    let icon_node = icon(SCREEN, TEXT_SECONDARY).class(settings_modal::SETTINGS_DEVICE_ICON);
     let title = TextProps::styled(
         requiem_i18n::t!("settings-modal-some-older-devices-may-not-be").to_string(),
         TextVariant::TEXT_MD_SEMIBOLD,
@@ -988,6 +966,10 @@ thread_local! {
         let on = scroll_animation::smooth_scrolling();
         (requiem_ui_signal::signal(on), Cell::new(ToggleState::new(on)))
     };
+    static M3E_SWITCHES: (Signal<bool>, Cell<ToggleState>) = {
+        let on = prefs::m3e_switches();
+        (requiem_ui_signal::signal(on), Cell::new(ToggleState::new(on)))
+    };
 }
 
 fn build_accessibility_page() -> Node {
@@ -1005,59 +987,32 @@ fn build_accessibility_page() -> Node {
         .description(requiem_i18n::t!("settings-modal-glide-when-you-scroll-with-the").to_string())
         .build()
     });
-    let section = build_section_group(&requiem_i18n::t!("settings-modal-scrolling"), vec![switch]);
+    let scrolling_section =
+        build_section_group(&requiem_i18n::t!("settings-modal-scrolling"), vec![switch]);
+    let m3e_switch = Node::reactive(move || {
+        let (value, toggle) = M3E_SWITCHES.with(|(value, toggle)| (value.clone(), toggle.get()));
+        let on = value.get();
+        let state = toggle.set(on);
+        M3E_SWITCHES.with(|(_, toggle)| toggle.set(state));
+        SwitchProps::new(state, move |on: bool| {
+            prefs::set_m3e_switches(on);
+            value.set(on);
+        })
+        .label(requiem_i18n::t!("settings-modal-m3e-style-switches").to_string())
+        .description(requiem_i18n::t!("settings-modal-m3e-style-switches-description").to_string())
+        .build()
+    });
+    let switches_section = build_section_group(
+        &requiem_i18n::t!("settings-modal-switches"),
+        vec![m3e_switch],
+    );
     div()
         .class(settings_modal::SETTINGS_ACCOUNT_PAGE)
-        .child(section)
-}
-
-fn build_theme_swatch(
-    value: &'static str,
-    label: String,
-    background_class: &'static str,
-    icon_path: Option<Icon>,
-    selected: bool,
-    on_click: Rc<dyn Fn()>,
-) -> Node {
-    let mut swatch_classes = vec![
-        settings_modal::SETTINGS_THEME_SWATCH.to_string(),
-        background_class.to_string(),
-    ];
-    if selected {
-        swatch_classes.push(settings_modal::SETTINGS_THEME_SWATCH_SELECTED.to_string());
-    }
-
-    let mut glyphs = Vec::new();
-    if let Some(path) = icon_path {
-        glyphs.push(
-            icon(path, Color::WHITE).class(settings_modal::SETTINGS_THEME_SWATCH_ICON),
-        );
-    }
-    if selected {
-        let check_color = if value == "light" {
-            Color::BLACK
-        } else {
-            Color::WHITE
-        };
-        glyphs.push(
-            icon(CHECKMARK_SMALL_BOLD, check_color)
-                .class(settings_modal::SETTINGS_THEME_SWATCH_CHECK),
-        );
-    }
-
-    let swatch = ButtonProps::default()
-        .variant(ButtonVariant::Bare)
-        .extra_classes(swatch_classes)
-        .on_click(move || on_click())
-        .build()
-        .children(glyphs);
-    let label = TextProps::styled(label, TextVariant::TEXT_SM_NORMAL)
-        .color(if selected { TEXT_STRONG } else { TEXT_MUTED })
-        .build();
-
-    div()
-        .class(settings_modal::SETTINGS_THEME_SWATCH_ITEM)
-        .children([swatch, label])
+        .children([
+            scrolling_section,
+            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
+            switches_section,
+        ])
 }
 
 thread_local! {
@@ -1109,63 +1064,37 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
 
     let pick_theme = {
         let refresh = refresh.clone();
-        Rc::new(move |value: &'static str| {
+        Rc::new(move |value: &str| {
             prefs::select_theme(value);
             refresh();
         })
-    } as Rc<dyn Fn(&'static str)>;
-    let pick = |value: &'static str| {
-        let pick_theme = pick_theme.clone();
-        Rc::new(move || pick_theme(value)) as Rc<dyn Fn()>
-    };
+    } as Rc<dyn Fn(&str)>;
 
     let swatches = [
-        (
-            "auto",
-            requiem_i18n::t!("settings-modal-theme-auto"),
-            settings_modal::SETTINGS_THEME_SWATCH_AUTO,
-            Some(ARROWS_UP_DOWN),
-        ),
-        (
-            "light",
-            requiem_i18n::t!("settings-modal-theme-light"),
-            settings_modal::SETTINGS_THEME_SWATCH_LIGHT,
-            None,
-        ),
-        (
-            "ash",
-            requiem_i18n::t!("settings-modal-theme-ash"),
-            settings_modal::SETTINGS_THEME_SWATCH_ASH,
-            None,
-        ),
-        (
-            "dark",
-            requiem_i18n::t!("settings-modal-theme-dark"),
-            settings_modal::SETTINGS_THEME_SWATCH_DARK,
-            None,
-        ),
-        (
-            "onyx",
-            requiem_i18n::t!("settings-modal-theme-onyx"),
-            settings_modal::SETTINGS_THEME_SWATCH_ONYX,
-            None,
-        ),
+        ("auto", requiem_i18n::t!("settings-modal-theme-auto")),
+        ("light", requiem_i18n::t!("settings-modal-theme-light")),
+        ("ash", requiem_i18n::t!("settings-modal-theme-ash")),
+        ("dark", requiem_i18n::t!("settings-modal-theme-dark")),
+        ("onyx", requiem_i18n::t!("settings-modal-theme-onyx")),
     ];
-    let swatches = div().class(settings_modal::SETTINGS_THEME_SWATCHES).children(
-        swatches
-            .into_iter()
-            .map(|(value, label, class, glyph)| {
-                build_theme_swatch(
-                    value,
-                    label.to_string(),
-                    class,
-                    glyph,
-                    selected == value,
-                    pick(value),
-                )
-            })
-            .collect::<Vec<_>>(),
-    );
+    let theme_options = swatches
+        .into_iter()
+        .map(|(value, label)| {
+            let mut option = RadioOption::new(
+                value,
+                label.to_string(),
+                ToggleState::new(selected == value),
+            );
+            if value == "auto" {
+                option = option.with_icon(ARROWS_UP_DOWN);
+            }
+            option
+        })
+        .collect::<Vec<_>>();
+    let pick_theme = pick_theme.clone();
+    let swatches = RadioGroupProps::new(move |value: String| pick_theme(&value))
+        .options(theme_options)
+        .build();
 
     let sync_switch = {
         let refresh = refresh.clone();
@@ -1184,22 +1113,16 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
             refresh();
         })
         .label(requiem_i18n::t!("settings-modal-sync-with-computer").to_string())
-        .description(
-            requiem_i18n::t!("settings-modal-sync-with-computer-description")
-                .to_string(),
-        )
+        .description(requiem_i18n::t!("settings-modal-sync-with-computer-description").to_string())
         .build()
     };
 
     let dynamic_switch = {
         let refresh = refresh.clone();
-        SwitchProps::new(
-            ToggleState::new(prefs::dynamic_color()),
-            move |on: bool| {
-                prefs::set_dynamic_color(on);
-                refresh();
-            },
-        )
+        SwitchProps::new(ToggleState::new(prefs::dynamic_color()), move |on: bool| {
+            prefs::set_dynamic_color(on);
+            refresh();
+        })
         .label(requiem_i18n::t!("settings-modal-dynamic-color").to_string())
         .description(requiem_i18n::t!("settings-modal-dynamic-color-description").to_string())
         .build()
@@ -1328,8 +1251,8 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
             if !open.get() {
                 return div();
             }
-            let seed = prefs::accent_color()
-                .unwrap_or_else(|| dynamic_color::seed_hex(&prefs::load()));
+            let seed =
+                prefs::accent_color().unwrap_or_else(|| dynamic_color::seed_hex(&prefs::load()));
             let rgb = parse_hex_color(&seed).unwrap_or(0x1b6e_f3);
             let apply = {
                 let seed_signal = seed_signal.clone();
@@ -1426,21 +1349,15 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
     .selected(prefs::message_display())
     .open(open.get())
     .build();
-    let message_display = FormItemProps::new(
-        requiem_i18n::t!("settings-modal-message-display"),
-        select,
-    )
-    .build();
+    let message_display =
+        FormItemProps::new(requiem_i18n::t!("settings-modal-message-display"), select).build();
 
     let reduce_motion = {
         let refresh = refresh.clone();
-        SwitchProps::new(
-            ToggleState::new(prefs::reduce_motion()),
-            move |on: bool| {
-                prefs::set_reduce_motion(on);
-                refresh();
-            },
-        )
+        SwitchProps::new(ToggleState::new(prefs::reduce_motion()), move |on: bool| {
+            prefs::set_reduce_motion(on);
+            refresh();
+        })
         .label(requiem_i18n::t!("settings-modal-reduce-motion").to_string())
         .description(requiem_i18n::t!("settings-modal-reduce-motion-description").to_string())
         .build()
@@ -1453,17 +1370,33 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         "",
         Some(Rc::new(|| ui::shortcuts_dialog::open())),
     );
-    let display_section = build_section_group(
-        &requiem_i18n::t!("settings-modal-message-display"),
+    let messages_section = build_section_group(
+        &requiem_i18n::t!("settings-modal-messages"),
         vec![message_display, reduce_motion, keyboard_shortcuts],
     );
+
+    let app_icon_section =
+        build_section_group(&requiem_i18n::t!("settings-modal-app-icon"), vec![]);
+    let chat_box_section =
+        build_section_group(&requiem_i18n::t!("settings-modal-chat-box"), vec![]);
+    let search_section = build_section_group(&requiem_i18n::t!("settings-modal-search"), vec![]);
+    let streamer_mode_section =
+        build_section_group(&requiem_i18n::t!("settings-modal-streamer-mode"), vec![]);
 
     div()
         .class(settings_modal::SETTINGS_ACCOUNT_PAGE)
         .children([
             theme_section,
             div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
-            display_section,
+            app_icon_section,
+            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
+            messages_section,
+            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
+            chat_box_section,
+            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
+            search_section,
+            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
+            streamer_mode_section,
         ])
 }
 
@@ -1618,10 +1551,9 @@ fn pick_plugin_folder(install: &Signal<plugin_install::PluginInstallState>) {
     };
     match plugins::preview_dir(&dir) {
         Ok(preview) => plugin_install::open(install, preview),
-        Err(error) => context_menu::notify_failure(&requiem_i18n::t!(
-            "plugins-install-failed",
-            error = error
-        )),
+        Err(error) => {
+            context_menu::notify_failure(&requiem_i18n::t!("plugins-install-failed", error = error))
+        }
     }
 }
 
@@ -1693,8 +1625,7 @@ fn build_chevron_row_with(
         );
     }
     right_children.push(
-        icon(CHEVRON_LARGE_RIGHT, TEXT_SECONDARY)
-            .class(settings_modal::SETTINGS_CHEVRON_ICON),
+        icon(CHEVRON_LARGE_RIGHT, TEXT_SECONDARY).class(settings_modal::SETTINGS_CHEVRON_ICON),
     );
     let right = div()
         .class(settings_modal::SETTINGS_INFO_ROW_RIGHT)
@@ -1708,9 +1639,7 @@ fn build_chevron_row_with(
     let on_click = on_click.unwrap_or_else(|| Rc::new(|| {}));
     ButtonProps::default()
         .variant(ButtonVariant::Bare)
-        .extra_classes(vec![
-            settings_modal::SETTINGS_INFO_ROW.to_string(),
-        ])
+        .extra_classes(vec![settings_modal::SETTINGS_INFO_ROW.to_string()])
         .on_click(move || on_click())
         .build()
         .children(row_children)
@@ -1747,13 +1676,11 @@ fn build_sidebar(
         .class(settings_modal::SETTINGS_NAV_LIST_WRAPPER)
         .child(nav_list);
 
-    div()
-        .class(settings_modal::SETTINGS_SIDEBAR)
-        .children([
-            build_header(state, fonts, images, backend, category, settings_ui),
-            build_search(),
-            nav_list_wrapper,
-        ])
+    div().class(settings_modal::SETTINGS_SIDEBAR).children([
+        build_header(state, fonts, images, backend, category, settings_ui),
+        build_search(),
+        nav_list_wrapper,
+    ])
 }
 
 fn build_header(
@@ -1782,9 +1709,7 @@ fn build_header(
     if let Some(image) = image {
         avatar_props = avatar_props.image(image);
     }
-    let avatar_node = avatar_props
-        .build()
-        .class(settings_modal::SETTINGS_AVATAR);
+    let avatar_node = avatar_props.build().class(settings_modal::SETTINGS_AVATAR);
 
     let identity = StackProps::vertical()
         .gap(0)
@@ -1807,8 +1732,7 @@ fn build_header(
         settings_modal::SETTINGS_HEADER_CARD.to_string(),
     ];
     if category == super::profile_settings::PROFILES_CATEGORY {
-        card_classes
-            .push(settings_modal::SETTINGS_NAV_ITEM_ACTIVE.to_string());
+        card_classes.push(settings_modal::SETTINGS_NAV_ITEM_ACTIVE.to_string());
     }
     let on_click = {
         let settings_ui = settings_ui.clone();
@@ -1876,11 +1800,9 @@ fn build_section(
         children.push(build_nav_item(nav_item, category, settings_ui));
     }
 
-    let mut section_classes =
-        vec![settings_modal::SETTINGS_NAV_SECTION.to_string()];
+    let mut section_classes = vec![settings_modal::SETTINGS_NAV_SECTION.to_string()];
     if has_divider {
-        section_classes
-            .push(settings_modal::SETTINGS_NAV_SECTION_DIVIDER.to_string());
+        section_classes.push(settings_modal::SETTINGS_NAV_SECTION_DIVIDER.to_string());
     }
     div().classes(section_classes).children(children)
 }
@@ -1893,8 +1815,8 @@ fn build_nav_item(
     let is_active = nav_item.key == category;
     let text_color = if is_active { TEXT_STRONG } else { TEXT_MUTED };
 
-    let icon_node = icon(nav_item.icon_path, text_color)
-        .class(settings_modal::SETTINGS_NAV_ITEM_ICON);
+    let icon_node =
+        icon(nav_item.icon_path, text_color).class(settings_modal::SETTINGS_NAV_ITEM_ICON);
     let label_node = TextProps::styled(
         requiem_i18n::text(nav_item.key),
         TextVariant::TEXT_MD_MEDIUM,
@@ -1909,21 +1831,15 @@ fn build_nav_item(
         .build()
         .children([icon_node, label_node]);
 
-    let mut row_classes =
-        vec![settings_modal::SETTINGS_NAV_ITEM.to_string()];
+    let mut row_classes = vec![settings_modal::SETTINGS_NAV_ITEM.to_string()];
     if is_active {
-        row_classes
-            .push(settings_modal::SETTINGS_NAV_ITEM_ACTIVE.to_string());
+        row_classes.push(settings_modal::SETTINGS_NAV_ITEM_ACTIVE.to_string());
     }
     if nav_item.key == LOG_OUT_LABEL {
-        row_classes
-            .push(settings_modal::SETTINGS_NAV_ITEM_DESTRUCTIVE.to_string());
+        row_classes.push(settings_modal::SETTINGS_NAV_ITEM_DESTRUCTIVE.to_string());
     }
 
-    let mut row_children = vec![content];
-    if nav_item.badge {
-        row_children.push(build_badge());
-    }
+    let row_children = vec![content];
 
     let target = nav_item.key;
     let is_action_row = target == LOG_OUT_LABEL;
@@ -1966,13 +1882,18 @@ fn build_nav_item(
             .full_width(false)
             .build()
             .children([row, build_subnav(ACCOUNT_SUBNAV, active, None)])
+    } else if is_active && nav_item.key == APPEARANCE_CATEGORY {
+        StackProps::vertical()
+            .gap(0)
+            .full_width(false)
+            .build()
+            .children([row, build_subnav(APPEARANCE_SUBNAV, 0, None)])
     } else if is_active && nav_item.key == VOICE_CATEGORY {
         let settings_ui = settings_ui.clone();
         let subnav = Node::reactive(move || {
             let settings_ui = settings_ui.clone();
-            let on_pick: Rc<dyn Fn(usize)> = Rc::new(move |index| {
-                voice_settings::jump_to(index, || settings_ui.update(|_| {}))
-            });
+            let on_pick: Rc<dyn Fn(usize)> =
+                Rc::new(move |index| voice_settings::jump_to(index, || settings_ui.update(|_| {})));
             build_subnav(
                 &voice_settings::SUBNAV,
                 voice_settings::active_subnav(),
@@ -2015,14 +1936,6 @@ fn build_nav_item(
 
 const SIDEBAR_REVEAL_KEY: &str = "settings-sidebar-active-item";
 
-fn build_badge() -> Node {
-    badge(
-        BadgeProps::default()
-            .text(requiem_i18n::t!("ui-new-badge"))
-            .variant(BadgeVariant::Brand),
-    )
-}
-
 fn subnav_thumb_offset_class(index: usize) -> &'static str {
     match index {
         0 => settings_modal::SETTINGS_SUBNAV_THUMB_0,
@@ -2057,9 +1970,7 @@ fn build_subnav(keys: &[&'static str], active: usize, on_pick: Option<Rc<dyn Fn(
                 let on_pick = on_pick.clone();
                 ButtonProps::default()
                     .variant(ButtonVariant::Bare)
-                    .extra_classes(vec![
-                        settings_modal::SETTINGS_SUBNAV_ROW.to_string(),
-                    ])
+                    .extra_classes(vec![settings_modal::SETTINGS_SUBNAV_ROW.to_string()])
                     .on_click(move || on_pick(index))
                     .build()
                     .child(row_text)
@@ -2081,8 +1992,8 @@ mod wrap_tests {
     use requiem_core::ui::emoji_picker::EmojiPickerSignals;
     use requiem_core::ui::emoji_picker::EmojiPickerState;
     use requiem_core::ui::emoji_picker::PickerTab;
-    use requiem_ui::font_system::TextFonts;
     use requiem_ui::font_system;
+    use requiem_ui::font_system::TextFonts;
     use requiem_ui::layout;
     use requiem_ui::paint;
     use requiem_ui::style::cascade;
@@ -2179,8 +2090,7 @@ mod wrap_tests {
         tree.mount(root, modal);
         cascade::apply_stylesheet(&mut tree, &shell::load_theme());
 
-        let mut surface =
-            surfaces::raster_n32_premul((2000, 1600)).expect("raster surface");
+        let mut surface = surfaces::raster_n32_premul((2000, 1600)).expect("raster surface");
 
         let mut seen = BTreeSet::new();
         let mut problems = Vec::new();
@@ -2193,8 +2103,8 @@ mod wrap_tests {
                 },
             );
             paint::paint(tree, surface.canvas());
-            let (lines, box_height) = primitives::painted_lines_of(BODY)
-                .expect("the notice body was painted");
+            let (lines, box_height) =
+                primitives::painted_lines_of(BODY).expect("the notice body was painted");
             let reserved_lines = (box_height / (14.0 * 1.2)).round() as usize;
             seen.insert((reserved_lines, lines));
             if lines != reserved_lines {

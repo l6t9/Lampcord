@@ -6,8 +6,8 @@ use std::process::Command;
 use std::sync::OnceLock;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
-use std::time::SystemTime;
 use std::time;
+use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 
@@ -51,6 +51,9 @@ pub struct Prefs {
 
     /// Disable interface motion effects.
     pub reduce_motion: Option<bool>,
+
+    /// Use Material 3 Expressive switch styling throughout settings.
+    pub m3e_switches: Option<bool>,
 
     /// `cozy` (default) or `compact` message spacing.
     pub message_display: Option<String>,
@@ -98,12 +101,10 @@ fn db() -> &'static requiem_db::Db {
     db
 }
 
-static DEVELOPER_MODE: OnceLock<AtomicBool> =
-    OnceLock::new();
+static DEVELOPER_MODE: OnceLock<AtomicBool> = OnceLock::new();
 
 fn developer_mode_cell() -> &'static AtomicBool {
-    DEVELOPER_MODE
-        .get_or_init(|| AtomicBool::new(load().developer_mode.unwrap_or(false)))
+    DEVELOPER_MODE.get_or_init(|| AtomicBool::new(load().developer_mode.unwrap_or(false)))
 }
 
 pub fn developer_mode() -> bool {
@@ -156,6 +157,19 @@ pub fn set_sync_theme(on: bool) {
         ..load()
     };
     save(&saved);
+}
+
+pub fn m3e_switches() -> bool {
+    load().m3e_switches.unwrap_or(false)
+}
+
+pub fn set_m3e_switches(on: bool) {
+    let saved = Prefs {
+        m3e_switches: Some(on),
+        ..load()
+    };
+    save(&saved);
+    requiem_ui::widget::primitives::SwitchWidget::set_m3e_style(on);
 }
 
 pub fn dynamic_color() -> bool {
@@ -244,10 +258,7 @@ pub fn contrast() -> Option<f64> {
 }
 
 pub fn set_contrast(contrast: Option<f64>) {
-    let saved = Prefs {
-        contrast,
-        ..load()
-    };
+    let saved = Prefs { contrast, ..load() };
     save(&saved);
 }
 
@@ -265,9 +276,7 @@ pub fn set_reduce_motion(on: bool) {
 }
 
 pub fn message_display() -> String {
-    load()
-        .message_display
-        .unwrap_or_else(|| "cozy".to_string())
+    load().message_display.unwrap_or_else(|| "cozy".to_string())
 }
 
 pub fn set_message_display(value: &str) {
@@ -376,6 +385,9 @@ pub fn apply_theme() {
     requiem_ui::set_theme_overrides(overrides);
     requiem_ui::set_theme_name(theme_class_from(&prefs));
     requiem_ui::scroll_animation::set_smooth_scrolling(!prefs.reduce_motion.unwrap_or(false));
+    requiem_ui::widget::primitives::SwitchWidget::set_m3e_style(
+        prefs.m3e_switches.unwrap_or(false),
+    );
 }
 
 pub fn log_dir() -> Option<PathBuf> {
