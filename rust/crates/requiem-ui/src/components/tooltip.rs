@@ -285,7 +285,7 @@ impl TooltipProps {
     }
 }
 
-pub(crate) fn bubble(
+pub fn bubble(
     state: &TooltipState,
     position: TooltipPosition,
     color: TooltipColor,
@@ -301,15 +301,11 @@ pub(crate) fn bubble(
     };
     let label = text(TextProps {
         content: state.0.text.peek(),
-        size: if large { 16.0 } else { 14.0 },
-        line_height: Some(if large { 20.0 } else { 16.0 }),
-        weight: if large {
-            Weight::SEMI_BOLD
-        } else {
-            Weight::MEDIUM
-        }
-        .into(),
-        color: Color::from_rgb(0xef, 0xef, 0xf1),
+        // Discord's mobile design tooltip is body-xs/semibold on a brand fill.
+        size: if large { 14.0 } else { 12.0 },
+        line_height: Some(if large { 18.0 } else { 16.0 }),
+        weight: Weight::SEMI_BOLD.into(),
+        color: crate::colors::token("control-primary-text-default", Color::WHITE),
         fonts: Some(fonts),
         center: true,
         line_clamp: max_lines,

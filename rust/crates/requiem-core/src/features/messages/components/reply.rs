@@ -319,7 +319,7 @@ pub fn command_chip(name: &str) -> Node {
     }
     chip.child(
         TextProps::styled(name.to_string(), TextVariant::TEXT_SM_NORMAL)
-            .color(colors::TEXT_MENTION)
+            .color(colors::mention())
             .build(),
     )
 }

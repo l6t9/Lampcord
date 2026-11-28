@@ -262,6 +262,13 @@ pub fn load_profile(
     surface: ProfileSurface,
 ) -> Option<Arc<UserProfile>> {
     let key = profile_query_key_for(surface, user_id, guild_id);
+    // Colors come from the global plain profile, even when the rest of the
+    // popout is guild-scoped. This is the payload profile settings reads.
+    let fetch_guild = if surface == ProfileSurface::Colors {
+        None
+    } else {
+        guild_id
+    };
     let profile = match http {
         Some(http) => {
             let http = http.clone();
@@ -275,12 +282,12 @@ pub fn load_profile(
                 ProfileSurface::Popout => ProfileView::Popout { is_self, is_bot },
                 ProfileSurface::Modal => ProfileView::Modal { is_bot },
                 ProfileSurface::Sidebar => ProfileView::Sidebar,
-                ProfileSurface::Plain => ProfileView::Plain,
+                ProfileSurface::Plain | ProfileSurface::Colors => ProfileView::Plain,
             };
             let result = queries.query_default::<UserProfile, _, RestError>(
                 &key,
                 move || async move {
-                    users::get_user_profile(&http, user_id, guild_id, view)
+                    users::get_user_profile(&http, user_id, fetch_guild, view)
                         .await
                 },
             );
@@ -379,6 +386,9 @@ pub enum ProfileSurface {
     Modal,
     Sidebar,
     Plain,
+    /// The guild-independent plain profile used only for Nitro theme colors.
+    /// It deliberately shares settings' global cache key.
+    Colors,
 }
 
 use crate::rest::endpoints::users::ProfileView;
@@ -396,6 +406,9 @@ pub fn profile_query_key_for(
         ProfileSurface::Modal => format!("{}:modal", profile_query_key(user_id, guild_id)),
         ProfileSurface::Sidebar => format!("{}:sidebar", profile_query_key(user_id, guild_id)),
         ProfileSurface::Plain => format!("{}:plain", profile_query_key(user_id, guild_id)),
+        ProfileSurface::Colors => {
+            format!("{}:plain", profile_query_key(user_id, None))
+        }
     }
 }
 
@@ -584,15 +597,41 @@ pub fn build(
     let all_roles = guild_id
         .map(|guild_id| Arc::new(author_style::guild_roles(app, guild_id)));
 
+    // Guild metadata stays guild-scoped, but Nitro colors come from the same
+    // global plain profile settings reads. Otherwise a guild view that omits
+    // `user_profile.theme_colors` makes the whole card look unthemed.
+    let plain = load_profile(
+        queries,
+        http,
+        users,
+        user_id,
+        guild_id,
+        ProfileSurface::Plain,
+    );
+    let colors_profile = load_profile(
+        queries,
+        http,
+        users,
+        user_id,
+        guild_id,
+        ProfileSurface::Colors,
+    );
+    let mut color_profile =
+        profile_theme::merge_theme_from((*profile).clone(), plain.as_deref());
+    if let Some(global) = colors_profile.as_deref() {
+        color_profile = profile_theme::merge_colors_from(color_profile, global);
+    }
+    let colors = profile_theme::resolve(&color_profile);
+
     let banner_image =
-        profile.user.banner.as_deref().and_then(|hash| {
-            images.get_or_decode_image(&backend.banner_url(profile.user.id, hash))
+        color_profile.user.banner.as_deref().and_then(|hash| {
+            images.get_or_decode_image(&backend.banner_url(color_profile.user.id, hash))
         });
     let banner_fallback = banner_color(
-        profile.user.id,
-        &profile.user.discriminator,
-        profile.user.accent_color,
-        profile.user.avatar.as_deref(),
+        color_profile.user.id,
+        &color_profile.user.discriminator,
+        color_profile.user.accent_color,
+        color_profile.user.avatar.as_deref(),
         images,
         backend,
     );
@@ -603,19 +642,6 @@ pub fn build(
     let avatar_decoration = profile.user.avatar_decoration_asset().and_then(|asset| {
         images.get_or_decode_image(&backend.avatar_decoration_url(asset, 80))
     });
-    // The popout REST view is compact and may omit Nitro cosmetics; the plain
-    // view is the same source profile settings uses for theme colors.
-    let plain = load_profile(
-        queries,
-        http,
-        users,
-        user_id,
-        guild_id,
-        ProfileSurface::Plain,
-    );
-    let color_profile =
-        profile_theme::merge_theme_from((*profile).clone(), plain.as_deref());
-    let colors = profile_theme::resolve(&color_profile);
 
     let open_full_tab = {
         let state = state.clone();
@@ -845,7 +871,7 @@ pub fn build(
         .global_name
         .clone()
         .unwrap_or_else(|| profile.user.username.clone());
-    let pronouns = profile
+    let pronouns = color_profile
         .user_profile
         .as_ref()
         .map(|meta| meta.pronouns.as_str())
@@ -856,7 +882,7 @@ pub fn build(
         username: &profile.user.username,
         display_name: &display_name,
         pronouns,
-        bio: &profile.user.bio,
+        bio: &color_profile.user.bio,
         avatar: avatar_image,
         avatar_decoration,
         banner_image,
@@ -883,7 +909,9 @@ pub fn build(
         backend,
         card_width,
         105.0,
-        false,
+        // The message footer ends at the card bottom; leaving a frame foot
+        // below it paints a coloured strip that looks like a stray footer.
+        true,
     );
     let open_for_card = open_full.clone();
     let parts = profile_card::CardParts {
@@ -1792,6 +1820,7 @@ mod tests {
     #[test]
     fn profile_surfaces_use_distinct_query_keys() {
         let user = Id::new(1);
+        let guild = Id::new(2);
         let keys: Vec<String> = [
             ProfileSurface::Popout,
             ProfileSurface::Modal,
@@ -1804,6 +1833,16 @@ mod tests {
         for (index, key) in keys.iter().enumerate() {
             assert!(!keys[..index].contains(key), "duplicate key {key}");
         }
+        // Colors intentionally reuses the global plain cache entry so profile
+        // settings and every other surface resolve the same Nitro colors.
+        assert_eq!(
+            profile_query_key_for(ProfileSurface::Colors, user, Some(guild)),
+            profile_query_key_for(ProfileSurface::Plain, user, None)
+        );
+        assert_ne!(
+            profile_query_key_for(ProfileSurface::Colors, user, Some(guild)),
+            profile_query_key_for(ProfileSurface::Plain, user, Some(guild))
+        );
     }
 
     #[test]
@@ -1827,15 +1866,28 @@ mod tests {
         let footer = tree.mount(inner, div().class(cls::FOOTER).style("height: 46px"));
         let overlays = tree.mount(card, div().class(cls::CARD_OVERLAYS));
         tree.mount(overlays, div().style("width: 100%; height: 100%"));
-        let frame = tree.mount(
+        let back_frame = tree.mount(
             surface,
             div()
                 .class(cls::PROFILE_FRAME_AREA)
                 .class(cls::PROFILE_FRAME_BACK)
-                .style("left: -12px; right: -12px; top: -75px; bottom: -52px;"),
+                .style("left: -12px; right: -12px; top: -75px; bottom: 0px;"),
         );
         tree.mount(
-            frame,
+            back_frame,
+            div()
+                .class(cls::PROFILE_FRAME_LAYER)
+                .style("position: absolute; inset: 0px;"),
+        );
+        let front_frame = tree.mount(
+            surface,
+            div()
+                .class(cls::PROFILE_FRAME_AREA)
+                .class(cls::PROFILE_FRAME_FRONT)
+                .style("left: -12px; right: -12px; top: -75px; bottom: 0px;"),
+        );
+        tree.mount(
+            front_frame,
             div()
                 .class(cls::PROFILE_FRAME_LAYER)
                 .style("position: absolute; inset: 0px;"),
@@ -1863,16 +1915,24 @@ mod tests {
             ("inner", inner),
             ("footer", footer),
             ("overlays", overlays),
-            ("frame", frame),
+            ("back frame", back_frame),
+            ("front frame", front_frame),
         ] {
             assert_eq!(first[&id].height, second[&id].height, "{name} grew");
         }
+        let card_bottom = first[&card].y + first[&card].height;
+        let footer_bottom = first[&footer].y + first[&footer].height;
         assert_eq!(first[&footer].height, 46.0);
-        assert!(first[&frame].x < first[&card].x);
-        assert!(first[&frame].y < first[&card].y);
-        assert!(
-            first[&frame].x + first[&frame].width > first[&card].x + first[&card].width
-        );
+        assert!(footer_bottom <= card_bottom + 0.5, "footer escaped the card");
+        for frame in [back_frame, front_frame] {
+            assert!(first[&frame].x < first[&card].x);
+            assert!(first[&frame].y < first[&card].y);
+            assert!(first[&frame].x + first[&frame].width > first[&card].x + first[&card].width);
+            assert!(
+                first[&frame].y + first[&frame].height <= card_bottom + 0.5,
+                "frame paints below the card and reads as footer overflow"
+            );
+        }
     }
 
     #[test]

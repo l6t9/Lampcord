@@ -119,8 +119,8 @@
 }
 
 .message-row-replying {
-  background-color: #5865f229;
-  border-left: 2px solid #5865f2;
+  background-color: var(--mention-background);
+  border-left: 2px solid var(--brand-500);
 }
 
 .reply-tag {

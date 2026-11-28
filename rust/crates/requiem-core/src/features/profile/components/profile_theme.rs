@@ -217,6 +217,25 @@ pub fn merge_theme_from(mut base: UserProfile, source: Option<&UserProfile>) -> 
     base
 }
 
+/// The global plain profile is authoritative for Nitro colors. Guild-scoped
+/// plain responses often omit `user_profile.theme_colors`, so copy the global
+/// values after cosmetic merging and stop a stale guild theme from winning.
+pub fn merge_colors_from(mut base: UserProfile, global: &UserProfile) -> UserProfile {
+    if let Some(global_meta) = global.user_profile.as_ref() {
+        let target = base.user_profile.get_or_insert_with(ProfileMeta::default);
+        if let Some(theme) = global_meta.theme_colors.clone() {
+            target.theme_colors = Some(theme);
+            if let Some(member) = base.guild_member_profile.as_mut() {
+                member.theme_colors = None;
+            }
+        }
+        if target.display_name_styles.is_none() {
+            target.display_name_styles = global_meta.display_name_styles.clone();
+        }
+    }
+    base
+}
+
 /// Resolve colors for a real profile. Only explicit Nitro profile colors become
 /// a theme; the account accent color is not a substitute for them.
 pub fn resolve(profile: &UserProfile) -> ProfileColors {
@@ -286,6 +305,32 @@ mod tests {
         assert!(colors.name_color.is_none());
         let accent = accent_theme(&profile).unwrap();
         assert_eq!((accent.0.r(), accent.0.g(), accent.0.b()), (0x33, 0x66, 0x99));
+    }
+
+    #[test]
+    fn global_plain_colors_win_over_guild_scoped_profile_payload() {
+        let popout: UserProfile = serde_json::from_value(serde_json::json!({
+            "user": { "id": "1", "username": "a" },
+            "guild_member_profile": { "theme_colors": [16776960] },
+        }))
+        .unwrap();
+        let guild_plain: UserProfile = serde_json::from_value(serde_json::json!({
+            "user": { "id": "1", "username": "a" },
+            "guild_member_profile": { "theme_colors": [16776960] },
+        }))
+        .unwrap();
+        let global_plain: UserProfile = serde_json::from_value(serde_json::json!({
+            "user": { "id": "1", "username": "a" },
+            "user_profile": { "theme_colors": [16711680, 65280] },
+        }))
+        .unwrap();
+        let merged = merge_colors_from(
+            merge_theme_from(popout, Some(&guild_plain)),
+            &global_plain,
+        );
+        let (primary, secondary) = resolve(&merged).theme.unwrap();
+        assert_eq!((primary.r(), primary.g(), primary.b()), (255, 0, 0));
+        assert_eq!((secondary.r(), secondary.g(), secondary.b()), (0, 255, 0));
     }
 
     #[test]

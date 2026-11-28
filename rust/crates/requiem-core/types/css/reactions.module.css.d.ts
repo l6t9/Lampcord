@@ -21,14 +21,8 @@ declare module "*/reactions.module.css" {
     readonly reactionOverlaysLayer: string;
     readonly "reaction-picker-layer": string;
     readonly reactionPickerLayer: string;
-    readonly "reaction-tooltip": string;
-    readonly reactionTooltip: string;
-    readonly "reaction-tooltip-emoji": string;
-    readonly reactionTooltipEmoji: string;
     readonly "reaction-tooltip-popover": string;
     readonly reactionTooltipPopover: string;
-    readonly "reaction-tooltip-text": string;
-    readonly reactionTooltipText: string;
     readonly "reactions": string;
     readonly "reactor-avatar": string;
     readonly reactorAvatar: string;
@@ -36,10 +30,6 @@ declare module "*/reactions.module.css" {
     readonly reactorEmpty: string;
     readonly "reactor-header": string;
     readonly reactorHeader: string;
-    readonly "reactor-header-count": string;
-    readonly reactorHeaderCount: string;
-    readonly "reactor-header-emoji": string;
-    readonly reactorHeaderEmoji: string;
     readonly "reactor-header-name": string;
     readonly reactorHeaderName: string;
     readonly "reactor-list": string;
@@ -52,6 +42,16 @@ declare module "*/reactions.module.css" {
     readonly reactorName: string;
     readonly "reactor-row": string;
     readonly reactorRow: string;
+    readonly "reactor-tab": string;
+    readonly reactorTab: string;
+    readonly "reactor-tab-count": string;
+    readonly reactorTabCount: string;
+    readonly "reactor-tab-emoji": string;
+    readonly reactorTabEmoji: string;
+    readonly "reactor-tab-selected": string;
+    readonly reactorTabSelected: string;
+    readonly "reactor-tabs": string;
+    readonly reactorTabs: string;
   };
   export default classes;
 }

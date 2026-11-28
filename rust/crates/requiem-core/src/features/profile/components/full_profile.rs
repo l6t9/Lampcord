@@ -195,6 +195,8 @@ pub fn build(
         profile_popout::ProfileSurface::Modal,
     )
     .map(|popout| {
+        // Guild metadata stays guild-scoped, but Nitro colors come from the
+        // same global plain profile settings reads.
         let plain = profile_popout::load_profile(
             queries,
             http,
@@ -203,10 +205,19 @@ pub fn build(
             guild_id,
             profile_popout::ProfileSurface::Plain,
         );
-        Arc::new(profile_theme::merge_theme_from(
-            (*popout).clone(),
-            plain.as_deref(),
-        ))
+        let colors = profile_popout::load_profile(
+            queries,
+            http,
+            &state.users,
+            user_id,
+            guild_id,
+            profile_popout::ProfileSurface::Colors,
+        );
+        let mut merged = profile_theme::merge_theme_from((*popout).clone(), plain.as_deref());
+        if let Some(global) = colors.as_deref() {
+            merged = profile_theme::merge_colors_from(merged, global);
+        }
+        Arc::new(merged)
     });
     let dismiss = {
         let ui = ui.clone();

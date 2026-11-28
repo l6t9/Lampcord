@@ -59,6 +59,32 @@ pub fn warning() -> Color {
     token("text-feedback-warning", WARNING_DARK)
 }
 
+/// Mention text and fills follow the dynamic brand tone; the raw Discord
+/// constants are only fallbacks for static themes.
+pub fn mention() -> Color {
+    token("text-brand", TEXT_MENTION)
+}
+
+pub fn mention_background() -> Color {
+    token("mention-background", MENTION_BACKGROUND)
+}
+
+pub fn brand() -> Color {
+    token("brand-500", BRAND)
+}
+
+pub fn badge_notification() -> Color {
+    token("badge-notification-background", BADGE_NOTIFICATION)
+}
+
+pub fn background_mod_subtle() -> Color {
+    token("background-mod-subtle", BACKGROUND_MOD_SUBTLE)
+}
+
+pub fn background_mod_normal() -> Color {
+    token("background-mod-normal", BACKGROUND_MOD_NORMAL)
+}
+
 pub fn surface_high() -> Color {
     token("background-surface-high", SURFACE_HIGH_DARK)
 }
@@ -145,6 +171,12 @@ pub fn live(color: Color) -> Color {
         (255, 0x47, 0x48, 0x51) => token("spine-default", color),
         (0x33, 0x97, 0x97, 0x9f) => token("border-normal", color),
         (0x14, 0x97, 0x97, 0x9f) => token("background-mod-muted", color),
+        (0x1f, 0x97, 0x97, 0x9f) => background_mod_subtle(),
+        (0x29, 0x97, 0x97, 0x9f) => background_mod_normal(),
+        (0x3d, 0x58, 0x64, 0xf2) => mention_background(),
+        (255, 0xa9, 0xbb, 0xff) => mention(),
+        (255, 0x58, 0x65, 0xf2) => brand(),
+        (255, 0xd2, 0x2d, 0x39) => badge_notification(),
         _ => color,
     }
 }

@@ -47,10 +47,10 @@
 .bubble {
   position: relative;
   display: flex;
-  max-width: 190px;
+  max-width: 150px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-high);
+  /* Discord's design tooltip uses the brand fill and overlay text, with no
+     border or shadow of its own. */
   transition: opacity 0.1s ease-out, transform 0.1s ease-out;
 }
 
@@ -76,45 +76,37 @@
 }
 
 .content {
-  padding: 8px 12px;
+  padding: 4px 8px;
 }
 
 .text {
-  color: var(--text-default);
+  color: var(--control-primary-text-default);
 }
 
-.primary {
-  background-color: var(--background-surface-high);
+.primary,
+.brand {
+  background-color: var(--background-brand);
 }
 
 .green {
   background-color: var(--green-360);
 }
 
-.brand {
-  background-color: var(--brand-500);
-}
-
-.green .text,
-.brand .text {
+.green .text {
   color: var(--white);
 }
 
 .pointer {
   position: absolute;
-  border: 1px solid var(--border-subtle);
 }
 
-.primary .pointer {
-  background-color: var(--background-surface-high);
+.primary .pointer,
+.brand .pointer {
+  background-color: var(--background-brand);
 }
 
 .green .pointer {
   background-color: var(--green-360);
-}
-
-.brand .pointer {
-  background-color: var(--brand-500);
 }
 
 .pointer-top {
@@ -158,7 +150,7 @@
 }
 
 .hover-layer {
-  width: 190px;
+  width: 150px;
   display: flex;
   flex-direction: column;
   align-items: center;

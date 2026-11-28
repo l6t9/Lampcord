@@ -61,7 +61,6 @@ use crate::ui;
 use crate::utils::prefs;
 use crate::utils::time as utils_time;
 use requiem_ui::app;
-use requiem_ui::colors::{MENTION_BACKGROUND, TEXT_MENTION};
 use requiem_ui::colors;
 use requiem_ui::components::Anchor;
 use requiem_ui::components::TextLinkProps;
@@ -126,7 +125,7 @@ use crate::state::{AppState, NewMarker};
 use crate::ui::attachments::{self, AttachmentsState};
 use crate::ui::emoji_picker::{self, EmojiPickerState};
 use crate::ui::profile_popout::{self, ProfilePopoutState};
-use crate::ui::{Fonts, TEXT_DEFAULT, TEXT_PLACEHOLDER, TEXT_STRONG, TEXT_SUBTLE};
+use crate::ui::{Fonts, TEXT_PLACEHOLDER, TEXT_STRONG, TEXT_SUBTLE};
 use requiem_ui::icons::{APPS, CHAT_CHECK, FILE_UP, PLUS_LARGE, POLLS, TEXT, THREAD_PLUS};
 
 const GIF_BUTTON_LOTTIE: &str = "lottie/gif_button";
@@ -230,12 +229,12 @@ pub struct ChatColors {
 impl ChatColors {
     pub fn desktop() -> Self {
         ChatColors {
-            text_default: TEXT_DEFAULT,
-            text_muted: TEXT_SUBTLE,
-            text_strong: TEXT_STRONG,
-            text_placeholder: TEXT_PLACEHOLDER,
-            mention_chip_background: MENTION_BACKGROUND,
-            mention_chip_text: TEXT_MENTION,
+            text_default: colors::text_default(),
+            text_muted: colors::text_subtle(),
+            text_strong: colors::text_strong(),
+            text_placeholder: colors::token("input-placeholder-text-default", TEXT_PLACEHOLDER),
+            mention_chip_background: colors::mention_background(),
+            mention_chip_text: colors::mention(),
         }
     }
 }
@@ -1627,6 +1626,7 @@ fn append_reactions(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> N
             (menu_env.clone(), channel.id, message.id);
         let (list_channel_id, list_guild_id, list_message_id) =
             (channel.id, channel.guild_id, message.id);
+        let list_reactions = message.reactions.clone();
         reactions::ReactionActions {
             react: Rc::new(move |emoji, remove| {
                 reactions::react(
@@ -1653,6 +1653,7 @@ fn append_reactions(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> N
                     list_guild_id,
                     list_message_id,
                     reaction.clone(),
+                    list_reactions.clone(),
                     anchor,
                 );
             }),
@@ -2555,7 +2556,7 @@ fn day_divider(meta: &RowMeta, colors: &ChatColors) -> Node {
         }
         if let Some(day) = &meta.day {
             let color = if meta.unread_marker {
-                colors::BADGE_NOTIFICATION
+                colors::token("text-feedback-critical", colors::BADGE_NOTIFICATION)
             } else {
                 colors.text_muted
             };
@@ -3220,7 +3221,7 @@ fn new_pill() -> Node {
     ));
     div()
         .class(cls::UNREAD_PILL)
-        .child(icon(cap, colors::BADGE_NOTIFICATION).class(cls::UNREAD_PILL_CAP))
+        .child(icon(cap, colors::badge_notification()).class(cls::UNREAD_PILL_CAP))
         .child(
             TextProps::new(requiem_i18n::t!("message-list-new"), 10.0_f32)
                 .line_height(9.0_f32)

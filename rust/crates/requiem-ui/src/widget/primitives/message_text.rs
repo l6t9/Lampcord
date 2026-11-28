@@ -1,8 +1,4 @@
 use crate::app;
-use crate::colors::{
-    BACKGROUND_MOD_NORMAL, BACKGROUND_MOD_SUBTLE, BRAND, MENTION_BACKGROUND, TEXT_ANCHOR,
-    TEXT_MENTION,
-};
 use crate::colors;
 use crate::components::hover_tooltip;
 use crate::paint as crate_paint;
@@ -399,7 +395,7 @@ impl MessageTextWidget {
             .find(|(target, _)| target == url)
             .map(|(_, color)| *color)
             .or(self.link_style.map(|(color, _)| color))
-            .unwrap_or(TEXT_ANCHOR)
+            .unwrap_or_else(colors::text_anchor)
     }
 
     pub fn with_inert(mut self) -> Self {
@@ -835,7 +831,8 @@ impl MessageTextWidget {
 
         a = a.color(if attrs.link {
             to_cosmic_color(colors::live(
-                self.link_style.map_or(TEXT_ANCHOR, |(color, _)| color),
+                self.link_style
+                    .map_or_else(colors::text_anchor, |(color, _)| color),
             ))
         } else {
             to_cosmic_color(colors::live(self.color))
@@ -853,7 +850,7 @@ impl MessageTextWidget {
         Attrs::new()
             .family(Family::Name(gg_sans_family(FdWeight::MEDIUM, false)))
             .weight(FdWeight::MEDIUM)
-            .color(to_cosmic_color(TEXT_MENTION))
+            .color(to_cosmic_color(colors::mention()))
             .metadata(META_MENTION)
     }
 
@@ -1009,7 +1006,7 @@ impl MessageTextWidget {
                     let attrs = self
                         .mention_attrs()
                         .metadata(META_ROLE_BASE + run.range.start)
-                        .color(to_cosmic_color(color.unwrap_or(TEXT_MENTION)));
+                        .color(to_cosmic_color(color.unwrap_or_else(colors::mention)));
                     spans.push(self.pad_span(&attrs, pad_size));
                     spans.push((name.as_str(), attrs.clone()));
                     spans.push(self.pad_span(&attrs, pad_size));
@@ -1456,11 +1453,11 @@ fn to_cosmic_color(color: Color) -> CosmicColor {
 fn background_for_metadata(meta: usize) -> Option<Color> {
     match meta {
         META_CODE => Some(colors::background_code()),
-        META_SPOILER => Some(BACKGROUND_MOD_SUBTLE),
-        META_MENTION => Some(MENTION_BACKGROUND),
+        META_SPOILER => Some(colors::background_mod_subtle()),
+        META_MENTION => Some(colors::mention_background()),
         META_HIGHLIGHT => Some(HIGHLIGHT_BACKGROUND),
         META_EDITED => None,
-        m if m >= META_TIMESTAMP_BASE => Some(BACKGROUND_MOD_NORMAL),
+        m if m >= META_TIMESTAMP_BASE => Some(colors::background_mod_normal()),
         _ => None,
     }
 }
@@ -1533,12 +1530,12 @@ fn paint_metadata_backgrounds(
             j += 1;
         }
         let tint = (is_mention && meta >= META_ROLE_BASE).then(|| {
-            glyphs[i].color_opt.map_or(MENTION_BACKGROUND, |c| {
+            glyphs[i].color_opt.map_or_else(colors::mention_background, |c| {
                 Color::from_argb(26, c.r(), c.g(), c.b())
             })
         });
         let color = if is_mention {
-            tint.or(Some(MENTION_BACKGROUND))
+            tint.or(Some(colors::mention_background()))
         } else {
             background_for_metadata(meta)
         };
@@ -2116,7 +2113,7 @@ impl Widget for MessageTextWidget {
 
             if let Some(meta) = self.hovered_mention.get() {
                 let mut wash = Paint::default();
-                wash.set_color(BRAND);
+                wash.set_color(colors::brand());
                 wash.set_anti_alias(true);
                 let mut font_system = self.font_system.borrow_mut();
                 for run in buffer.layout_runs() {

@@ -608,6 +608,9 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     let on_surface_variant = scheme.on_surface_variant();
     let error = scheme.error_palette.tone(40);
     let error_hover = scheme.error_palette.tone(35);
+    // Discord's ping highlight is a warning tint. Dynamic palettes do not have
+    // a dedicated warning role, so use the tertiary identity for it.
+    let warning = scheme.tertiary_palette.tone(40);
     let tones = theme.tones();
     let neutral = |tone: i32| scheme.neutral_palette.tone(tone);
 
@@ -642,6 +645,8 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_color(&mut out, "control-primary-background-default", brand);
     insert_color(&mut out, "control-primary-background-hover", brand_hover);
     insert_color(&mut out, "control-primary-background-active", brand_active);
+    // Foreground on the brand fill (tooltips and primary buttons).
+    insert_color(&mut out, "control-primary-text-default", scheme.on_primary());
     insert_color(&mut out, "gif-category-fade-blurple", brand);
     insert_alpha(&mut out, "mention-background", brand, 0x2e);
     insert_alpha(&mut out, "background-mod-subtle", brand, 0x12);
@@ -667,6 +672,7 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_color(&mut out, "text-muted", on_surface_variant);
     insert_color(&mut out, "text-subtle", on_surface_variant);
     insert_color(&mut out, "channels-default", on_surface_variant);
+    insert_alpha(&mut out, "input-placeholder-text-default", on_surface_variant, 0x99);
     insert_color(&mut out, "icon-strong", on_surface);
     insert_color(&mut out, "icon-default", on_surface_variant);
     insert_color(&mut out, "icon-muted", on_surface_variant);
@@ -694,6 +700,12 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     // opaque error-container role.
     insert_alpha(&mut out, "background-feedback-critical", error, 0x14);
     insert_color(&mut out, "text-feedback-critical", scheme.error());
+    insert_alpha(&mut out, "background-feedback-warning", warning, 0x14);
+    insert_color(&mut out, "text-feedback-warning", scheme.tertiary());
+    insert_color(&mut out, "icon-feedback-warning", scheme.tertiary());
+    insert_color(&mut out, "red-400", error);
+    insert_alpha(&mut out, "background-feedback-positive", scheme.tertiary_palette.tone(40), 0x14);
+    insert_color(&mut out, "text-feedback-positive", scheme.tertiary());
     insert_color(&mut out, "control-critical-primary-background-default", error);
     insert_color(&mut out, "control-critical-primary-background-hover", error_hover);
     insert_color(&mut out, "badge-notification-background", error);

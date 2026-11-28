@@ -1383,20 +1383,24 @@ fn save(
     });
 
     let me = state.users.current.peek().map(|u| u.id);
+    let guilds = state.guilds.list.get();
     let surfaces = [
         ProfileSurface::Popout,
         ProfileSurface::Modal,
         ProfileSurface::Sidebar,
         ProfileSurface::Plain,
+        ProfileSurface::Colors,
     ];
     let mut invalidates = Vec::new();
     if let Some(id) = me {
-        for surface in surfaces {
-            invalidates.push(profile_query_key_for(surface, id, None));
-        }
-        if let Some((guild, _)) = &nick {
+        // A theme-only save still has to refresh popouts/full profiles in
+        // guilds; those surfaces all read the same global color cache key.
+        let scopes = std::iter::once(None)
+            .chain(guilds.iter().map(|guild| Some(guild.id)))
+            .chain(nick.iter().map(|(guild, _)| Some(*guild)));
+        for guild_id in scopes {
             for surface in surfaces {
-                invalidates.push(profile_query_key_for(surface, id, Some(*guild)));
+                invalidates.push(profile_query_key_for(surface, id, guild_id));
             }
         }
     }

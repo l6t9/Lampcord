@@ -35,8 +35,8 @@
 .reaction-me,
 .reaction-me:hover,
 .reaction-me:active {
-  background-color: #5864f23d;
-  border: 1px solid #5865f2;
+  background-color: var(--mention-background);
+  border: 1px solid var(--brand-500);
 }
 
 .reaction-emoji {
@@ -123,32 +123,6 @@
   pointer-events: none;
 }
 
-.reaction-tooltip {
-  min-width: 200px;
-  max-width: 320px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background-color: var(--background-surface-high);
-  box-shadow: var(--shadow-border), var(--shadow-high);
-}
-
-.reaction-tooltip-emoji {
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-}
-
-.reaction-tooltip-text {
-  min-width: 0px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .reactor-list-popover {
   width: 320px;
   height: 360px;
@@ -160,59 +134,94 @@
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-sm);
-  background-color: var(--background-surface-high);
+  /* Discord renders reactors in a bottom sheet, so the surface is the sheet
+     background and rows are full-width 48px list items. */
+  background-color: var(--background-surface-higher);
   box-shadow: var(--shadow-border), var(--shadow-high);
   overflow: hidden;
 }
 
-.reactor-header {
-  height: 52px;
+.reactor-tabs {
+  height: 48px;
   flex-shrink: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  padding: 0px 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.reactor-header-emoji {
+.reactor-tab {
+  height: 32px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 0px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.reactor-tab:hover {
+  background-color: var(--interactive-background-hover);
+}
+
+.reactor-tab-selected,
+.reactor-tab-selected:hover {
+  background-color: var(--interactive-background-selected);
+}
+
+.reactor-tab-emoji {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
 }
 
+.reactor-tab-count {
+  color: var(--interactive-text-default);
+}
+
+.reactor-tab-selected .reactor-tab-count {
+  color: var(--interactive-text-active);
+}
+
+.reactor-header {
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0px 12px;
+}
+
 .reactor-header-name {
   flex-grow: 1;
   min-width: 0px;
-}
-
-.reactor-header-count {
-  flex-shrink: 0;
+  color: var(--interactive-text-default);
 }
 
 .reactor-list-scroll {
   width: 100%;
   flex-grow: 1;
   min-height: 0px;
-  padding: 8px;
+  padding: 0px;
   scrollbar-width: thin;
   scrollbar-fade: hover;
 }
 
 .reactor-row {
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
+  gap: 10px;
+  padding: 0px 12px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .reactor-row:hover {
-  background-color: var(--background-mod-normal);
+  background-color: var(--interactive-background-hover);
 }
 
 .reactor-avatar {

@@ -55,6 +55,16 @@ impl FrameMetrics {
             omit_bottom,
         }
     }
+
+    /// Frames that omit their foot must still have an area that ends at the
+    /// card bottom; the negative bottom inset is what paints below the footer.
+    fn bottom_inset(&self) -> f32 {
+        if self.omit_bottom {
+            0.0
+        } else {
+            self.over_bottom
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -421,7 +431,10 @@ pub fn frame_area_nodes(
 
     let area_style = format!(
         "left: -{}px; right: -{}px; top: -{}px; bottom: -{}px;",
-        metrics.side, metrics.side, metrics.over_top, metrics.over_bottom
+        metrics.side,
+        metrics.side,
+        metrics.over_top,
+        metrics.bottom_inset()
     );
     let back_area = div()
         .class(cls::PROFILE_FRAME_AREA)
@@ -491,9 +504,13 @@ mod tests {
         assert!((metrics.over_bottom - 52.29).abs() < 0.05);
         assert!((metrics.side - 13.81).abs() < 0.05);
 
+        assert!((metrics.bottom_inset() - 52.29).abs() < 0.05);
+
         let full = FrameMetrics::from_item(&item, 400.0, 140.0, true);
         assert!(full.omit_bottom);
         assert_eq!(full.rail_top, 140.0);
         assert!((full.over_top - 101.33).abs() < 0.05);
+        assert_eq!(full.bottom_inset(), 0.0);
+        assert!((full.side - metrics.side * (400.0 / 296.0) as f32).abs() < 0.05);
     }
 }

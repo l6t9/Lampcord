@@ -13,8 +13,10 @@ use requiem_ui::app;
 use requiem_ui::colors::{TEXT_SECONDARY, TEXT_STRONG};
 use requiem_ui::components::ButtonVariant;
 use requiem_ui::components::TextVariant;
+use requiem_ui::components::tooltip::{TooltipColor, TooltipPosition, TooltipState};
 use requiem_ui::components::{Padding, StackProps};
 use requiem_ui::components;
+use requiem_ui::font_system;
 use requiem_ui::timer;
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -439,6 +441,9 @@ struct ReactionTarget {
     guild_id: Option<Id<GuildMarker>>,
     message_id: Id<MessageMarker>,
     reaction: Reaction,
+    /// Every reaction on the message, so the reactor sheet can show Discord's
+    /// reaction tabs and switch the selected reaction in place.
+    reactions: Vec<Reaction>,
     anchor: AbsoluteRect,
 }
 
@@ -536,6 +541,7 @@ pub fn open_reactor_list(
     guild_id: Option<Id<GuildMarker>>,
     message_id: Id<MessageMarker>,
     reaction: Reaction,
+    reactions: Vec<Reaction>,
     anchor: AbsoluteRect,
 ) {
     open_list(ReactionTarget {
@@ -543,6 +549,7 @@ pub fn open_reactor_list(
         guild_id,
         message_id,
         reaction,
+        reactions,
         anchor,
     });
 }
@@ -657,38 +664,68 @@ fn tooltip_panel(env: &MenuEnv) -> Node {
     };
     let reactors = load_reactors(env, &target);
     let name = format!(":{}:", emoji_label(&target.reaction.emoji));
-    let summary = reactors
+    let label = reactors
         .data
         .as_deref()
         .map(|users| reactor_summary(env, users, target.reaction.count, target.guild_id))
-        .unwrap_or_default();
-    let mut text = div().class(cls::REACTION_TOOLTIP_TEXT).child(
-        TextProps::styled(name, TextVariant::TEXT_SM_BOLD)
-            .color(TEXT_STRONG)
-            .build(),
+        .filter(|summary| !summary.is_empty())
+        .map(|summary| format!("{name} {summary}"))
+        .unwrap_or(name);
+
+    // Use the shared Discord-style tooltip instead of a bespoke panel. The
+    // label stays reactive because the reactor summary arrives after hover.
+    let state = TooltipState::new();
+    state.set_label(label);
+    state.force_open(true);
+    let bubble = components::tooltip::bubble(
+        &state,
+        TooltipPosition::Top,
+        TooltipColor::Primary,
+        false,
+        Some(2),
+        font_system::resolve(None),
     );
-    if !summary.is_empty() {
-        text = text.child(
-            TextProps::styled(summary, TextVariant::TEXT_SM_NORMAL)
-                .color(TEXT_SECONDARY)
-                .build(),
-        );
-    }
-    let panel = div()
-        .class(cls::REACTION_TOOLTIP)
-        .child(emoji_node(
-            &target.reaction.emoji,
-            cls::REACTION_TOOLTIP_EMOJI,
-            &env.images,
-            &env.backend,
-        ))
-        .child(text);
     PopoverProps::default()
         .anchor(reaction_anchor(target.anchor))
         .dom_id(REACTION_TOOLTIP_DOM_ID)
         .build()
         .class(cls::REACTION_TOOLTIP_POPOVER)
-        .child(panel)
+        .child(bubble)
+}
+
+/// Discord's reactor sheet opens with a tab per reaction on the message.
+fn reaction_tabs(env: &MenuEnv, target: &ReactionTarget, on_select: Rc<dyn Fn(Reaction)>) -> Node {
+    let mut tabs = div().class(cls::REACTOR_TABS);
+    for reaction in &target.reactions {
+        let selected = reaction == &target.reaction;
+        let emoji = emoji_node(
+            &reaction.emoji,
+            cls::REACTOR_TAB_EMOJI,
+            &env.images,
+            &env.backend,
+        );
+        let count = TextProps::styled(
+            reaction.count.to_string(),
+            TextVariant::TEXT_XS_SEMIBOLD,
+        )
+        .color(if selected { TEXT_STRONG } else { TEXT_SECONDARY })
+        .build()
+        .class(cls::REACTOR_TAB_COUNT);
+        let picked = reaction.clone();
+        let select = on_select.clone();
+        let mut tab = ButtonProps::default()
+            .variant(ButtonVariant::Bare)
+            .extra_classes(vec![cls::REACTOR_TAB.to_string()])
+            .on_click(move || select(picked.clone()))
+            .build()
+            .child(emoji)
+            .child(count);
+        if selected {
+            tab = tab.class(cls::REACTOR_TAB_SELECTED);
+        }
+        tabs = tabs.child(tab);
+    }
+    tabs
 }
 
 fn reactor_row(
@@ -736,27 +773,17 @@ fn reactor_card_body(
     target: &ReactionTarget,
     users: &[User],
     loading: bool,
+    on_select: Rc<dyn Fn(Reaction)>,
 ) -> Node {
     let name = format!(":{}:", emoji_label(&target.reaction.emoji));
+    let tabs = reaction_tabs(env, target, on_select);
     let header = div()
         .class(cls::REACTOR_HEADER)
-        .child(emoji_node(
-            &target.reaction.emoji,
-            cls::REACTOR_HEADER_EMOJI,
-            &env.images,
-            &env.backend,
-        ))
         .child(
-            TextProps::styled(name, TextVariant::TEXT_MD_BOLD)
+            TextProps::styled(name, TextVariant::TEXT_MD_SEMIBOLD)
                 .color(TEXT_STRONG)
                 .build()
                 .class(cls::REACTOR_HEADER_NAME),
-        )
-        .child(
-            TextProps::styled(target.reaction.count.to_string(), TextVariant::TEXT_MD_SEMIBOLD)
-                .color(TEXT_SECONDARY)
-                .build()
-                .class(cls::REACTOR_HEADER_COUNT),
         );
     let body = if users.is_empty() && loading {
         TextProps::styled("Loading…".to_string(), TextVariant::TEXT_SM_NORMAL)
@@ -775,7 +802,7 @@ fn reactor_card_body(
                 reactor_row(env, fonts, user, target.guild_id)
             }))
     };
-    div().child(header).child(body)
+    tabs.child(header).child(body)
 }
 
 fn reactor_list_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
@@ -784,7 +811,15 @@ fn reactor_list_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
     };
     let reactors = load_reactors(env, &target);
     let users = reactors.data.as_deref().cloned().unwrap_or_default();
-    let panel = reactor_card_body(env, fonts, &target, &users, reactors.is_loading)
+    let on_select: Rc<dyn Fn(Reaction)> = Rc::new(|reaction| {
+        REACTION_LIST.with(|slot| {
+            if let Some(mut current) = slot.peek() {
+                current.reaction = reaction;
+                slot.set(Some(current));
+            }
+        });
+    });
+    let panel = reactor_card_body(env, fonts, &target, &users, reactors.is_loading, on_select)
         .class(cls::REACTOR_LIST);
     components::anchored_popover_backdrop(close_list)
         .child(
@@ -803,7 +838,16 @@ fn reactor_hover_card_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
     };
     let reactors = load_reactors(env, &target);
     let users = reactors.data.as_deref().cloned().unwrap_or_default();
-    let panel = reactor_card_body(env, fonts, &target, &users, reactors.is_loading)
+    let on_select: Rc<dyn Fn(Reaction)> = Rc::new(|reaction| {
+        cancel_hover_card_timers();
+        REACTION_HOVER_CARD.with(|slot| {
+            if let Some(mut current) = slot.peek() {
+                current.reaction = reaction;
+                slot.set(Some(current));
+            }
+        });
+    });
+    let panel = reactor_card_body(env, fonts, &target, &users, reactors.is_loading, on_select)
         .class(cls::REACTOR_LIST);
     // A hover path on the popover keeps the card alive while the pointer is over its rows.
     PopoverProps::default()
@@ -844,7 +888,9 @@ pub struct ReactionActions {
     pub can_add: bool,
 }
 
-const COUNT_COLOR_ME: Color = Color::from_argb(255, 0xb9, 0xc8, 0xff);
+fn count_color_me() -> Color {
+    requiem_ui::colors::mention()
+}
 
 pub fn row(
     message: &Message,
@@ -862,6 +908,7 @@ pub fn row(
     for reaction in &message.reactions {
         row = row.child(pill(
             reaction,
+            &message.reactions,
             channel_id,
             guild_id,
             message_id,
@@ -889,6 +936,7 @@ pub fn row(
 
 fn pill(
     reaction: &Reaction,
+    all_reactions: &[Reaction],
     channel_id: Id<ChannelMarker>,
     guild_id: Option<Id<GuildMarker>>,
     message_id: Id<MessageMarker>,
@@ -908,7 +956,11 @@ fn pill(
     }
     let count = TextProps::styled(reaction.count.to_string(), TextVariant::TEXT_MD_SEMIBOLD)
         .line_height(16.0_f32)
-        .color(if me { COUNT_COLOR_ME } else { TEXT_SECONDARY });
+        .color(if me {
+            count_color_me()
+        } else {
+            TEXT_SECONDARY
+        });
     let count = if me {
         count
     } else {
@@ -918,6 +970,7 @@ fn pill(
     .class(cls::REACTION_COUNT);
 
     let hovered = reaction.clone();
+    let row_reactions = all_reactions.to_vec();
     let probe = Node::new(
         "div",
         ReactionHoverProbe::new(
@@ -930,6 +983,7 @@ fn pill(
                     guild_id,
                     message_id,
                     reaction: hovered.clone(),
+                    reactions: row_reactions.clone(),
                     anchor,
                 };
                 show_tooltip(target.clone());
