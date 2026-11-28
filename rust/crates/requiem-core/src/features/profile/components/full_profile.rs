@@ -67,11 +67,15 @@ use crate::ui::profile_popout::{
 };
 use crate::ui::{Fonts, TEXT_DEFAULT, TEXT_MUTED, TEXT_SECONDARY, TEXT_STRONG};
 use requiem_ui::icons::{
-    CHAT, CIRCLE_CHECK, CLYDE, DENY, MORE_HORIZONTAL, PENCIL, SHOP, USER_PLUS,
-    WARNING, WINDOW_LAUNCH, X_SMALL,
+    BOOK_CHECK, CHAT, CIRCLE_CHECK, CLYDE, COMPASS, DENY, GROUP, HEART, MORE_HORIZONTAL, PENCIL,
+    PLAY, SHOP, SPARKLES, STAR, TROPHY, USER_PLUS, WARNING, WINDOW_LAUNCH, X_SMALL,
 };
 
 const BLOCK_GUIDE_URL: &str = "https://support.discord.com/hc/en-us/articles/217916488";
+
+fn color_hex(color: Color) -> String {
+    format!("#{:02x}{:02x}{:02x}", color.r(), color.g(), color.b())
+}
 
 const TAB_ACTIVITY: &str = "activity";
 const TAB_FRIENDS: &str = "friends";
@@ -229,6 +233,17 @@ pub fn build(
     let mut panel = Node::new("div", ModalPanelWidget::new(open))
         .class(cls::PANEL_BASE)
         .class(panel_class);
+    if let Some((primary, _)) = profile
+        .as_deref()
+        .and_then(|profile| profile_theme::resolve(profile).theme)
+    {
+        // Nitro profile colors drive the overlay itself, its buttons, and its
+        // section accents, not the app-wide Discord theme.
+        let brand = color_hex(primary);
+        panel = panel.style(format!(
+            "background-color: {brand}; --background-brand: {brand}; --brand-500: {brand};"
+        ));
+    }
 
     if let Some(profile) = profile.as_deref() {
         let viewer = state
@@ -324,6 +339,31 @@ fn banner(ctx: &Ctx<'_>, class: &'static str) -> Node {
     }
 }
 
+fn has_banner_image(ctx: &Ctx<'_>) -> bool {
+    let user = &ctx.profile.user;
+    user.banner.as_deref().is_some_and(|hash| {
+        ctx.images
+            .get_or_decode_image(&ctx.backend.banner_url(user.id, hash))
+            .is_some()
+    })
+}
+
+fn banner_fade(ctx: &Ctx<'_>) -> Node {
+    let surface = profile_theme::resolve(ctx.profile)
+        .theme
+        .map(|(primary, _)| primary)
+        .unwrap_or_else(profile_theme::default_background);
+    Node::new(
+        "div",
+        ui_profile_card::GradientBoxWidget {
+            top: Color::from_argb(0, 0, 0, 0),
+            stop: 44.0,
+            bottom: surface,
+        },
+    )
+    .class(cls::BANNER_FADE)
+}
+
 fn avatar_120(ctx: &Ctx<'_>, class: &str) -> Node {
     let user = &ctx.profile.user;
     let mut props = ui::with_avatar_decoration(
@@ -389,9 +429,11 @@ fn profile_card(ctx: &Ctx<'_>) -> Node {
     }
     let mut header = div()
         .class(cls::HEADER)
-        .child(banner(ctx, cls::BANNER))
-        .child(ring)
-        .child(avatar_120(ctx, cls::AVATAR));
+        .child(banner(ctx, cls::BANNER));
+    if has_banner_image(ctx) {
+        header = header.child(banner_fade(ctx));
+    }
+    header = header.child(ring).child(avatar_120(ctx, cls::AVATAR));
     if ctx.is_self {
         let overlays = ctx.overlays.clone();
         let current = ctx.custom_status.clone();
@@ -1839,6 +1881,84 @@ fn board_image(ctx: &Ctx<'_>, url: Option<&str>, image_class: &'static str, fall
         .unwrap_or_else(|| div().class(fallback_class))
 }
 
+fn board_tag_info(tag: &str) -> (String, Icon) {
+    let normalized = tag
+        .trim()
+        .to_ascii_lowercase()
+        .replace(['-', ' '], "_");
+    let (label, glyph) = match normalized.as_str() {
+        "open_to_play" => (requiem_i18n::t!("full-profile-board-tag-open-to-play"), PLAY),
+        "open_to_teach" => (requiem_i18n::t!("full-profile-board-tag-open-to-teach"), BOOK_CHECK),
+        "competitive" => (requiem_i18n::t!("full-profile-board-tag-competitive"), TROPHY),
+        "casual" => (requiem_i18n::t!("full-profile-board-tag-casual"), SPARKLES),
+        "cozy" => (requiem_i18n::t!("full-profile-board-tag-cozy"), HEART),
+        "adventure" => (requiem_i18n::t!("full-profile-board-tag-adventure"), COMPASS),
+        "challenging" => (requiem_i18n::t!("full-profile-board-tag-challenging"), TROPHY),
+        "creative" => (requiem_i18n::t!("full-profile-board-tag-creative"), SPARKLES),
+        "social" => (requiem_i18n::t!("full-profile-board-tag-social"), GROUP),
+        "single_player" | "singleplayer" => {
+            (requiem_i18n::t!("full-profile-board-tag-single-player"), STAR)
+        }
+        "multiplayer" => (requiem_i18n::t!("full-profile-board-tag-multiplayer"), GROUP),
+        "co_op" | "coop" => (requiem_i18n::t!("full-profile-board-tag-co-op"), GROUP),
+        "pvp" => (requiem_i18n::t!("full-profile-board-tag-pvp"), TROPHY),
+        "horror" => (requiem_i18n::t!("full-profile-board-tag-horror"), HEART),
+        "strategy" => (requiem_i18n::t!("full-profile-board-tag-strategy"), COMPASS),
+        "sports" => (requiem_i18n::t!("full-profile-board-tag-sports"), TROPHY),
+        "racing" => (requiem_i18n::t!("full-profile-board-tag-racing"), COMPASS),
+        "relaxing" => (requiem_i18n::t!("full-profile-board-tag-relaxing"), HEART),
+        "sandbox" => (requiem_i18n::t!("full-profile-board-tag-sandbox"), COMPASS),
+        "survival" => (requiem_i18n::t!("full-profile-board-tag-survival"), HEART),
+        "story_rich" => (requiem_i18n::t!("full-profile-board-tag-story-rich"), BOOK_CHECK),
+        "indie" => (requiem_i18n::t!("full-profile-board-tag-indie"), SPARKLES),
+        "fps" => (requiem_i18n::t!("full-profile-board-tag-fps"), TROPHY),
+        "mmo" => (requiem_i18n::t!("full-profile-board-tag-mmo"), GROUP),
+        "roguelike" => (requiem_i18n::t!("full-profile-board-tag-roguelike"), COMPASS),
+        _ => (
+            normalized
+                .split('_')
+                .filter(|part| !part.is_empty())
+                .map(|part| {
+                    let mut chars = part.chars();
+                    match chars.next() {
+                        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                        None => String::new(),
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" "),
+            STAR,
+        ),
+    };
+    (label.to_string(), glyph)
+}
+
+fn board_tag_chips(tags: &[String]) -> Node {
+    let mut chips: Vec<String> = Vec::new();
+    let mut chips_nodes = Vec::new();
+    for tag in tags {
+        let (label, glyph) = board_tag_info(tag);
+        if chips
+            .iter()
+            .any(|existing: &String| existing.eq_ignore_ascii_case(&label))
+        {
+            continue;
+        }
+        chips.push(label.clone());
+        chips_nodes.push(
+            div()
+                .class(cls::BOARD_CARD_TAG)
+                .children([
+                    icon(glyph, TEXT_SECONDARY).class(cls::BOARD_CARD_TAG_ICON),
+                    TextProps::styled(label, TextVariant::TEXT_XS_NORMAL)
+                        .color(TEXT_SECONDARY)
+                        .build(),
+                ]),
+        );
+    }
+    div().class(cls::BOARD_CARD_TAGS).children(chips_nodes)
+}
+
 fn board_game_card(ctx: &Ctx<'_>, entry: &BoardGameEntry, info: Option<&BoardGameInfo>) -> Node {
     let name = info
         .map(|info| info.name.clone())
@@ -1864,12 +1984,7 @@ fn board_game_card(ctx: &Ctx<'_>, entry: &BoardGameEntry, info: Option<&BoardGam
         );
     }
     if !entry.tags.is_empty() {
-        copy = copy.child(
-            TextProps::styled(entry.tags.join(" • "), TextVariant::TEXT_XS_NORMAL)
-                .color(TEXT_SECONDARY)
-                .build()
-                .class(cls::BOARD_CARD_TAGS),
-        );
+        copy = copy.child(board_tag_chips(&entry.tags));
     }
     div()
         .class(cls::BOARD_CARD)

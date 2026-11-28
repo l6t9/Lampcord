@@ -11,7 +11,7 @@
   height: 800px;
   max-width: 90%;
   max-height: 90%;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-lg) var(--radius-lg) 0px 0px;
   border: 1px solid var(--border-normal);
   background-color: var(--background-base-lower);
   box-shadow: var(--shadow-high);
@@ -86,7 +86,7 @@
 }
 
 .card-themed-content {
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-lg) var(--radius-lg) 0px 0px;
   /* Keep Nitro colors readable with the same translucency as profile settings. */
   background-color: var(--opacity-black-60);
 }
@@ -105,12 +105,24 @@
   border-top-right-radius: var(--radius-lg);
 }
 
+.banner-fade {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 100%;
+  height: 140px;
+  z-index: 1;
+  pointer-events: none;
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+}
+
 .profile-frame {
   position: absolute;
   inset: 0px;
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-lg) var(--radius-lg) 0px 0px;
   z-index: 4;
   overflow: hidden;
   pointer-events: none;
@@ -124,7 +136,7 @@
 .profile-theme-border {
   position: absolute;
   inset: 0px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-lg) var(--radius-lg) 0px 0px;
   z-index: 0;
   pointer-events: none;
 }
@@ -133,7 +145,7 @@
   position: absolute;
   inset: 2px;
   z-index: 1;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-lg) var(--radius-lg) 0px 0px;
   overflow: hidden;
   background-color: var(--background-base-lower);
 }
@@ -445,7 +457,8 @@
 }
 
 .board-card {
-  width: 320px;
+  width: 100%;
+  max-width: none;
   min-height: 138px;
   display: flex;
   flex-direction: row;
@@ -488,7 +501,28 @@
 }
 
 .board-card-tags {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   color: var(--text-muted);
+}
+
+.board-card-tag {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: var(--radius-sm);
+  background-color: var(--background-mod-normal);
+}
+
+.board-card-tag-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
 }
 
 .board-app-card {

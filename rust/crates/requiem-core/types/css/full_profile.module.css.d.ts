@@ -34,6 +34,8 @@ declare module "*/full_profile.module.css" {
     readonly "banner": string;
     readonly "banner-dim": string;
     readonly bannerDim: string;
+    readonly "banner-fade": string;
+    readonly bannerFade: string;
     readonly "block-avatar": string;
     readonly blockAvatar: string;
     readonly "block-avatar-image": string;
@@ -78,6 +80,10 @@ declare module "*/full_profile.module.css" {
     readonly boardCard: string;
     readonly "board-card-subtitle": string;
     readonly boardCardSubtitle: string;
+    readonly "board-card-tag": string;
+    readonly boardCardTag: string;
+    readonly "board-card-tag-icon": string;
+    readonly boardCardTagIcon: string;
     readonly "board-card-tags": string;
     readonly boardCardTags: string;
     readonly "board-card-title": string;

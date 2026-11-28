@@ -78,6 +78,10 @@ fn rgb(color: i64) -> Color {
     rgb_color(color as u32)
 }
 
+fn color_hex(color: Color) -> String {
+    format!("#{:02x}{:02x}{:02x}", color.r(), color.g(), color.b())
+}
+
 pub fn open_dialog(settings_ui: &Signal<SettingsUiState>, dialog: ProfileDialog) {
     settings_ui.peek().profile_dialog.update(|d| {
         d.dialog = Some(dialog);
@@ -473,7 +477,17 @@ pub fn build_page(
             build_server_tab(state, settings_ui, &draft, &data, queries, http, &ui)
         }
     };
-    div().class(c::PAGE).children([tabs, body])
+    let mut page = div().class(c::PAGE);
+    if nitro {
+        // Discord themes the profile editor's controls with the active Nitro
+        // profile colors, not the app-wide accent.
+        let (primary, _) = draft.peek().theme_colors.unwrap_or(ProfileDraft::DEFAULT_THEME);
+        let brand = color_hex(rgb(primary));
+        page = page.style(format!(
+            "--background-brand: {brand}; --brand-500: {brand};"
+        ));
+    }
+    page.children([tabs, body])
 }
 
 fn input(
@@ -812,6 +826,15 @@ fn avatar_node(draft: &ProfileDraft, data: &PreviewData, size: Option<AvatarStat
     if let Some(image) = image {
         props = props.image(image);
     }
+    if let Some(user) = &data.user {
+        props = ui::with_avatar_decoration(
+            props,
+            user.avatar_decoration_asset(),
+            &data.images,
+            &data.backend,
+            80,
+        );
+    }
     match size {
         Some(size) => avatar_with_status(props, size, Some(PresenceStatus::Online)),
         None => props.build(),
@@ -850,6 +873,10 @@ fn build_preview(draft: &ProfileDraft, data: &PreviewData, per_server: bool, sam
             .map(|u| u.preview.clone())
             .or_else(|| data.avatar.clone()),
     };
+    let avatar_decoration = user.avatar_decoration_asset().and_then(|asset| {
+        data.images
+            .get_or_decode_image(&data.backend.avatar_decoration_url(asset, 80))
+    });
 
     let custom = data.state.presence.custom_status.get();
     let status = data.state.presence.status.get().indicator();
@@ -874,7 +901,7 @@ fn build_preview(draft: &ProfileDraft, data: &PreviewData, per_server: bool, sam
         pronouns: &draft.pronouns,
         bio: &draft.bio,
         avatar,
-        avatar_decoration: None,
+        avatar_decoration,
         banner_image,
         banner_color,
         theme: theme.map(|(p, a)| (rgb(p), rgb(a))),

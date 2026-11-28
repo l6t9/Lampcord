@@ -207,6 +207,17 @@ pub fn merge_theme_from(mut base: UserProfile, source: Option<&UserProfile>) -> 
     if source.user.display_name_styles.is_some() {
         base.user.display_name_styles = source.user.display_name_styles.clone();
     }
+    // Compact popout payloads often omit avatar decorations; the plain profile
+    // is authoritative for cosmetics too.
+    if source.user.avatar_decoration_data.is_some() {
+        base.user.avatar_decoration_data = source.user.avatar_decoration_data.clone();
+    }
+    if source.user.collectibles.is_some() {
+        base.user.collectibles = source.user.collectibles.clone();
+    }
+    if base.user.banner.is_none() {
+        base.user.banner = source.user.banner.clone();
+    }
     if let (Some(target), Some(member)) = (base.guild_member.as_mut(), source.guild_member.as_ref()) {
         if member.display_name_styles.is_some() {
             target.display_name_styles = member.display_name_styles.clone();
@@ -221,6 +232,15 @@ pub fn merge_theme_from(mut base: UserProfile, source: Option<&UserProfile>) -> 
 /// plain responses often omit `user_profile.theme_colors`, so copy the global
 /// values after cosmetic merging and stop a stale guild theme from winning.
 pub fn merge_colors_from(mut base: UserProfile, global: &UserProfile) -> UserProfile {
+    if base.user.avatar_decoration_data.is_none() {
+        base.user.avatar_decoration_data = global.user.avatar_decoration_data.clone();
+    }
+    if base.user.collectibles.is_none() {
+        base.user.collectibles = global.user.collectibles.clone();
+    }
+    if base.user.banner.is_none() {
+        base.user.banner = global.user.banner.clone();
+    }
     if let Some(global_meta) = global.user_profile.as_ref() {
         let target = base.user_profile.get_or_insert_with(ProfileMeta::default);
         if let Some(theme) = global_meta.theme_colors.clone() {
@@ -366,6 +386,25 @@ mod tests {
         let (primary, secondary) = resolve(&merged).theme.unwrap();
         assert_eq!((primary.r(), primary.g(), primary.b()), (255, 0, 0));
         assert_eq!((secondary.r(), secondary.g(), secondary.b()), (0, 255, 0));
+    }
+
+    #[test]
+    fn plain_avatar_decorations_reach_compact_payloads() {
+        let popout: UserProfile = serde_json::from_value(serde_json::json!({
+            "user": { "id": "1", "username": "a" },
+            "mutual_friends_count": 2,
+        }))
+        .unwrap();
+        let plain: UserProfile = serde_json::from_value(serde_json::json!({
+            "user": {
+                "id": "1",
+                "username": "a",
+                "avatar_decoration_data": { "asset": "decor_asset", "sku_id": "1" },
+            },
+        }))
+        .unwrap();
+        let merged = merge_theme_from(popout, Some(&plain));
+        assert_eq!(merged.user.avatar_decoration_asset(), Some("decor_asset"));
     }
 
     #[test]

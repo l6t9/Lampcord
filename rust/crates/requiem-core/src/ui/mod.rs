@@ -130,6 +130,8 @@ pub struct SettingsUiState {
     pub category: String,
 
     pub email_revealed: bool,
+    pub phone_revealed: bool,
+    pub accent_picker_open: Signal<bool>,
 
     pub sub_page: Option<SettingsSubPage>,
 
@@ -425,6 +427,8 @@ impl Default for SettingsUiState {
         Self {
             category: requiem_i18n::key!("settings-modal-account").to_string(),
             email_revealed: false,
+            phone_revealed: false,
+            accent_picker_open: signal::signal(false),
             sub_page: None,
             logout_confirm: ToggleState::new(false),
             profile_draft: signal::signal(ProfileDraft::default()),

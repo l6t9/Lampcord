@@ -1,9 +1,9 @@
-/* Discord's settings dialog (`modal_e44912`): 40px plus the 32px top bar
-   clear of every window edge, at most 1400px wide. */
+/* Discord's settings dialog (`modal_e44912`): a little breathing room around
+   the window edge, at most 1440px wide. */
 .settings-modal {
-  width: calc(100% - 144px);
-  height: calc(100% - 144px);
-  max-width: 1400px;
+  width: calc(100% - 112px);
+  height: calc(100% - 112px);
+  max-width: 1440px;
   background-color: var(--background-base-lower);
 }
 
@@ -248,6 +248,16 @@
   margin: 0px auto;
 }
 
+.settings-appearance-page {
+  max-width: 860px;
+}
+
+.settings-header-edit-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
 .settings-section-heading {
   padding-bottom: 20px;
 }
@@ -439,7 +449,7 @@
 }
 
 .settings-theme-swatch-selected {
-  border-color: #5865f2;
+  border-color: var(--brand-500);
 }
 
 .settings-theme-swatch-auto {
@@ -475,20 +485,93 @@
   height: 16px;
 }
 
+.settings-theme-swatch-auto,
+.settings-theme-swatch-ash,
+.settings-theme-swatch-dark,
+.settings-theme-swatch-onyx {
+  color: #f2f3f5;
+}
+
+.settings-theme-swatch-light {
+  color: #2e3338;
+}
+
+.settings-theme-preview {
+  position: absolute;
+  inset: 6px;
+  display: flex;
+  flex-direction: row;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.settings-theme-preview-sidebar {
+  width: 18px;
+  height: 100%;
+  flex-shrink: 0;
+  background-color: currentColor;
+  opacity: 0.18;
+}
+
+.settings-theme-preview-body {
+  flex-grow: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 6px;
+}
+
+.settings-theme-preview-line,
+.settings-theme-preview-line-short {
+  height: 4px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  background-color: currentColor;
+  opacity: 0.4;
+}
+
+.settings-theme-preview-line-short {
+  width: 60%;
+}
+
+.settings-accent-control {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
 .settings-accent-anchor {
   position: relative;
   display: inline-flex;
 }
 
 .settings-accent-swatch {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--border-normal);
+  position: relative;
+  width: 69px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--opacity-white-12);
+}
+
+.settings-accent-swatch-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-xs);
+}
+
+.settings-accent-pencil {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
 }
 
 .settings-accent-popout {
   position: absolute;
   left: 0px;
-  top: 36px;
+  top: 58px;
 }

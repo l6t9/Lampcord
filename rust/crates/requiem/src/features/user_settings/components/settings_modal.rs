@@ -59,10 +59,10 @@ use requiem_core::ui::{
     Fonts, SettingsSubPage, SettingsUiState, TEXT_DEFAULT, TEXT_SECONDARY, TEXT_STRONG,
 };
 use requiem_ui::icons::{
-    ACCESSIBILITY, ANGLE_BRACKETS, APPS, ARROW_SMALL_LEFT, ARROWS_UP_DOWN, BELL, BOOST_GEM,
-    CHEVRON_LARGE_RIGHT, CIRCLE_QUESTION, CREDIT_CARD, DOOR_EXIT, DOWNLOAD, GIFT, KEYBOARD,
-    LANGUAGE, LINK, MICROPHONE, NITRO_WHEEL, PAINT_PALETTE, PUZZLE_PIECE, SCREEN, SHIELD_LOCK,
-    SHIELD_USER, SUBSCRIPTION, USER, USER_PLATFORM, X_LARGE, X_SMALL,
+    ACCESSIBILITY, ANGLE_BRACKETS, APPS, ARROW_SMALL_LEFT, BELL, BOOST_GEM,
+    CHECKMARK_SMALL, CHEVRON_LARGE_RIGHT, CIRCLE_QUESTION, CREDIT_CARD, DOOR_EXIT, DOWNLOAD, GIFT,
+    KEYBOARD, LANGUAGE, LINK, MICROPHONE, NITRO_WHEEL, PAINT_PALETTE, PENCIL, PUZZLE_PIECE, SCREEN,
+    SHIELD_LOCK, SHIELD_USER, SUBSCRIPTION, USER, USER_PLATFORM, X_LARGE, X_SMALL,
 };
 
 const SESSIONS_QUERY_KEY: &str = "auth/sessions";
@@ -166,6 +166,7 @@ const APP_UPDATES_CATEGORY: &str = requiem_i18n::key!("settings-modal-app-update
 const VOICE_CATEGORY: &str = requiem_i18n::key!("settings-modal-voice-video");
 const NOTIFICATIONS_CATEGORY: &str = requiem_i18n::key!("settings-modal-notifications");
 const APPEARANCE_CATEGORY: &str = requiem_i18n::key!("settings-modal-appearance");
+const SYSTEM_CATEGORY: &str = requiem_i18n::key!("settings-modal-system");
 
 const ACCOUNT_SUBNAV: &[&str] = &[
     requiem_i18n::key!("settings-modal-account-info"),
@@ -191,10 +192,18 @@ const ACCESSIBILITY_SUBNAV: &[&str] = &[
     requiem_i18n::key!("settings-modal-audio-screen-reader"),
 ];
 
+const SYSTEM_SUBNAV: &[&str] = &[
+    requiem_i18n::key!("settings-modal-general"),
+    requiem_i18n::key!("settings-modal-custom-keybinds"),
+    requiem_i18n::key!("settings-modal-default-keybinds"),
+    requiem_i18n::key!("settings-modal-advanced"),
+];
+
 thread_local! {
     static APPEARANCE_ANCHORS: &'static Anchors = Anchors::leak(APPEARANCE_SUBNAV.len());
     static ACCOUNT_ANCHORS: &'static Anchors = Anchors::leak(ACCOUNT_SUBNAV.len());
     static ACCESSIBILITY_ANCHORS: &'static Anchors = Anchors::leak(ACCESSIBILITY_SUBNAV.len());
+    static SYSTEM_ANCHORS: &'static Anchors = Anchors::leak(SYSTEM_SUBNAV.len());
 }
 
 fn appearance_anchors() -> &'static Anchors {
@@ -269,6 +278,30 @@ fn accessibility_anchored(index: usize, node: Node) -> Node {
     accessibility_anchors().anchored(index, node)
 }
 
+fn system_anchors() -> &'static Anchors {
+    SYSTEM_ANCHORS.with(|anchors| *anchors)
+}
+
+fn reset_system_scroll() {
+    system_anchors().reset();
+}
+
+fn active_system_subnav() -> usize {
+    system_anchors().active()
+}
+
+fn jump_system_to(index: usize, rebuild: impl FnOnce()) {
+    system_anchors().jump_to(index, rebuild);
+}
+
+fn system_scroll_view(class: &'static str, page: Node) -> Node {
+    system_anchors().scroll_view(class, page)
+}
+
+fn system_anchored(index: usize, node: Node) -> Node {
+    system_anchors().anchored(index, node)
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn build_logout_confirm(
     open: ToggleState,
@@ -327,6 +360,7 @@ pub fn build(
         }
         None if category == ACCESSIBILITY_CATEGORY => build_accessibility_page(settings_ui),
         None if category == APPEARANCE_CATEGORY => build_appearance_page(settings_ui),
+        None if category == SYSTEM_CATEGORY => build_system_page(),
         None if category == VOICE_CATEGORY => voice_settings::build_page(settings_ui),
         None if category == NOTIFICATIONS_CATEGORY => {
             super::notification_settings::build_page(settings_ui)
@@ -361,6 +395,9 @@ pub fn build(
     } else if sub_page.is_none() && category == ACCESSIBILITY_CATEGORY {
         voice_settings::on_leave();
         accessibility_scroll_view(settings_modal::SETTINGS_CONTENT_SCROLL, page)
+    } else if sub_page.is_none() && category == SYSTEM_CATEGORY {
+        voice_settings::on_leave();
+        system_scroll_view(settings_modal::SETTINGS_CONTENT_SCROLL, page)
     } else {
         voice_settings::on_leave();
 
@@ -506,19 +543,7 @@ fn build_account_page(
         settings_modal::SETTINGS_FIELD_ROW_USERNAME,
     ));
     account_info_rows.push(build_email_row(email.as_deref(), revealed, settings_ui));
-    account_info_rows.push(build_info_row(
-        &requiem_i18n::t!("settings-modal-phone-number"),
-        phone.as_deref().unwrap_or(&requiem_i18n::t!(
-            "settings-modal-you-haven-t-added-a-phone"
-        )),
-        None,
-        &if phone.is_some() {
-            requiem_i18n::t!("settings-modal-edit")
-        } else {
-            requiem_i18n::t!("settings-modal-add")
-        },
-        settings_modal::SETTINGS_FIELD_ROW_PHONE,
-    ));
+    account_info_rows.push(build_phone_row(phone.as_deref(), settings_ui));
 
     let account_info = build_section_group(
         &requiem_i18n::t!("settings-modal-account-info"),
@@ -756,6 +781,60 @@ fn build_email_row(
         Some((link_label.as_str(), on_toggle)),
         &requiem_i18n::t!("settings-modal-edit"),
         settings_modal::SETTINGS_FIELD_ROW_EMAIL,
+    )
+}
+
+/// Never leak a phone number by accident: only the last four digits survive,
+/// and revealing them is an explicit, per-row action just like email.
+fn censor_phone(phone: &str) -> String {
+    let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
+    if digits.len() <= 4 {
+        return "•".repeat(digits.len());
+    }
+    let visible = digits.chars().rev().take(4).collect::<Vec<_>>();
+    let hidden = digits.len() - visible.len();
+    format!(
+        "{}{}",
+        "•".repeat(hidden),
+        visible.into_iter().rev().collect::<String>()
+    )
+}
+
+fn build_phone_row(phone: Option<&str>, settings_ui: &Signal<SettingsUiState>) -> Node {
+    let Some(phone) = phone else {
+        return build_info_row(
+            &requiem_i18n::t!("settings-modal-phone-number"),
+            &requiem_i18n::t!("settings-modal-you-haven-t-added-a-phone"),
+            None,
+            &requiem_i18n::t!("settings-modal-add"),
+            settings_modal::SETTINGS_FIELD_ROW_PHONE,
+        );
+    };
+
+    let revealed = settings_ui.get().phone_revealed;
+    let displayed = if revealed {
+        phone.to_string()
+    } else {
+        censor_phone(phone)
+    };
+    let link_label = if revealed {
+        requiem_i18n::t!("settings-modal-hide")
+    } else {
+        requiem_i18n::t!("settings-modal-reveal")
+    };
+    let on_toggle: Rc<dyn Fn()> = {
+        let settings_ui = settings_ui.clone();
+        Rc::new(move || {
+            settings_ui.update(|ui| ui.phone_revealed = !ui.phone_revealed);
+        })
+    };
+
+    build_info_row_with_link(
+        &requiem_i18n::t!("settings-modal-phone-number"),
+        &displayed,
+        Some((link_label.as_str(), on_toggle)),
+        &requiem_i18n::t!("settings-modal-edit"),
+        settings_modal::SETTINGS_FIELD_ROW_PHONE,
     )
 }
 
@@ -1317,13 +1396,13 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
     }
     div()
         .class(settings_modal::SETTINGS_ACCOUNT_PAGE)
+        .class(settings_modal::SETTINGS_APPEARANCE_PAGE)
         .children(children)
 }
 
 thread_local! {
     static APPEARANCE_SOURCE_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
     static APPEARANCE_PALETTE_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
-    static APPEARANCE_ACCENT_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
     static APPEARANCE_SEED: Signal<u32> = requiem_ui_signal::signal(0x1b6e_f3);
     static APPEARANCE_TOGGLES: RefCell<HashMap<&'static str, ToggleMemo>> =
         RefCell::new(HashMap::new());
@@ -1387,31 +1466,79 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         })
     } as Rc<dyn Fn(&str)>;
 
-    let swatches = [
+    let theme_cards = [
         ("auto", requiem_i18n::t!("settings-modal-theme-auto")),
         ("light", requiem_i18n::t!("settings-modal-theme-light")),
         ("ash", requiem_i18n::t!("settings-modal-theme-ash")),
         ("dark", requiem_i18n::t!("settings-modal-theme-dark")),
         ("onyx", requiem_i18n::t!("settings-modal-theme-onyx")),
-    ];
-    let theme_options = swatches
-        .into_iter()
-        .map(|(value, label)| {
-            let mut option = RadioOption::new(
-                value,
-                label.to_string(),
-                ToggleState::new(selected == value),
+    ]
+    .into_iter()
+    .map(|(value, label)| {
+        let chosen = selected == value;
+        let preview_class = match value {
+            "auto" => settings_modal::SETTINGS_THEME_SWATCH_AUTO,
+            "light" => settings_modal::SETTINGS_THEME_SWATCH_LIGHT,
+            "ash" => settings_modal::SETTINGS_THEME_SWATCH_ASH,
+            "dark" => settings_modal::SETTINGS_THEME_SWATCH_DARK,
+            _ => settings_modal::SETTINGS_THEME_SWATCH_ONYX,
+        };
+        let mut classes = vec![
+            settings_modal::SETTINGS_THEME_SWATCH.to_string(),
+            preview_class.to_string(),
+        ];
+        if chosen {
+            classes.push(settings_modal::SETTINGS_THEME_SWATCH_SELECTED.to_string());
+        }
+        let on_pick = {
+            let pick = pick_theme.clone();
+            let value = value.to_string();
+            move || pick(&value)
+        };
+        let preview = div()
+            .class(settings_modal::SETTINGS_THEME_PREVIEW)
+            .children([
+                div().class(settings_modal::SETTINGS_THEME_PREVIEW_SIDEBAR),
+                div()
+                    .class(settings_modal::SETTINGS_THEME_PREVIEW_BODY)
+                    .children([
+                        div().class(settings_modal::SETTINGS_THEME_PREVIEW_LINE),
+                        div().class(settings_modal::SETTINGS_THEME_PREVIEW_LINE_SHORT),
+                    ]),
+            ]);
+        let mut card = ButtonProps::default()
+            .variant(ButtonVariant::Bare)
+            .extra_classes(classes)
+            .on_click(on_pick)
+            .build()
+            .child(preview);
+        if chosen {
+            card = card.child(
+                icon(CHECKMARK_SMALL, Color::WHITE)
+                    .class(settings_modal::SETTINGS_THEME_SWATCH_CHECK),
             );
-            if value == "auto" {
-                option = option.with_icon(ARROWS_UP_DOWN);
-            }
-            option
-        })
-        .collect::<Vec<_>>();
-    let pick_theme = pick_theme.clone();
-    let swatches = RadioGroupProps::new(move |value: String| pick_theme(&value))
-        .options(theme_options)
-        .build();
+        }
+        StackProps::vertical()
+            .align(Align::Center)
+            .gap(8)
+            .full_width(false)
+            .build()
+            .class(settings_modal::SETTINGS_THEME_SWATCH_ITEM)
+            .children([
+                card,
+                TextProps::styled(label.to_string(), TextVariant::TEXT_XS_MEDIUM)
+                    .color(if chosen { TEXT_STRONG } else { TEXT_MUTED })
+                    .build(),
+            ])
+    })
+    .collect::<Vec<_>>();
+    let swatches = StackProps::horizontal()
+        .align(Align::Center)
+        .gap(24)
+        .full_width(false)
+        .build()
+        .class(settings_modal::SETTINGS_THEME_SWATCHES)
+        .children(theme_cards);
 
     let sync_switch = Node::reactive({
         let refresh = refresh.clone();
@@ -1543,7 +1670,7 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
     )
     .build();
 
-    let accent_picker_open = APPEARANCE_ACCENT_OPEN.with(|slot| slot.clone());
+    let accent_picker_open = settings_ui.peek().accent_picker_open;
     let seed_signal = APPEARANCE_SEED.with(|slot| slot.clone());
     let current_seed =
         prefs::accent_color().unwrap_or_else(|| dynamic_color::seed_hex(&prefs::load()));
@@ -1572,7 +1699,13 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
                 .child(
                     div()
                         .class(settings_modal::SETTINGS_ACCENT_SWATCH)
-                        .style(accent_swatch_style(rgb)),
+                        .children([
+                            div()
+                                .class(settings_modal::SETTINGS_ACCENT_SWATCH_FILL)
+                                .style(accent_swatch_style(rgb)),
+                            icon(PENCIL, Color::WHITE)
+                                .class(settings_modal::SETTINGS_ACCENT_PENCIL),
+                        ]),
                 )
         }
     });
@@ -1596,7 +1729,7 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
                 }) as Rc<dyn Fn(u32)>
             };
             Node::new("div", PopoverPanelWidget::new())
-                .dom_id("appearance-accent-popout")
+                .dom_id("appearance-color-popout")
                 .child(
                     ColorPickerProps::default()
                         .rgb(rgb)
@@ -1628,7 +1761,9 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
     .build();
     let accent_color = FormItemProps::new(
         requiem_i18n::t!("settings-modal-accent-color"),
-        div().children([accent_anchor, reset_accent]),
+        div()
+            .class(settings_modal::SETTINGS_ACCENT_CONTROL)
+            .children([accent_anchor, reset_accent]),
     )
     .description(requiem_i18n::t!("settings-modal-accent-color-description").to_string())
     .build();
@@ -1791,6 +1926,83 @@ fn build_developer_page() -> Node {
             )
             .build(),
         )
+}
+
+fn build_system_page() -> Node {
+    let note = |key: &str| {
+        TextProps::styled(requiem_i18n::t!(key).to_string(), TextVariant::TEXT_SM_NORMAL)
+            .color(TEXT_SECONDARY)
+            .build()
+    };
+    let general = system_anchored(
+        0,
+        build_section_group(
+            &requiem_i18n::t!("settings-modal-general"),
+            vec![
+                note("settings-modal-general-description"),
+                build_chevron_row(
+                    &requiem_i18n::t!("settings-modal-smooth-scrolling"),
+                    None,
+                    &requiem_i18n::t!("settings-modal-edit"),
+                ),
+            ],
+        ),
+    );
+    let custom = system_anchored(
+        1,
+        build_section_group(
+            &requiem_i18n::t!("settings-modal-custom-keybinds"),
+            vec![
+                note("settings-modal-custom-keybinds-description"),
+                build_chevron_row(
+                    &requiem_i18n::t!("settings-modal-custom-keybinds"),
+                    None,
+                    &requiem_i18n::t!("settings-modal-add"),
+                ),
+            ],
+        ),
+    );
+    let defaults = system_anchored(
+        2,
+        build_section_group(
+            &requiem_i18n::t!("settings-modal-default-keybinds"),
+            vec![
+                note("settings-modal-default-keybinds-description"),
+                build_chevron_row_with(
+                    None,
+                    &requiem_i18n::t!("settings-modal-keyboard-shortcuts"),
+                    None,
+                    "",
+                    Some(Rc::new(|| ui::shortcuts_dialog::open())),
+                ),
+            ],
+        ),
+    );
+    let advanced = system_anchored(
+        3,
+        build_section_group(
+            &requiem_i18n::t!("settings-modal-advanced"),
+            vec![
+                note("settings-modal-advanced-description"),
+                build_chevron_row(
+                    &requiem_i18n::t!("settings-modal-reduce-motion"),
+                    None,
+                    &requiem_i18n::t!("settings-modal-edit"),
+                ),
+            ],
+        ),
+    );
+
+    let mut children = Vec::with_capacity(7);
+    for (index, section) in [general, custom, defaults, advanced].into_iter().enumerate() {
+        if index > 0 {
+            children.push(div().class(settings_modal::SETTINGS_SECTION_DIVIDER));
+        }
+        children.push(section);
+    }
+    div()
+        .class(settings_modal::SETTINGS_ACCOUNT_PAGE)
+        .children(children)
 }
 
 thread_local! {
@@ -2052,6 +2264,8 @@ fn build_header(
     if let Some(image) = image {
         avatar_props = avatar_props.image(image);
     }
+    let avatar_props =
+        ui::with_avatar_decoration(avatar_props, user.avatar_decoration_asset(), images, backend, 48);
     let avatar_node = avatar_props.build().class(settings_modal::SETTINGS_AVATAR);
 
     let identity = StackProps::vertical()
@@ -2062,12 +2276,20 @@ fn build_header(
             TextProps::styled(display_name, TextVariant::TEXT_MD_MEDIUM)
                 .color(TEXT_STRONG)
                 .build(),
-            TextProps::styled(
-                requiem_i18n::t!("settings-modal-edit-profiles").to_string(),
-                TextVariant::TEXT_SM_NORMAL,
-            )
-            .color(TEXT_MUTED)
-            .build(),
+            StackProps::horizontal()
+                .align(Align::Center)
+                .gap(4)
+                .full_width(false)
+                .build()
+                .children([
+                    TextProps::styled(
+                        requiem_i18n::t!("settings-modal-edit-profiles").to_string(),
+                        TextVariant::TEXT_SM_NORMAL,
+                    )
+                    .color(TEXT_MUTED)
+                    .build(),
+                    icon(PENCIL, TEXT_MUTED).class(settings_modal::SETTINGS_HEADER_EDIT_ICON),
+                ]),
         ]);
 
     let mut card_classes = vec![
@@ -2089,6 +2311,8 @@ fn build_header(
                 ui.category = super::profile_settings::PROFILES_CATEGORY.to_string();
                 ui.sub_page = None;
                 ui.email_revealed = false;
+                ui.phone_revealed = false;
+                ui.accent_picker_open.set(false);
             });
         }
     };
@@ -2204,9 +2428,12 @@ fn build_nav_item(
                 reset_appearance_scroll();
                 reset_account_scroll();
                 reset_accessibility_scroll();
+                reset_system_scroll();
                 reveal::request(SIDEBAR_REVEAL_KEY);
 
                 ui.email_revealed = false;
+                ui.phone_revealed = false;
+                ui.accent_picker_open.set(false);
             });
         }
     };
@@ -2256,6 +2483,19 @@ fn build_nav_item(
             let on_pick: Rc<dyn Fn(usize)> =
                 Rc::new(move |index| jump_appearance_to(index, || settings_ui.update(|_| {})));
             build_subnav(APPEARANCE_SUBNAV, active_appearance_subnav(), Some(on_pick))
+        });
+        StackProps::vertical()
+            .gap(0)
+            .full_width(false)
+            .build()
+            .children([row, subnav])
+    } else if is_active && nav_item.key == SYSTEM_CATEGORY {
+        let settings_ui = settings_ui.clone();
+        let subnav = Node::reactive(move || {
+            let settings_ui = settings_ui.clone();
+            let on_pick: Rc<dyn Fn(usize)> =
+                Rc::new(move |index| jump_system_to(index, || settings_ui.update(|_| {})));
+            build_subnav(SYSTEM_SUBNAV, active_system_subnav(), Some(on_pick))
         });
         StackProps::vertical()
             .gap(0)
@@ -2358,6 +2598,23 @@ fn build_subnav(keys: &[&'static str], active: usize, on_pick: Option<Rc<dyn Fn(
     div()
         .class(settings_modal::SETTINGS_SUBNAV)
         .children(children)
+}
+
+#[cfg(test)]
+mod phone_tests {
+    use super::censor_phone;
+
+    #[test]
+    fn only_the_last_four_digits_survive() {
+        assert_eq!(censor_phone("+1 (555) 123-4567"), "•••••••4567");
+        assert_eq!(censor_phone("12345"), "•2345");
+    }
+
+    #[test]
+    fn short_or_empty_numbers_are_fully_hidden() {
+        assert_eq!(censor_phone("1234"), "••••");
+        assert_eq!(censor_phone(""), "");
+    }
 }
 
 #[cfg(test)]

@@ -135,6 +135,15 @@ fn dismiss_color_popouts(
         }
     }
 
+    let accent_picker = click_settings_ui.peek().accent_picker_open;
+    if accent_picker.peek() {
+        let inside = handled_id
+            .is_some_and(|id| paint::is_descendant_or_self(tree, id, "appearance-color-popout"));
+        if !inside {
+            accent_picker.set(false);
+        }
+    }
+
     {
         let inside = handled_id.is_some_and(|id| paint::is_descendant_or_self(tree, id, "role-color-popout"));
         if !inside {
@@ -574,6 +583,11 @@ impl KeyEnv {
         let color_popout = settings_ui.peek().color_popout;
         if color_popout.peek().is_some() {
             color_popout.set(None);
+            return true;
+        }
+        let accent_picker = settings_ui.peek().accent_picker_open;
+        if accent_picker.peek() {
+            accent_picker.set(false);
             return true;
         }
 
