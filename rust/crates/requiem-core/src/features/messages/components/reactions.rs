@@ -426,7 +426,12 @@ pub const REACTION_TOOLTIP_DOM_ID: &str = "reaction-tooltip-panel";
 
 pub const REACTOR_LIST_DOM_ID: &str = "reaction-users-panel";
 
-const TOOLTIP_DELAY: Duration = Duration::from_millis(300);
+pub const REACTION_HOVER_CARD_DOM_ID: &str = "reaction-hover-card-panel";
+
+// The compact tooltip is only a brief fallback while the reactor hover card is delayed in.
+const TOOLTIP_DELAY: Duration = Duration::from_millis(100);
+const HOVER_CARD_SHOW_DELAY: Duration = Duration::from_millis(280);
+const HOVER_CARD_HIDE_DELAY: Duration = Duration::from_millis(200);
 
 #[derive(Clone)]
 struct ReactionTarget {
@@ -440,8 +445,11 @@ struct ReactionTarget {
 thread_local! {
     static REACTION_TOOLTIP: Signal<Option<ReactionTarget>> = signal(None);
     static REACTION_LIST: Signal<Option<ReactionTarget>> = signal(None);
+    static REACTION_HOVER_CARD: Signal<Option<ReactionTarget>> = signal(None);
     static TOOLTIP_VISIBLE: Signal<bool> = signal(false);
     static TOOLTIP_GENERATION: Cell<u64> = const { Cell::new(0) };
+    static HOVER_CARD_GENERATION: Cell<u64> = const { Cell::new(0) };
+    static HOVER_CARD_TIMER: Cell<Option<timer::TimeoutHandle>> = const { Cell::new(None) };
 }
 
 fn hide_tooltip() {
@@ -450,8 +458,47 @@ fn hide_tooltip() {
     REACTION_TOOLTIP.with(|target| target.set(None));
 }
 
+pub fn hover_card_open() -> bool {
+    REACTION_HOVER_CARD.with(|slot| slot.peek()).is_some()
+}
+
+/// Invalidates pending show/hide timers so a stale reaction cannot change a newer card.
+fn cancel_hover_card_timers() {
+    if let Some(handle) = HOVER_CARD_TIMER.with(|slot| slot.take()) {
+        timer::clear_timeout(handle);
+    }
+    HOVER_CARD_GENERATION.with(|generation| generation.set(generation.get() + 1));
+}
+
+pub fn close_hover_card() {
+    cancel_hover_card_timers();
+    REACTION_HOVER_CARD.with(|slot| slot.set(None));
+}
+
+/// `Some` schedules a show, `None` schedules the grace-period hide.
+fn schedule_hover_card(target: Option<ReactionTarget>, delay: Duration) {
+    cancel_hover_card_timers();
+    let generation = HOVER_CARD_GENERATION.with(Cell::get);
+    let handle = timer::set_timeout(delay, move || {
+        if HOVER_CARD_GENERATION.with(Cell::get) != generation {
+            return;
+        }
+        match target {
+            Some(target) => {
+                if list_open() {
+                    return;
+                }
+                hide_tooltip();
+                REACTION_HOVER_CARD.with(|slot| slot.set(Some(target)));
+            }
+            None => REACTION_HOVER_CARD.with(|slot| slot.set(None)),
+        }
+    });
+    HOVER_CARD_TIMER.with(|slot| slot.set(Some(handle)));
+}
+
 fn show_tooltip(target: ReactionTarget) {
-    if list_open() {
+    if list_open() || hover_card_open() {
         return;
     }
     hide_tooltip();
@@ -479,6 +526,7 @@ pub fn close_list() {
 
 fn open_list(target: ReactionTarget) {
     hide_tooltip();
+    close_hover_card();
     REACTION_LIST.with(|slot| slot.set(Some(target)));
 }
 
@@ -663,6 +711,7 @@ fn reactor_row(
         let context = context_menu::actions().open_profile.clone();
         move || {
             close_list();
+            close_hover_card();
             context(user.id, guild_id, false);
         }
     };
@@ -680,12 +729,14 @@ fn reactor_row(
         )
 }
 
-fn reactor_list_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
-    let Some(target) = REACTION_LIST.with(Signal::get) else {
-        return div();
-    };
-    let reactors = load_reactors(env, &target);
-    let users = reactors.data.as_deref().cloned().unwrap_or_default();
+/// Shared body for the click-to-open reactor list and the hover card.
+fn reactor_card_body(
+    env: &MenuEnv,
+    fonts: &Fonts,
+    target: &ReactionTarget,
+    users: &[User],
+    loading: bool,
+) -> Node {
     let name = format!(":{}:", emoji_label(&target.reaction.emoji));
     let header = div()
         .class(cls::REACTOR_HEADER)
@@ -707,7 +758,7 @@ fn reactor_list_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
                 .build()
                 .class(cls::REACTOR_HEADER_COUNT),
         );
-    let body = if users.is_empty() && reactors.is_loading {
+    let body = if users.is_empty() && loading {
         TextProps::styled("Loading…".to_string(), TextVariant::TEXT_SM_NORMAL)
             .color(TEXT_SECONDARY)
             .build()
@@ -724,10 +775,17 @@ fn reactor_list_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
                 reactor_row(env, fonts, user, target.guild_id)
             }))
     };
-    let panel = div()
-        .class(cls::REACTOR_LIST)
-        .child(header)
-        .child(body);
+    div().child(header).child(body)
+}
+
+fn reactor_list_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
+    let Some(target) = REACTION_LIST.with(Signal::get) else {
+        return div();
+    };
+    let reactors = load_reactors(env, &target);
+    let users = reactors.data.as_deref().cloned().unwrap_or_default();
+    let panel = reactor_card_body(env, fonts, &target, &users, reactors.is_loading)
+        .class(cls::REACTOR_LIST);
     components::anchored_popover_backdrop(close_list)
         .child(
             PopoverProps::default()
@@ -739,7 +797,31 @@ fn reactor_list_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
         )
 }
 
-/// Tooltip and reactor-list layers, mounted alongside the reaction picker.
+fn reactor_hover_card_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
+    let Some(target) = REACTION_HOVER_CARD.with(Signal::get) else {
+        return div();
+    };
+    let reactors = load_reactors(env, &target);
+    let users = reactors.data.as_deref().cloned().unwrap_or_default();
+    let panel = reactor_card_body(env, fonts, &target, &users, reactors.is_loading)
+        .class(cls::REACTOR_LIST);
+    // A hover path on the popover keeps the card alive while the pointer is over its rows.
+    PopoverProps::default()
+        .anchor(reaction_anchor(target.anchor))
+        .dom_id(REACTION_HOVER_CARD_DOM_ID)
+        .on_hover_change(|inside| {
+            if inside {
+                cancel_hover_card_timers();
+            } else {
+                schedule_hover_card(None, HOVER_CARD_HIDE_DELAY);
+            }
+        })
+        .build()
+        .class(cls::REACTOR_LIST_POPOVER)
+        .child(panel)
+}
+
+/// Tooltip, click-to-open reactor list, and hover-card layers, mounted alongside the reaction picker.
 pub fn overlays(env: &MenuEnv, fonts: &Fonts) -> Node {
     let (env, fonts) = (env.clone(), fonts.clone());
     Node::reactive(move || {
@@ -747,6 +829,7 @@ pub fn overlays(env: &MenuEnv, fonts: &Fonts) -> Node {
             .class(cls::REACTION_OVERLAYS_LAYER)
             .child(tooltip_panel(&env))
             .child(reactor_list_panel(&env, &fonts))
+            .child(reactor_hover_card_panel(&env, &fonts))
     })
 }
 
@@ -839,15 +922,23 @@ fn pill(
         "div",
         ReactionHoverProbe::new(
             move |anchor| {
-                show_tooltip(ReactionTarget {
+                if list_open() {
+                    return;
+                }
+                let target = ReactionTarget {
                     channel_id,
                     guild_id,
                     message_id,
                     reaction: hovered.clone(),
                     anchor,
-                });
+                };
+                show_tooltip(target.clone());
+                schedule_hover_card(Some(target), HOVER_CARD_SHOW_DELAY);
             },
-            hide_tooltip,
+            || {
+                hide_tooltip();
+                schedule_hover_card(None, HOVER_CARD_HIDE_DELAY);
+            },
         ),
     )
     .class(cls::REACTION_HOVER_PROBE);

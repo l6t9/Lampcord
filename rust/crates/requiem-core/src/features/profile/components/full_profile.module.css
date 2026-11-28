@@ -71,7 +71,8 @@
 
 .card-themed-content {
   border-radius: var(--radius-lg);
-  background-color: var(--opacity-black-60);
+  /* Let the Nitro gradient read through while keeping text legible. */
+  background-color: #00000059;
 }
 
 .header {
@@ -93,7 +94,7 @@
   inset: 0px;
   width: 100%;
   height: 100%;
-  border-radius: inherit;
+  border-radius: var(--radius-lg);
   z-index: 4;
   overflow: hidden;
   pointer-events: none;
@@ -107,7 +108,7 @@
 .profile-theme-border {
   position: absolute;
   inset: 0px;
-  border-radius: inherit;
+  border-radius: var(--radius-lg);
   z-index: 0;
   pointer-events: none;
 }

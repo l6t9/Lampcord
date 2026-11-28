@@ -81,6 +81,7 @@ gl = "0.14.0"
 glutin = "0.32.3"
 glutin-winit = "0.5.0"
 image = { version = "0.25.10", default-features = false }
+material-colors = "0.4.2"
 moka = "0.12.15"
 precomputed-hash = "0.1.1"
 raw-window-handle = "0.6.2"

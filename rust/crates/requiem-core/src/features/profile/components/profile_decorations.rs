@@ -15,6 +15,11 @@ use crate::ui::classes::profile_popout as cls;
 const COLLECTIBLE_TYPE_EFFECT: i64 = 1;
 const COLLECTIBLE_TYPE_FRAME: i64 = 3;
 
+/// Profile frames are temporarily disabled while their placement is reworked.
+/// The effect layer stays enabled; flipping this restores frames everywhere
+/// that uses `layers_with_frame_class`.
+const PROFILE_FRAMES_ENABLED: bool = false;
+
 fn meta_sku(meta: Option<&ProfileMeta>, kind: i64) -> Option<String> {
     let meta = meta?;
     let direct = if kind == COLLECTIBLE_TYPE_EFFECT {
@@ -158,26 +163,28 @@ pub fn layers_with_frame_class(
         }
     }
 
-    if let Some(sku) = frame_sku(profile) {
-        if let Some(product) = load_product(queries, http, &sku) {
-            if let Some(item) = item_of_kind(&product, COLLECTIBLE_TYPE_FRAME) {
-                let mut layers = item
-                    .get("layers")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|layer| as_text(layer.get("id")))
-                    .take(8)
-                    .filter_map(|id| {
-                        let url = backend.collectible_media_url(&sku, id);
-                        images.get_or_decode_image(&url)
-                    });
-                let frame: Vec<Node> = layers
-                    .by_ref()
-                    .map(|image| image_node(image, cls::PROFILE_FRAME_LAYER))
-                    .collect();
-                if !frame.is_empty() {
-                    out.push(div().class(frame_class).children(frame));
+    if PROFILE_FRAMES_ENABLED {
+        if let Some(sku) = frame_sku(profile) {
+            if let Some(product) = load_product(queries, http, &sku) {
+                if let Some(item) = item_of_kind(&product, COLLECTIBLE_TYPE_FRAME) {
+                    let mut layers = item
+                        .get("layers")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|layer| as_text(layer.get("id")))
+                        .take(8)
+                        .filter_map(|id| {
+                            let url = backend.collectible_media_url(&sku, id);
+                            images.get_or_decode_image(&url)
+                        });
+                    let frame: Vec<Node> = layers
+                        .by_ref()
+                        .map(|image| image_node(image, cls::PROFILE_FRAME_LAYER))
+                        .collect();
+                    if !frame.is_empty() {
+                        out.push(div().class(frame_class).children(frame));
+                    }
                 }
             }
         }

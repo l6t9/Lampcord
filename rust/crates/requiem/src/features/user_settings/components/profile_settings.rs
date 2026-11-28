@@ -46,7 +46,7 @@ use requiem_core::ui::profile_card::{
     CardContainer, CardParts, CardStatus, ProfileCardView, footer_slot, profile_card,
 };
 use requiem_core::ui::profile_image::prepare_upload;
-use requiem_core::ui::profile_popout::profile_query_key;
+use requiem_core::ui::profile_popout::{ProfileSurface, profile_query_key_for};
 use requiem_core::ui::{
     CatalogKind, ColorTarget, Fonts, ImageTarget, NITRO_PRESETS as PRESETS, PendingImage,
     ProfileDialog, ProfileDraft, ProfileTab, ServerDraft, SettingsUiState, TEXT_DEFAULT,
@@ -374,7 +374,7 @@ pub fn build_page(
                 let (http, id) = (http.clone(), user.id);
                 queries
                     .query_default::<UserProfile, _, RestError>(
-                        &profile_query_key(user.id, None),
+                        &profile_query_key_for(ProfileSurface::Plain, user.id, None),
                         move || async move {
                             users::get_user_profile(
                                 &http,
@@ -1154,7 +1154,7 @@ fn build_server_tab(
         let (http, id) = (http.clone(), user.id);
         let profile = queries
             .query_default::<UserProfile, _, RestError>(
-                &profile_query_key(user.id, Some(guild_id)),
+                &profile_query_key_for(ProfileSurface::Plain, user.id, Some(guild_id)),
                 move || async move {
                     users::get_user_profile(
                         &http,
@@ -1383,12 +1383,22 @@ fn save(
     });
 
     let me = state.users.current.peek().map(|u| u.id);
-    let mut invalidates: Vec<String> = me
-        .map(|id| profile_query_key(id, None))
-        .into_iter()
-        .collect();
-    if let (Some(id), Some((guild, _))) = (me, &nick) {
-        invalidates.push(profile_query_key(id, Some(*guild)));
+    let surfaces = [
+        ProfileSurface::Popout,
+        ProfileSurface::Modal,
+        ProfileSurface::Sidebar,
+        ProfileSurface::Plain,
+    ];
+    let mut invalidates = Vec::new();
+    if let Some(id) = me {
+        for surface in surfaces {
+            invalidates.push(profile_query_key_for(surface, id, None));
+        }
+        if let Some((guild, _)) = &nick {
+            for surface in surfaces {
+                invalidates.push(profile_query_key_for(surface, id, Some(*guild)));
+            }
+        }
     }
     queries.mutate(invalidates, move || async move {
         if !account.is_empty() {

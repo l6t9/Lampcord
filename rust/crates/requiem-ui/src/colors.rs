@@ -71,7 +71,7 @@ pub fn icon_muted() -> Color {
     token("icon-muted", ICON_MUTED_DARK)
 }
 fn code_palette() -> bool {
-    crate::theme_name() == "light"
+    crate::is_light_theme_name(&crate::theme_name())
 }
 
 fn code(dark: Color, light: Color) -> Color {

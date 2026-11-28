@@ -41,7 +41,7 @@ use crate::lottie::{asset_json, fix_mask_gaps, recolor_fills_and_strokes};
 use crate::query::QueryClient;
 use crate::rest::HttpClient;
 use crate::state::AppState;
-use crate::ui::{Fonts, TEXT_SECONDARY, TEXT_STRONG};
+use crate::ui::{Fonts, TEXT_DEFAULT, TEXT_SECONDARY, TEXT_STRONG};
 use requiem_ui::icons::CHEVRON_LARGE_DOWN;
 
 const MIC_LOTTIE: &str = "lottie/mic";
@@ -94,7 +94,7 @@ fn sanitized_mic_json(state: IconColorState) -> &'static str {
     }
 
     match state {
-        IconColorState::Resting => recolored(&GRAY, TEXT_SECONDARY),
+        IconColorState::Resting => recolored(&GRAY, TEXT_DEFAULT),
         IconColorState::Hovered => recolored(&WHITE, TEXT_STRONG),
         IconColorState::Danger => recolored(&RED, MIC_MUTED_RED),
     }
@@ -240,7 +240,7 @@ fn sanitized_deafen_json(state: IconColorState) -> &'static str {
     }
 
     match state {
-        IconColorState::Resting => recolored(&GRAY, TEXT_SECONDARY),
+        IconColorState::Resting => recolored(&GRAY, TEXT_DEFAULT),
         IconColorState::Hovered => recolored(&WHITE, TEXT_STRONG),
         IconColorState::Danger => recolored(&RED, MIC_MUTED_RED),
     }
@@ -348,9 +348,9 @@ fn sanitized_settings_json() -> &'static str {
         let json = fix_mask_gaps(asset_json(SETTINGS_LOTTIE))
             .expect("Discord's settings animation should be valid JSON");
         let (r, g, b) = (
-            f64::from(TEXT_SECONDARY.r()) / 255.0,
-            f64::from(TEXT_SECONDARY.g()) / 255.0,
-            f64::from(TEXT_SECONDARY.b()) / 255.0,
+            f64::from(TEXT_DEFAULT.r()) / 255.0,
+            f64::from(TEXT_DEFAULT.g()) / 255.0,
+            f64::from(TEXT_DEFAULT.b()) / 255.0,
         );
         recolor_fills_and_strokes(&json, r, g, b).expect("still valid JSON after recoloring")
     })
@@ -442,7 +442,7 @@ fn split_button(
     let chevron_color = if danger {
         MIC_MUTED_RED
     } else {
-        TEXT_SECONDARY
+        TEXT_DEFAULT
     };
     let chevron_glyph = Node::reactive(move || {
         let open = MENU_AT

@@ -6,35 +6,44 @@ use super::Request;
 const TEMPLATE: &str = include_str!("page.html");
 
 fn theme_tokens() -> String {
-    let theme = requiem_ui::theme_name();
-    let class = format!(".theme-{theme}");
-    let css = ui::THEME_CSS;
-    let Some(start) = css.find(&class) else {
-        return include_str!("../../../../../requiem-ui/src/tokens.css").to_string();
-    };
-    let body = &css[start + class.len()..];
-    let Some(open) = body.find('{') else {
-        return include_str!("../../../../../requiem-ui/src/tokens.css").to_string();
-    };
-    let mut depth = 0usize;
-    let mut end = None;
-    for (i, ch) in body[open..].char_indices() {
-        match ch {
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    end = Some(open + i);
-                    break;
+    fn base_tokens() -> String {
+        let theme = requiem_ui::theme_name();
+        let class = format!(".theme-{theme}");
+        let css = ui::THEME_CSS;
+        let Some(start) = css.find(&class) else {
+            return include_str!("../../../../../requiem-ui/src/tokens.css").to_string();
+        };
+        let body = &css[start + class.len()..];
+        let Some(open) = body.find('{') else {
+            return include_str!("../../../../../requiem-ui/src/tokens.css").to_string();
+        };
+        let mut depth = 0usize;
+        let mut end = None;
+        for (i, ch) in body[open..].char_indices() {
+            match ch {
+                '{' => depth += 1,
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = Some(open + i);
+                        break;
+                    }
                 }
+                _ => {}
             }
-            _ => {}
         }
+        let Some(end) = end else {
+            return include_str!("../../../../../requiem-ui/src/tokens.css").to_string();
+        };
+        format!(".mana-tokens {{\n{}\n}}", &body[open + 1..end])
     }
-    let Some(end) = end else {
-        return include_str!("../../../../../requiem-ui/src/tokens.css").to_string();
-    };
-    format!(".mana-tokens {{\n{}\n}}", &body[open + 1..end])
+
+    let overrides = requiem_ui::theme_override_declarations();
+    if overrides.is_empty() {
+        base_tokens()
+    } else {
+        format!("{}\n.mana-tokens {{\n{}}}", base_tokens(), overrides)
+    }
 }
 
 pub fn html(request: &Request, standalone: bool) -> String {
@@ -45,7 +54,7 @@ pub fn html(request: &Request, standalone: bool) -> String {
             .map_or(request.origin.as_str(), |(_, host)| host)
             .to_string()
     });
-    let theme = if requiem_ui::theme_name() == "light" {
+    let theme = if requiem_ui::is_light_theme_name(&requiem_ui::theme_name()) {
         "light"
     } else {
         "dark"

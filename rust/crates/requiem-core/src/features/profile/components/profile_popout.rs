@@ -392,7 +392,7 @@ pub fn profile_query_key_for(
     guild_id: Option<Id<GuildMarker>>,
 ) -> String {
     match surface {
-        ProfileSurface::Popout => profile_query_key(user_id, guild_id),
+        ProfileSurface::Popout => format!("{}:popout", profile_query_key(user_id, guild_id)),
         ProfileSurface::Modal => format!("{}:modal", profile_query_key(user_id, guild_id)),
         ProfileSurface::Sidebar => format!("{}:sidebar", profile_query_key(user_id, guild_id)),
         ProfileSurface::Plain => format!("{}:plain", profile_query_key(user_id, guild_id)),
@@ -559,7 +559,7 @@ pub fn build(
     state: &ProfilePopoutState,
 ) -> Node {
     let users = &app.users;
-    let profile_key = profile_query_key(user_id, guild_id);
+    let profile_key = profile_query_key_for(ProfileSurface::Popout, user_id, guild_id);
     let profile = load_profile(
         queries,
         http,
@@ -603,7 +603,19 @@ pub fn build(
     let avatar_decoration = profile.user.avatar_decoration_asset().and_then(|asset| {
         images.get_or_decode_image(&backend.avatar_decoration_url(asset, 80))
     });
-    let colors = profile_theme::resolve(&profile);
+    // The popout REST view is compact and may omit Nitro cosmetics; the plain
+    // view is the same source profile settings uses for theme colors.
+    let plain = load_profile(
+        queries,
+        http,
+        users,
+        user_id,
+        guild_id,
+        ProfileSurface::Plain,
+    );
+    let color_profile =
+        profile_theme::merge_theme_from((*profile).clone(), plain.as_deref());
+    let colors = profile_theme::resolve(&color_profile);
 
     let open_full_tab = {
         let state = state.clone();
@@ -1757,6 +1769,23 @@ mod tests {
             },
         );
         (tree, skeleton)
+    }
+
+    #[test]
+    fn profile_surfaces_use_distinct_query_keys() {
+        let user = Id::new(1);
+        let keys: Vec<String> = [
+            ProfileSurface::Popout,
+            ProfileSurface::Modal,
+            ProfileSurface::Sidebar,
+            ProfileSurface::Plain,
+        ]
+        .iter()
+        .map(|surface| profile_query_key_for(*surface, user, None))
+        .collect();
+        for (index, key) in keys.iter().enumerate() {
+            assert!(!keys[..index].contains(key), "duplicate key {key}");
+        }
     }
 
     #[test]

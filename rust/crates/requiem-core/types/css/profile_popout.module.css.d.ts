@@ -40,6 +40,8 @@ declare module "*/profile_popout.module.css" {
     readonly botBadgeText: string;
     readonly "bubble-slot": string;
     readonly bubbleSlot: string;
+    readonly "card-overlays": string;
+    readonly cardOverlays: string;
     readonly "display-name": string;
     readonly displayName: string;
     readonly "emoji-btn": string;
@@ -135,6 +137,8 @@ declare module "*/profile_popout.module.css" {
     readonly themedOuter: string;
     readonly "themed-panel": string;
     readonly themedPanel: string;
+    readonly "themed-panel-card": string;
+    readonly themedPanelCard: string;
     readonly "themed-panel-gradient": string;
     readonly themedPanelGradient: string;
     readonly "themed-panel-inner": string;

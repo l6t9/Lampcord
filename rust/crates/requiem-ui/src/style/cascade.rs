@@ -51,6 +51,7 @@ struct ResolvedTheme {
     custom_properties: HashMap<String, String>,
     keyframes: HashMap<String, Rc<super::animation::ResolvedKeyframes>>,
     theme: String,
+    generation: u64,
 }
 
 pub struct StyleIndex {
@@ -144,6 +145,7 @@ impl StyleIndex {
                 custom_properties,
                 keyframes,
                 theme: crate::theme_name(),
+                generation: crate::theme_generation(),
             }),
             by_class,
             by_id,
@@ -156,8 +158,9 @@ impl StyleIndex {
 
     fn rebind_theme(&self) -> bool {
         let theme = crate::theme_name();
+        let generation = crate::theme_generation();
         let mut slot = self.resolved.borrow_mut();
-        if slot.theme == theme {
+        if slot.theme == theme && slot.generation == generation {
             return false;
         }
         let custom_properties = custom_properties_for(&self.rules, &theme);
@@ -174,6 +177,7 @@ impl StyleIndex {
             .collect();
         slot.custom_properties = custom_properties;
         slot.theme = theme;
+        slot.generation = generation;
         crate::install_theme_tokens(slot.custom_properties.clone());
         true
     }
@@ -503,6 +507,10 @@ pub fn custom_properties_for(rules: &[StyleRule], theme: &str) -> HashMap<String
                 props.insert(name.to_string(), decl.raw_value.clone());
             }
         }
+    }
+    // Runtime palette overrides win over both the base tokens and theme class.
+    for (name, value) in crate::theme_overrides_snapshot() {
+        props.insert(name, value);
     }
     props
 }

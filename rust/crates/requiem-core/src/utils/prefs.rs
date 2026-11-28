@@ -1,4 +1,5 @@
 use crate::gateway::qos;
+use crate::utils::dynamic_color::{AccentSource, PaletteStyle};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -27,8 +28,23 @@ pub struct Prefs {
 
     pub theme: Option<String>,
 
-    /// Use Material-inspired tinted colors instead of Discord's flat greys.
+    /// Use wallpaper-derived Material colors instead of Discord's flat greys.
     pub dynamic_color: Option<bool>,
+
+    /// Where the palette seed comes from: discovered wallpaper or a custom hex.
+    pub accent_source: Option<String>,
+
+    /// Material scheme used to expand the seed color. `auto` resolves to tonal spot.
+    pub palette_style: Option<String>,
+
+    /// Custom `RRGGBB` seed, including the leading `#`.
+    pub accent_color: Option<String>,
+
+    /// Optional explicitly chosen wallpaper image, overriding desktop discovery.
+    pub wallpaper_path: Option<PathBuf>,
+
+    /// Material contrast level in `-1.0..=1.0`.
+    pub contrast: Option<f64>,
 
     /// Follow the desktop light/dark preference while the theme is `auto`.
     pub sync_theme: Option<bool>,
@@ -143,12 +159,93 @@ pub fn set_sync_theme(on: bool) {
 }
 
 pub fn dynamic_color() -> bool {
-    load().dynamic_color.unwrap_or(false)
+    load().dynamic_color.unwrap_or(true)
 }
 
 pub fn set_dynamic_color(on: bool) {
     let saved = Prefs {
         dynamic_color: Some(on),
+        ..load()
+    };
+    save(&saved);
+}
+
+pub fn accent_source() -> AccentSource {
+    AccentSource::parse(load().accent_source.as_deref())
+}
+
+pub fn set_accent_source(source: AccentSource) {
+    let saved = Prefs {
+        accent_source: Some(source.as_str().to_string()),
+        dynamic_color: Some(true),
+        ..load()
+    };
+    save(&saved);
+}
+
+pub fn palette_style() -> PaletteStyle {
+    PaletteStyle::parse(load().palette_style.as_deref())
+}
+
+pub fn set_palette_style(style: PaletteStyle) {
+    let saved = Prefs {
+        palette_style: Some(style.as_str().to_string()),
+        dynamic_color: Some(true),
+        ..load()
+    };
+    save(&saved);
+}
+
+pub fn accent_color() -> Option<String> {
+    load().accent_color
+}
+
+pub fn set_accent_color(color: Option<&str>) {
+    let color = color.and_then(|value| {
+        let trimmed = value.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        super::dynamic_color::parse_hex(trimmed)?;
+        Some(if trimmed.starts_with('#') {
+            trimmed.to_ascii_lowercase()
+        } else {
+            format!("#{trimmed}").to_ascii_lowercase()
+        })
+    });
+    let has_custom = color.is_some();
+    let saved = Prefs {
+        accent_color: color,
+        accent_source: Some(if has_custom {
+            AccentSource::Custom.as_str().to_string()
+        } else {
+            AccentSource::Auto.as_str().to_string()
+        }),
+        dynamic_color: Some(true),
+        ..load()
+    };
+    save(&saved);
+}
+
+pub fn wallpaper_path() -> Option<PathBuf> {
+    load().wallpaper_path
+}
+
+pub fn set_wallpaper_path(path: Option<PathBuf>) {
+    let saved = Prefs {
+        wallpaper_path: path,
+        ..load()
+    };
+    save(&saved);
+}
+
+pub fn contrast() -> Option<f64> {
+    load().contrast
+}
+
+pub fn set_contrast(contrast: Option<f64>) {
+    let saved = Prefs {
+        contrast,
         ..load()
     };
     save(&saved);
@@ -213,18 +310,18 @@ pub fn system_prefers_dark() -> bool {
         .is_some_and(|theme| theme.contains("dark"))
 }
 
-pub fn resolved_theme() -> &'static str {
-    let raw = theme();
+fn resolved_theme_from(prefs: &Prefs) -> &'static str {
+    let raw = prefs.theme.as_deref().unwrap_or("dark");
     if raw == "auto" {
-        return if sync_theme() && system_prefers_dark() {
+        return if prefs.sync_theme.unwrap_or(false) && system_prefers_dark() {
             "dark"
-        } else if sync_theme() {
+        } else if prefs.sync_theme.unwrap_or(false) {
             "light"
         } else {
             "dark"
         };
     }
-    match raw.as_str() {
+    match raw {
         "light" => "light",
         "ash" => "ash",
         "onyx" => "onyx",
@@ -232,12 +329,16 @@ pub fn resolved_theme() -> &'static str {
     }
 }
 
+pub fn resolved_theme() -> &'static str {
+    resolved_theme_from(&load())
+}
+
 /// The CSS class suffix used by `requiem_ui::set_theme_name`. Density is part
 /// of the theme name so a density change re-resolves the message row tokens.
-pub fn theme_class() -> &'static str {
-    let compact = message_display() == "compact";
-    let dynamic = dynamic_color();
-    match (dynamic, resolved_theme(), compact) {
+fn theme_class_from(prefs: &Prefs) -> &'static str {
+    let compact = prefs.message_display.as_deref() == Some("compact");
+    let dynamic = prefs.dynamic_color.unwrap_or(true);
+    match (dynamic, resolved_theme_from(prefs), compact) {
         (false, "light", false) => "light",
         (false, "light", true) => "light-compact",
         (false, "ash", false) => "ash",
@@ -258,9 +359,23 @@ pub fn theme_class() -> &'static str {
     }
 }
 
+pub fn theme_class() -> &'static str {
+    theme_class_from(&load())
+}
+
 pub fn apply_theme() {
-    requiem_ui::set_theme_name(theme_class());
-    requiem_ui::scroll_animation::set_smooth_scrolling(!reduce_motion());
+    let prefs = load();
+    let overrides = if prefs.dynamic_color.unwrap_or(true) {
+        super::dynamic_color::theme_overrides(
+            &prefs,
+            super::dynamic_color::DiscordTheme::parse(resolved_theme_from(&prefs)),
+        )
+    } else {
+        std::collections::HashMap::new()
+    };
+    requiem_ui::set_theme_overrides(overrides);
+    requiem_ui::set_theme_name(theme_class_from(&prefs));
+    requiem_ui::scroll_animation::set_smooth_scrolling(!prefs.reduce_motion.unwrap_or(false));
 }
 
 pub fn log_dir() -> Option<PathBuf> {

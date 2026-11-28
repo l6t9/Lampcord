@@ -474,3 +474,21 @@
   width: 16px;
   height: 16px;
 }
+
+.settings-accent-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.settings-accent-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-normal);
+}
+
+.settings-accent-popout {
+  position: absolute;
+  left: 0px;
+  top: 36px;
+}

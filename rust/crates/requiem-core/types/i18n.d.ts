@@ -1466,6 +1466,12 @@ interface Translations {
   "settings-language-time-auto": undefined;
   "settings-language-time-format": undefined;
   "settings-modal-1-device": undefined;
+  "settings-modal-accent-color": undefined;
+  "settings-modal-accent-color-description": undefined;
+  "settings-modal-accent-source": undefined;
+  "settings-modal-accent-source-auto": undefined;
+  "settings-modal-accent-source-custom": undefined;
+  "settings-modal-accent-source-wallpaper": undefined;
   "settings-modal-accessibility": undefined;
   "settings-modal-account": undefined;
   "settings-modal-account-info": undefined;
@@ -1516,6 +1522,16 @@ interface Translations {
   "settings-modal-notifications": undefined;
   "settings-modal-open-logs": undefined;
   "settings-modal-other-devices": undefined;
+  "settings-modal-palette-auto": undefined;
+  "settings-modal-palette-content": undefined;
+  "settings-modal-palette-expressive": undefined;
+  "settings-modal-palette-fidelity": undefined;
+  "settings-modal-palette-fruit-salad": undefined;
+  "settings-modal-palette-monochrome": undefined;
+  "settings-modal-palette-neutral": undefined;
+  "settings-modal-palette-rainbow": undefined;
+  "settings-modal-palette-style": undefined;
+  "settings-modal-palette-tonal-spot": undefined;
   "settings-modal-password": undefined;
   "settings-modal-password-security": undefined;
   "settings-modal-phone-number": undefined;
@@ -1551,6 +1567,7 @@ interface Translations {
   "settings-modal-unknown": undefined;
   "settings-modal-unknown-location": undefined;
   "settings-modal-unverified-email": undefined;
+  "settings-modal-use-wallpaper": undefined;
   "settings-modal-username": undefined;
   "settings-modal-voice-video": undefined;
   "settings-modal-you-haven-t-added-a-phone": undefined;

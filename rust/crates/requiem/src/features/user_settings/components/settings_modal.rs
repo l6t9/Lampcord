@@ -1,10 +1,12 @@
 use requiem_core::ui::language_settings as ls;
+use requiem_core::utils::dynamic_color::{self, AccentSource, PaletteStyle};
 use requiem_ui::components::FormItemProps;
 use requiem_ui::components::RadioGroupProps;
 use requiem_ui::components::RadioOption;
 use requiem_ui::components::SelectOption;
 use requiem_ui::components::SelectProps;
 use requiem_ui::widget::anim::ToggleState;
+use requiem_ui::widget::primitives::PopoverPanelWidget;
 use crate::features::voice::voice_settings;
 use crate::shell::classes::profile_settings;
 use crate::shell::classes::settings_modal;
@@ -35,9 +37,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use requiem_ui::components::{
-    ButtonProps, ButtonSize, ButtonVariant, ConfirmModalProps, HeadingProps, HelpMessageProps,
-    ModalProps, ScrollViewProps, TextProps, div, help_message_warning, icon, modal_search_box,
-    scroll_view, scroll_view_with,
+    ButtonProps, ButtonSize, ButtonVariant, ColorPickerProps, ConfirmModalProps, HeadingProps,
+    HelpMessageProps, ModalProps, ScrollViewProps, TextProps, div, help_message_warning, icon,
+    modal_search_box, parse_hex_color, scroll_view, scroll_view_with,
 };
 use requiem_ui::node::Node;
 use requiem_ui::signal::Signal;
@@ -1058,6 +1060,39 @@ fn build_theme_swatch(
         .children([swatch, label])
 }
 
+thread_local! {
+    static APPEARANCE_SOURCE_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
+    static APPEARANCE_PALETTE_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
+    static APPEARANCE_ACCENT_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
+    static APPEARANCE_SEED: Signal<u32> = requiem_ui_signal::signal(0x1b6e_f3);
+}
+
+fn palette_label(style: PaletteStyle) -> String {
+    match style {
+        PaletteStyle::Auto => requiem_i18n::t!("settings-modal-palette-auto").to_string(),
+        PaletteStyle::TonalSpot => {
+            requiem_i18n::t!("settings-modal-palette-tonal-spot").to_string()
+        }
+        PaletteStyle::Content => requiem_i18n::t!("settings-modal-palette-content").to_string(),
+        PaletteStyle::Expressive => {
+            requiem_i18n::t!("settings-modal-palette-expressive").to_string()
+        }
+        PaletteStyle::Fidelity => requiem_i18n::t!("settings-modal-palette-fidelity").to_string(),
+        PaletteStyle::FruitSalad => {
+            requiem_i18n::t!("settings-modal-palette-fruit-salad").to_string()
+        }
+        PaletteStyle::Monochrome => {
+            requiem_i18n::t!("settings-modal-palette-monochrome").to_string()
+        }
+        PaletteStyle::Neutral => requiem_i18n::t!("settings-modal-palette-neutral").to_string(),
+        PaletteStyle::Rainbow => requiem_i18n::t!("settings-modal-palette-rainbow").to_string(),
+    }
+}
+
+fn accent_swatch_style(rgb: u32) -> String {
+    format!("background-color: #{:06x}", rgb & 0xff_ffff)
+}
+
 fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
     // Re-evaluate `auto` whenever Appearance is opened, even if no pref changed.
     prefs::apply_theme();
@@ -1170,6 +1205,179 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         .build()
     };
 
+    let accent_source_open = APPEARANCE_SOURCE_OPEN.with(|slot| slot.clone());
+    let accent_source_select = {
+        let open = accent_source_open.clone();
+        let refresh = refresh.clone();
+        SelectProps::new(
+            {
+                let open = open.clone();
+                move || open.set(!open.peek())
+            },
+            move |value: String| {
+                open.set(false);
+                if value == "custom" {
+                    let seed = prefs::accent_color()
+                        .unwrap_or_else(|| dynamic_color::seed_hex(&prefs::load()));
+                    prefs::set_accent_color(Some(&seed));
+                } else {
+                    let source = if value == "wallpaper" {
+                        AccentSource::Wallpaper
+                    } else {
+                        AccentSource::Auto
+                    };
+                    prefs::set_accent_source(source);
+                }
+                refresh();
+            },
+        )
+        .options(vec![
+            SelectOption::new(
+                "auto",
+                requiem_i18n::t!("settings-modal-accent-source-auto"),
+            ),
+            SelectOption::new(
+                "wallpaper",
+                requiem_i18n::t!("settings-modal-accent-source-wallpaper"),
+            ),
+            SelectOption::new(
+                "custom",
+                requiem_i18n::t!("settings-modal-accent-source-custom"),
+            ),
+        ])
+        .selected(prefs::accent_source().as_str().to_string())
+        .open(accent_source_open.get())
+        .build()
+    };
+    let accent_source = FormItemProps::new(
+        requiem_i18n::t!("settings-modal-accent-source"),
+        accent_source_select,
+    )
+    .build();
+
+    let palette_style_open = APPEARANCE_PALETTE_OPEN.with(|slot| slot.clone());
+    let palette_style_select = {
+        let open = palette_style_open.clone();
+        let refresh = refresh.clone();
+        SelectProps::new(
+            {
+                let open = open.clone();
+                move || open.set(!open.peek())
+            },
+            move |value: String| {
+                open.set(false);
+                prefs::set_palette_style(PaletteStyle::parse(Some(&value)));
+                refresh();
+            },
+        )
+        .options(
+            PaletteStyle::ALL
+                .iter()
+                .map(|(value, _)| {
+                    SelectOption::new(*value, palette_label(PaletteStyle::parse(Some(value))))
+                })
+                .collect::<Vec<_>>(),
+        )
+        .selected(prefs::palette_style().as_str().to_string())
+        .open(palette_style_open.get())
+        .build()
+    };
+    let palette_style = FormItemProps::new(
+        requiem_i18n::t!("settings-modal-palette-style"),
+        palette_style_select,
+    )
+    .build();
+
+    let accent_picker_open = APPEARANCE_ACCENT_OPEN.with(|slot| slot.clone());
+    let seed_signal = APPEARANCE_SEED.with(|slot| slot.clone());
+    let current_seed =
+        prefs::accent_color().unwrap_or_else(|| dynamic_color::seed_hex(&prefs::load()));
+    let initial_rgb = parse_hex_color(&current_seed).unwrap_or(0x1b6e_f3);
+    seed_signal.set(initial_rgb);
+    let swatch_open = accent_picker_open.clone();
+    let swatch_refresh = refresh.clone();
+    let swatch = Node::reactive({
+        let seed_signal = seed_signal.clone();
+        move || {
+            let rgb = seed_signal.get();
+            ButtonProps::default()
+                .variant(ButtonVariant::Bare)
+                .on_click({
+                    let open = swatch_open.clone();
+                    let refresh = swatch_refresh.clone();
+                    move || {
+                        let was_open = open.peek();
+                        open.set(!was_open);
+                        if was_open {
+                            refresh();
+                        }
+                    }
+                })
+                .build()
+                .child(
+                    div()
+                        .class(settings_modal::SETTINGS_ACCENT_SWATCH)
+                        .style(accent_swatch_style(rgb)),
+                )
+        }
+    });
+    let accent_picker = Node::reactive({
+        let open = accent_picker_open.clone();
+        let seed_signal = seed_signal.clone();
+        move || {
+            if !open.get() {
+                return div();
+            }
+            let seed = prefs::accent_color()
+                .unwrap_or_else(|| dynamic_color::seed_hex(&prefs::load()));
+            let rgb = parse_hex_color(&seed).unwrap_or(0x1b6e_f3);
+            let apply = {
+                let seed_signal = seed_signal.clone();
+                Rc::new(move |color: u32| {
+                    let rgb = color & 0xff_ffff;
+                    prefs::set_accent_color(Some(&format!("#{rgb:06x}")));
+                    prefs::apply_theme();
+                    seed_signal.set(rgb);
+                }) as Rc<dyn Fn(u32)>
+            };
+            Node::new("div", PopoverPanelWidget::new())
+                .dom_id("appearance-accent-popout")
+                .child(
+                    ColorPickerProps::default()
+                        .rgb(rgb)
+                        .suggested(vec![rgb])
+                        .on_change(apply)
+                        .build(),
+                )
+        }
+    })
+    .class(settings_modal::SETTINGS_ACCENT_POPOUT);
+    let accent_anchor = div()
+        .class(settings_modal::SETTINGS_ACCENT_ANCHOR)
+        .children([swatch, accent_picker]);
+    let reset_accent = ButtonProps::new(
+        ButtonVariant::Secondary,
+        requiem_i18n::t!("settings-modal-use-wallpaper"),
+        {
+            let refresh = refresh.clone();
+            let seed_signal = seed_signal.clone();
+            move || {
+                prefs::set_accent_color(None);
+                let seed = dynamic_color::seed_hex(&prefs::load());
+                let rgb = parse_hex_color(&seed).unwrap_or(0x1b6e_f3);
+                seed_signal.set(rgb);
+                refresh();
+            }
+        },
+    )
+    .build();
+    let accent_color = FormItemProps::new(
+        requiem_i18n::t!("settings-modal-accent-color"),
+        div().children([accent_anchor, reset_accent]),
+    )
+    .description(requiem_i18n::t!("settings-modal-accent-color-description").to_string())
+    .build();
+
     let description = TextProps::styled(
         requiem_i18n::t!("settings-modal-theme-description").to_string(),
         TextVariant::TEXT_SM_NORMAL,
@@ -1178,7 +1386,15 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
     .build();
     let theme_section = build_section_group(
         &requiem_i18n::t!("settings-modal-theme"),
-        vec![description, swatches, sync_switch, dynamic_switch],
+        vec![
+            description,
+            swatches,
+            sync_switch,
+            dynamic_switch,
+            accent_source,
+            palette_style,
+            accent_color,
+        ],
     );
 
     let open = requiem_ui_signal::signal(false);

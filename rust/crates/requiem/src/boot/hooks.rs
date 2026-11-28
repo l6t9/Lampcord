@@ -199,6 +199,13 @@ fn dismiss_floating_panels(
         }
     }
 
+    if reactions::hover_card_open() {
+        let inside_card = handled_id.is_some_and(|id| paint::is_descendant_or_self(tree, id, reactions::REACTION_HOVER_CARD_DOM_ID));
+        if !inside_card {
+            reactions::close_hover_card();
+        }
+    }
+
     if emoji_style_menu::is_open() {
         let inside_menu = handled_id.is_some_and(|id| {
             paint::is_descendant_or_self(tree, id, emoji_style_menu::PANEL_DOM_ID) || paint::is_descendant_or_self(tree, id, emoji_style_menu::BUTTON_DOM_ID)
@@ -331,6 +338,11 @@ pub(crate) fn register_popouts(signals: &RootSignals) {
         "reaction users",
         reactions::list_open,
         reactions::close_list,
+    );
+    popouts::register(
+        "reaction hover card",
+        reactions::hover_card_open,
+        reactions::close_hover_card,
     );
     popouts::register("context menu", context_menu::is_open, context_menu::close);
     let attach = signals.attachments.menu_open.clone();

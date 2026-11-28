@@ -370,6 +370,11 @@ pub fn profile_card(
                 content.push(footer);
             }
 
+            // One positioned surface owns the gradient and the overlay layers, so
+            // they resolve against the visible card instead of the outer panel
+            // (which also hosts the friend/more menus).
+            let is_themed = themed.is_some();
+            let mut card = div().class(cls::THEMED_PANEL_CARD);
             if let Some((primary, accent)) = themed {
                 let gradient = Node::new(
                     "div",
@@ -380,17 +385,27 @@ pub fn profile_card(
                     },
                 )
                 .class(cls::THEMED_PANEL_GRADIENT);
-                panel
-                    .class(cls::THEMED_PANEL)
+                card = card
                     .child(gradient)
-                    .child(div().class(cls::THEMED_PANEL_INNER).children(content))
-                    .children(overlay_layers)
+                    .child(div().class(cls::THEMED_PANEL_INNER).children(content));
             } else {
-                let mut panel = panel;
-                for layer in content {
-                    panel = panel.child(layer);
-                }
-                panel.children(overlay_layers)
+                card = card.children(content);
+            }
+            // Overlays are decorative and must not contribute to the card's
+            // intrinsic height. Without this wrapper a hidden frame layer with
+            // `height: 100%` can create a self-referential grow loop.
+            if !overlay_layers.is_empty() {
+                card = card.child(
+                    div()
+                        .class(cls::CARD_OVERLAYS)
+                        .children(overlay_layers),
+                );
+            }
+
+            if is_themed {
+                panel.class(cls::THEMED_PANEL).child(card)
+            } else {
+                panel.child(card)
             }
         }
         CardContainer::Inline => {

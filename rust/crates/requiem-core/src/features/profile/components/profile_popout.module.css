@@ -531,6 +531,22 @@
   background-color: transparent;
 }
 
+.themed-panel-card {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.card-overlays {
+  position: absolute;
+  inset: 0px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .themed-panel-gradient {
   position: absolute;
   inset: 0px;
@@ -547,9 +563,9 @@
   width: 100%;
   gap: 8px;
   padding-bottom: 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
-  background-color: var(--opacity-black-60);
+  background-color: var(--background-surface-high);
 }
 
 .body-roomy {
@@ -571,7 +587,7 @@
   inset: 0px;
   width: 100%;
   height: 100%;
-  border-radius: inherit;
+  border-radius: var(--radius-sm);
   z-index: 4;
   overflow: hidden;
   pointer-events: none;
@@ -588,7 +604,7 @@
   position: absolute;
   inset: 0px;
   z-index: 0;
-  border-radius: inherit;
+  border-radius: var(--radius-sm);
   opacity: 0.4;
   pointer-events: none;
 }

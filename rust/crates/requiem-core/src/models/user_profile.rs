@@ -90,6 +90,12 @@ pub struct ProfileMeta {
     pub pronouns: String,
 
     #[serde(default)]
+    pub bio: String,
+
+    #[serde(default)]
+    pub accent_color: Option<i64>,
+
+    #[serde(default)]
     pub theme_colors: Option<Vec<i64>>,
 
     #[serde(default, rename = "display_name_styles")]

@@ -38,6 +38,8 @@ futures-util.workspace = true
 keyring.workspace = true
 log.workspace = true
 tracing.workspace = true
+image = { workspace = true, features = ["png", "jpeg", "webp", "bmp", "gif", "tiff", "tga", "pnm", "ico", "qoi"] }
+material-colors.workspace = true
 percent-encoding.workspace = true
 wreq = { workspace = true, features = ["json", "stream", "ws", "cookies", "gzip", "brotli", "deflate", "zstd"] }
 wreq-util.workspace = true

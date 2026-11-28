@@ -192,7 +192,21 @@ pub fn build(
         user_id,
         guild_id,
         profile_popout::ProfileSurface::Modal,
-    );
+    )
+    .map(|popout| {
+        let plain = profile_popout::load_profile(
+            queries,
+            http,
+            &state.users,
+            user_id,
+            guild_id,
+            profile_popout::ProfileSurface::Plain,
+        );
+        Arc::new(profile_theme::merge_theme_from(
+            (*popout).clone(),
+            plain.as_deref(),
+        ))
+    });
     let dismiss = {
         let ui = ui.clone();
         move || ui.close()
@@ -508,18 +522,12 @@ fn profile_card(ctx: &Ctx<'_>) -> Node {
         ctx.backend,
         full_profile::PROFILE_FRAME,
     );
-    let mut card_content = div().class(cls::CARD_CONTENT);
-    if let Some(nameplate) = profile_decorations::nameplate_node(
-        user.nameplate_asset(),
-        ctx.images,
-        ctx.backend,
-        ui::classes::profile_popout::NAMEPLATE_BACKDROP,
-    ) {
-        card_content = card_content.child(nameplate);
-    }
-    card_content = card_content.child(header).child(body);
+    let card_content = div()
+        .class(cls::CARD_CONTENT)
+        .child(header)
+        .child(body);
 
-    let mut card = if let Some((primary, secondary)) = colors.theme {
+    let card = if let Some((primary, secondary)) = colors.theme {
         Node::new(
             "div",
             ui_profile_card::GradientBoxWidget {
@@ -534,8 +542,9 @@ fn profile_card(ctx: &Ctx<'_>) -> Node {
     } else {
         div().class(cls::CARD).child(card_content)
     };
-    card = card.children(frame_layers);
-    card
+    // The content paints first; frame layers are children of the same card and
+    // therefore resolve against it, with insertion order deciding paint order.
+    card.children(frame_layers)
 }
 
 fn profile_buttons(ctx: &Ctx<'_>) -> Node {
