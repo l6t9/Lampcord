@@ -312,6 +312,7 @@ interface Translations {
   "emoji-picker-activities": undefined;
   "emoji-picker-emoji": undefined;
   "emoji-picker-find-the-perfect-emoji": undefined;
+  "emoji-picker-find-the-perfect-sticker": undefined;
   "emoji-picker-flags": undefined;
   "emoji-picker-food-drink": undefined;
   "emoji-picker-frequently-used": undefined;
@@ -320,6 +321,8 @@ interface Translations {
   "emoji-picker-nature": undefined;
   "emoji-picker-objects": undefined;
   "emoji-picker-people": undefined;
+  "emoji-picker-stickers": undefined;
+  "emoji-picker-stickers-empty": undefined;
   "emoji-picker-symbols": undefined;
   "emoji-picker-top-emoji-in": { name: string | number };
   "emoji-picker-travel-places": undefined;
@@ -1483,12 +1486,19 @@ interface Translations {
   "settings-modal-app-updates": undefined;
   "settings-modal-appearance": undefined;
   "settings-modal-are-you-sure-you-want-to": undefined;
+  "settings-modal-audio-screen-reader": undefined;
   "settings-modal-authorized-apps": undefined;
   "settings-modal-billing": undefined;
   "settings-modal-change-your-password": undefined;
   "settings-modal-chat-box": undefined;
+  "settings-modal-color-contrast": undefined;
   "settings-modal-connections": undefined;
   "settings-modal-content-social": undefined;
+  "settings-modal-contrast": undefined;
+  "settings-modal-contrast-default": undefined;
+  "settings-modal-contrast-high": undefined;
+  "settings-modal-contrast-medium": undefined;
+  "settings-modal-contrast-reduced": undefined;
   "settings-modal-current-device": undefined;
   "settings-modal-data-privacy": undefined;
   "settings-modal-developer": undefined;
@@ -1524,6 +1534,7 @@ interface Translations {
   "settings-modal-multi-factor-authentication": undefined;
   "settings-modal-n-devices": { count: number };
   "settings-modal-nitro": undefined;
+  "settings-modal-notification-sounds": undefined;
   "settings-modal-notifications": undefined;
   "settings-modal-open-logs": undefined;
   "settings-modal-other-devices": undefined;
@@ -1545,8 +1556,10 @@ interface Translations {
   "settings-modal-profiles": undefined;
   "settings-modal-reduce-motion": undefined;
   "settings-modal-reduce-motion-description": undefined;
+  "settings-modal-reduced-motion-section": undefined;
   "settings-modal-resend-verification-email": undefined;
   "settings-modal-reveal": undefined;
+  "settings-modal-screen-reader-note": undefined;
   "settings-modal-scrolling": undefined;
   "settings-modal-search": undefined;
   "settings-modal-server-boost": undefined;
@@ -1561,6 +1574,8 @@ interface Translations {
   "settings-modal-sync-with-computer": undefined;
   "settings-modal-sync-with-computer-description": undefined;
   "settings-modal-system": undefined;
+  "settings-modal-text-readability": undefined;
+  "settings-modal-text-readability-note": undefined;
   "settings-modal-theme": undefined;
   "settings-modal-theme-ash": undefined;
   "settings-modal-theme-auto": undefined;
@@ -1576,6 +1591,7 @@ interface Translations {
   "settings-modal-unverified-email": undefined;
   "settings-modal-use-wallpaper": undefined;
   "settings-modal-username": undefined;
+  "settings-modal-visual-density": undefined;
   "settings-modal-voice-video": undefined;
   "settings-modal-you-haven-t-added-a-phone": undefined;
   "settings-modal-you-haven-t-added-an-email": undefined;

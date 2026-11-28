@@ -23,8 +23,16 @@ const THUMB_MIN_HEIGHT: f32 = 40.0;
 
 fn scrollbar_metrics(kind: ScrollbarKind) -> Option<(f32, f32, Color)> {
     match kind {
-        ScrollbarKind::Legacy | ScrollbarKind::Thin => Some((8.0, 2.0, SCROLLBAR_THIN_THUMB)),
-        ScrollbarKind::Auto => Some((16.0, 4.0, SCROLLBAR_AUTO_THUMB)),
+        ScrollbarKind::Legacy | ScrollbarKind::Thin => Some((
+            8.0,
+            2.0,
+            colors::token("scrollbar-thin-thumb", SCROLLBAR_THIN_THUMB),
+        )),
+        ScrollbarKind::Auto => Some((
+            16.0,
+            4.0,
+            colors::token("scrollbar-auto-thumb", SCROLLBAR_AUTO_THUMB),
+        )),
         ScrollbarKind::None => None,
     }
 }

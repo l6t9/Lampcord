@@ -503,7 +503,6 @@ fn build_main_tab(
     emoji_picker: &EmojiPickerState,
 ) -> Node {
     let d = draft.peek();
-    let promo = build_promo();
 
     let name_input = input(
         draft,
@@ -742,35 +741,11 @@ fn build_main_tab(
         .gap(0)
         .full_width(false)
         .build()
-        .children([promo, columns]);
+        .child(columns);
     if !nitro {
         page = page.child(build_upsell(settings_ui, draft, data));
     }
     page
-}
-
-fn build_promo() -> Node {
-    let copy = div().class(c::PROMO_COPY).children([
-        TextProps::new(
-            requiem_i18n::t!("profile-settings-create-your-dream-look"),
-            20.0_f32,
-        )
-        .color(Color::WHITE)
-        .weight(Weight::EXTRA_BOLD)
-        .build(),
-        TextProps::styled(
-            requiem_i18n::t!("profile-settings-check-out-the-latest-avatar-decorations"),
-            TextVariant::TEXT_SM_NORMAL,
-        )
-        .color(Color::WHITE)
-        .build(),
-    ]);
-    let button = ButtonProps::default()
-        .variant(ButtonVariant::OverlayPrimary)
-        .label(requiem_i18n::t!("profile-settings-go-to-shop").to_string())
-        .on_click(|| {})
-        .build();
-    div().class(c::PROMO).children([copy, button])
 }
 
 fn build_previews(draft: &Signal<ProfileDraft>, data: &PreviewData, per_server: bool) -> Node {

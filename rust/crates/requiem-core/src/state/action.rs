@@ -9,12 +9,15 @@ use crate::gateway::events::GatewayEvent;
 use crate::models::id::marker::{
     ChannelMarker, GuildMarker, MessageMarker, RoleMarker, UserMarker,
 };
-use crate::models::{Channel, CustomEmoji, Guild, Id, Message, ReactionEmoji, Role, User};
+use crate::models::{
+    Channel, CustomEmoji, Guild, Id, Message, ReactionEmoji, Role, Sticker, User,
+};
 
 pub struct GuildData {
     pub guild: Guild,
     pub channels: Vec<Channel>,
     pub emojis: Vec<CustomEmoji>,
+    pub stickers: Vec<Sticker>,
 
     pub roles: Vec<Role>,
 
@@ -124,6 +127,10 @@ pub enum Action {
     GuildEmojisUpdate {
         guild_id: Id<GuildMarker>,
         emojis: Vec<CustomEmoji>,
+    },
+    GuildStickersUpdate {
+        guild_id: Id<GuildMarker>,
+        stickers: Vec<Sticker>,
     },
 
     ReactionAdd {
@@ -271,6 +278,8 @@ struct GuildCreateData {
     #[serde(default, deserialize_with = "lenient_vec")]
     emojis: Vec<CustomEmoji>,
     #[serde(default, deserialize_with = "lenient_vec")]
+    stickers: Vec<Sticker>,
+    #[serde(default, deserialize_with = "lenient_vec")]
     roles: Vec<Role>,
     #[serde(default, deserialize_with = "lenient_vec")]
     members: Vec<MemberRoles>,
@@ -323,6 +332,7 @@ impl GuildData {
             guild,
             channels,
             emojis: data.emojis,
+            stickers: data.stickers,
             roles: data.roles,
             members: data.members,
             joined_at_ms,
@@ -445,6 +455,13 @@ struct EmojisUpdateWire {
 }
 
 #[derive(Deserialize)]
+struct StickersUpdateWire {
+    guild_id: Id<GuildMarker>,
+    #[serde(default, deserialize_with = "lenient_vec")]
+    stickers: Vec<Sticker>,
+}
+
+#[derive(Deserialize)]
 struct ReactionWire {
     channel_id: Id<ChannelMarker>,
     message_id: Id<MessageMarker>,
@@ -538,6 +555,7 @@ impl Action {
         "USER_NOTIFICATION_SETTINGS_UPDATE",
         "TYPING_START",
         "GUILD_EMOJIS_UPDATE",
+        "GUILD_STICKERS_UPDATE",
         "MESSAGE_REACTION_ADD",
         "MESSAGE_REACTION_REMOVE",
         "MESSAGE_REACTION_REMOVE_ALL",
@@ -755,6 +773,12 @@ impl Action {
                 parse::<EmojisUpdateWire>(event).map(|d| Self::GuildEmojisUpdate {
                     guild_id: d.guild_id,
                     emojis: d.emojis,
+                })
+            }
+            "GUILD_STICKERS_UPDATE" => {
+                parse::<StickersUpdateWire>(event).map(|d| Self::GuildStickersUpdate {
+                    guild_id: d.guild_id,
+                    stickers: d.stickers,
                 })
             }
             "MESSAGE_REACTION_ADD" => parse::<ReactionWire>(event).map(|d| Self::ReactionAdd {

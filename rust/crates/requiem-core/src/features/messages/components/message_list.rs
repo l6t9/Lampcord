@@ -117,7 +117,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use crate::config::BackendConfig;
 use crate::images::ImageCache;
 use crate::lottie::{asset_json, fix_mask_gaps, recolor_fills_and_strokes};
-use crate::models::id::marker::{ChannelMarker, UserMarker};
+use crate::models::id::marker::{ChannelMarker, StickerMarker, UserMarker};
 use crate::models::{Channel, Id, Permissions};
 use crate::query::QueryClient;
 use crate::rest::HttpClient;
@@ -126,7 +126,9 @@ use crate::ui::attachments::{self, AttachmentsState};
 use crate::ui::emoji_picker::{self, EmojiPickerState};
 use crate::ui::profile_popout::{self, ProfilePopoutState};
 use crate::ui::{Fonts, TEXT_PLACEHOLDER, TEXT_STRONG, TEXT_SUBTLE};
-use requiem_ui::icons::{APPS, CHAT_CHECK, FILE_UP, PLUS_LARGE, POLLS, TEXT, THREAD_PLUS};
+use requiem_ui::icons::{
+    APPS, CHAT_CHECK, FILE_UP, PLUS_LARGE, POLLS, STICKER, TEXT, THREAD_PLUS,
+};
 
 const GIF_BUTTON_LOTTIE: &str = "lottie/gif_button";
 
@@ -2700,7 +2702,7 @@ pub fn build(
     fonts: &Fonts,
     images: &ImageCache,
     backend: &BackendConfig,
-    compose_tx: &UnboundedSender<(Id<ChannelMarker>, String)>,
+    compose_tx: &UnboundedSender<ui::ComposedMessage>,
     composer_focused: &Signal<bool>,
     composer_has_text: &Signal<bool>,
     composer_send_toggle: &Signal<ToggleState>,
@@ -3807,7 +3809,7 @@ fn build_composer(
     channel: &Channel,
     images: &ImageCache,
     images_ready: &Signal<u64>,
-    compose_tx: &UnboundedSender<(Id<ChannelMarker>, String)>,
+    compose_tx: &UnboundedSender<ui::ComposedMessage>,
     composer_focused: &Signal<bool>,
     composer_has_text: &Signal<bool>,
     composer_send_toggle: &Signal<ToggleState>,
@@ -3987,7 +3989,7 @@ fn build_composer(
                     jump_to_present(&submit_scroll, channel_id);
                 }
                 None => {
-                    let _ = submit_tx.send((channel_id, content));
+                    let _ = submit_tx.send((channel_id, content, Vec::new()));
                 }
             }
         })
@@ -4096,6 +4098,28 @@ fn build_composer(
             composer_box = composer_box.child(gif_picker_btn);
         }
 
+        let open_for_sticker_click = emoji_picker.open.clone();
+        let tab_for_sticker_click = emoji_picker.tab.clone();
+        let signals_for_sticker_click = emoji_picker.signals.clone();
+        let sticker_picker_btn = ButtonProps::default()
+            .variant(ButtonVariant::Bare)
+            .extra_classes(vec![
+                message_list::COMPOSER_STICKER_BTN.to_string(),
+            ])
+            .on_click(move || {
+                tab_for_sticker_click.set(emoji_picker::PickerTab::Sticker);
+                if !open_for_sticker_click.peek() {
+                    signals_for_sticker_click.reset_for_open();
+                }
+                open_for_sticker_click.set(true);
+            })
+            .build()
+            .child(
+                icon(STICKER, ui::TEXT_SECONDARY)
+                    .class(message_list::COMPOSER_STICKER_BTN_ICON),
+            );
+        composer_box = composer_box.child(sticker_picker_btn);
+
         let open_for_click = emoji_picker.open.clone();
         let tab_for_click = emoji_picker.tab.clone();
         let signals_for_click = emoji_picker.signals.clone();
@@ -4189,8 +4213,15 @@ fn build_composer(
         let send_tx = compose_tx.clone();
         let open_after_gif_pick = emoji_picker.open.clone();
         let on_pick_gif: Rc<dyn Fn(String)> = Rc::new(move |gif_url: String| {
-            let _ = send_tx.send((channel_id, gif_url));
+            let _ = send_tx.send((channel_id, gif_url, Vec::new()));
             open_after_gif_pick.set(false);
+        });
+
+        let sticker_tx = compose_tx.clone();
+        let open_after_sticker_pick = emoji_picker.open.clone();
+        let on_pick_sticker: Rc<dyn Fn(Id<StickerMarker>)> = Rc::new(move |id| {
+            let _ = sticker_tx.send((channel_id, String::new(), vec![id]));
+            open_after_sticker_pick.set(false);
         });
 
         let picker_state = emoji_picker.clone();
@@ -4218,6 +4249,8 @@ fn build_composer(
                 &images,
                 on_pick_emoji.clone(),
                 on_pick_gif.clone(),
+                on_pick_sticker.clone(),
+                picker_guild,
                 Some(custom),
             )
             .style("right: 0px; bottom: 0px")

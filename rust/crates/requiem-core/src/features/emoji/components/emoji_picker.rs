@@ -46,13 +46,13 @@ use requiem_ui::widget::primitives::ImageWidget;
 
 use crate::config::BackendConfig;
 use crate::images::ImageCache;
-use crate::models::id::marker::GuildMarker;
-use crate::models::{CustomEmoji, Id};
+use crate::models::id::marker::{GuildMarker, StickerMarker};
+use crate::models::{CustomEmoji, Id, Sticker};
 
 use crate::ui::gif_picker::{self, GifPickerState};
 use crate::ui::guild_rail::RailPillWidget;
 use crate::ui::twemoji;
-use crate::ui::{TEXT_DEFAULT, TEXT_SECONDARY, TEXT_STRONG};
+use crate::ui::{TEXT_DEFAULT, TEXT_MUTED, TEXT_SECONDARY, TEXT_STRONG};
 use requiem_ui::icons::{
     BICYCLE, CHEVRON_SMALL_DOWN, CHEVRON_SMALL_RIGHT, CLOCK, EMOJI_SLIGHTLY_SMILING_FACE, FLAG,
     FOOD, GAME_CONTROLLER, HEART, LOCK, MAGNIFYING_GLASS, NATURE, OBJECT, TROPHY,
@@ -411,7 +411,16 @@ pub fn guild_sections(
 ) -> Vec<GuildSection> {
     state.emojis.by_guild.with_untracked(|by_guild| {
         state.guilds.list.with_untracked(|guilds| {
-            let mut order: Vec<&models::Guild> = guilds.iter().collect();
+            // The picker follows the server rail, including folders. Reading
+            // `guilds.list` directly puts folder members in their stored order
+            // instead of the order the user actually sees on the rail.
+            let mut order: Vec<models::Guild> = Vec::new();
+            for entry in state.folders.arrange(guilds) {
+                match entry {
+                    state::RailEntry::Guild(guild) => order.push(guild),
+                    state::RailEntry::Folder { guilds, .. } => order.extend(guilds),
+                }
+            }
 
             order.sort_by_key(|g| Some(g.id) != current_guild);
             order
@@ -582,6 +591,7 @@ impl EmojiPickerSignals {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PickerTab {
     Gif,
+    Sticker,
     Emoji,
 }
 
@@ -591,6 +601,7 @@ pub struct EmojiPickerState {
     pub tab: Signal<PickerTab>,
     pub signals: EmojiPickerSignals,
     pub gif: GifPickerState,
+    pub stickers: state::StickerStore,
 
     pub on_insert: Rc<dyn Fn(String)>,
 
@@ -602,6 +613,8 @@ pub fn build(
     images: &ImageCache,
     on_pick_emoji: Rc<dyn Fn(String, bool)>,
     on_pick_gif: Rc<dyn Fn(String)>,
+    on_pick_sticker: Rc<dyn Fn(Id<StickerMarker>)>,
+    current_guild: Option<Id<GuildMarker>>,
     custom: Option<CustomEmojiSource>,
 ) -> Node {
     let tab = state.tab.get();
@@ -611,6 +624,13 @@ pub fn build(
     let content = match tab {
         PickerTab::Emoji => build_emoji_tab(&state.signals, on_pick_emoji, custom, fresh),
         PickerTab::Gif => gif_picker::build(&state.gif, images, on_pick_gif),
+        PickerTab::Sticker => build_sticker_tab(
+            &state.stickers,
+            images,
+            &state.gif.signals.image_tick,
+            current_guild,
+            on_pick_sticker,
+        ),
     };
 
     PopoverProps::default()
@@ -660,6 +680,17 @@ fn build_nav_row(
         gif_tab = gif_tab.class(emoji_picker::PICKER_NAV_TAB_ACTIVE);
     }
 
+    let sticker_tab_signal = tab_signal.clone();
+    let mut sticker_tab = ButtonProps::default()
+        .variant(ButtonVariant::Bare)
+        .extra_classes(vec![emoji_picker::PICKER_NAV_TAB.to_string()])
+        .on_click(move || sticker_tab_signal.set(PickerTab::Sticker))
+        .build()
+        .child(nav_tab_label(&requiem_i18n::t!("emoji-picker-stickers")));
+    if active == PickerTab::Sticker {
+        sticker_tab = sticker_tab.class(emoji_picker::PICKER_NAV_TAB_ACTIVE);
+    }
+
     let emoji_tab_signal = tab_signal.clone();
     let mut emoji_tab = ButtonProps::default()
         .variant(ButtonVariant::Bare)
@@ -673,8 +704,118 @@ fn build_nav_row(
         emoji_tab = emoji_tab.class(emoji_picker::PICKER_NAV_TAB_ACTIVE);
     }
 
-    row = row.child(gif_tab).child(emoji_tab);
+    row = row.child(gif_tab).child(sticker_tab).child(emoji_tab);
     row
+}
+
+fn build_sticker_tab(
+    stickers: &state::StickerStore,
+    images: &ImageCache,
+    image_tick: &Signal<u64>,
+    current_guild: Option<Id<GuildMarker>>,
+    on_pick: Rc<dyn Fn(Id<StickerMarker>)>,
+) -> Node {
+    let mut order = stickers.order.get();
+    stickers.by_guild.with_untracked(|by_guild| {
+        for guild_id in by_guild.keys() {
+            if !order.contains(guild_id) {
+                order.push(*guild_id);
+            }
+        }
+    });
+    // The picker opens on the current server first, like the emoji tab.
+    order.sort_by_key(|guild_id| Some(*guild_id) != current_guild);
+
+    let names = stickers.names.get();
+    let by_guild = stickers.by_guild.get();
+    let mut sections = Vec::new();
+    for guild_id in order {
+        let Some(available) = by_guild.get(&guild_id) else {
+            continue;
+        };
+        let tiles: Vec<Node> = available
+            .iter()
+            .filter(|sticker| sticker.available)
+            .map(|sticker| sticker_tile(sticker, images, image_tick, &on_pick))
+            .collect();
+        if tiles.is_empty() {
+            continue;
+        }
+        let name = names
+            .get(&guild_id)
+            .cloned()
+            .unwrap_or_else(|| requiem_i18n::t!("emoji-picker-stickers").to_string());
+        sections.push(
+            div().class(emoji_picker::STICKER_SECTION).children([
+                div().class(emoji_picker::PICKER_CATEGORY_HEADER).child(
+                    TextProps::new(name, 14.0)
+                        .color(TEXT_STRONG)
+                        .weight(Weight::BOLD)
+                        .build(),
+                ),
+                div().class(emoji_picker::STICKER_GRID).children(tiles),
+            ]),
+        );
+    }
+
+    let header = div()
+        .class(emoji_picker::PICKER_HEADER)
+        .child(
+            TextProps::new(
+                requiem_i18n::t!("emoji-picker-find-the-perfect-sticker").to_string(),
+                16.0,
+            )
+            .color(TEXT_MUTED)
+            .build(),
+        );
+    let body = if sections.is_empty() {
+        div().class(emoji_picker::PICKER_EMPTY).child(
+            TextProps::new(
+                requiem_i18n::t!("emoji-picker-stickers-empty").to_string(),
+                14.0,
+            )
+            .color(TEXT_SECONDARY)
+            .build(),
+        )
+    } else {
+        ScrollViewProps::default()
+            .build()
+            .class(emoji_picker::PICKER_GRID_SCROLL)
+            .child(div().class(emoji_picker::PICKER_GRID_COLUMN).children(sections))
+    };
+    div()
+        .class(emoji_picker::PICKER_TAB_CONTENT)
+        .child(header)
+        .child(body)
+}
+
+fn sticker_tile(
+    sticker: &Sticker,
+    images: &ImageCache,
+    image_tick: &Signal<u64>,
+    on_pick: &Rc<dyn Fn(Id<StickerMarker>)>,
+) -> Node {
+    let id = sticker.id;
+    let on_pick = on_pick.clone();
+    let url = sticker.image_url();
+    let initial = images.get_or_decode_image(&url);
+    let image = Node::new("div", ImageWidget::new(initial.clone()))
+        .class(emoji_picker::STICKER_TILE_IMAGE);
+    let image = if initial.is_some() {
+        image
+    } else {
+        let images = images.clone();
+        let url = url.clone();
+        image.bind_image(image_tick.clone(), move || {
+            images.get_or_decode_image(&url)
+        })
+    };
+    ButtonProps::default()
+        .variant(ButtonVariant::Bare)
+        .extra_classes(vec![emoji_picker::STICKER_TILE.to_string()])
+        .on_click(move || on_pick(id))
+        .build()
+        .child(image)
 }
 
 fn nav_tab_label(content: &str) -> Node {

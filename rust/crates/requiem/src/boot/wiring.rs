@@ -44,6 +44,7 @@ pub(crate) fn wire_callbacks(
     senders: &Senders,
 ) -> (RootSignals, Rc<dyn Fn()>) {
     wire_channel_selection(&mut signals, state, &senders.select_tx);
+    signals.emoji_picker.stickers = state.stickers.clone();
     wire_voice_toggles(&mut signals);
     install_image_picker();
     wire_settings(&mut signals, &services.proxy_slot);

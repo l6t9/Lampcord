@@ -6,6 +6,7 @@ pub mod id;
 pub mod member;
 pub mod message;
 pub mod permissions;
+pub mod sticker;
 pub mod user;
 pub mod user_profile;
 
@@ -20,5 +21,6 @@ pub use id::{Id, marker};
 pub use member::GuildMember;
 pub use message::{Message, Reaction, ReactionEmoji, embed_timestamp};
 pub use permissions::{PermissionOverwrite, Permissions};
+pub use sticker::Sticker;
 pub use user::{PrimaryGuild, User};
 pub use user_profile::UserProfile;

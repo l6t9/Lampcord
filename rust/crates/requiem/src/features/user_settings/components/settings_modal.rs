@@ -13,6 +13,7 @@ use requiem_core::ui::plugin_install;
 use requiem_core::ui::plugins_settings;
 use requiem_core::utils::dynamic_color::{self, AccentSource, PaletteStyle};
 use requiem_core::utils::link;
+use requiem_core::utils::notification_settings;
 use requiem_core::utils::prefs;
 use requiem_core::utils::time::TimeFormat;
 use requiem_ui::classes::modal;
@@ -182,8 +183,18 @@ const APPEARANCE_SUBNAV: &[&str] = &[
     requiem_i18n::key!("settings-modal-streamer-mode"),
 ];
 
+const ACCESSIBILITY_SUBNAV: &[&str] = &[
+    requiem_i18n::key!("settings-modal-text-readability"),
+    requiem_i18n::key!("settings-modal-visual-density"),
+    requiem_i18n::key!("settings-modal-color-contrast"),
+    requiem_i18n::key!("settings-modal-reduced-motion-section"),
+    requiem_i18n::key!("settings-modal-audio-screen-reader"),
+];
+
 thread_local! {
     static APPEARANCE_ANCHORS: &'static Anchors = Anchors::leak(APPEARANCE_SUBNAV.len());
+    static ACCOUNT_ANCHORS: &'static Anchors = Anchors::leak(ACCOUNT_SUBNAV.len());
+    static ACCESSIBILITY_ANCHORS: &'static Anchors = Anchors::leak(ACCESSIBILITY_SUBNAV.len());
 }
 
 fn appearance_anchors() -> &'static Anchors {
@@ -208,6 +219,54 @@ fn appearance_scroll_view(class: &'static str, page: Node) -> Node {
 
 fn appearance_anchored(index: usize, node: Node) -> Node {
     appearance_anchors().anchored(index, node)
+}
+
+fn account_anchors() -> &'static Anchors {
+    ACCOUNT_ANCHORS.with(|anchors| *anchors)
+}
+
+fn reset_account_scroll() {
+    account_anchors().reset();
+}
+
+fn active_account_subnav() -> usize {
+    account_anchors().active()
+}
+
+fn jump_account_to(index: usize, rebuild: impl FnOnce()) {
+    account_anchors().jump_to(index, rebuild);
+}
+
+fn account_scroll_view(class: &'static str, page: Node) -> Node {
+    account_anchors().scroll_view(class, page)
+}
+
+fn account_anchored(index: usize, node: Node) -> Node {
+    account_anchors().anchored(index, node)
+}
+
+fn accessibility_anchors() -> &'static Anchors {
+    ACCESSIBILITY_ANCHORS.with(|anchors| *anchors)
+}
+
+fn reset_accessibility_scroll() {
+    accessibility_anchors().reset();
+}
+
+fn active_accessibility_subnav() -> usize {
+    accessibility_anchors().active()
+}
+
+fn jump_accessibility_to(index: usize, rebuild: impl FnOnce()) {
+    accessibility_anchors().jump_to(index, rebuild);
+}
+
+fn accessibility_scroll_view(class: &'static str, page: Node) -> Node {
+    accessibility_anchors().scroll_view(class, page)
+}
+
+fn accessibility_anchored(index: usize, node: Node) -> Node {
+    accessibility_anchors().anchored(index, node)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -266,7 +325,7 @@ pub fn build(
         None if category == ACCOUNT_CATEGORY => {
             build_account_page(state, settings_ui, queries, http)
         }
-        None if category == ACCESSIBILITY_CATEGORY => build_accessibility_page(),
+        None if category == ACCESSIBILITY_CATEGORY => build_accessibility_page(settings_ui),
         None if category == APPEARANCE_CATEGORY => build_appearance_page(settings_ui),
         None if category == VOICE_CATEGORY => voice_settings::build_page(settings_ui),
         None if category == NOTIFICATIONS_CATEGORY => {
@@ -296,6 +355,12 @@ pub fn build(
     } else if sub_page.is_none() && category == APPEARANCE_CATEGORY {
         voice_settings::on_leave();
         appearance_scroll_view(settings_modal::SETTINGS_CONTENT_SCROLL, page)
+    } else if sub_page.is_none() && category == ACCOUNT_CATEGORY {
+        voice_settings::on_leave();
+        account_scroll_view(settings_modal::SETTINGS_CONTENT_SCROLL, page)
+    } else if sub_page.is_none() && category == ACCESSIBILITY_CATEGORY {
+        voice_settings::on_leave();
+        accessibility_scroll_view(settings_modal::SETTINGS_CONTENT_SCROLL, page)
     } else {
         voice_settings::on_leave();
 
@@ -497,17 +562,22 @@ fn build_account_page(
         )],
     );
 
+    let sections = [
+        account_anchored(0, account_info),
+        account_anchored(1, password_security),
+        account_anchored(2, account_standing),
+        account_anchored(3, family_center),
+    ];
+    let mut children = Vec::with_capacity(sections.len() * 2);
+    for (index, section) in sections.into_iter().enumerate() {
+        if index > 0 {
+            children.push(divider());
+        }
+        children.push(section);
+    }
     div()
         .class(settings_modal::SETTINGS_ACCOUNT_PAGE)
-        .children([
-            account_info,
-            divider(),
-            password_security,
-            divider(),
-            account_standing,
-            divider(),
-            family_center,
-        ])
+        .children(children)
 }
 
 fn build_account_standing_section() -> Node {
@@ -1003,10 +1073,28 @@ thread_local! {
         let on = prefs::m3e_switches();
         (requiem_ui_signal::signal(on), Cell::new(ToggleState::new(on)))
     };
+    static ACCESSIBILITY_CONTRAST_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
+    static DENSITY_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
 }
 
-fn build_accessibility_page() -> Node {
-    let switch = Node::reactive(move || {
+fn accessibility_note(text: &str) -> Node {
+    div().class(settings_modal::SETTINGS_INFO_ROW).child(
+        TextProps::styled(text.to_string(), TextVariant::TEXT_SM_NORMAL)
+            .color(TEXT_SECONDARY)
+            .build(),
+    )
+}
+
+fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
+    let refresh = {
+        let settings_ui = settings_ui.clone();
+        Rc::new(move || {
+            prefs::apply_theme();
+            settings_ui.update(|_| {});
+        }) as Rc<dyn Fn()>
+    };
+
+    let smooth_switch = Node::reactive(move || {
         let (value, toggle) =
             SMOOTH_SCROLLING.with(|(value, toggle)| (value.clone(), toggle.get()));
         let on = value.get();
@@ -1020,8 +1108,7 @@ fn build_accessibility_page() -> Node {
         .description(requiem_i18n::t!("settings-modal-glide-when-you-scroll-with-the").to_string())
         .build()
     });
-    let scrolling_section =
-        build_section_group(&requiem_i18n::t!("settings-modal-scrolling"), vec![switch]);
+
     let m3e_switch = Node::reactive(move || {
         let (value, toggle) = M3E_SWITCHES.with(|(value, toggle)| (value.clone(), toggle.get()));
         let on = value.get();
@@ -1035,17 +1122,202 @@ fn build_accessibility_page() -> Node {
         .description(requiem_i18n::t!("settings-modal-m3e-style-switches-description").to_string())
         .build()
     });
-    let switches_section = build_section_group(
-        &requiem_i18n::t!("settings-modal-switches"),
-        vec![m3e_switch],
-    );
+
+    let reduce_motion = {
+        let refresh = refresh.clone();
+        Node::reactive(move || {
+            let refresh = refresh.clone();
+            SwitchProps::new(
+                appearance_toggle("accessibility-reduce-motion", prefs::reduce_motion()),
+                move |on: bool| {
+                    prefs::set_reduce_motion(on);
+                    scroll_animation::set_smooth_scrolling(!on);
+                    SMOOTH_SCROLLING.with(|(value, toggle)| {
+                        value.set(!on);
+                        toggle.set(ToggleState::new(!on));
+                    });
+                    refresh();
+                },
+            )
+            .label(requiem_i18n::t!("settings-modal-reduce-motion").to_string())
+            .description(
+                requiem_i18n::t!("settings-modal-reduce-motion-description").to_string(),
+            )
+            .build()
+        })
+    };
+
+    let dynamic_color = {
+        let refresh = refresh.clone();
+        Node::reactive(move || {
+            let refresh = refresh.clone();
+            SwitchProps::new(
+                appearance_toggle("accessibility-dynamic-color", prefs::dynamic_color()),
+                move |on: bool| {
+                    prefs::set_dynamic_color(on);
+                    refresh();
+                },
+            )
+            .label(requiem_i18n::t!("settings-modal-dynamic-color").to_string())
+            .description(
+                requiem_i18n::t!("settings-modal-dynamic-color-description").to_string(),
+            )
+            .build()
+        })
+    };
+
+    let contrast_open = ACCESSIBILITY_CONTRAST_OPEN.with(|slot| slot.clone());
+    let contrast_select = {
+        let open = contrast_open.clone();
+        let refresh = refresh.clone();
+        SelectProps::new(
+            {
+                let open = open.clone();
+                move || open.set(!open.peek())
+            },
+            move |value: String| {
+                open.set(false);
+                let contrast = match value.as_str() {
+                    "reduced" => Some(-0.5),
+                    "medium" => Some(0.5),
+                    "high" => Some(1.0),
+                    _ => None,
+                };
+                prefs::set_contrast(contrast);
+                refresh();
+            },
+        )
+        .options(vec![
+            SelectOption::new(
+                "default",
+                requiem_i18n::t!("settings-modal-contrast-default"),
+            ),
+            SelectOption::new(
+                "medium",
+                requiem_i18n::t!("settings-modal-contrast-medium"),
+            ),
+            SelectOption::new("high", requiem_i18n::t!("settings-modal-contrast-high")),
+            SelectOption::new(
+                "reduced",
+                requiem_i18n::t!("settings-modal-contrast-reduced"),
+            ),
+        ])
+        .selected(
+            match prefs::contrast() {
+                Some(value) if value <= -0.25 => "reduced",
+                Some(value) if value >= 0.75 => "high",
+                Some(value) if value >= 0.25 => "medium",
+                _ => "default",
+            }
+            .to_string(),
+        )
+        .open(contrast_open.get())
+        .build()
+    };
+    let contrast = FormItemProps::new(
+        requiem_i18n::t!("settings-modal-contrast"),
+        contrast_select,
+    )
+    .build();
+
+    let sound_refresh = refresh.clone();
+    let sound_switch = Node::reactive(move || {
+        let refresh = sound_refresh.clone();
+        let enabled = !notification_settings::get().disable_all_sounds;
+        SwitchProps::new(
+            appearance_toggle("accessibility-sounds", enabled),
+            move |on: bool| {
+                notification_settings::update(|settings| settings.disable_all_sounds = !on);
+                refresh();
+            },
+        )
+        .label(requiem_i18n::t!("settings-modal-notification-sounds").to_string())
+        .build()
+    });
+
+    let sections = [
+        accessibility_anchored(
+            0,
+            build_section_group(
+                &requiem_i18n::t!("settings-modal-text-readability"),
+                vec![accessibility_note(&requiem_i18n::t!(
+                    "settings-modal-text-readability-note"
+                ))],
+            ),
+        ),
+        accessibility_anchored(
+            1,
+            build_section_group(
+                &requiem_i18n::t!("settings-modal-visual-density"),
+                vec![FormItemProps::new(
+                    requiem_i18n::t!("settings-modal-message-display"),
+                    {
+                        let open = DENSITY_OPEN.with(|slot| slot.clone());
+                        let refresh = refresh.clone();
+                        SelectProps::new(
+                            {
+                                let open = open.clone();
+                                move || open.set(!open.peek())
+                            },
+                            move |value: String| {
+                                open.set(false);
+                                prefs::set_message_display(&value);
+                                refresh();
+                            },
+                        )
+                        .options(vec![
+                            SelectOption::new(
+                                "cozy",
+                                requiem_i18n::t!("settings-modal-message-display-cozy"),
+                            ),
+                            SelectOption::new(
+                                "compact",
+                                requiem_i18n::t!("settings-modal-message-display-compact"),
+                            ),
+                        ])
+                        .selected(prefs::message_display())
+                        .open(DENSITY_OPEN.with(|slot| slot.get()))
+                        .build()
+                    },
+                )
+                .build()],
+            ),
+        ),
+        accessibility_anchored(
+            2,
+            build_section_group(
+                &requiem_i18n::t!("settings-modal-color-contrast"),
+                vec![dynamic_color, contrast],
+            ),
+        ),
+        accessibility_anchored(
+            3,
+            build_section_group(
+                &requiem_i18n::t!("settings-modal-reduced-motion-section"),
+                vec![reduce_motion, smooth_switch, m3e_switch],
+            ),
+        ),
+        accessibility_anchored(
+            4,
+            build_section_group(
+                &requiem_i18n::t!("settings-modal-audio-screen-reader"),
+                vec![
+                    sound_switch,
+                    accessibility_note(&requiem_i18n::t!("settings-modal-screen-reader-note")),
+                ],
+            ),
+        ),
+    ];
+    let mut children = Vec::with_capacity(sections.len() * 2);
+    for (index, section) in sections.into_iter().enumerate() {
+        if index > 0 {
+            children.push(div().class(settings_modal::SETTINGS_SECTION_DIVIDER));
+        }
+        children.push(section);
+    }
     div()
         .class(settings_modal::SETTINGS_ACCOUNT_PAGE)
-        .children([
-            scrolling_section,
-            div().class(settings_modal::SETTINGS_SECTION_DIVIDER),
-            switches_section,
-        ])
+        .children(children)
 }
 
 thread_local! {
@@ -1930,6 +2202,8 @@ fn build_nav_item(
                 voice_settings::reset_scroll();
                 super::notification_settings::reset_scroll();
                 reset_appearance_scroll();
+                reset_account_scroll();
+                reset_accessibility_scroll();
                 reveal::request(SIDEBAR_REVEAL_KEY);
 
                 ui.email_revealed = false;
@@ -1945,15 +2219,36 @@ fn build_nav_item(
         .children(row_children);
 
     let item = if is_active && nav_item.key == ACCOUNT_CATEGORY {
-        let active = ACCOUNT_SUBNAV
-            .iter()
-            .position(|&key| key == requiem_i18n::key!("settings-modal-account-info"))
-            .unwrap_or(0);
+        let settings_ui = settings_ui.clone();
+        let subnav = Node::reactive(move || {
+            let settings_ui = settings_ui.clone();
+            let on_pick: Rc<dyn Fn(usize)> =
+                Rc::new(move |index| jump_account_to(index, || settings_ui.update(|_| {})));
+            build_subnav(ACCOUNT_SUBNAV, active_account_subnav(), Some(on_pick))
+        });
         StackProps::vertical()
             .gap(0)
             .full_width(false)
             .build()
-            .children([row, build_subnav(ACCOUNT_SUBNAV, active, None)])
+            .children([row, subnav])
+    } else if is_active && nav_item.key == ACCESSIBILITY_CATEGORY {
+        let settings_ui = settings_ui.clone();
+        let subnav = Node::reactive(move || {
+            let settings_ui = settings_ui.clone();
+            let on_pick: Rc<dyn Fn(usize)> = Rc::new(move |index| {
+                jump_accessibility_to(index, || settings_ui.update(|_| {}))
+            });
+            build_subnav(
+                ACCESSIBILITY_SUBNAV,
+                active_accessibility_subnav(),
+                Some(on_pick),
+            )
+        });
+        StackProps::vertical()
+            .gap(0)
+            .full_width(false)
+            .build()
+            .children([row, subnav])
     } else if is_active && nav_item.key == APPEARANCE_CATEGORY {
         let settings_ui = settings_ui.clone();
         let subnav = Node::reactive(move || {
@@ -2149,6 +2444,7 @@ mod wrap_tests {
                 collapsed: signal(Vec::new()),
             },
             gif: ui::gif_picker::GifPickerState::inert(),
+            stickers: requiem_core::state::StickerStore::new(),
             on_insert: Rc::new(|_| {}),
             on_insert_at: Rc::new(|_, _| {}),
         };

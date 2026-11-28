@@ -1613,6 +1613,7 @@ fn build_footer(
             },
 
             gif: GifPickerState::inert(),
+            stickers: state::StickerStore::new(),
             on_insert: Rc::new(|_| {}),
             on_insert_at: Rc::new(|_, _| {}),
         };
@@ -1625,10 +1626,19 @@ fn build_footer(
             }
         });
         let on_pick_gif = Rc::new(|_url: String| {});
-        let picker_panel =
-            emoji_picker::build(&picker_state, images, on_pick_emoji, on_pick_gif, None)
-                .dom_id(EMOJI_PANEL_DOM_ID)
-                .class(profile_popout::EMOJI_PICKER_POS);
+        let on_pick_sticker =
+            Rc::new(|_id: Id<models::id::marker::StickerMarker>| {});
+        let picker_panel = emoji_picker::build(
+            &picker_state,
+            images,
+            on_pick_emoji,
+            on_pick_gif,
+            on_pick_sticker,
+            None,
+            None,
+        )
+        .dom_id(EMOJI_PANEL_DOM_ID)
+        .class(profile_popout::EMOJI_PICKER_POS);
         footer = footer.child(picker_panel);
     }
 

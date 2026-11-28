@@ -12,7 +12,7 @@ use std::rc::Rc;
 use skia_safe::Color;
 
 use super::text::TextProps;
-use crate::colors::{TEXT_DEFAULT, TEXT_STRONG, TEXT_SUBTLE};
+use crate::colors::{TEXT_DEFAULT, TEXT_STRONG, TEXT_SUBTLE, text_default, text_strong};
 use crate::font_system::TextFonts;
 use crate::node::Node;
 use crate::text_cache::MeasureCache;
@@ -334,6 +334,15 @@ impl Shared {
     fn list(&self, list: &List, level: usize) -> Node {
         let props = &self.props;
         let line_height = props.line_height.unwrap_or(props.size * 1.2);
+        // The static Discord constants are only paint fallbacks. Resolve the
+        // live token here so list markers follow dynamic color like the text.
+        let marker_color = if props.color == TEXT_DEFAULT {
+            text_default()
+        } else if props.color == TEXT_STRONG {
+            text_strong()
+        } else {
+            props.color
+        };
 
         let digits = (list.start + list.items.len().saturating_sub(1) as u64)
             .to_string()
@@ -347,15 +356,15 @@ impl Shared {
         for (index, item) in list.items.iter().enumerate() {
             let marker = if list.ordered {
                 TextProps::new(format!("{}.", list.start + index as u64), props.size)
-                    .color(props.color)
+                    .color(marker_color)
                     .line_height(line_height)
                     .build()
                     .style(format!("white-space: nowrap; margin-right: {NUMBER_GAP}px"))
             } else {
                 let look = if level == 0 {
-                    format!("background-color: {}", hex(props.color))
+                    format!("background-color: {}", hex(marker_color))
                 } else {
-                    format!("border: 1px solid {}", hex(props.color))
+                    format!("border: 1px solid {}", hex(marker_color))
                 };
                 let top = (line_height - BULLET_SIZE) / 2.0 + 1.0;
                 boxed().style(format!("width: {BULLET_SIZE}px; height: {BULLET_SIZE}px; flex: none; border-radius: {}px; margin-top: {top}px; margin-right: {BULLET_GAP}px; {look}", BULLET_SIZE / 2.0))

@@ -55,6 +55,10 @@ declare module "*/message_list.module.css" {
     readonly composerLineSansAttach: string;
     readonly "composer-row": string;
     readonly composerRow: string;
+    readonly "composer-sticker-btn": string;
+    readonly composerStickerBtn: string;
+    readonly "composer-sticker-btn-icon": string;
+    readonly composerStickerBtnIcon: string;
     readonly "day-divider": string;
     readonly dayDivider: string;
     readonly "day-divider-label-box": string;

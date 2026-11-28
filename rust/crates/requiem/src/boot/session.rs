@@ -16,12 +16,10 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use requiem::shell;
 use requiem_core::instances::Instance;
-use requiem_core::models::id::marker::ChannelMarker;
-use requiem_core::models::Id;
 use requiem_core::query::QueryClient;
 use requiem_core::rest::HttpClient;
 use requiem_core::state::AppState;
-use requiem_core::ui::{Fonts, RootContext, RootSignals};
+use requiem_core::ui::{ComposedMessage, Fonts, RootContext, RootSignals};
 use requiem_core::{auth, rest};
 use requiem_ui::style::ComputedStyle;
 use requiem_ui::widget::WidgetTree;
@@ -41,7 +39,7 @@ pub(crate) struct SessionEnv {
     pub receivers: BackgroundReceivers,
     pub runtime: Arc<Runtime>,
     pub current_session: Rc<RefCell<Option<ActiveSession>>>,
-    pub compose_tx: mpsc::UnboundedSender<(Id<ChannelMarker>, String)>,
+    pub compose_tx: mpsc::UnboundedSender<ComposedMessage>,
 }
 
 /// Returns the function that starts a session on an instance: it builds the REST client, mounts

@@ -165,6 +165,7 @@ fn emoji_picker_state(
             hovered: signal(None),
             collapsed: signal(Vec::new()),
         },
+        stickers: requiem_core::state::StickerStore::new(),
         gif: GifPickerState {
             signals: GifPickerSignals {
                 search: signal(String::new()),

@@ -2,6 +2,7 @@
 //! services and channels, the root signals and their callbacks, the session lifecycle, and finally
 //! the event loop's hooks and user-event handler.
 
+use requiem_core::ui::ComposedMessage;
 use requiem_core::ui::emoji_anim;
 use requiem_core::ui::requiem_emoji;
 use requiem_core::video::VideoCache;
@@ -44,7 +45,7 @@ pub(crate) use wiring::{wire_callbacks, wire_search_jump};
 /// The sending halves of the channels the background tasks listen on.
 #[derive(Clone)]
 pub(crate) struct Senders {
-    pub compose_tx: mpsc::UnboundedSender<(Id<ChannelMarker>, String)>,
+    pub compose_tx: mpsc::UnboundedSender<ComposedMessage>,
     pub upload_tx: mpsc::UnboundedSender<UploadCommand>,
     pub select_tx: mpsc::UnboundedSender<Id<ChannelMarker>>,
     pub gif_query_tx: mpsc::UnboundedSender<GifQuery>,
@@ -53,8 +54,7 @@ pub(crate) struct Senders {
 
 /// Creates the channels the UI thread uses to talk to the background tasks.
 pub(crate) fn channels() -> (Senders, BackgroundReceivers) {
-    let (compose_tx, compose_rx) =
-        mpsc::unbounded_channel::<(Id<ChannelMarker>, String)>();
+    let (compose_tx, compose_rx) = mpsc::unbounded_channel::<ComposedMessage>();
     let (upload_tx, upload_rx) = mpsc::unbounded_channel::<UploadCommand>();
     let (select_tx, select_rx) = mpsc::unbounded_channel::<Id<ChannelMarker>>();
     let (gif_query_tx, gif_query_rx) = mpsc::unbounded_channel::<GifQuery>();

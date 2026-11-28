@@ -648,8 +648,21 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     // Foreground on the brand fill (tooltips and primary buttons).
     insert_color(&mut out, "control-primary-text-default", scheme.on_primary());
     // Material 3 switch roles, matching Metrolist's MaterialTheme colors.
-    insert_color(&mut out, "control-primary-container-text-default", scheme.on_primary_container());
+    insert_color(
+        &mut out,
+        "control-primary-container-text-default",
+        scheme.on_primary_container(),
+    );
     insert_color(&mut out, "outline", scheme.outline());
+    insert_color(&mut out, "switch-track-off", scheme.surface_container_highest());
+    insert_color(&mut out, "switch-border-off", scheme.outline());
+    insert_color(&mut out, "switch-surface-highest", scheme.surface_container_highest());
+    // Scrollbar thumbs follow the scheme's neutral foreground instead of the
+    // fixed Discord grays.
+    insert_alpha(&mut out, "scrollbar-thin-thumb", scheme.on_surface_variant(), 0x99);
+    insert_alpha(&mut out, "scrollbar-auto-thumb", scheme.on_surface_variant(), 0x99);
+    // Unread/new-message dividers use the Material error role under dynamic color.
+    insert_color(&mut out, "material-error", scheme.error());
     insert_color(&mut out, "gif-category-fade-blurple", brand);
     insert_alpha(&mut out, "mention-background", brand, 0x2e);
     insert_alpha(&mut out, "background-mod-subtle", brand, 0x12);

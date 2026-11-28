@@ -11,6 +11,9 @@ emoji-picker-symbols = Symbols
 emoji-picker-flags = Flags
 emoji-picker-frequently-used = Frequently Used
 emoji-picker-gifs = GIFs
+emoji-picker-stickers = Stickers
+emoji-picker-stickers-empty = No stickers in this server yet.
+emoji-picker-find-the-perfect-sticker = Find the perfect sticker
 emoji-picker-find-the-perfect-emoji = Find the perfect emoji
 
 emoji-popout-default = A default emoji. You can use this emoji everywhere on Discord.

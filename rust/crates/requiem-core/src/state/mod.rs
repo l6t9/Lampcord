@@ -19,6 +19,7 @@ mod read_state_store;
 mod relationship_store;
 mod typing_store;
 mod self_presence_store;
+mod sticker_store;
 mod user_store;
 pub mod voice_state_store;
 pub mod wire;
@@ -46,6 +47,7 @@ pub use typing_store::TypingStore;
 pub use read_state_store::{AckRequest, ChannelBadge, GuildBadge, NewMarker, ReadStateStore};
 pub use relationship_store::{Relationship, RelationshipStore};
 pub use self_presence_store::SelfPresenceStore;
+pub use sticker_store::StickerStore;
 pub use user_store::UserStore;
 pub use voice_state_store::{ChannelVoiceInfo, Rtc, RtcState, VoiceState, VoiceStateStore};
 use crate::gateway::member_requests;
@@ -71,6 +73,7 @@ pub struct AppState {
     pub guilds: GuildStore,
     pub folders: GuildFolderStore,
     pub emojis: EmojiStore,
+    pub stickers: StickerStore,
     pub channels: ChannelStore,
     pub permissions: PermissionStore,
     pub messages: MessageStore,
@@ -121,6 +124,7 @@ impl AppState {
             guilds,
             folders: GuildFolderStore::new(),
             emojis: EmojiStore::new(),
+            stickers: StickerStore::new(),
             channels,
             permissions,
             messages,
@@ -141,12 +145,13 @@ impl AppState {
         }
     }
 
-    fn stores(&self) -> [&dyn Store; 21] {
+    fn stores(&self) -> [&dyn Store; 22] {
         [
             &self.users,
             &self.guilds,
             &self.folders,
             &self.emojis,
+            &self.stickers,
             &self.channels,
             &self.permissions,
             &self.messages,

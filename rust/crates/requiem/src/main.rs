@@ -105,7 +105,7 @@ use requiem_core::rest::endpoints::gifs::GifResult;
 use requiem_core::sounds::{self};
 use requiem_core::state::AppState;
 use requiem_core::ui::attachments::AttachmentsState;
-use requiem_core::ui::Fonts;
+use requiem_core::ui::{ComposedMessage, Fonts};
 use requiem_core::uploads::{self, UploadFile, UploadProgress};
 use requiem_core::{auth, gateway, rest};
 use requiem_ui::app::App;
@@ -261,7 +261,7 @@ type SharedRx<T> = Arc<sync::Mutex<mpsc::UnboundedReceiver<T>>>;
 
 #[derive(Clone)]
 struct BackgroundReceivers {
-    compose_rx: SharedRx<(Id<ChannelMarker>, String)>,
+    compose_rx: SharedRx<ComposedMessage>,
     upload_rx: SharedRx<UploadCommand>,
     select_rx: SharedRx<Id<ChannelMarker>>,
     gif_query_rx: SharedRx<GifQuery>,
@@ -992,14 +992,24 @@ fn poll_shift_while_dragging(attachments: AttachmentsState) {
 
 async fn send_composed_messages(
     http: HttpClient,
-    compose_rx: SharedRx<(Id<ChannelMarker>, String)>,
+    compose_rx: SharedRx<ComposedMessage>,
 ) {
     let mut compose_rx = compose_rx.lock().await;
-    while let Some((channel_id, content)) = compose_rx.recv().await {
+    while let Some((channel_id, content, sticker_ids)) = compose_rx.recv().await {
         let reply = reply::take_outgoing(channel_id);
-        match rest::endpoints::messages::send_reply(&http, channel_id, &content, reply.as_ref())
+        let sent = if sticker_ids.is_empty() {
+            rest::endpoints::messages::send_reply(&http, channel_id, &content, reply.as_ref()).await
+        } else {
+            rest::endpoints::messages::send_reply_with_stickers(
+                &http,
+                channel_id,
+                &content,
+                reply.as_ref(),
+                &sticker_ids,
+            )
             .await
-        {
+        };
+        match sent {
             Err(err @ rest::RestError::CancelledByPlugin { .. }) => log::info!("{err}"),
             Err(err) => log::warn!("failed to send message to channel {channel_id}: {err}"),
             Ok(_) => {}

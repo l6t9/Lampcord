@@ -216,6 +216,7 @@ fn boot(messages: Vec<Message>) -> App {
                 on_open: Rc::new(|| {}),
                 on_save_favorites: Rc::new(|_| {}),
             },
+            stickers: requiem_core::state::StickerStore::new(),
             on_insert: Rc::new(|_| {}),
             on_insert_at: Rc::new(|_, _| {}),
         },

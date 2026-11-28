@@ -150,10 +150,14 @@ impl Widget for SwitchWidget {
         let elapsed = self.state.changed_at.elapsed().as_secs_f32();
         let t = (elapsed / DURATION_SECS).min(1.0);
 
+        let brand = token("brand-500", BRAND);
+        let off_bg = token("switch-track-off", OFF_BG);
+        let off_border = token("switch-border-off", OFF_BORDER);
+        let subtle = token("background-mod-subtle", BACKGROUND_MOD_SUBTLE);
         let (bg_from, bg_to, border_from, border_to) = if self.state.on {
-            (OFF_BG, BRAND, OFF_BORDER, BACKGROUND_MOD_SUBTLE)
+            (off_bg, brand, off_border, subtle)
         } else {
-            (BRAND, OFF_BG, BACKGROUND_MOD_SUBTLE, OFF_BORDER)
+            (brand, off_bg, subtle, off_border)
         };
         let color_t = keyframe(t, &N_BREAKS, &COLOR_RAMP);
 
@@ -231,7 +235,7 @@ impl Widget for SwitchWidget {
                 self.state.on
             };
             let (icon, color) = if showing_on {
-                (THUMB_CHECK, BRAND)
+                (THUMB_CHECK, brand)
             } else {
                 (THUMB_CLOSE, THUMB_ICON_OFF)
             };
@@ -357,8 +361,11 @@ fn paint_m3e(
     let primary = token("control-primary-background-default", BRAND);
     let on_primary = token("control-primary-text-default", Color::WHITE);
     let surface_highest = token(
-        "background-surface-highest",
-        Color::from_argb(255, 0x2b, 0x2d, 0x31),
+        "switch-surface-highest",
+        token(
+            "background-surface-highest",
+            Color::from_argb(255, 0x2b, 0x2d, 0x31),
+        ),
     );
     let outline = token("outline", token("text-muted", OFF_BORDER));
 
@@ -470,7 +477,7 @@ mod tests {
     fn m3e_motion_animates_after_toggle() {
         let pressed = ToggleState::new(false);
         let mut state = ToggleState::new(false).set(true);
-        state.changed_at = std::time::Instant::now();
+        state.changed_at = std::time::Instant::now() - Duration::from_millis(60);
         let widget = SwitchWidget {
             state,
             icons: true,

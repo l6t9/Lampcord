@@ -109,7 +109,7 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use crate::config::BackendConfig;
 use crate::images::ImageCache;
-use crate::models::id::marker::{ChannelMarker, GuildMarker};
+use crate::models::id::marker::{ChannelMarker, GuildMarker, StickerMarker};
 use crate::models::{Channel, Id, Permissions};
 use crate::query::QueryClient;
 use crate::rest::HttpClient;
@@ -461,6 +461,10 @@ pub struct Fonts {
     pub text_fonts: font_system::TextFonts,
 }
 
+/// A composer submission. Stickers ride alongside the text so they can be sent
+/// as Discord `sticker_ids` instead of being written into the content.
+pub type ComposedMessage = (Id<ChannelMarker>, String, Vec<Id<StickerMarker>>);
+
 #[derive(Clone)]
 pub struct RootContext {
     pub fonts: Fonts,
@@ -468,7 +472,7 @@ pub struct RootContext {
     pub images: Rc<RefCell<Option<ImageCache>>>,
     pub queries: Rc<RefCell<Option<QueryClient>>>,
     pub http: HttpClient,
-    pub compose_tx: UnboundedSender<(Id<ChannelMarker>, String)>,
+    pub compose_tx: UnboundedSender<ComposedMessage>,
 
     pub measure_cache: Rc<text_cache::MeasureCache>,
 

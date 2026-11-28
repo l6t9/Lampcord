@@ -6,7 +6,7 @@ use serde::Serialize;
 use std::time::SystemTime;
 use std::time;
 
-use crate::models::id::marker::{ChannelMarker, GuildMarker, MessageMarker};
+use crate::models::id::marker::{ChannelMarker, GuildMarker, MessageMarker, StickerMarker};
 use crate::models::{Id, Message};
 
 use super::super::{HttpClient, RestError};
@@ -152,6 +152,8 @@ pub struct SendBody<'a> {
     flags: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     attachments: Option<&'a [super::attachments::MessageAttachmentRef]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sticker_ids: Option<Vec<String>>,
 }
 
 impl<'a> SendBody<'a> {
@@ -178,6 +180,27 @@ impl<'a> SendBody<'a> {
             }),
             flags: 0,
             attachments,
+            sticker_ids: None,
+        }
+    }
+
+    /// A sticker-only message still goes through the normal send body, but carries
+    /// Discord's `sticker_ids` array instead of writing anything into `content`.
+    pub fn stickers(
+        content: &'a str,
+        nonce: &'a str,
+        sticker_ids: &'a [Id<StickerMarker>],
+    ) -> Self {
+        Self {
+            mobile_network_type: "unknown",
+            content,
+            nonce,
+            tts: false,
+            message_reference: None,
+            allowed_mentions: None,
+            flags: 0,
+            attachments: None,
+            sticker_ids: Some(sticker_ids.iter().map(ToString::to_string).collect()),
         }
     }
 
@@ -202,6 +225,7 @@ impl<'a> SendBody<'a> {
             allowed_mentions: None,
             flags: 0,
             attachments: None,
+            sticker_ids: None,
         }
     }
 }
@@ -238,6 +262,33 @@ pub async fn send_reply(
     reply: Option<&ReplyTo>,
 ) -> Result<Message, RestError> {
     send_reply_from(http, channel_id, content, reply, send_location::CHAT_INPUT).await
+}
+
+/// Sends a sticker message. Stickers use the same endpoint as text messages but
+/// need a `sticker_ids` array; the plugin hook still runs on the (usually empty) content.
+pub async fn send_reply_with_stickers(
+    http: &HttpClient,
+    channel_id: Id<ChannelMarker>,
+    content: &str,
+    reply: Option<&ReplyTo>,
+    sticker_ids: &[Id<StickerMarker>],
+) -> Result<Message, RestError> {
+    let (content, _reply) = plugins::before_send(channel_id, content, reply).await?;
+    let nonce = new_nonce();
+    let response = http
+        .request_with(
+            "POST /channels/:id/messages",
+            wreq::Method::POST,
+            &format!("/channels/{channel_id}/messages"),
+            Some(&SendBody::stickers(&content, &nonce, sticker_ids)),
+            &RequestExtras {
+                retries: 3,
+                requeue_on_429: true,
+                ..RequestExtras::context(send_location::CHAT_INPUT)
+            },
+        )
+        .await?;
+    Ok(response.json().await?)
 }
 
 pub mod send_location {
@@ -379,6 +430,16 @@ mod tests {
         assert_eq!(
             body,
             r#"{"mobile_network_type":"unknown","content":"hi","nonce":"1234","tts":false,"flags":0}"#
+        );
+    }
+
+    #[test]
+    fn a_sticker_send_uses_discords_sticker_ids_field() {
+        let ids = [Id::<StickerMarker>::new(42), Id::<StickerMarker>::new(99)];
+        let body = serde_json::to_string(&SendBody::stickers("", "1234", &ids)).unwrap();
+        assert_eq!(
+            body,
+            r#"{"mobile_network_type":"unknown","content":"","nonce":"1234","tts":false,"flags":0,"sticker_ids":["42","99"]}"#
         );
     }
 
