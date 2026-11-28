@@ -239,9 +239,12 @@ pub fn merge_colors_from(mut base: UserProfile, global: &UserProfile) -> UserPro
 /// Resolve colors for a real profile. Only explicit Nitro profile colors become
 /// a theme; the account accent color is not a substitute for them.
 pub fn resolve(profile: &UserProfile) -> ProfileColors {
-    let theme = custom_theme(profile)
-        .or_else(|| meta_theme(profile.guild_member_profile.as_ref()))
-        .or_else(|| meta_theme(profile.user_profile.as_ref()));
+    // Profile settings previews `theme_colors` directly. Keep that field
+    // authoritative everywhere else too: the hidden 3y3 bio payload is only a
+    // fallback for old profiles that never stored an explicit theme.
+    let theme = meta_theme(profile.guild_member_profile.as_ref())
+        .or_else(|| meta_theme(profile.user_profile.as_ref()))
+        .or_else(|| custom_theme(profile));
     let name_color = name_style_color(profile_name_styles(profile));
 
     ProfileColors { theme, name_color }
@@ -292,6 +295,19 @@ mod tests {
         let (primary, secondary) = resolve(&profile).theme.unwrap();
         assert_eq!((primary.r(), primary.g(), primary.b()), (0, 255, 0));
         assert_eq!((secondary.r(), secondary.g(), secondary.b()), (255, 0, 0));
+    }
+
+    #[test]
+    fn explicit_theme_colors_beat_a_hidden_bio_theme() {
+        let bio = format!("about me {}", encode_three_y_three(r#"{"c":[255,255]}"#));
+        let profile: UserProfile = serde_json::from_value(serde_json::json!({
+            "user": { "id": "1", "username": "a", "bio": bio },
+            "user_profile": { "theme_colors": [16711680, 65280] },
+        }))
+        .unwrap();
+        let (primary, secondary) = resolve(&profile).theme.unwrap();
+        assert_eq!((primary.r(), primary.g(), primary.b()), (255, 0, 0));
+        assert_eq!((secondary.r(), secondary.g(), secondary.b()), (0, 255, 0));
     }
 
     #[test]

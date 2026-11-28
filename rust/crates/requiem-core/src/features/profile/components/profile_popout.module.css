@@ -605,7 +605,9 @@
 
 .profile-frame-area {
   position: absolute;
-  overflow: visible;
+  /* The area already includes the intended top/side overhang. Clipping to it
+     stops a tall rail from painting below the card and over the footer. */
+  overflow: hidden;
   pointer-events: none;
 }
 

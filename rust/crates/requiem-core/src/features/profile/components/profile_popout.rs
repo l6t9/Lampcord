@@ -1792,7 +1792,7 @@ mod tests {
     use requiem_ui::style::ComputedStyle;
     use requiem_ui::widget::WidgetTree;
     use requiem_ui::widget::primitives::BoxWidget;
-    use taffy::{AvailableSpace, Size};
+    use taffy::{AvailableSpace, Overflow, Size};
 
     use super::*;
 
@@ -1903,6 +1903,18 @@ mod tests {
             tree.nodes[panel].style.box_shadows.is_empty(),
             "themed panel shadow extends past the clipped card"
         );
+        for frame in [back_frame, front_frame] {
+            assert_eq!(
+                tree.nodes[frame].style.layout.overflow.x,
+                Overflow::Hidden,
+                "frame art can paint past the card into the footer"
+            );
+            assert_eq!(
+                tree.nodes[frame].style.layout.overflow.y,
+                Overflow::Hidden,
+                "frame art can paint past the card into the footer"
+            );
+        }
         let space = Size {
             width: AvailableSpace::Definite(300.0),
             height: AvailableSpace::Definite(600.0),
