@@ -531,19 +531,19 @@
 }
 
 .themed-panel {
-  position: relative;
+  /* Keep the base panel's anchored `position: absolute`; `position: relative`
+     would drop the popout out of anchor positioning and let it grow downward. */
+  position: absolute;
   gap: 0px;
   padding-top: 2px;
   padding-right: 2px;
   padding-bottom: 0px;
   padding-left: 2px;
   /* Frames hang past the card; clipping here would turn them into a theme
-     colour that appears to continue below the footer. The base panel shadow
-     is skipped too: with a transparent themed surface it reads as a dark strip
-     below the clipped card/footer. */
+     colour that appears to continue below the footer. Frame layers themselves
+     are bounded by `.profile-frame-area`, not by clipping this outer panel. */
   overflow: visible;
   background-color: transparent;
-  box-shadow: none;
 }
 
 .card-surface {

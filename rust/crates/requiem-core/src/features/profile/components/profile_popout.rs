@@ -1792,7 +1792,7 @@ mod tests {
     use requiem_ui::style::ComputedStyle;
     use requiem_ui::widget::WidgetTree;
     use requiem_ui::widget::primitives::BoxWidget;
-    use taffy::{AvailableSpace, Overflow, Size};
+    use taffy::{AvailableSpace, Overflow, Position, Size};
 
     use super::*;
 
@@ -1899,9 +1899,10 @@ mod tests {
             ui::THEME_CSS
         ));
         cascade::apply_stylesheet(&mut tree, &theme);
-        assert!(
-            tree.nodes[panel].style.box_shadows.is_empty(),
-            "themed panel shadow extends past the clipped card"
+        assert_eq!(
+            tree.nodes[panel].style.layout.position,
+            Position::Absolute,
+            "themed panel lost anchored popout positioning"
         );
         for frame in [back_frame, front_frame] {
             assert_eq!(
