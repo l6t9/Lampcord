@@ -328,6 +328,15 @@ impl Widget for ProfileFrameLayerWidget {
         };
         let mut paint = Paint::default();
         paint.set_anti_alias(true);
+        // Frame art is intentionally allowed to overhang its layer, but never
+        // past the layer/card bounds. Clip explicitly as a second guard in
+        // addition to `overflow: hidden` on `.profile-frame-area`.
+        canvas.save();
+        canvas.clip_rect(
+            Rect::from_xywh(rect.x, rect.y, rect.width, rect.height),
+            None,
+            true,
+        );
         draw_image_filtered(
             canvas,
             &self.image,
@@ -335,6 +344,7 @@ impl Widget for ProfileFrameLayerWidget {
             Rect::from_xywh(rect.x, y, rect.width, art_height),
             &paint,
         );
+        canvas.restore();
     }
 }
 

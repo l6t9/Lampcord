@@ -87,8 +87,8 @@
 
 .card-themed-content {
   border-radius: var(--radius-lg);
-  /* Let the Nitro gradient read through while keeping text legible. */
-  background-color: #00000059;
+  /* Keep Nitro colors readable with the same translucency as profile settings. */
+  background-color: var(--opacity-black-60);
 }
 
 .header {
