@@ -346,15 +346,11 @@ fn outer_banner(ctx: &Ctx<'_>) -> Node {
     if ctx.profile.user.banner.is_none() {
         return div();
     }
-    let surface = profile_theme::resolve(ctx.profile)
-        .theme
-        .map(|(primary, _)| primary)
-        .unwrap_or_else(|| {
-            requiem_ui::colors::token(
-                "background-base-lower",
-                Color::from_rgb(0x1e, 0x1f, 0x22),
-            )
-        });
+    // Match the panel itself so the shortened banner ends without a seam.
+    let surface = requiem_ui::colors::token(
+        "background-base-lower",
+        Color::from_rgb(0x1e, 0x1f, 0x22),
+    );
     div()
         .class(cls::PANEL_BANNER)
         .child(banner(ctx, cls::PANEL_BANNER_IMAGE))
@@ -362,8 +358,11 @@ fn outer_banner(ctx: &Ctx<'_>) -> Node {
             Node::new(
                 "div",
                 ui_profile_card::GradientBoxWidget {
-                    top: Color::from_argb(0, 0, 0, 0),
-                    stop: 50.0,
+                    // A soft shadow over the banner keeps it from competing
+                    // with the profile card, and the fade starts near the top
+                    // so only a thin strip of the image remains visible.
+                    top: Color::from_argb(96, 0, 0, 0),
+                    stop: 12.0,
                     bottom: surface,
                 },
             )
