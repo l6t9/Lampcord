@@ -274,6 +274,27 @@ fn role_fill(member: &ListedMember, roles: &[Role]) -> Option<author_style::Name
     author_style::role_fill(role)
 }
 
+fn avatar_decoration_sku<'a>(member: &'a ListedMember) -> Option<&'a str> {
+    member
+        .member
+        .avatar_decoration_data
+        .as_ref()
+        .and_then(|data| data.sku_id.as_deref())
+        .filter(|sku| !sku.is_empty())
+        .or_else(|| {
+            member
+                .member
+                .collectibles
+                .as_ref()?
+                .avatar_decoration
+                .as_ref()?
+                .sku_id
+                .as_deref()
+        })
+        .filter(|sku| !sku.is_empty())
+        .or_else(|| member.member.user.avatar_decoration_sku())
+}
+
 fn nameplate_asset<'a>(member: &'a ListedMember) -> Option<&'a str> {
     member
         .member
@@ -304,6 +325,7 @@ fn member_row(
         ui::with_avatar_decoration(
             ui::user_avatar_props(user.id, &user.discriminator, fonts),
             user.avatar_decoration_asset(),
+            avatar_decoration_sku(member),
             images,
             backend,
             32,

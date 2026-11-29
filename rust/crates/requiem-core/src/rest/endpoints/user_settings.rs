@@ -103,6 +103,57 @@ struct SettingsResponse {
     settings: String,
 }
 
+#[derive(Deserialize)]
+struct LegacySettingsResponse {
+    theme: Option<String>,
+}
+
+/// Discord's account-wide theme values are a little wider than Requiem's
+/// swatches. Map them onto the closest built-in themes when syncing down.
+pub fn theme_from_account(value: &str) -> Option<&'static str> {
+    match value {
+        "light" => Some("light"),
+        "dark" => Some("dark"),
+        "darker" => Some("ash"),
+        "midnight" => Some("onyx"),
+        _ => None,
+    }
+}
+
+/// The value accepted by `PATCH /users/@me/settings` for a Requiem swatch.
+pub fn theme_for_account(value: &str) -> &'static str {
+    match value {
+        "light" => "light",
+        "ash" => "darker",
+        "onyx" => "midnight",
+        _ => "dark",
+    }
+}
+
+pub async fn get_theme(http: &HttpClient) -> Result<Option<String>, RestError> {
+    let response = http
+        .request(
+            "GET /users/@me/settings",
+            wreq::Method::GET,
+            "/users/@me/settings",
+        )
+        .await?;
+    let settings: LegacySettingsResponse = response.json().await?;
+    Ok(settings.theme)
+}
+
+pub async fn set_theme(http: &HttpClient, theme: &str) -> Result<(), RestError> {
+    let body = json!({ "theme": theme_for_account(theme) });
+    http.request_with_json(
+        "PATCH /users/@me/settings",
+        wreq::Method::PATCH,
+        "/users/@me/settings",
+        &body,
+    )
+    .await?;
+    Ok(())
+}
+
 pub fn status_from_base64(blob: &str) -> Option<OwnStatus> {
     let bytes = STANDARD.decode(blob.trim()).ok()?;
     status_from_settings(&bytes)
@@ -326,6 +377,21 @@ mod tests {
         let mut out = Vec::new();
         value_field(&mut out);
         out
+    }
+
+    #[test]
+    fn account_themes_round_trip_to_requiem_swatches() {
+        for (local, account) in [
+            ("light", "light"),
+            ("dark", "dark"),
+            ("ash", "darker"),
+            ("onyx", "midnight"),
+        ] {
+            assert_eq!(theme_for_account(local), account);
+            assert_eq!(theme_from_account(account), Some(local));
+        }
+        assert_eq!(theme_for_account("auto"), "dark");
+        assert_eq!(theme_from_account("unknown"), None);
     }
 
     #[test]

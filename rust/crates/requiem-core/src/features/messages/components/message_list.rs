@@ -75,6 +75,7 @@ use requiem_ui::control;
 use requiem_ui::event::NamedKey;
 use requiem_ui::icon_handle::IconSpec;
 use requiem_ui::icons::{Icon, IconPath};
+use requiem_ui::paint;
 use requiem_ui::signal;
 use requiem_ui::timer;
 use requiem_ui::timestamp;
@@ -96,8 +97,8 @@ use std::time::Duration;
 use std::time::Instant;
 
 use requiem_ui::components::{
-    ButtonProps, HeadingProps, MessageTextProps, TextInputProps, TextProps, div, icon,
-    message_text, scroll_view,
+    AvatarStatusSize, ButtonProps, HeadingProps, MessageTextProps, TextInputProps, TextProps,
+    avatar_with_status, div, icon, message_text, scroll_view,
 };
 use requiem_ui::node::Node;
 use requiem_ui::signal::Signal;
@@ -136,6 +137,33 @@ const GIF_BUTTON_IDLE_FRAME: f64 = 0.0;
 const GIF_BUTTON_HOVER_START: f64 = 90.0;
 const GIF_BUTTON_HOVER_END: f64 = 130.0;
 const GIF_BUTTON_FPS: f64 = 60.0;
+
+const STICKER_BUTTON_HOVER_SECS: f32 = 0.16;
+const STICKER_BUTTON_POP: f32 = 0.18;
+
+/// The small emoticons Discord rewrites while composing. Longer spellings go
+/// first so `:-D` is not eaten by `:D`.
+fn convert_emoticons(text: &str) -> String {
+    const EMOTICONS: [(&str, &str); 12] = [
+        (":-D", "😀"),
+        (":-P", "😛"),
+        (":-)", "🙂"),
+        (":-(", "🙁"),
+        ("</3", "💔"),
+        (";)", "😉"),
+        (";-)", "😉"),
+        (":D", "😀"),
+        (":P", "😛"),
+        (":)", "🙂"),
+        (":(", "🙁"),
+        ("<3", "❤️"),
+    ];
+    let mut converted = text.to_string();
+    for (from, to) in EMOTICONS {
+        converted = converted.replace(from, to);
+    }
+    converted
+}
 
 fn sanitized_gif_button_json(color: Color) -> &'static str {
     static GRAY: OnceLock<String> = OnceLock::new();
@@ -215,6 +243,59 @@ impl Widget for GifButtonIconWidget {
         };
         icon.set_scene(frame, frame, false);
         icon.paint(canvas, rect, style);
+    }
+}
+
+struct StickerButtonIconWidget {
+    art: Option<Rc<requiem_ui::svg_icon::ParsedSvg>>,
+    hover_started_at: Cell<Option<Instant>>,
+}
+
+impl StickerButtonIconWidget {
+    fn new() -> Self {
+        Self {
+            art: STICKER.art(),
+            hover_started_at: Cell::new(None),
+        }
+    }
+}
+
+impl Widget for StickerButtonIconWidget {
+    fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, style: &ComputedStyle) {
+        if style.is_hovered && self.hover_started_at.get().is_none() {
+            self.hover_started_at.set(Some(Instant::now()));
+        } else if !style.is_hovered {
+            self.hover_started_at.set(None);
+        }
+
+        let elapsed = self
+            .hover_started_at
+            .get()
+            .map(|started| started.elapsed().as_secs_f32())
+            .unwrap_or(0.0);
+        let t = (elapsed / STICKER_BUTTON_HOVER_SECS).min(1.0);
+        if t < 1.0 {
+            paint::keep_animating();
+        }
+
+        let eased = t * t * (3.0 - 2.0 * t);
+        let pop = 1.0 + STICKER_BUTTON_POP * (eased * std::f32::consts::PI).sin();
+        let cx = rect.x + rect.width / 2.0;
+        let cy = rect.y + rect.height / 2.0;
+        let width = rect.width * pop;
+        let height = rect.height * pop;
+        let fitted = (cx - width / 2.0, cy - height / 2.0, width, height);
+
+        if let Some(art) = &self.art {
+            let idle = colors::live(ui::TEXT_SECONDARY);
+            let hovered = colors::live(TEXT_STRONG);
+            if eased < 1.0 {
+                art.draw_fitted(canvas, fitted, idle, 1.0 - eased);
+            }
+            if eased > 0.0 {
+                art.draw_fitted(canvas, fitted, hovered, eased);
+            }
+        }
     }
 }
 
@@ -918,14 +999,20 @@ fn leading_and_prefix(env: &RowEnv<'_>, input: &RowInput<'_>) -> (Node, Node) {
             let url = backend.avatar_url(message.author.id, hash);
             images.get_or_decode_image(&url)
         });
-        let mut avatar_props =
-            ui::user_avatar_props(message.author.id, &author.discriminator, fonts);
+        let mut avatar_props = ui::with_avatar_decoration(
+            ui::user_avatar_props(message.author.id, &author.discriminator, fonts),
+            author.avatar_decoration_asset(),
+            author.avatar_decoration_sku(),
+            images,
+            backend,
+            40,
+        );
         if let Some(image) = image {
             avatar_props = avatar_props.image(image);
         }
-        let avatar_node = avatar_props
-            .build()
-            .class(message_list::MESSAGE_AVATAR);
+        let avatar_node =
+            avatar_with_status(avatar_props, AvatarStatusSize::Px40, None)
+                .class(message_list::MESSAGE_AVATAR);
         profile_popout::clickable(
             avatar_node,
             message.id,
@@ -1559,27 +1646,35 @@ fn append_accessories(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) ->
         Some(measure_cache),
     );
     #[cfg(feature = "video")]
-    let embeds = message_embed::embed_cards(
-        &message.embeds,
-        images,
-        backend,
-        images_ready,
-        video_ctx,
-        Some(&viewer_link),
-        Some(measure_cache),
-        message.id.get() ^ (1 << 61),
-    );
+    let embeds = if prefs::render_embeds() {
+        message_embed::embed_cards(
+            &message.embeds,
+            images,
+            backend,
+            images_ready,
+            video_ctx,
+            Some(&viewer_link),
+            Some(measure_cache),
+            message.id.get() ^ (1 << 61),
+        )
+    } else {
+        Vec::new()
+    };
     #[cfg(not(feature = "video"))]
-    let embeds = message_embed::embed_cards(
-        &message.embeds,
-        images,
-        backend,
-        images_ready,
-        None,
-        Some(&viewer_link),
-        Some(measure_cache),
-        message.id.get() ^ (1 << 61),
-    );
+    let embeds = if prefs::render_embeds() {
+        message_embed::embed_cards(
+            &message.embeds,
+            images,
+            backend,
+            images_ready,
+            None,
+            Some(&viewer_link),
+            Some(measure_cache),
+            message.id.get() ^ (1 << 61),
+        )
+    } else {
+        Vec::new()
+    };
     let invites = invite_embed::cards(
         menu_env,
         fonts,
@@ -1662,15 +1757,17 @@ fn append_reactions(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> N
             can_add: can_add_reactions,
         }
     };
-    if let Some(reactions) = reactions::row(
-        message,
-        channel.id,
-        channel.guild_id,
-        images,
-        backend,
-        &reaction_actions,
-    ) {
-        body = body.child(reactions);
+    if prefs::render_reactions() {
+        if let Some(reactions) = reactions::row(
+            message,
+            channel.id,
+            channel.guild_id,
+            images,
+            backend,
+            &reaction_actions,
+        ) {
+            body = body.child(reactions);
+        }
     }
     body
 }
@@ -3972,7 +4069,10 @@ fn build_composer(
             focus_draft.set(focused);
         })
         .on_submit(move |content: String| {
-            let content = emoji_skin::strip_tones(&content).into_owned();
+            let mut content = emoji_skin::strip_tones(&content).into_owned();
+            if prefs::convert_emoticons() {
+                content = convert_emoticons(&content);
+            }
 
             submit_draft.clear(channel_id);
             typing_local::stopped(channel_id.get());
@@ -4115,8 +4215,11 @@ fn build_composer(
             })
             .build()
             .child(
-                icon(STICKER, ui::TEXT_SECONDARY)
-                    .class(message_list::COMPOSER_STICKER_BTN_ICON),
+                Node::new(
+                    "span",
+                    StickerButtonIconWidget::new(),
+                )
+                .class(message_list::COMPOSER_STICKER_BTN_ICON),
             );
         composer_box = composer_box.child(sticker_picker_btn);
 
@@ -4369,6 +4472,18 @@ pub fn attach_menu(
     Node::new("div", primitives::TopLayerWidget)
         .class(cls::COMPOSER_ATTACH_MENU)
         .child(menu)
+}
+
+#[cfg(test)]
+mod emoticon_tests {
+    use super::*;
+
+    #[test]
+    fn common_emoticons_become_emoji_without_eating_longer_spellings() {
+        assert_eq!(convert_emoticons("hi :)"), "hi 🙂");
+        assert_eq!(convert_emoticons(":-D :-P ;-)"), "😀 😛 😉");
+        assert_eq!(convert_emoticons("a :b:c"), "a :b:c");
+    }
 }
 
 #[cfg(test)]

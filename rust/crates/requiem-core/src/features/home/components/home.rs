@@ -98,6 +98,7 @@ pub fn user_avatar(
     let mut props = ui::with_avatar_decoration(
         ui::user_avatar_props(user.id, &user.discriminator, &env.fonts),
         user.avatar_decoration_asset(),
+        user.avatar_decoration_sku(),
         &env.images,
         &env.backend,
         80,
@@ -415,6 +416,7 @@ fn dm_row(env: &HomeEnv, dm: &DmChannel, selected: bool) -> Node {
             }
             let nameplate = ui::profile_decorations::nameplate_node(
                 first.as_ref().and_then(|user| user.nameplate_asset()),
+                first.as_ref().and_then(|user| user.nameplate_sku()),
                 &env.images,
                 &env.backend,
                 cls::DM_NAMEPLATE,

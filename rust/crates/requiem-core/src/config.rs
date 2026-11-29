@@ -159,6 +159,16 @@ impl BackendConfig {
         )
     }
 
+    /// Discord web's avatar-decoration and nameplate assets. Unlike the legacy
+    /// `/avatar-decoration-presets/{asset}.png` CDN path, these are keyed by the
+    /// SKU and come in both static and animated forms.
+    pub fn collectible_asset_url(&self, sku: &str, format: &str) -> String {
+        format!(
+            "{}/media/v1/collectibles-shop/{sku}/{format}",
+            self.cdn_base_url.trim_end_matches('/')
+        )
+    }
+
     pub fn app_icon_url(&self, application_id: &str, icon_hash: &str) -> String {
         format!(
             "{}/app-icons/{}/{}.png?size=48",

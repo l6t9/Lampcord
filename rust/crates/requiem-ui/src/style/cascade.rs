@@ -340,6 +340,10 @@ fn recompute_nodes(tree: &mut WidgetTree, index: &StyleIndex, ids: &[WidgetId]) 
                 }
             };
             computed.is_hovered = tree.hovered_path.contains(&id);
+            computed.is_ancestor_hovered = std::iter::successors(tree.nodes[id].parent, |&parent| {
+                tree.nodes[parent].parent
+            })
+            .any(|parent| tree.hovered_path.contains(&parent));
             computed_map.insert(id, computed);
         }
     }

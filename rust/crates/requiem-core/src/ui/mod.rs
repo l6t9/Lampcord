@@ -806,18 +806,38 @@ pub fn user_avatar_props(
         .shape(AvatarShape::Circle)
 }
 
+pub fn avatar_decoration_widget(
+    asset: Option<&str>,
+    sku: Option<&str>,
+    images: &ImageCache,
+    backend: &BackendConfig,
+    size: u32,
+) -> Option<Rc<dyn requiem_ui::widget::Widget>> {
+    if !crate::utils::prefs::show_avatar_decorations() {
+        return None;
+    }
+    if let Some(sku) = sku.filter(|sku| !sku.is_empty()) {
+        let still = backend.collectible_asset_url(sku, "static");
+        let animated = backend.collectible_asset_url(sku, "animated");
+        return Some(Rc::new(
+            emoji_anim::AnimatedUrlWidget::new(images, &still, &animated)
+                .frame_edge(size.min(64) as i32),
+        ));
+    }
+    let image = images.get_or_decode_image(&backend.avatar_decoration_url(asset?, size))?;
+    Some(Rc::new(primitives::ImageWidget::new(Some(image))))
+}
+
 pub fn with_avatar_decoration(
     mut props: AvatarProps,
     asset: Option<&str>,
+    sku: Option<&str>,
     images: &ImageCache,
     backend: &BackendConfig,
     size: u32,
 ) -> AvatarProps {
-    if let Some(asset) = asset {
-        if let Some(image) = images.get_or_decode_image(&backend.avatar_decoration_url(asset, size))
-        {
-            props = props.decoration(image);
-        }
+    if let Some(widget) = avatar_decoration_widget(asset, sku, images, backend, size) {
+        props = props.decoration_widget(widget);
     }
     props
 }

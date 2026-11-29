@@ -528,7 +528,17 @@ pub fn build(
     let avatar_decoration = cosmetics
         .avatar_decoration_asset()
         .or_else(|| user.avatar_decoration_asset());
-    avatar_props = ui::with_avatar_decoration(avatar_props, avatar_decoration, images, backend, 32);
+    let avatar_decoration_sku = cosmetics
+        .avatar_decoration_sku()
+        .or_else(|| user.avatar_decoration_sku());
+    avatar_props = ui::with_avatar_decoration(
+        avatar_props,
+        avatar_decoration,
+        avatar_decoration_sku,
+        images,
+        backend,
+        32,
+    );
     let own_status = state.presence.status.get();
     let popout_open = account.open.get();
     let avatar = avatar_with_status(
@@ -720,6 +730,9 @@ pub fn build(
         cosmetics
             .nameplate_asset()
             .or_else(|| user.nameplate_asset()),
+        cosmetics
+            .nameplate_sku()
+            .or_else(|| user.nameplate_sku()),
         images,
         backend,
         user_panel::USER_PANEL_NAMEPLATE,

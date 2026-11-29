@@ -126,6 +126,9 @@ fn custom_theme(profile: &UserProfile) -> Option<(Color, Color)> {
 }
 
 fn name_style_color(styles: Option<&DisplayNameStyles>) -> Option<Color> {
+    if !crate::utils::prefs::show_display_name_styles() {
+        return None;
+    }
     styles
         .and_then(|styles| styles.colors.as_ref())
         .and_then(|colors| colors.first().copied())

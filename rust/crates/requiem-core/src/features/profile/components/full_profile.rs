@@ -376,6 +376,7 @@ fn avatar_120(ctx: &Ctx<'_>, class: &str) -> Node {
     let mut props = ui::with_avatar_decoration(
         ui::user_avatar_props(user.id, &user.discriminator, ctx.fonts),
         user.avatar_decoration_asset(),
+        user.avatar_decoration_sku(),
         ctx.images,
         ctx.backend,
         120,

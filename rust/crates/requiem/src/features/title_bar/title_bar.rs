@@ -209,6 +209,7 @@ pub fn build(
             fallback_icon: None,
             image_binding: None,
             decoration: None,
+            decoration_widget: None,
         })
         .class(classes::APP_TITLE_BAR_ICON);
         tree.mount(title_id, guild_icon);

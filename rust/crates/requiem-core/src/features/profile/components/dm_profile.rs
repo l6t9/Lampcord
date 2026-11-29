@@ -87,6 +87,7 @@ pub fn build(
     let mut avatar_props = ui::with_avatar_decoration(
         user_avatar_props(profile.user.id, &profile.user.discriminator, fonts),
         profile.user.avatar_decoration_asset(),
+        profile.user.avatar_decoration_sku(),
         images,
         backend,
         80,

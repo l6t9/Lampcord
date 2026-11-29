@@ -247,6 +247,7 @@ fn guild_item(
                 fallback_icon: None,
                 image_binding: None,
                 decoration: None,
+                decoration_widget: None,
             })
             .class(guild_rail::GUILD_ICON),
             None => {

@@ -54,6 +54,7 @@ use requiem_core::images::ImageCache;
 use requiem_core::models::User;
 use requiem_core::query::QueryClient;
 use requiem_core::rest::endpoints::auth::{AuthSession, SessionsResponse};
+use requiem_core::rest::endpoints::user_settings as account_settings;
 use requiem_core::rest::{HttpClient, RestError};
 use requiem_core::state::AppState;
 use requiem_core::ui::{
@@ -200,6 +201,7 @@ const ACCESSIBILITY_SUBNAV: &[&str] = &[
     requiem_i18n::key!("settings-modal-color-contrast"),
     requiem_i18n::key!("settings-modal-reduced-motion-section"),
     requiem_i18n::key!("settings-modal-audio-screen-reader"),
+    requiem_i18n::key!("settings-modal-profile-collectibles"),
 ];
 
 const SYSTEM_SUBNAV: &[&str] = &[
@@ -369,7 +371,9 @@ pub fn build(
             build_account_page(state, settings_ui, queries, http)
         }
         None if category == ACCESSIBILITY_CATEGORY => build_accessibility_page(settings_ui),
-        None if category == APPEARANCE_CATEGORY => build_appearance_page(settings_ui),
+        None if category == APPEARANCE_CATEGORY => {
+            build_appearance_page(settings_ui, queries, http)
+        }
         None if category == SYSTEM_CATEGORY => build_system_page(),
         None if category == VOICE_CATEGORY => voice_settings::build_page(settings_ui),
         None if category == NOTIFICATIONS_CATEGORY => {
@@ -1164,6 +1168,7 @@ thread_local! {
     };
     static ACCESSIBILITY_CONTRAST_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
     static DENSITY_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
+    static SPOILER_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
 }
 
 fn accessibility_note(text: &str) -> Node {
@@ -1172,6 +1177,31 @@ fn accessibility_note(text: &str) -> Node {
             .color(TEXT_SECONDARY)
             .build(),
     )
+}
+
+fn settings_label(text: &str) -> Node {
+    div().class(settings_modal::SETTINGS_INFO_ROW).child(
+        TextProps::styled(text.to_string(), TextVariant::TEXT_MD_MEDIUM)
+            .color(TEXT_STRONG)
+            .build(),
+    )
+}
+
+fn cosmetic_switch(
+    identity: &'static str,
+    on: bool,
+    label: String,
+    description: String,
+    apply: fn(bool),
+    refresh: Rc<dyn Fn()>,
+) -> Node {
+    SwitchProps::new(appearance_toggle(identity, on), move |on: bool| {
+        apply(on);
+        refresh();
+    })
+    .label(label)
+    .description(description)
+    .build()
 }
 
 fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
@@ -1354,6 +1384,49 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         .build()
     });
 
+    let profile_collectibles = vec![
+        cosmetic_switch(
+            "show-avatar-decorations",
+            prefs::show_avatar_decorations(),
+            requiem_i18n::t!("settings-modal-show-avatar-decorations").to_string(),
+            requiem_i18n::t!("settings-modal-show-avatar-decorations-description").to_string(),
+            prefs::set_show_avatar_decorations,
+            refresh.clone(),
+        ),
+        cosmetic_switch(
+            "show-profile-effects",
+            prefs::show_profile_effects(),
+            requiem_i18n::t!("settings-modal-show-profile-effects").to_string(),
+            requiem_i18n::t!("settings-modal-show-profile-effects-description").to_string(),
+            prefs::set_show_profile_effects,
+            refresh.clone(),
+        ),
+        cosmetic_switch(
+            "show-profile-frames",
+            prefs::show_profile_frames(),
+            requiem_i18n::t!("settings-modal-show-profile-frames").to_string(),
+            requiem_i18n::t!("settings-modal-show-profile-frames-description").to_string(),
+            prefs::set_show_profile_frames,
+            refresh.clone(),
+        ),
+        cosmetic_switch(
+            "show-nameplates",
+            prefs::show_nameplates(),
+            requiem_i18n::t!("settings-modal-show-nameplates").to_string(),
+            requiem_i18n::t!("settings-modal-show-nameplates-description").to_string(),
+            prefs::set_show_nameplates,
+            refresh.clone(),
+        ),
+        cosmetic_switch(
+            "show-display-name-styles",
+            prefs::show_display_name_styles(),
+            requiem_i18n::t!("settings-modal-show-display-name-styles").to_string(),
+            requiem_i18n::t!("settings-modal-show-display-name-styles-description").to_string(),
+            prefs::set_show_display_name_styles,
+            refresh.clone(),
+        ),
+    ];
+
     let sections = [
         accessibility_anchored(
             0,
@@ -1427,6 +1500,13 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
                 ],
             ),
         ),
+        accessibility_anchored(
+            5,
+            build_section_group(
+                &requiem_i18n::t!("settings-modal-profile-collectibles"),
+                profile_collectibles,
+            ),
+        ),
     ];
     let mut children = Vec::with_capacity(sections.len() * 2);
     for (index, section) in sections.into_iter().enumerate() {
@@ -1485,7 +1565,11 @@ fn accent_swatch_style(rgb: u32) -> String {
     format!("background-color: #{:06x}", rgb & 0xff_ffff)
 }
 
-fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
+fn build_appearance_page(
+    settings_ui: &Signal<SettingsUiState>,
+    queries: &QueryClient,
+    http: Option<&HttpClient>,
+) -> Node {
     // Re-evaluate `auto` whenever Appearance is opened, even if no pref changed.
     prefs::apply_theme();
 
@@ -1501,8 +1585,19 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
 
     let pick_theme = {
         let refresh = refresh.clone();
+        let queries = queries.clone();
+        let http = http.cloned();
         Rc::new(move |value: &str| {
             prefs::select_theme(value);
+            prefs::apply_theme();
+            if prefs::sync_theme_across_devices() {
+                if let Some(http) = http.clone() {
+                    let theme = prefs::resolved_theme().to_string();
+                    queries.mutate(vec![], move || async move {
+                        account_settings::set_theme(&http, &theme).await
+                    });
+                }
+            }
             refresh();
         })
     } as Rc<dyn Fn(&str)>;
@@ -1593,7 +1688,7 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         .style(format!("--theme-selection-color: {selection_color}"))
         .children(theme_cards);
 
-    let sync_switch = Node::reactive({
+    let computer_sync_switch = Node::reactive({
         let refresh = refresh.clone();
         move || {
             SwitchProps::new(appearance_toggle("sync-theme", prefs::sync_theme()), {
@@ -1616,6 +1711,45 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
             .label(requiem_i18n::t!("settings-modal-sync-with-computer").to_string())
             .description(
                 requiem_i18n::t!("settings-modal-sync-with-computer-description").to_string(),
+            )
+            .build()
+        }
+    });
+
+    let sync_switch = Node::reactive({
+        let refresh = refresh.clone();
+        let queries = queries.clone();
+        let http = http.cloned();
+        move || {
+            SwitchProps::new(
+                appearance_toggle(
+                    "sync-theme-across-devices",
+                    prefs::sync_theme_across_devices(),
+                ),
+                {
+                    let refresh = refresh.clone();
+                    let queries = queries.clone();
+                    let http = http.clone();
+                    move |on: bool| {
+                        prefs::set_sync_theme_across_devices(on);
+                        if on {
+                            if let Some(http) = http.clone() {
+                                let theme = prefs::resolved_theme().to_string();
+                                queries.mutate(vec![], move || async move {
+                                    account_settings::set_theme(&http, &theme).await
+                                });
+                            }
+                        }
+                        refresh();
+                    }
+                },
+            )
+            .label(
+                requiem_i18n::t!("settings-modal-sync-theme-across-devices").to_string(),
+            )
+            .description(
+                requiem_i18n::t!("settings-modal-sync-theme-across-devices-description")
+                    .to_string(),
             )
             .build()
         }
@@ -1832,6 +1966,7 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         vec![
             description,
             swatches,
+            computer_sync_switch,
             sync_switch,
             dynamic_switch,
             accent_source,
@@ -1880,14 +2015,14 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         vec![iconpack],
     );
 
-    let open = requiem_ui_signal::signal(false);
-    let select = SelectProps::new(
+    let display_open = requiem_ui_signal::signal(false);
+    let display_select = SelectProps::new(
         {
-            let open = open.clone();
+            let open = display_open.clone();
             move || open.set(!open.peek())
         },
         {
-            let open = open.clone();
+            let open = display_open.clone();
             let refresh = refresh.clone();
             move |value: String| {
                 open.set(false);
@@ -1907,10 +2042,11 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         ),
     ])
     .selected(prefs::message_display())
-    .open(open.get())
+    .open(display_open.get())
     .build();
     let message_display =
-        FormItemProps::new(requiem_i18n::t!("settings-modal-message-display"), select).build();
+        FormItemProps::new(requiem_i18n::t!("settings-modal-message-display"), display_select)
+            .build();
 
     let reduce_motion = Node::reactive({
         let refresh = refresh.clone();
@@ -1938,18 +2074,210 @@ fn build_appearance_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         "",
         Some(Rc::new(|| ui::shortcuts_dialog::open())),
     );
+
+    let spoiler_open = SPOILER_OPEN.with(|slot| slot.clone());
+    let spoiler_select = SelectProps::new(
+        {
+            let open = spoiler_open.clone();
+            move || open.set(!open.peek())
+        },
+        {
+            let open = spoiler_open.clone();
+            let refresh = refresh.clone();
+            move |value: String| {
+                open.set(false);
+                prefs::set_spoiler_content(&value);
+                refresh();
+            }
+        },
+    )
+    .options(vec![
+        SelectOption::new(
+            "click",
+            requiem_i18n::t!("settings-modal-show-spoiler-content-on-click"),
+        ),
+        SelectOption::new(
+            "always",
+            requiem_i18n::t!("settings-modal-show-spoiler-content-always"),
+        ),
+        SelectOption::new(
+            "moderator",
+            requiem_i18n::t!("settings-modal-show-spoiler-content-on-servers-i-moderate"),
+        ),
+    ])
+    .selected(prefs::spoiler_content().to_string())
+    .open(spoiler_open.get())
+    .build();
+    let spoiler_content = FormItemProps::new(
+        requiem_i18n::t!("settings-modal-show-spoiler-content"),
+        spoiler_select,
+    )
+    .build();
+
     let messages_section = build_section_group(
         &requiem_i18n::t!("settings-modal-messages"),
-        vec![message_display, reduce_motion, keyboard_shortcuts],
+        vec![
+            message_display,
+            settings_label(&requiem_i18n::t!(
+                "settings-modal-show-images-videos-and-lolcats"
+            )),
+            cosmetic_switch(
+                "messages-inline-embed-media",
+                prefs::inline_embed_media(),
+                requiem_i18n::t!("settings-modal-when-posted-as-links-to-chat").to_string(),
+                String::new(),
+                prefs::set_inline_embed_media,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "messages-inline-attachment-media",
+                prefs::inline_attachment_media(),
+                requiem_i18n::t!("settings-modal-when-uploaded-directly-to-discord").to_string(),
+                String::new(),
+                prefs::set_inline_attachment_media,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "messages-render-embeds",
+                prefs::render_embeds(),
+                requiem_i18n::t!("settings-modal-show-embeds-and-link-previews").to_string(),
+                String::new(),
+                prefs::set_render_embeds,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "messages-render-reactions",
+                prefs::render_reactions(),
+                requiem_i18n::t!("settings-modal-show-emoji-reactions").to_string(),
+                String::new(),
+                prefs::set_render_reactions,
+                refresh.clone(),
+            ),
+            spoiler_content,
+            cosmetic_switch(
+                "messages-split-threads",
+                prefs::open_threads_in_split_view(),
+                requiem_i18n::t!("settings-modal-open-threads-in-split-view").to_string(),
+                String::new(),
+                prefs::set_open_threads_in_split_view,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "messages-user-avatars",
+                prefs::show_user_avatars(),
+                requiem_i18n::t!("settings-modal-show-user-avatars").to_string(),
+                String::new(),
+                prefs::set_show_user_avatars,
+                refresh.clone(),
+            ),
+            reduce_motion,
+            keyboard_shortcuts,
+        ],
     );
 
     let app_icon_section =
         build_section_group(&requiem_i18n::t!("settings-modal-app-icon"), vec![]);
-    let chat_box_section =
-        build_section_group(&requiem_i18n::t!("settings-modal-chat-box"), vec![]);
+    let chat_box_section = build_section_group(
+        &requiem_i18n::t!("settings-modal-chat-box"),
+        vec![
+            cosmetic_switch(
+                "chatbox-preview-input",
+                prefs::preview_chat_input(),
+                requiem_i18n::t!("settings-modal-preview-emoji-mentions-and-markdown").to_string(),
+                String::new(),
+                prefs::set_preview_chat_input,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "chatbox-convert-emoticons",
+                prefs::convert_emoticons(),
+                requiem_i18n::t!("settings-modal-automatically-convert-emoticons").to_string(),
+                requiem_i18n::t!("settings-modal-automatically-convert-emoticons-example")
+                    .to_string(),
+                prefs::set_convert_emoticons,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "chatbox-show-stickers",
+                prefs::show_stickers_in_autocomplete(),
+                requiem_i18n::t!("settings-modal-show-stickers-in-autocomplete").to_string(),
+                String::new(),
+                prefs::set_show_stickers_in_autocomplete,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "chatbox-show-games",
+                prefs::show_games_in_autocomplete(),
+                requiem_i18n::t!("settings-modal-show-games-in-autocomplete").to_string(),
+                String::new(),
+                prefs::set_show_games_in_autocomplete,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "chatbox-send-button",
+                prefs::show_send_message_button(),
+                requiem_i18n::t!("settings-modal-show-send-message-button").to_string(),
+                String::new(),
+                prefs::set_show_send_message_button,
+                refresh.clone(),
+            ),
+        ],
+    );
     let search_section = build_section_group(&requiem_i18n::t!("settings-modal-search"), vec![]);
-    let streamer_mode_section =
-        build_section_group(&requiem_i18n::t!("settings-modal-streamer-mode"), vec![]);
+    let streamer_mode_section = build_section_group(
+        &requiem_i18n::t!("settings-modal-streamer-mode"),
+        vec![
+            cosmetic_switch(
+                "streamer-mode",
+                prefs::streamer_mode(),
+                requiem_i18n::t!("settings-modal-enable-streamer-mode").to_string(),
+                requiem_i18n::t!("settings-modal-enable-streamer-mode-description").to_string(),
+                prefs::set_streamer_mode,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "streamer-detection",
+                prefs::streamer_mode_detection(),
+                requiem_i18n::t!("settings-modal-automatically-enable-streamer-mode").to_string(),
+                String::new(),
+                prefs::set_streamer_mode_detection,
+                refresh.clone(),
+            ),
+            settings_label(&requiem_i18n::t!("settings-modal-if-streamer-mode-is-enabled")),
+            cosmetic_switch(
+                "streamer-hide-personal-info",
+                prefs::streamer_hide_personal_info(),
+                requiem_i18n::t!("settings-modal-hide-my-personal-information").to_string(),
+                String::new(),
+                prefs::set_streamer_hide_personal_info,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "streamer-hide-invites",
+                prefs::streamer_hide_invites(),
+                requiem_i18n::t!("settings-modal-hide-invite-links").to_string(),
+                String::new(),
+                prefs::set_streamer_hide_invites,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "streamer-disable-sounds",
+                prefs::streamer_disable_sounds(),
+                requiem_i18n::t!("settings-modal-disable-all-sound-effects").to_string(),
+                String::new(),
+                prefs::set_streamer_disable_sounds,
+                refresh.clone(),
+            ),
+            cosmetic_switch(
+                "streamer-disable-notifications",
+                prefs::streamer_disable_notifications(),
+                requiem_i18n::t!("settings-modal-disable-notifications").to_string(),
+                String::new(),
+                prefs::set_streamer_disable_notifications,
+                refresh.clone(),
+            ),
+        ],
+    );
 
     let sections = [
         appearance_anchored(0, theme_section),
@@ -2359,7 +2687,14 @@ fn build_header(
         avatar_props = avatar_props.image(image);
     }
     let avatar_props =
-        ui::with_avatar_decoration(avatar_props, user.avatar_decoration_asset(), images, backend, 48);
+        ui::with_avatar_decoration(
+            avatar_props,
+            user.avatar_decoration_asset(),
+            user.avatar_decoration_sku(),
+            images,
+            backend,
+            48,
+        );
     let avatar_node = avatar_props.build().class(settings_modal::SETTINGS_AVATAR);
 
     let identity = StackProps::vertical()

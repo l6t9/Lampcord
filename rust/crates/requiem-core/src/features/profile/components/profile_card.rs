@@ -88,6 +88,7 @@ pub struct ProfileCardView<'a> {
     pub bio: &'a str,
     pub avatar: Option<skia_safe::Image>,
     pub avatar_decoration: Option<skia_safe::Image>,
+    pub avatar_decoration_widget: Option<Rc<dyn Widget>>,
     pub banner_image: Option<skia_safe::Image>,
     pub banner_color: Color,
 
@@ -206,6 +207,9 @@ pub fn profile_card(
     }
     if let Some(image) = &view.avatar_decoration {
         avatar_props = avatar_props.decoration(image.clone());
+    }
+    if let Some(widget) = &view.avatar_decoration_widget {
+        avatar_props = avatar_props.decoration_widget(widget.clone());
     }
     let avatar = avatar_with_status(avatar_props, AvatarStatusSize::Px80, view.status);
 

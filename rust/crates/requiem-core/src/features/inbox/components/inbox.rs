@@ -353,7 +353,7 @@ fn header(env: &ResultsEnv, tab: Tab, on_friend_requests: &Rc<dyn Fn()>) -> Node
 fn tab_action(env: &ResultsEnv, tab: Tab) -> Node {
     match tab {
         Tab::Unreads => {
-            if !env.state.read_states.has_unread_channels() {
+            if visible_unread_channels(env).is_empty() {
                 return div();
             }
             let button = ButtonProps::default()
@@ -553,10 +553,26 @@ fn content_width() -> f32 {
     panel_width(window_w) - 32.0 - 2.0 - 72.0 - 16.0
 }
 
+/// Server-muted channels still produce unread badges in the guild list, but
+/// they should not show up in the inbox. Keep that filter local so the badge
+/// behavior elsewhere stays untouched.
+fn visible_unread_channels(env: &ResultsEnv) -> Vec<Id<ChannelMarker>> {
+    env.state
+        .read_states
+        .unread_channels()
+        .into_iter()
+        .filter(|channel_id| {
+            ui::find_channel(&env.state, *channel_id)
+                .map(|(guild_id, _)| !env.state.guild_settings.is_guild_muted(guild_id))
+                .unwrap_or(true)
+        })
+        .collect()
+}
+
 fn unreads(env: &ResultsEnv) -> Node {
     let _ = env.state.read_states.marker_version().get();
     let _ = env.state.read_states.total_mentions().get();
-    let channels = env.state.read_states.unread_channels();
+    let channels = visible_unread_channels(env);
     if channels.is_empty() {
         return empty_state(
             icons::INBOX,

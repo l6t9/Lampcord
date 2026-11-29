@@ -639,9 +639,13 @@ pub fn build(
         profile.user.avatar.as_deref().and_then(|hash| {
             images.get_or_decode_image(&backend.avatar_url(profile.user.id, hash))
         });
-    let avatar_decoration = profile.user.avatar_decoration_asset().and_then(|asset| {
-        images.get_or_decode_image(&backend.avatar_decoration_url(asset, 80))
-    });
+    let avatar_decoration = ui::avatar_decoration_widget(
+        profile.user.avatar_decoration_asset(),
+        profile.user.avatar_decoration_sku(),
+        images,
+        backend,
+        80,
+    );
 
     let open_full_tab = {
         let state = state.clone();
@@ -884,7 +888,8 @@ pub fn build(
         pronouns,
         bio: &color_profile.user.bio,
         avatar: avatar_image,
-        avatar_decoration,
+        avatar_decoration: None,
+        avatar_decoration_widget: avatar_decoration,
         banner_image,
         banner_color: banner_fallback,
         theme: colors.theme,
@@ -1138,9 +1143,13 @@ pub fn build_webhook(
         .avatar
         .as_deref()
         .and_then(|hash| images.get_or_decode_image(&backend.avatar_url(author.id, hash)));
-    let avatar_decoration = author.avatar_decoration_asset().and_then(|asset| {
-        images.get_or_decode_image(&backend.avatar_decoration_url(asset, 80))
-    });
+    let avatar_decoration = ui::avatar_decoration_widget(
+        author.avatar_decoration_asset(),
+        author.avatar_decoration_sku(),
+        images,
+        backend,
+        80,
+    );
     let banner = banner_color(
         author.id,
         &author.discriminator,
@@ -1161,7 +1170,8 @@ pub fn build_webhook(
         pronouns: "",
         bio: "",
         avatar,
-        avatar_decoration,
+        avatar_decoration: None,
+        avatar_decoration_widget: avatar_decoration,
         banner_image: None,
         banner_color: banner,
         theme: None,

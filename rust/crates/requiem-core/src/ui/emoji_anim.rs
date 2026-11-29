@@ -5,7 +5,9 @@ use skia_safe::codec::Result;
 use skia_safe::image::CachingHint;
 use skia_safe::images;
 use std::cell::{Cell, RefCell};
+use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 use std::mem;
 use std::rc::Rc;
 use std::sync::Mutex;
@@ -96,6 +98,47 @@ pub fn frame_sized(
     animated: bool,
     edge: i32,
 ) -> Option<EmojiFrame> {
+    if !animated {
+        return images
+            .get_or_decode_image(&backend.emoji_picture_url(id))
+            .map(|image| EmojiFrame {
+                image,
+                next_frame_ms: None,
+            });
+    }
+    let animated_url = backend.animated_emoji_url(id);
+    let gif_url = backend.gif_emoji_url(id);
+    let still_url = backend.emoji_picture_url(id);
+    frame_urls_with_key(
+        images,
+        (id, edge),
+        &[&animated_url, &gif_url],
+        &still_url,
+        edge,
+    )
+}
+
+/// A still/animated frame pair keyed by URL rather than an emoji id. Cosmetics
+/// use this so their hover motion shares the emoji frame budget and decoder.
+pub fn frame_urls(
+    images: &ImageCache,
+    still_url: &str,
+    animated_url: &str,
+    edge: i32,
+) -> Option<EmojiFrame> {
+    let mut hasher = DefaultHasher::new();
+    animated_url.hash(&mut hasher);
+    let key = (hasher.finish(), edge);
+    frame_urls_with_key(images, key, &[animated_url], still_url, edge)
+}
+
+fn frame_urls_with_key(
+    images: &ImageCache,
+    key: Key,
+    urls: &[&str],
+    still_url: &str,
+    edge: i32,
+) -> Option<EmojiFrame> {
     enum Next {
         Play(Rc<Frames>),
         Still,
@@ -105,17 +148,13 @@ pub fn frame_sized(
 
     let still = || {
         images
-            .get_or_decode_image(&backend.emoji_picture_url(id))
+            .get_or_decode_image(still_url)
             .map(|image| EmojiFrame {
                 image,
                 next_frame_ms: None,
             })
     };
-    if !animated {
-        return still();
-    }
     absorb_finished();
-    let key = (id, edge);
     let tick = TICK.with(|t| {
         t.set(t.get() + 1);
         t.get()
@@ -140,12 +179,10 @@ pub fn frame_sized(
             ..f
         }),
         Next::Fetch(stage) => {
-            let url = if stage == 0 {
-                backend.animated_emoji_url(id)
-            } else {
-                backend.gif_emoji_url(id)
+            let Some(url) = urls.get(usize::from(stage)).copied() else {
+                return still();
             };
-            let Some(bytes) = images.get_or_request(&url) else {
+            let Some(bytes) = images.get_or_request(url) else {
                 return still();
             };
             DECODED.with(|d| {
@@ -362,6 +399,85 @@ impl Widget for EmojiImageWidget {
             self.animated,
             self.edge,
         ) {
+            Some(frame) => {
+                let mut paint = Paint::default();
+                paint.set_anti_alias(true);
+                canvas.draw_image_rect_with_sampling_options(
+                    &frame.image,
+                    None,
+                    dst,
+                    skia_safe::SamplingOptions::new(
+                        skia_safe::FilterMode::Linear,
+                        skia_safe::MipmapMode::Linear,
+                    ),
+                    &paint,
+                );
+                if let Some(next) = frame.next_frame_ms {
+                    requiem_ui_paint::animate_region_at(
+                        canvas,
+                        dst,
+                        Instant::now() + Duration::from_millis(u64::from(next)),
+                    );
+                }
+            }
+            None if self.polls.get() < MAX_POLLS => {
+                self.polls.set(self.polls.get() + 1);
+                requiem_ui_paint::animate_region_at(canvas, dst, Instant::now() + POLL);
+            }
+            None => {}
+        }
+    }
+}
+
+/// A hover-activated cosmetic image. The static asset is used at rest so the
+/// animation only costs frames while the pointer is over its parent.
+pub struct AnimatedUrlWidget {
+    still_url: String,
+    animated_url: String,
+    edge: i32,
+    images: ImageCache,
+    polls: Cell<u32>,
+}
+
+impl AnimatedUrlWidget {
+    pub fn new(images: &ImageCache, still_url: &str, animated_url: &str) -> Self {
+        Self {
+            still_url: still_url.to_string(),
+            animated_url: animated_url.to_string(),
+            edge: FRAME_EDGE,
+            images: images.clone(),
+            polls: Cell::new(0),
+        }
+    }
+
+    pub fn frame_edge(mut self, edge: i32) -> Self {
+        self.edge = edge;
+        self
+    }
+}
+
+impl Widget for AnimatedUrlWidget {
+    fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, style: &ComputedStyle) {
+        let dst = Rect::from_xywh(rect.x, rect.y, rect.width, rect.height);
+        if canvas.quick_reject(&dst) {
+            return;
+        }
+        let frame = if style.is_hovered || style.is_ancestor_hovered {
+            frame_urls(
+                &self.images,
+                &self.still_url,
+                &self.animated_url,
+                self.edge,
+            )
+        } else {
+            self.images
+                .get_or_decode_image(&self.still_url)
+                .map(|image| EmojiFrame {
+                    image,
+                    next_frame_ms: None,
+                })
+        };
+        match frame {
             Some(frame) => {
                 let mut paint = Paint::default();
                 paint.set_anti_alias(true);

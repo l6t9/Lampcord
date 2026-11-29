@@ -36,6 +36,8 @@ pub struct AvatarDecorationData {
 pub struct Nameplate {
     #[serde(default)]
     pub asset: String,
+    #[serde(default, rename = "sku_id", deserialize_with = "deserialize_sku_id")]
+    pub sku_id: Option<String>,
     #[serde(default)]
     pub palette: Option<String>,
 }
@@ -136,6 +138,32 @@ impl User {
                     .as_str();
                 (!asset.is_empty()).then_some(asset)
             })
+    }
+
+    pub fn avatar_decoration_sku(&self) -> Option<&str> {
+        self.avatar_decoration_data
+            .as_ref()
+            .and_then(|data| data.sku_id.as_deref())
+            .filter(|sku| !sku.is_empty())
+            .or_else(|| {
+                self.collectibles
+                    .as_ref()?
+                    .avatar_decoration
+                    .as_ref()?
+                    .sku_id
+                    .as_deref()
+            })
+            .filter(|sku| !sku.is_empty())
+    }
+
+    pub fn nameplate_sku(&self) -> Option<&str> {
+        self.collectibles
+            .as_ref()?
+            .nameplate
+            .as_ref()?
+            .sku_id
+            .as_deref()
+            .filter(|sku| !sku.is_empty())
     }
 }
 

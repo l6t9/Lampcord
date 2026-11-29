@@ -44,7 +44,7 @@ use requiem_ui::node::Node;
 use requiem_ui::signal::{Signal, signal};
 use requiem_ui::style::ComputedStyle;
 use requiem_ui::timer::{TimeoutHandle, clear_timeout, set_timeout};
-use requiem_ui::widget::primitives::ImageWidget;
+use requiem_ui::widget::primitives::{ChevronWidget, ImageWidget};
 use requiem_ui::widget::{AbsoluteRect, Widget, WidgetId, WidgetTree};
 use skia_safe::{Canvas, Color, Paint, Path, PathFillType};
 
@@ -57,7 +57,7 @@ use crate::rest::HttpClient;
 use crate::state::AppState;
 use crate::ui::{TEXT_MUTED, TEXT_SECONDARY, TEXT_STRONG, TEXT_SUBTLE};
 use requiem_ui::icons::{
-    CHEVRON_SMALL_DOWN, CHEVRON_SMALL_RIGHT, CHEVRON_SMALL_UP, GROUP_PLUS, PLUS_SMALL,
+    CHEVRON_SMALL_DOWN, CHEVRON_SMALL_UP, GROUP_PLUS, PLUS_SMALL,
     THREAD_SPINE,
 };
 
@@ -334,15 +334,12 @@ pub fn build(
                     .build()
                     .class(line_clamp_class(1))
                     .class(channel_sidebar::CATEGORY_NAME);
-                let chevron = icon_with_hover(
-                    if collapsed {
-                        CHEVRON_SMALL_RIGHT
-                    } else {
-                        CHEVRON_SMALL_DOWN
-                    },
+                let chevron = Node::new("div", ChevronWidget::animated(
+                    CHEVRON_SMALL_DOWN,
                     TEXT_SUBTLE,
-                    TEXT_STRONG,
-                )
+                    !collapsed,
+                    format!("channel-category-{}-{}", collapsed_key.0, collapsed_key.1),
+                ))
                 .class(channel_sidebar::CATEGORY_CHEVRON);
                 let toggle_key = collapsed_key;
                 let toggle = ButtonProps::default()

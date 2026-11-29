@@ -830,6 +830,7 @@ fn avatar_node(draft: &ProfileDraft, data: &PreviewData, size: Option<AvatarStat
         props = ui::with_avatar_decoration(
             props,
             user.avatar_decoration_asset(),
+            user.avatar_decoration_sku(),
             &data.images,
             &data.backend,
             80,
@@ -873,10 +874,13 @@ fn build_preview(draft: &ProfileDraft, data: &PreviewData, per_server: bool, sam
             .map(|u| u.preview.clone())
             .or_else(|| data.avatar.clone()),
     };
-    let avatar_decoration = user.avatar_decoration_asset().and_then(|asset| {
-        data.images
-            .get_or_decode_image(&data.backend.avatar_decoration_url(asset, 80))
-    });
+    let avatar_decoration = ui::avatar_decoration_widget(
+        user.avatar_decoration_asset(),
+        user.avatar_decoration_sku(),
+        &data.images,
+        &data.backend,
+        80,
+    );
 
     let custom = data.state.presence.custom_status.get();
     let status = data.state.presence.status.get().indicator();
@@ -901,7 +905,8 @@ fn build_preview(draft: &ProfileDraft, data: &PreviewData, per_server: bool, sam
         pronouns: &draft.pronouns,
         bio: &draft.bio,
         avatar,
-        avatar_decoration,
+        avatar_decoration: None,
+        avatar_decoration_widget: avatar_decoration,
         banner_image,
         banner_color,
         theme: theme.map(|(p, a)| (rgb(p), rgb(a))),

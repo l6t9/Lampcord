@@ -16,6 +16,8 @@ use crate::query::QueryClient;
 use crate::rest::endpoints::users;
 use crate::rest::{HttpClient, RestError};
 use crate::ui::classes::profile_popout as cls;
+use crate::ui::emoji_anim::AnimatedUrlWidget;
+use crate::utils::prefs;
 
 const COLLECTIBLE_TYPE_EFFECT: i64 = 1;
 const COLLECTIBLE_TYPE_FRAME: i64 = 3;
@@ -268,10 +270,25 @@ fn image_node(image: Image, class: &'static str) -> Node {
 /// The collectible nameplate shown behind account and row surfaces at 40% opacity.
 pub fn nameplate_node(
     asset: Option<&str>,
+    sku: Option<&str>,
     images: &ImageCache,
     backend: &BackendConfig,
     class: &'static str,
 ) -> Option<Node> {
+    if !prefs::show_nameplates() {
+        return None;
+    }
+    if let Some(sku) = sku.filter(|sku| !sku.is_empty()) {
+        let still = backend.collectible_asset_url(sku, "static");
+        let animated = backend.collectible_asset_url(sku, "animated");
+        return Some(
+            Node::new(
+                "div",
+                AnimatedUrlWidget::new(images, &still, &animated).frame_edge(256),
+            )
+            .class(class),
+        );
+    }
     let asset = asset?;
     let image = images.get_or_decode_image(&backend.nameplate_url(asset))?;
     Some(image_node(image, class))
@@ -358,6 +375,9 @@ pub fn effect_layers(
     backend: &BackendConfig,
 ) -> Vec<Node> {
     let mut out = Vec::new();
+    if !prefs::show_profile_effects() {
+        return out;
+    }
     let Some(product) = effect_sku(profile)
         .as_deref()
         .and_then(|sku| load_product(queries, http, sku))
@@ -400,7 +420,7 @@ pub fn frame_area_nodes(
     rail_top: f32,
     omit_bottom: bool,
 ) -> Option<(Node, Node)> {
-    if !PROFILE_FRAMES_ENABLED {
+    if !PROFILE_FRAMES_ENABLED || !prefs::show_profile_frames() {
         return None;
     }
     let (metrics, layers) =

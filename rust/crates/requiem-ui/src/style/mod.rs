@@ -83,7 +83,12 @@ pub struct ComputedStyle {
 
     pub text_layout: TextLayoutStyle,
 
+    /// The node itself is under the pointer.
     pub is_hovered: bool,
+
+    /// An ancestor is under the pointer. Needed by overlays with
+    /// `pointer-events: none` that still want to animate with their parent.
+    pub is_ancestor_hovered: bool,
 
     pub transitions: Vec<transition::TransitionSpec>,
 

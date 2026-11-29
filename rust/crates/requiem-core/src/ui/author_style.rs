@@ -110,6 +110,9 @@ pub fn role_fill(role: &Role) -> Option<NameFill> {
 
 /// Nitro display-name colors, used when no role color wins.
 pub fn display_name_fill(styles: Option<&DisplayNameStyles>) -> Option<NameFill> {
+    if !crate::utils::prefs::show_display_name_styles() {
+        return None;
+    }
     let colors: Vec<Color> = styles
         .and_then(|styles| styles.colors.as_ref())?
         .iter()

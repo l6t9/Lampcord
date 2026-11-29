@@ -3,7 +3,10 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use usvg::tiny_skia_path;
 
-use skia_safe::{Color, Matrix, Paint, PaintCap, PaintJoin, Path, PathBuilder, PathFillType};
+use skia_safe::{
+    color_filters, BlendMode, Color, Matrix, Paint, PaintCap, PaintJoin, Path, PathBuilder,
+    PathFillType,
+};
 use usvg::tiny_skia_path::PathSegment;
 
 const TINT: (u8, u8, u8) = (0xfe, 0x00, 0xfe);
@@ -84,8 +87,13 @@ impl ParsedSvg {
 
     pub fn draw(&self, canvas: &skia_safe::Canvas, tint: Color, alpha: f32) {
         if let Some(image) = &self.image {
+            // Iconpacks ship opaque PNGs in their own palette. Treat them as
+            // masks, like ThemesPlus does, so every pack follows the same live
+            // theme icon color instead of forcing grey or black icons on dark
+            // themes.
             let mut paint = Paint::default();
             paint.set_alpha_f(alpha);
+            paint.set_color_filter(color_filters::blend(tint, BlendMode::SrcIn));
             canvas.draw_image_rect(
                 image.as_ref(),
                 None,
@@ -311,6 +319,25 @@ mod tests {
         assert!(parsed.parts[0].color.is_none());
         assert_eq!(parsed.parts[0].path.fill_type(), PathFillType::EvenOdd);
         assert_eq!(parsed.parts[1].color, Some(Color::from_rgb(255, 0, 0)));
+    }
+
+    #[test]
+    fn raster_icons_use_the_requested_tint() {
+        let mut source = skia_safe::surfaces::raster_n32_premul((2, 2)).expect("surface");
+        let mut paint = Paint::default();
+        paint.set_color(Color::from_argb(255, 255, 0, 0));
+        source
+            .canvas()
+            .draw_rect(skia_safe::Rect::from_wh(2.0, 2.0), &paint);
+
+        let parsed = ParsedSvg::raster(Rc::new(source.image_snapshot()));
+        let mut surface = skia_safe::surfaces::raster_n32_premul((2, 2)).expect("surface");
+        parsed.draw(surface.canvas(), Color::from_argb(255, 0, 0, 255), 1.0);
+
+        let info = skia_safe::ImageInfo::new_n32_premul((1, 1), None);
+        let mut pixel = [0u8; 4];
+        surface.read_pixels(&info, &mut pixel, 4, (0, 0));
+        assert_eq!(pixel, [255, 0, 0, 255]);
     }
 
     #[test]

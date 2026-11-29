@@ -1,3 +1,4 @@
+use crate::ui;
 use crate::ui::classes::account_popout as cls;
 use crate::ui::profile_card::CardContainer;
 use crate::ui::profile_card;
@@ -169,11 +170,21 @@ pub fn build(
         .avatar
         .as_deref()
         .and_then(|hash| images.get_or_decode_image(&backend.avatar_url(user.id, hash)));
-    let avatar_decoration = profile
+    let avatar_decoration_asset = profile
         .as_ref()
         .and_then(|p| p.user.avatar_decoration_asset())
-        .or_else(|| user.avatar_decoration_asset())
-        .and_then(|asset| images.get_or_decode_image(&backend.avatar_decoration_url(asset, 80)));
+        .or_else(|| user.avatar_decoration_asset());
+    let avatar_decoration_sku = profile
+        .as_ref()
+        .and_then(|p| p.user.avatar_decoration_sku())
+        .or_else(|| user.avatar_decoration_sku());
+    let avatar_decoration = ui::avatar_decoration_widget(
+        avatar_decoration_asset,
+        avatar_decoration_sku,
+        images,
+        backend,
+        80,
+    );
     let colors = profile
         .as_deref()
         .map(profile_theme::resolve)
@@ -293,7 +304,8 @@ pub fn build(
         pronouns: &pronouns,
         bio: &bio,
         avatar: avatar_image,
-        avatar_decoration,
+        avatar_decoration: None,
+        avatar_decoration_widget: avatar_decoration,
         banner_image,
         banner_color: banner_fallback,
         theme: colors.theme,
@@ -316,11 +328,16 @@ pub fn build(
         .as_ref()
         .and_then(|profile| profile.user.nameplate_asset())
         .or_else(|| user.nameplate_asset());
+    let nameplate_sku = profile
+        .as_ref()
+        .and_then(|profile| profile.user.nameplate_sku())
+        .or_else(|| user.nameplate_sku());
     let background_layers = profile_decorations::nameplate_node(
         nameplate_asset,
+        nameplate_sku,
         images,
         backend,
-        crate::ui::classes::profile_popout::NAMEPLATE_BACKDROP,
+        ui::classes::profile_popout::NAMEPLATE_BACKDROP,
     )
     .into_iter()
     .collect();

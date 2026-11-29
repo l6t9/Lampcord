@@ -7,9 +7,12 @@ use requiem::updater;
 use requiem_core::ui::context_menu::EditorCommand;
 use requiem_ui::event::NamedKey;
 use requiem_core::plugins;
+use requiem_core::query::QueryClient;
 use requiem_core::ui::create_channel;
 use requiem_core::ui::create_guild;
 use requiem_core::ui::home;
+use requiem_core::ui::profile_popout::{self, ProfileSurface};
+use requiem_core::utils::prefs;
 use requiem_ui::app::WindowAction;
 use requiem_ui::app;
 use requiem_ui::paint;
@@ -74,6 +77,7 @@ pub(crate) struct EventHandler {
     pub start_session: Rc<dyn Fn(&mut WidgetTree, Instance, String)>,
     pub end_session: Rc<dyn Fn(&mut WidgetTree)>,
     pub images: Rc<RefCell<Option<ImageCache>>>,
+    pub queries: Rc<RefCell<Option<QueryClient>>>,
     /// Re-arms the timer that clears an expiring custom status.
     pub arm_custom_status_expiry: Rc<dyn Fn()>,
     pub plugin_styles_applied: Cell<u64>,
@@ -176,6 +180,39 @@ impl EventHandler {
         }
     }
 
+    /// READY already gives us the current user, but collectible URLs and cosmetic
+    /// metadata arrive on the plain profile endpoint. Fetch it once at login so
+    /// avatars, nameplates and full profiles have them without opening a profile.
+    fn prefetch_own_collectibles(&self) {
+        let collectibles_enabled = prefs::show_avatar_decorations()
+            || prefs::show_profile_effects()
+            || prefs::show_profile_frames()
+            || prefs::show_nameplates()
+            || prefs::show_display_name_styles();
+        if !collectibles_enabled {
+            return;
+        }
+        let Some(me) = self.state.users.current.peek() else {
+            return;
+        };
+        let Some(queries) = self.queries.borrow().clone() else {
+            return;
+        };
+        let http = self
+            .current_session
+            .borrow()
+            .as_ref()
+            .map(|session| session.http.clone());
+        profile_popout::load_profile(
+            &queries,
+            http.as_ref(),
+            &self.state.users,
+            me.id,
+            None,
+            ProfileSurface::Plain,
+        );
+    }
+
     fn on_gateway(&self, event: GatewayEvent) {
         let app_state = &self.state;
         let nav_select = &*self.signals.on_select_channel;
@@ -186,6 +223,7 @@ impl EventHandler {
 
         if event.name == "READY" {
             updater::resume_voice();
+            self.prefetch_own_collectibles();
         }
 
         if event.name == "GUILD_CREATE" {

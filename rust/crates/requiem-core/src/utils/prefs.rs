@@ -49,6 +49,9 @@ pub struct Prefs {
     /// Follow the desktop light/dark preference while the theme is `auto`.
     pub sync_theme: Option<bool>,
 
+    /// Save the selected theme to the Discord account so other devices match.
+    pub sync_theme_across_devices: Option<bool>,
+
     /// Disable interface motion effects.
     pub reduce_motion: Option<bool>,
 
@@ -58,11 +61,41 @@ pub struct Prefs {
     /// Show on/off glyphs inside switches, like Discord's accessibility option.
     pub show_on_off_indicators: Option<bool>,
 
+    /// Individually hide collectible cosmetics for people who find them distracting.
+    pub show_avatar_decorations: Option<bool>,
+    pub show_profile_effects: Option<bool>,
+    pub show_profile_frames: Option<bool>,
+    pub show_nameplates: Option<bool>,
+    pub show_display_name_styles: Option<bool>,
+
     /// ThemesPlus iconpack id, or `None` for Discord's bundled icons.
     pub iconpack: Option<String>,
 
     /// `cozy` (default) or `compact` message spacing.
     pub message_display: Option<String>,
+
+    /// Discord's Appearance > Messages and Chat Box switches.
+    pub inline_embed_media: Option<bool>,
+    pub inline_attachment_media: Option<bool>,
+    pub render_embeds: Option<bool>,
+    pub render_reactions: Option<bool>,
+    pub spoiler_content: Option<String>,
+    pub open_threads_in_split_view: Option<bool>,
+    pub show_user_avatars: Option<bool>,
+    pub preview_chat_input: Option<bool>,
+    pub convert_emoticons: Option<bool>,
+    pub show_stickers_in_autocomplete: Option<bool>,
+    pub show_games_in_autocomplete: Option<bool>,
+    pub show_send_message_button: Option<bool>,
+
+    /// Appearance > Streamer Mode. The four options only apply while the main
+    /// switch is on, mirroring Discord's behavior.
+    pub streamer_mode: Option<bool>,
+    pub streamer_mode_detection: Option<bool>,
+    pub streamer_hide_personal_info: Option<bool>,
+    pub streamer_hide_invites: Option<bool>,
+    pub streamer_disable_sounds: Option<bool>,
+    pub streamer_disable_notifications: Option<bool>,
 
     pub client_heartbeat_session: Option<qos::ClientSession>,
 
@@ -165,6 +198,19 @@ pub fn set_sync_theme(on: bool) {
     save(&saved);
 }
 
+/// Whether theme choices are mirrored through the Discord account.
+pub fn sync_theme_across_devices() -> bool {
+    load().sync_theme_across_devices.unwrap_or(true)
+}
+
+pub fn set_sync_theme_across_devices(on: bool) {
+    let saved = Prefs {
+        sync_theme_across_devices: Some(on),
+        ..load()
+    };
+    save(&saved);
+}
+
 pub fn m3e_switches() -> bool {
     load().m3e_switches.unwrap_or(false)
 }
@@ -189,6 +235,151 @@ pub fn set_show_on_off_indicators(on: bool) {
     };
     save(&saved);
     requiem_ui::widget::primitives::SwitchWidget::set_show_indicators(on);
+}
+
+macro_rules! cosmetic_pref {
+    ($get:ident, $set:ident, $field:ident) => {
+        pub fn $get() -> bool {
+            load().$field.unwrap_or(true)
+        }
+
+        pub fn $set(on: bool) {
+            let saved = Prefs {
+                $field: Some(on),
+                ..load()
+            };
+            save(&saved);
+        }
+    };
+}
+
+cosmetic_pref!(
+    show_avatar_decorations,
+    set_show_avatar_decorations,
+    show_avatar_decorations
+);
+cosmetic_pref!(show_profile_effects, set_show_profile_effects, show_profile_effects);
+cosmetic_pref!(show_profile_frames, set_show_profile_frames, show_profile_frames);
+cosmetic_pref!(show_nameplates, set_show_nameplates, show_nameplates);
+cosmetic_pref!(
+    show_display_name_styles,
+    set_show_display_name_styles,
+    show_display_name_styles
+);
+
+macro_rules! default_pref {
+    ($get:ident, $set:ident, $field:ident, $default:expr) => {
+        pub fn $get() -> bool {
+            load().$field.unwrap_or($default)
+        }
+
+        pub fn $set(on: bool) {
+            let saved = Prefs {
+                $field: Some(on),
+                ..load()
+            };
+            save(&saved);
+        }
+    };
+}
+
+default_pref!(
+    inline_embed_media,
+    set_inline_embed_media,
+    inline_embed_media,
+    true
+);
+default_pref!(
+    inline_attachment_media,
+    set_inline_attachment_media,
+    inline_attachment_media,
+    true
+);
+default_pref!(render_embeds, set_render_embeds, render_embeds, true);
+default_pref!(render_reactions, set_render_reactions, render_reactions, true);
+default_pref!(
+    open_threads_in_split_view,
+    set_open_threads_in_split_view,
+    open_threads_in_split_view,
+    true
+);
+default_pref!(show_user_avatars, set_show_user_avatars, show_user_avatars, true);
+default_pref!(
+    preview_chat_input,
+    set_preview_chat_input,
+    preview_chat_input,
+    true
+);
+default_pref!(convert_emoticons, set_convert_emoticons, convert_emoticons, true);
+default_pref!(
+    show_stickers_in_autocomplete,
+    set_show_stickers_in_autocomplete,
+    show_stickers_in_autocomplete,
+    false
+);
+default_pref!(
+    show_games_in_autocomplete,
+    set_show_games_in_autocomplete,
+    show_games_in_autocomplete,
+    true
+);
+default_pref!(
+    show_send_message_button,
+    set_show_send_message_button,
+    show_send_message_button,
+    false
+);
+default_pref!(streamer_mode, set_streamer_mode, streamer_mode, false);
+default_pref!(
+    streamer_mode_detection,
+    set_streamer_mode_detection,
+    streamer_mode_detection,
+    true
+);
+default_pref!(
+    streamer_hide_personal_info,
+    set_streamer_hide_personal_info,
+    streamer_hide_personal_info,
+    true
+);
+default_pref!(
+    streamer_hide_invites,
+    set_streamer_hide_invites,
+    streamer_hide_invites,
+    true
+);
+default_pref!(
+    streamer_disable_sounds,
+    set_streamer_disable_sounds,
+    streamer_disable_sounds,
+    false
+);
+default_pref!(
+    streamer_disable_notifications,
+    set_streamer_disable_notifications,
+    streamer_disable_notifications,
+    false
+);
+
+pub fn spoiler_content() -> &'static str {
+    match load().spoiler_content.as_deref() {
+        Some("always") => "always",
+        Some("moderator") => "moderator",
+        _ => "click",
+    }
+}
+
+pub fn set_spoiler_content(value: &str) {
+    let saved = Prefs {
+        spoiler_content: Some(match value {
+            "always" => "always",
+            "moderator" => "moderator",
+            _ => "click",
+        }
+        .to_string()),
+        ..load()
+    };
+    save(&saved);
 }
 
 pub fn iconpack() -> Option<String> {

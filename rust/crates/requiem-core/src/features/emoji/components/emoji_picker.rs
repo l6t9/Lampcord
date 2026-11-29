@@ -43,7 +43,7 @@ use requiem_ui::node::Node;
 use requiem_ui::scroll_animation;
 use requiem_ui::signal::{Signal, signal};
 use requiem_ui::widget::Widget;
-use requiem_ui::widget::primitives::ImageWidget;
+use requiem_ui::widget::primitives::{ChevronWidget, ImageWidget};
 
 use crate::config::BackendConfig;
 use crate::images::ImageCache;
@@ -53,9 +53,9 @@ use crate::models::{CustomEmoji, Id, Sticker};
 use crate::ui::gif_picker::{self, GifPickerState};
 use crate::ui::guild_rail::RailPillWidget;
 use crate::ui::twemoji;
-use crate::ui::{TEXT_DEFAULT, TEXT_MUTED, TEXT_SECONDARY, TEXT_STRONG};
+use crate::ui::{TEXT_DEFAULT, TEXT_SECONDARY, TEXT_STRONG};
 use requiem_ui::icons::{
-    BICYCLE, CHEVRON_SMALL_DOWN, CHEVRON_SMALL_RIGHT, CLOCK, EMOJI_SLIGHTLY_SMILING_FACE, FLAG,
+    BICYCLE, CHEVRON_SMALL_DOWN, CLOCK, EMOJI_SLIGHTLY_SMILING_FACE, FLAG,
     FOOD, GAME_CONTROLLER, HEART, LOCK, MAGNIFYING_GLASS, NATURE, OBJECT, TROPHY,
 };
 
@@ -153,7 +153,7 @@ fn emoji_lookup_matches(query: &str) -> Vec<primitives::DynamicMatch> {
         .collect()
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PickerCategory {
     People,
     Nature,
@@ -209,6 +209,13 @@ impl PickerCategory {
             PickerCategory::Flags => requiem_i18n::t!("emoji-picker-flags"),
             PickerCategory::Frequent => requiem_i18n::t!("emoji-picker-frequently-used"),
             PickerCategory::TopEmoji | PickerCategory::Guild(_) => String::new(),
+        }
+    }
+
+    fn identity(self) -> String {
+        match self {
+            PickerCategory::Guild(id) => format!("guild-{}", id.get()),
+            _ => format!("{self:?}"),
         }
     }
 
@@ -654,6 +661,7 @@ pub fn build(
         PickerTab::Gif => gif_picker::build(&state.gif, images, on_pick_gif),
         PickerTab::Sticker => build_sticker_tab(
             &state.stickers,
+            &state.signals,
             images,
             &state.gif.signals.image_tick,
             current_guild,
@@ -744,6 +752,84 @@ const STICKER_TILE_GAP: f32 = 4.0;
 const STICKER_HEADER_HEIGHT: f32 = 32.0;
 const STICKER_GRID_BOTTOM_PADDING: f32 = 12.0;
 
+thread_local! {
+    static STICKER_SEARCH: Signal<String> = signal(String::new());
+}
+
+fn sticker_search() -> Signal<String> {
+    STICKER_SEARCH.with(|search| search.clone())
+}
+
+fn sticker_section_header(
+    guild_id: Id<GuildMarker>,
+    name: &str,
+    icon: Option<&str>,
+    is_collapsed: bool,
+    collapsed: &Signal<Vec<PickerCategory>>,
+    images: &ImageCache,
+    image_tick: &Signal<u64>,
+    env: Option<&context_menus::MenuEnv>,
+) -> Node {
+    let icon_node = match env {
+        Some(env) => guild_icon_node_from(
+            images,
+            &env.backend,
+            image_tick,
+            name,
+            icon,
+            guild_id,
+            cls::PICKER_CATEGORY_HEADER_ICON,
+        ),
+        None => div().class(cls::PICKER_CATEGORY_HEADER_ICON).child(text(
+            TextProps {
+                content: guild::acronym(name),
+                size: 9.0,
+                color: TEXT_DEFAULT,
+                weight: Weight::SEMI_BOLD.into(),
+                ..Default::default()
+            },
+        )),
+    };
+    let category = PickerCategory::Guild(guild_id);
+    let toggle = collapsed.clone();
+    let button = ButtonProps::default()
+        .variant(ButtonVariant::Bare)
+        .extra_classes(vec![cls::PICKER_CATEGORY_HEADER_BUTTON.to_string()])
+        .on_click(move || {
+            let mut next = toggle.peek();
+            if let Some(index) = next.iter().position(|item| *item == category) {
+                next.remove(index);
+            } else {
+                next.push(category);
+            }
+            toggle.set(next);
+        })
+        .build()
+        .child(icon_node)
+        .child(
+            text(TextProps {
+                content: name.to_string(),
+                size: 14.0,
+                color: TEXT_DEFAULT,
+                weight: Weight::SEMI_BOLD.into(),
+                ..Default::default()
+            })
+            .class(cls::PICKER_CATEGORY_HEADER_LABEL)
+            .class(cls::PICKER_CATEGORY_HEADER_COLOR),
+        )
+        .child(
+            Node::new("div", ChevronWidget::animated(
+                CHEVRON_SMALL_DOWN,
+                TEXT_DEFAULT,
+                !is_collapsed,
+                format!("picker-category-{}", category.identity()),
+            ))
+            .class(cls::PICKER_CATEGORY_HEADER_CHEVRON)
+            .class(cls::PICKER_CATEGORY_HEADER_COLOR),
+        );
+    div().class(cls::PICKER_CATEGORY_HEADER).child(button)
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct StickerKey {
     guild: Id<GuildMarker>,
@@ -770,12 +856,55 @@ fn sticker_section_offsets(sizes: &[(Id<GuildMarker>, usize)]) -> Vec<(f32, Id<G
 
 fn build_sticker_tab(
     stickers: &state::StickerStore,
+    signals: &EmojiPickerSignals,
     images: &ImageCache,
     image_tick: &Signal<u64>,
     current_guild: Option<Id<GuildMarker>>,
     env: Option<&context_menus::MenuEnv>,
     on_pick: Rc<dyn Fn(Id<StickerMarker>)>,
 ) -> Node {
+    let search = sticker_search().get();
+    let header = search_header(
+        &requiem_i18n::t!("emoji-picker-find-the-perfect-sticker"),
+        &search,
+        |value| sticker_search().set(value.to_string()),
+        None,
+        None,
+        false,
+    );
+    let stickers = stickers.clone();
+    let signals = signals.clone();
+    let images = images.clone();
+    let image_tick = image_tick.clone();
+    let env = env.cloned();
+    let body = Node::reactive(move || {
+        build_sticker_body(
+            &stickers,
+            &signals,
+            &images,
+            &image_tick,
+            current_guild,
+            env.as_ref(),
+            on_pick.clone(),
+        )
+    });
+    div()
+        .class(emoji_picker::PICKER_TAB_CONTENT)
+        .child(header)
+        .child(body)
+}
+
+fn build_sticker_body(
+    stickers: &state::StickerStore,
+    signals: &EmojiPickerSignals,
+    images: &ImageCache,
+    image_tick: &Signal<u64>,
+    current_guild: Option<Id<GuildMarker>>,
+    env: Option<&context_menus::MenuEnv>,
+    on_pick: Rc<dyn Fn(Id<StickerMarker>)>,
+) -> Node {
+    let query = sticker_search().get().trim().to_lowercase();
+    let collapsed = signals.collapsed.get();
     let names = stickers.names.get();
     let by_guild = stickers.by_guild.get();
     let mut ordered: Vec<(Id<GuildMarker>, String, Option<String>)> = Vec::new();
@@ -821,7 +950,12 @@ fn build_sticker_tab(
             .map(|stickers| {
                 stickers
                     .iter()
-                    .filter(|sticker| sticker.available)
+                    .filter(|sticker| {
+                        sticker.available
+                            && (query.is_empty()
+                                || sticker.name.to_lowercase().contains(&query)
+                                || name.to_lowercase().contains(&query))
+                    })
                     .cloned()
                     .collect()
             })
@@ -878,9 +1012,15 @@ fn build_sticker_tab(
     };
 
     let mut sections = Vec::new();
-    for (guild_id, name, _, available) in &sections_data {
+    for (guild_id, name, icon, available) in &sections_data {
         let mut tiles = Vec::new();
-        for sticker in available {
+        let collapsed_section = collapsed.contains(&PickerCategory::Guild(*guild_id));
+        let visible = if collapsed_section {
+            &[][..]
+        } else {
+            available.as_slice()
+        };
+        for sticker in visible {
             let key = StickerKey {
                 guild: *guild_id,
                 sticker: sticker.id,
@@ -905,14 +1045,20 @@ fn build_sticker_tab(
                 sticker, images, image_tick, &on_pick, selected, on_hover,
             ));
         }
+        let section_collapsed = collapsed.contains(&PickerCategory::Guild(*guild_id));
+        let header = sticker_section_header(
+            *guild_id,
+            name,
+            icon.as_deref(),
+            section_collapsed,
+            &signals.collapsed,
+            images,
+            image_tick,
+            env,
+        );
         sections.push(
             div().class(emoji_picker::STICKER_SECTION).children([
-                div().class(emoji_picker::PICKER_CATEGORY_HEADER).child(
-                    TextProps::new(name.clone(), 14.0)
-                        .color(TEXT_STRONG)
-                        .weight(Weight::BOLD)
-                        .build(),
-                ),
+                header,
                 div().class(emoji_picker::STICKER_GRID).children(tiles),
             ]),
         );
@@ -921,7 +1067,14 @@ fn build_sticker_tab(
     let offsets = sticker_section_offsets(
         &sections_data
             .iter()
-            .map(|(guild_id, _, _, available)| (*guild_id, available.len()))
+            .map(|(guild_id, _, _, available)| {
+                let count = if collapsed.contains(&PickerCategory::Guild(*guild_id)) {
+                    0
+                } else {
+                    available.len()
+                };
+                (*guild_id, count)
+            })
             .collect::<Vec<_>>(),
     );
     let active = signal(
@@ -1076,20 +1229,7 @@ fn build_sticker_tab(
     }
     .style("flex-grow: 1; flex-shrink: 1; min-height: 0px; width: 100%");
 
-    let header = div()
-        .class(emoji_picker::PICKER_HEADER)
-        .child(
-            TextProps::new(
-                requiem_i18n::t!("emoji-picker-find-the-perfect-sticker").to_string(),
-                16.0,
-            )
-            .color(TEXT_MUTED)
-            .build(),
-        );
-    div()
-        .class(emoji_picker::PICKER_TAB_CONTENT)
-        .child(header)
-        .child(body)
+    body
 }
 
 fn sticker_image_node(
@@ -1947,11 +2087,7 @@ fn category_header(
     signals: &EmojiPickerSignals,
     custom: &Option<CustomEmojiSource>,
 ) -> Node {
-    let chevron = if collapsed.contains(&cat) {
-        CHEVRON_SMALL_RIGHT
-    } else {
-        CHEVRON_SMALL_DOWN
-    };
+    let is_collapsed = collapsed.contains(&cat);
     let label = match (cat, custom) {
         (PickerCategory::Guild(id), Some(source)) => {
             source.section(id).map(|(name, _)| name).unwrap_or_default()
@@ -1993,9 +2129,14 @@ fn category_header(
             .class(cls::PICKER_CATEGORY_HEADER_COLOR),
         )
         .child(
-            icon(chevron, TEXT_DEFAULT)
-                .class(cls::PICKER_CATEGORY_HEADER_CHEVRON)
-                .class(cls::PICKER_CATEGORY_HEADER_COLOR),
+            Node::new("div", ChevronWidget::animated(
+                CHEVRON_SMALL_DOWN,
+                TEXT_DEFAULT,
+                !is_collapsed,
+                format!("picker-category-{}", cat.identity()),
+            ))
+            .class(cls::PICKER_CATEGORY_HEADER_CHEVRON)
+            .class(cls::PICKER_CATEGORY_HEADER_COLOR),
         );
     div().class(cls::PICKER_CATEGORY_HEADER).child(button)
 }

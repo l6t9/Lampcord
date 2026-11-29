@@ -485,6 +485,7 @@ fn run() -> Result<(), RunError> {
         start_session,
         end_session,
         images: services.images.clone(),
+        queries: services.queries.clone(),
         arm_custom_status_expiry,
         plugin_styles_applied: Cell::new(state.plugins.styles_revision.peek()),
     };
@@ -777,6 +778,30 @@ async fn background_main(
                 .filter(|c| !c.is_expired(time::now_ms()));
 
             presence_local::connection_open(stored, custom);
+
+            // A synced theme is authoritative on login: pull the account value
+            // so another device's choice wins instead of the last local one.
+            if prefs::sync_theme_across_devices() {
+                let http = http.clone();
+                let wake = proxy.clone();
+                tokio::spawn(async move {
+                    match rest::endpoints::user_settings::get_theme(&http).await {
+                        Ok(Some(remote)) => {
+                            if let Some(local) =
+                                rest::endpoints::user_settings::theme_from_account(&remote)
+                            {
+                                if prefs::resolved_theme() != local {
+                                    prefs::set_theme(local);
+                                    prefs::apply_theme();
+                                    let _ = wake.send_event(AppEvent::Wake);
+                                }
+                            }
+                        }
+                        Ok(None) => {}
+                        Err(err) => log::warn!("could not sync theme from account: {err}"),
+                    }
+                });
+            }
         }
 
         plugins::transform_gateway_event(&event).await;
