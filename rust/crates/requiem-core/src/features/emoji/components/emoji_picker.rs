@@ -887,7 +887,8 @@ fn build_sticker_tab(
             env.as_ref(),
             on_pick.clone(),
         )
-    });
+    })
+    .style("flex-grow: 1; flex-shrink: 1; min-height: 0px; width: 100%");
     div()
         .class(emoji_picker::PICKER_TAB_CONTENT)
         .child(header)
@@ -1215,6 +1216,7 @@ fn build_sticker_body(
             .build()
             .class(emoji_picker::PICKER_GRID_SCROLL)
             .dom_id(STICKER_SCROLL_ID)
+            .style("height: 0px; flex-grow: 1; flex-shrink: 1; min-height: 0px;")
             .child(div().class(emoji_picker::PICKER_GRID_COLUMN).children(sections));
         grid_column = grid_column.child(scroll);
     }

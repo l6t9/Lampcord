@@ -72,6 +72,10 @@ pub fn selected_pack() -> Option<&'static IconPack> {
     find(Some(&id))
 }
 
+pub fn is_discord() -> bool {
+    selected().is_none()
+}
+
 /// Choose an iconpack by catalog id. `None` restores Discord's vector icons.
 pub fn select(id: Option<&str>) {
     let next = find(id).map(|pack| pack.id.clone());

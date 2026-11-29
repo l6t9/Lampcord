@@ -5,6 +5,8 @@ use std::cell::Cell;
 use std::sync::OnceLock;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+use requiem_ui::icon_handle::IconPath;
+use requiem_ui::icons::Icon;
 use requiem_ui::style::ComputedStyle;
 use requiem_ui::widget::{AbsoluteRect, Widget};
 use skia_safe::{Canvas, Paint, Rect};
@@ -101,13 +103,32 @@ impl Default for EmojiButtonIconWidget {
 
 impl Widget for EmojiButtonIconWidget {
     fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, style: &ComputedStyle) {
+        if !crate::utils::iconpack::is_discord() {
+            let icon = Icon::Named("icon/ReactionIcon");
+            let art = icon
+                .vector_art()
+                .or_else(|| icon.art())
+                .or_else(|| {
+                    let fallback = Icon::Named("icon/FaceSmileIcon");
+                    fallback.vector_art().or_else(|| fallback.art())
+                });
+            if let Some(art) = art {
+                let color = requiem_ui::colors::live(if style.is_hovered {
+                    super::TEXT_STRONG
+                } else {
+                    super::TEXT_SECONDARY
+                });
+                art.draw_fitted(canvas, (rect.x, rect.y, rect.width, rect.height), color, 1.0);
+            }
+            return;
+        }
+
         if style.is_hovered && self.hover_started_at.get().is_none() {
             self.hover_started_at.set(Some(Instant::now()));
             self.hover_tile.set(random_tile());
-        } else if !style.is_hovered
-            && self.hover_started_at.take().is_some() {
-                IDLE_TILE.with(|tile| tile.set(random_tile()));
-            }
+        } else if !style.is_hovered && self.hover_started_at.take().is_some() {
+            IDLE_TILE.with(|tile| tile.set(random_tile()));
+        }
 
         let t = match self.hover_started_at.get() {
             Some(started) => (started.elapsed().as_secs_f32() / CROSSFADE_SECS).min(1.0),
@@ -140,13 +161,7 @@ impl Widget for EmojiButtonIconWidget {
                 paint.set_anti_alias(true);
                 paint.set_alpha_f(t);
                 let (col, row) = self.hover_tile.get();
-                primitives::draw_atlas_tile(
-                    canvas,
-                    image,
-                    tile_rect(col, row),
-                    dst,
-                    &paint,
-                );
+                primitives::draw_atlas_tile(canvas, image, tile_rect(col, row), dst, &paint);
             }
         }
     }

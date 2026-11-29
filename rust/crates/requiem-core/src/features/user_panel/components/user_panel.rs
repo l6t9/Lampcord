@@ -450,7 +450,7 @@ fn split_button(
             .is_some_and(|at| context_menu::origin_tracked() == Some(at));
         Node::new(
             "span",
-            ChevronWidget::new(CHEVRON_LARGE_DOWN, chevron_color, open),
+            ChevronWidget::new(CHEVRON_LARGE_DOWN, chevron_color, open).with_down_to_up(),
         )
         .class(user_panel::USER_PANEL_CHEVRON_ICON)
     });

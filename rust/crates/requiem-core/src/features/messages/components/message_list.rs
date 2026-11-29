@@ -75,7 +75,7 @@ use requiem_ui::control;
 use requiem_ui::event::NamedKey;
 use requiem_ui::icon_handle::IconSpec;
 use requiem_ui::icons::{Icon, IconPath};
-use requiem_ui::paint;
+
 use requiem_ui::signal;
 use requiem_ui::timer;
 use requiem_ui::timestamp;
@@ -132,14 +132,12 @@ use requiem_ui::icons::{
 };
 
 const GIF_BUTTON_LOTTIE: &str = "lottie/gif_button";
+const STICKER_BUTTON_LOTTIE: &str = "lottie/sticker_button";
 
 const GIF_BUTTON_IDLE_FRAME: f64 = 0.0;
 const GIF_BUTTON_HOVER_START: f64 = 90.0;
 const GIF_BUTTON_HOVER_END: f64 = 130.0;
 const GIF_BUTTON_FPS: f64 = 60.0;
-
-const STICKER_BUTTON_HOVER_SECS: f32 = 0.16;
-const STICKER_BUTTON_POP: f32 = 0.18;
 
 /// The small emoticons Discord rewrites while composing. Longer spellings go
 /// first so `:-D` is not eaten by `:D`.
@@ -165,18 +163,20 @@ fn convert_emoticons(text: &str) -> String {
     converted
 }
 
-fn sanitized_gif_button_json(color: Color) -> &'static str {
-    static GRAY: OnceLock<String> = OnceLock::new();
-    static WHITE: OnceLock<String> = OnceLock::new();
+fn sanitized_lottie_button_json(name: &'static str, color: Color) -> &'static str {
+    static GIF_GRAY: OnceLock<String> = OnceLock::new();
+    static GIF_WHITE: OnceLock<String> = OnceLock::new();
+    static STICKER_GRAY: OnceLock<String> = OnceLock::new();
+    static STICKER_WHITE: OnceLock<String> = OnceLock::new();
 
-    fn base_pipeline() -> String {
-        fix_mask_gaps(asset_json(GIF_BUTTON_LOTTIE))
-            .expect("Discord's gif button animation should be valid JSON")
+    fn base_pipeline(name: &str) -> String {
+        fix_mask_gaps(asset_json(name))
+            .expect("Discord's button animation should be valid JSON")
     }
 
-    fn recolored(cache: &'static OnceLock<String>, color: Color) -> &'static str {
+    fn recolored(cache: &'static OnceLock<String>, name: &'static str, color: Color) -> &'static str {
         cache.get_or_init(|| {
-            let json = base_pipeline();
+            let json = base_pipeline(name);
             let (r, g, b) = (
                 f64::from(color.r()) / 255.0,
                 f64::from(color.g()) / 255.0,
@@ -186,10 +186,12 @@ fn sanitized_gif_button_json(color: Color) -> &'static str {
         })
     }
 
-    if color == TEXT_STRONG {
-        recolored(&WHITE, TEXT_STRONG)
-    } else {
-        recolored(&GRAY, ui::TEXT_SECONDARY)
+    let strong = color == TEXT_STRONG;
+    match (name, strong) {
+        (STICKER_BUTTON_LOTTIE, true) => recolored(&STICKER_WHITE, name, TEXT_STRONG),
+        (STICKER_BUTTON_LOTTIE, false) => recolored(&STICKER_GRAY, name, ui::TEXT_SECONDARY),
+        (_, true) => recolored(&GIF_WHITE, GIF_BUTTON_LOTTIE, TEXT_STRONG),
+        (_, false) => recolored(&GIF_GRAY, GIF_BUTTON_LOTTIE, ui::TEXT_SECONDARY),
     }
 }
 
@@ -203,13 +205,13 @@ impl GifButtonIconWidget {
     fn new() -> Self {
         Self {
             icon_gray: AnimatedIconWidget::new(
-                sanitized_gif_button_json(ui::TEXT_SECONDARY),
+                sanitized_lottie_button_json(GIF_BUTTON_LOTTIE, ui::TEXT_SECONDARY),
                 GIF_BUTTON_IDLE_FRAME,
                 GIF_BUTTON_IDLE_FRAME,
                 false,
             ),
             icon_white: AnimatedIconWidget::new(
-                sanitized_gif_button_json(TEXT_STRONG),
+                sanitized_lottie_button_json(GIF_BUTTON_LOTTIE, TEXT_STRONG),
                 GIF_BUTTON_IDLE_FRAME,
                 GIF_BUTTON_IDLE_FRAME,
                 false,
@@ -221,6 +223,20 @@ impl GifButtonIconWidget {
 
 impl Widget for GifButtonIconWidget {
     fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, style: &ComputedStyle) {
+        if !crate::utils::iconpack::is_discord() {
+            let icon = Icon::Named("icon/GifIcon");
+            let art = icon.vector_art().or_else(|| icon.art());
+            if let Some(art) = art {
+                let color = colors::live(if style.is_hovered {
+                    TEXT_STRONG
+                } else {
+                    ui::TEXT_SECONDARY
+                });
+                art.draw_fitted(canvas, (rect.x, rect.y, rect.width, rect.height), color, 1.0);
+            }
+            return;
+        }
+
         if style.is_hovered && self.hover_started_at.get().is_none() {
             self.hover_started_at.set(Some(Instant::now()));
         } else if !style.is_hovered {
@@ -247,6 +263,8 @@ impl Widget for GifButtonIconWidget {
 }
 
 struct StickerButtonIconWidget {
+    icon_gray: AnimatedIconWidget,
+    icon_white: AnimatedIconWidget,
     art: Option<Rc<requiem_ui::svg_icon::ParsedSvg>>,
     hover_started_at: Cell<Option<Instant>>,
 }
@@ -254,6 +272,18 @@ struct StickerButtonIconWidget {
 impl StickerButtonIconWidget {
     fn new() -> Self {
         Self {
+            icon_gray: AnimatedIconWidget::new(
+                sanitized_lottie_button_json(STICKER_BUTTON_LOTTIE, ui::TEXT_SECONDARY),
+                GIF_BUTTON_IDLE_FRAME,
+                GIF_BUTTON_IDLE_FRAME,
+                false,
+            ),
+            icon_white: AnimatedIconWidget::new(
+                sanitized_lottie_button_json(STICKER_BUTTON_LOTTIE, TEXT_STRONG),
+                GIF_BUTTON_IDLE_FRAME,
+                GIF_BUTTON_IDLE_FRAME,
+                false,
+            ),
             art: STICKER.art(),
             hover_started_at: Cell::new(None),
         }
@@ -262,40 +292,40 @@ impl StickerButtonIconWidget {
 
 impl Widget for StickerButtonIconWidget {
     fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, style: &ComputedStyle) {
+        if !crate::utils::iconpack::is_discord() {
+            if let Some(art) = &self.art {
+                let color = colors::live(if style.is_hovered {
+                    TEXT_STRONG
+                } else {
+                    ui::TEXT_SECONDARY
+                });
+                art.draw_fitted(canvas, (rect.x, rect.y, rect.width, rect.height), color, 1.0);
+            }
+            return;
+        }
+
         if style.is_hovered && self.hover_started_at.get().is_none() {
             self.hover_started_at.set(Some(Instant::now()));
         } else if !style.is_hovered {
             self.hover_started_at.set(None);
         }
 
-        let elapsed = self
-            .hover_started_at
-            .get()
-            .map(|started| started.elapsed().as_secs_f32())
-            .unwrap_or(0.0);
-        let t = (elapsed / STICKER_BUTTON_HOVER_SECS).min(1.0);
-        if t < 1.0 {
-            paint::keep_animating();
-        }
-
-        let eased = t * t * (3.0 - 2.0 * t);
-        let pop = 1.0 + STICKER_BUTTON_POP * (eased * std::f32::consts::PI).sin();
-        let cx = rect.x + rect.width / 2.0;
-        let cy = rect.y + rect.height / 2.0;
-        let width = rect.width * pop;
-        let height = rect.height * pop;
-        let fitted = (cx - width / 2.0, cy - height / 2.0, width, height);
-
-        if let Some(art) = &self.art {
-            let idle = colors::live(ui::TEXT_SECONDARY);
-            let hovered = colors::live(TEXT_STRONG);
-            if eased < 1.0 {
-                art.draw_fitted(canvas, fitted, idle, 1.0 - eased);
+        let frame = match self.hover_started_at.get() {
+            Some(hover_started_at) => {
+                let hover_span = (GIF_BUTTON_HOVER_END - GIF_BUTTON_HOVER_START) / GIF_BUTTON_FPS;
+                let hover_elapsed = hover_started_at.elapsed().as_secs_f64();
+                GIF_BUTTON_HOVER_START + hover_elapsed.min(hover_span) * GIF_BUTTON_FPS
             }
-            if eased > 0.0 {
-                art.draw_fitted(canvas, fitted, hovered, eased);
-            }
-        }
+            None => GIF_BUTTON_IDLE_FRAME,
+        };
+
+        let icon = if style.is_hovered {
+            &self.icon_white
+        } else {
+            &self.icon_gray
+        };
+        icon.set_scene(frame, frame, false);
+        icon.paint(canvas, rect, style);
     }
 }
 

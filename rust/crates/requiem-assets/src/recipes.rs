@@ -309,6 +309,7 @@ pub fn lottie_animations() -> Vec<Recipe> {
         lottie("lottie/mic", "Lottie_HoverOnOff_Microphone"),
         lottie("lottie/deafen", "Lottie_HoverOnOff_Deafen"),
         lottie("lottie/gif_button", "Lottie_HoverOn_GIF"),
+        lottie("lottie/sticker_button", "Lottie_HoverOn_Sticker"),
         lottie(
             "lottie/noise_suppression",
             "Lottie_HoverOnOff_NoiseSuppression",

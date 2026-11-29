@@ -23,6 +23,7 @@ pub struct ChevronWidget {
     opened_at: Instant,
     identity: Option<String>,
     motion_identity: Option<String>,
+    direction: ChevronDirection,
 }
 
 struct Flip {
@@ -49,19 +50,28 @@ const REBUILD_GRACE: Duration = Duration::from_millis(150);
 
 const DURATION_SECS: f32 = 0.2;
 
-/// Discord's chevron art points down. Expanded keeps that orientation;
-/// collapsed rotates it a quarter turn so it points right.
-fn rotation_value(open: bool) -> f32 {
-    if open { 0.0 } else { -90.0 }
+#[derive(Clone, Copy)]
+enum ChevronDirection {
+    DownToRight,
+    DownToUp,
 }
 
-fn motion_scale(motion: Motion, now: Instant) -> (f32, bool) {
+impl ChevronDirection {
+    fn rotation(self, open: bool) -> f32 {
+        match self {
+            Self::DownToRight => if open { 0.0 } else { -90.0 },
+            Self::DownToUp => if open { 180.0 } else { 0.0 },
+        }
+    }
+}
+
+fn motion_scale(motion: Motion, now: Instant, direction: ChevronDirection) -> (f32, bool) {
     let elapsed = now.saturating_duration_since(motion.changed_at).as_secs_f32();
     let t = (elapsed / DURATION_SECS).clamp(0.0, 1.0);
     (
         lerp(
-            rotation_value(motion.from_open),
-            rotation_value(motion.open),
+            direction.rotation(motion.from_open),
+            direction.rotation(motion.open),
             ease_out(t),
         ),
         t < 1.0,
@@ -76,17 +86,19 @@ impl ChevronWidget {
             color,
             hover_color: None,
             open,
-            // A newly opened disclosure spins into place on its first paint.
             from_open: false,
             opened_at: Instant::now(),
             identity: None,
             motion_identity: None,
+            direction: ChevronDirection::DownToRight,
         }
     }
 
-    /// A chevron whose animation state survives rebuilds. Callers pass an
-    /// identity unique to the disclosure, so toggling it rebuilds the node
-    /// without restarting or snapping the rotation.
+    pub fn with_down_to_up(mut self) -> Self {
+        self.direction = ChevronDirection::DownToUp;
+        self
+    }
+
     pub fn animated(
         icon: impl icon_handle::IconPath,
         color: Color,
@@ -105,7 +117,7 @@ impl ChevronWidget {
                     changed_at: now,
                 });
             if entry.open != open {
-                let current = motion_scale(*entry, now).0;
+                let current = motion_scale(*entry, now, ChevronDirection::DownToRight).0;
                 entry.from_open = current > -45.0;
                 entry.open = open;
                 entry.changed_at = now;
@@ -122,6 +134,7 @@ impl ChevronWidget {
             opened_at: motion.changed_at,
             identity: None,
             motion_identity: Some(identity),
+            direction: ChevronDirection::DownToRight,
         }
     }
 
@@ -195,7 +208,7 @@ impl Widget for ChevronWidget {
                         changed_at: self.opened_at,
                     })
                 });
-                motion_scale(motion, Instant::now())
+                motion_scale(motion, Instant::now(), self.direction)
             }
             None => motion_scale(
                 Motion {
@@ -204,6 +217,7 @@ impl Widget for ChevronWidget {
                     changed_at: self.opened_at,
                 },
                 Instant::now(),
+                self.direction,
             ),
         };
         if animating {
@@ -241,7 +255,13 @@ mod tests {
 
     #[test]
     fn expanded_points_down_and_collapsed_rotates_to_the_right() {
-        assert_eq!(rotation_value(true), 0.0);
-        assert_eq!(rotation_value(false), -90.0);
+        assert_eq!(ChevronDirection::DownToRight.rotation(true), 0.0);
+        assert_eq!(ChevronDirection::DownToRight.rotation(false), -90.0);
+    }
+
+    #[test]
+    fn down_to_up_points_down_then_up() {
+        assert_eq!(ChevronDirection::DownToUp.rotation(false), 0.0);
+        assert_eq!(ChevronDirection::DownToUp.rotation(true), 180.0);
     }
 }
