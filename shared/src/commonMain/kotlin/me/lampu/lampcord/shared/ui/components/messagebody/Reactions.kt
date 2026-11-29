@@ -60,7 +60,7 @@ fun ReactionsView(
     message: Message,
     messageStore: MessageStore = koinInject()
 ) {
-    val reactions = message.reactions ?: return
+    val reactions = message.reactions.orEmpty()
     if (reactions.isEmpty()) return
     
     var showReactionUsers by remember { mutableStateOf<MessageReaction?>(null) }
@@ -77,7 +77,7 @@ fun ReactionsView(
                 
                 Surface(
                     modifier = Modifier
-                        .height(28.dp)
+                        .height(32.dp)
                         .clip(RoundedCornerShape(8.dp)),
                     shape = RoundedCornerShape(8.dp),
                     color = if (isMe) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -93,7 +93,7 @@ fun ReactionsView(
                                     showReactionUsers = reaction
                                 }
                             )
-                            .padding(horizontal = 8.dp),
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -139,7 +139,7 @@ fun ReactionsView(
             Surface(
                 onClick = { showAddReactionPicker = true },
                 modifier = Modifier
-                    .size(width = 36.dp, height = 28.dp),
+                    .size(width = 40.dp, height = 32.dp),
                 shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             ) {
@@ -147,7 +147,7 @@ fun ReactionsView(
                     Icon(
                         imageVector = Icons.Filled.AddReaction,
                         contentDescription = stringResource(Res.string.add_reaction),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
