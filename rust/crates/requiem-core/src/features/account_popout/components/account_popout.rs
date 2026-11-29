@@ -324,28 +324,10 @@ pub fn build(
         .as_deref()
         .map(|profile| profile_decorations::effect_layers(queries, http, profile, images, backend))
         .unwrap_or_default();
-    let nameplate_asset = profile
-        .as_ref()
-        .and_then(|profile| profile.user.nameplate_asset())
-        .or_else(|| user.nameplate_asset());
-    let nameplate_sku = profile
-        .as_ref()
-        .and_then(|profile| profile.user.nameplate_sku())
-        .or_else(|| user.nameplate_sku());
-    let background_layers = profile_decorations::nameplate_node(
-        nameplate_asset,
-        nameplate_sku,
-        images,
-        backend,
-        ui::classes::profile_popout::NAMEPLATE_BACKDROP,
-    )
-    .into_iter()
-    .collect();
     let parts = profile_card::CardParts {
         open_profile: Some(view_full_profile.clone()),
         name_suffix: vec![copy],
         header_layers,
-        background_layers,
         after_bio: vec![menus],
         roomy_body: true,
         ..Default::default()
