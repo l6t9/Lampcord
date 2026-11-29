@@ -3,8 +3,8 @@
   "list": [
     {
       "id": "rosiecord-plumpy",
-      "name": "Rosiecord Plumpy",
-      "description": "Probably the most liked Rosiecord iconpack, constantly updated with new icons by another Rosie :3",
+      "name": "Plumpy",
+      "description": "A popular Plumpy iconpack, constantly updated with new icons by another Rosie :3",
       "credits": {
         "authors": [
           {
@@ -28,8 +28,8 @@
     },
     {
       "id": "rosiecord-iconsax",
-      "name": "Rosiecord Iconsax",
-      "description": "Uses some icons from Rosiecord Plumpy, given by Flower :3, includes quite modern icons",
+      "name": "Iconsax",
+      "description": "Uses some icons from Plumpy, given by Flower :3, includes quite modern icons",
       "credits": {
         "authors": [
           {
