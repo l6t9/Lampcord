@@ -187,6 +187,7 @@
   flex-shrink: 0;
 }
 
+/* Mana's outerContainer: the top bar (32px) plus 24px above and below. */
 .modal-backdrop-padded {
   padding: 56px 24px;
 }

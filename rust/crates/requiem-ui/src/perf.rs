@@ -137,7 +137,7 @@ pub fn process_memory() -> Option<(usize, usize)> {
     #[cfg(windows)]
     {
         // SAFETY: plain Win32 calls: `counters` is a zero-initialised struct whose size is stored
-
+        // in `cb`, and the pseudo-handle for the current process is always valid.
         unsafe {
             let mut counters: PROCESS_MEMORY_COUNTERS_EX = mem::zeroed();
             counters.cb = size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
@@ -175,7 +175,7 @@ pub struct CountingAlloc;
 static HEAP_BYTES: AtomicUsize = AtomicUsize::new(0);
 
 // SAFETY: every method forwards to `System` with the arguments it was given, so `System`'s
-
+// allocator contract carries over; the counters have no effect on the returned memory.
 unsafe impl alloc::GlobalAlloc for CountingAlloc {
     unsafe fn alloc(&self, layout: alloc::Layout) -> *mut u8 {
         // SAFETY: the caller upholds `GlobalAlloc::alloc`'s contract for `layout`.
@@ -187,7 +187,7 @@ unsafe impl alloc::GlobalAlloc for CountingAlloc {
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: alloc::Layout) {
         // SAFETY: the caller upholds `GlobalAlloc::dealloc`'s contract: `ptr` came from this
-
+        // allocator with `layout`.
         unsafe { alloc::System.dealloc(ptr, layout) };
         HEAP_BYTES.fetch_sub(layout.size(), Ordering::Relaxed);
     }
@@ -201,7 +201,7 @@ unsafe impl alloc::GlobalAlloc for CountingAlloc {
     }
     unsafe fn realloc(&self, ptr: *mut u8, layout: alloc::Layout, new_size: usize) -> *mut u8 {
         // SAFETY: the caller upholds `GlobalAlloc::realloc`'s contract: `ptr` came from this
-
+        // allocator with `layout`, and `new_size` is valid.
         let new_ptr = unsafe { alloc::System.realloc(ptr, layout, new_size) };
         if !new_ptr.is_null() {
             HEAP_BYTES.fetch_add(new_size, Ordering::Relaxed);
@@ -219,7 +219,8 @@ pub fn win_heap_bytes() -> Option<usize> {
     #[cfg(windows)]
     {
         // SAFETY: `heaps` is a buffer of the length passed to GetProcessHeaps, only the first `n`
-
+        // entries (clamped to its length) are read, and `summary` is a zero-initialised struct
+        // whose size is stored in `cb`.
         unsafe {
             let mut heaps = [ptr::null_mut(); 256];
             let n = GetProcessHeaps(heaps.len() as u32, heaps.as_mut_ptr()) as usize;
@@ -245,7 +246,7 @@ pub fn committed_by_type() -> Option<(usize, usize, usize)> {
         let mut address = 0usize;
 
         // SAFETY: `info` is a zero-initialised out-struct whose size is passed to VirtualQuery,
-
+        // which only reads the address and writes `info`.
         unsafe {
             loop {
                 let mut info: MEMORY_BASIC_INFORMATION = mem::zeroed();
@@ -287,7 +288,7 @@ pub fn working_set_breakdown() -> Option<String> {
         let mut address = 0usize;
 
         // SAFETY: `info` is a zero-initialised out-struct whose size is passed to VirtualQuery, and
-
+        // the process handle is the always-valid current-process pseudo-handle.
         unsafe {
             let process = GetCurrentProcess();
             loop {

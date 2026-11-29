@@ -21,6 +21,7 @@ const COPIED_FOR: Duration = Duration::from_millis(1000);
 pub struct CopyInputProps {
     pub value: String,
 
+    /// Called with the value after the clipboard write succeeds.
     pub on_copy: Option<Rc<dyn Fn(&str)>>,
     pub disabled: bool,
 }

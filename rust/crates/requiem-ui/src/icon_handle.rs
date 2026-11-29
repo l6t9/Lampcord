@@ -28,6 +28,8 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
+/// Installed by the desktop shell for ThemesPlus-style iconpacks. Bitmaps win
+/// over Discord's bundled vector art for named icons only.
 pub fn install_raster_resolver(
     resolver: impl Fn(&str) -> Option<rc::Rc<svg_icon::ParsedSvg>> + 'static,
 ) -> bool {
@@ -41,6 +43,9 @@ pub fn install_raster_resolver(
     })
 }
 
+/// Look up a bitmap override for a generated icon handle. Widgets call this on
+/// every paint: pack images arrive asynchronously, so an icon built before its
+/// file has downloaded still needs to switch over once the decode finishes.
 pub fn resolve_raster(name: &str) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
     RASTER_RESOLVER.with(|slot| {
         slot.borrow()
@@ -124,10 +129,13 @@ impl From<&str> for IconSpec {
 pub trait IconPath {
     fn art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>>;
 
+    /// Generated handle name when this icon can be replaced by a bitmap pack.
     fn raster_name(&self) -> Option<&'static str> {
         None
     }
 
+    /// The bundled vector art, without any bitmap override. Widgets keep this
+    /// as a fallback and re-check `resolve_raster` on every paint.
     fn vector_art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
         self.art()
     }
@@ -245,7 +253,8 @@ mod tests {
             surface.image_snapshot(),
         )));
         let override_art = bitmap.clone();
-
+        // The resolver is a one-shot thread-local; sequential test runs may
+        // already have installed one, and both tests use the same handle.
         let _ = install_raster_resolver(move |name| {
             (name == "icon/BellIcon").then(|| override_art.clone())
         });
@@ -274,6 +283,7 @@ mod tests {
         assert!(named.art().expect("bitmap").image.is_some());
         assert!(resolve_raster("icon/BellIcon").is_some());
 
+        // Widgets paint this instead while a pack file is still downloading.
         let fallback = named.vector_art().expect("vector fallback");
         assert!(fallback.image.is_none());
         assert!(!fallback.parts.is_empty());

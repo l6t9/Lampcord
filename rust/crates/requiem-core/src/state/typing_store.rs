@@ -9,6 +9,8 @@ use super::{Action, Store};
 use crate::models::Id;
 use crate::models::id::marker::{ChannelMarker, UserMarker};
 
+/// How long a `TYPING_START` counts: Discord shows someone as typing for ten seconds unless
+/// they send the message or start again.
 const TYPING_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy)]
@@ -17,6 +19,7 @@ struct Typer {
     until: Instant,
 }
 
+/// Who is typing in which channel.
 #[derive(Clone)]
 pub struct TypingStore {
     channels: KeyedSignal<Id<ChannelMarker>, Vec<Typer>>,
@@ -37,6 +40,7 @@ impl TypingStore {
         }
     }
 
+    /// Everyone but you who is typing in `channel`, longest first. Follows that channel only.
     pub fn typing_in(&self, channel: Id<ChannelMarker>) -> Vec<Id<UserMarker>> {
         self.channels.watch(&channel);
         let now = Instant::now();
@@ -103,7 +107,7 @@ impl Store for TypingStore {
                 self.channels.set(Default::default());
             }
             Action::TypingStart(typing) => self.start(typing.channel_id, typing.user_id),
-
+            // Sending a message ends the typing that led to it.
             Action::MessageCreate(message) => self.stop(message.channel_id, message.author.id),
             _ => {}
         }

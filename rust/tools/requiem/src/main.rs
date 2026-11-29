@@ -36,8 +36,9 @@ struct Cli {
 enum Cmd {
     Doctor,
 
+    /// Download the Steinberg ASIO SDK into vendor/ASIOSDK.
     Asio {
-
+        /// Replace an SDK that is already there.
         #[arg(long)]
         force: bool,
     },

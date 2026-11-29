@@ -8,7 +8,7 @@ pub fn scroll_view() -> Node {
 }
 
 #[derive(Default)]
-
+/// `(offset, max_offset)`, both in px.
 pub struct OnScroll(pub Option<Box<dyn FnMut(f32, f32)>>);
 
 impl<F: FnMut(f32, f32) + 'static> From<F> for OnScroll {
@@ -36,11 +36,13 @@ impl From<&'static str> for TopFade {
 
 #[derive(Default)]
 pub struct ScrollViewProps {
-
+    /// Applied once, on the first layout.
     pub initial_offset_y: f32,
 
     pub on_scroll: OnScroll,
 
+    /// Fade painted over the top edge while scrolled. A token name resolves
+    /// each frame; a color is used as given.
     pub top_fade: Option<TopFade>,
 }
 

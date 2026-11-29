@@ -23,42 +23,58 @@ pub struct Prefs {
 
     pub developer_mode: Option<bool>,
 
+    /// Hosts whose masked links open without the leaving-the-app warning.
     pub trusted_link_domains: Option<Vec<String>>,
 
     pub theme: Option<String>,
 
+    /// Use wallpaper-derived Material colors instead of Discord's flat greys.
     pub dynamic_color: Option<bool>,
 
+    /// Where the palette seed comes from: discovered wallpaper or a custom hex.
     pub accent_source: Option<String>,
 
+    /// Material scheme used to expand the seed color. `auto` resolves to tonal spot.
     pub palette_style: Option<String>,
 
+    /// Custom `RRGGBB` seed, including the leading `#`.
     pub accent_color: Option<String>,
 
+    /// Optional explicitly chosen wallpaper image, overriding desktop discovery.
     pub wallpaper_path: Option<PathBuf>,
 
+    /// Material contrast level in `-1.0..=1.0`.
     pub contrast: Option<f64>,
 
+    /// Follow the desktop light/dark preference while the theme is `auto`.
     pub sync_theme: Option<bool>,
 
+    /// Save the selected theme to the Discord account so other devices match.
     pub sync_theme_across_devices: Option<bool>,
 
+    /// Disable interface motion effects.
     pub reduce_motion: Option<bool>,
 
+    /// Use Material 3 Expressive switch styling throughout settings.
     pub m3e_switches: Option<bool>,
 
+    /// Show on/off glyphs inside switches, like Discord's accessibility option.
     pub show_on_off_indicators: Option<bool>,
 
+    /// Individually hide collectible cosmetics for people who find them distracting.
     pub show_avatar_decorations: Option<bool>,
     pub show_profile_effects: Option<bool>,
     pub show_profile_frames: Option<bool>,
     pub show_nameplates: Option<bool>,
     pub show_display_name_styles: Option<bool>,
 
+    /// ThemesPlus iconpack id, or `None` for Discord's bundled icons.
     pub iconpack: Option<String>,
 
+    /// `cozy` (default) or `compact` message spacing.
     pub message_display: Option<String>,
 
+    /// Discord's Appearance > Messages and Chat Box switches.
     pub inline_embed_media: Option<bool>,
     pub inline_attachment_media: Option<bool>,
     pub render_embeds: Option<bool>,
@@ -72,6 +88,8 @@ pub struct Prefs {
     pub show_games_in_autocomplete: Option<bool>,
     pub show_send_message_button: Option<bool>,
 
+    /// Appearance > Streamer Mode. The four options only apply while the main
+    /// switch is on, mirroring Discord's behavior.
     pub streamer_mode: Option<bool>,
     pub streamer_mode_detection: Option<bool>,
     pub streamer_hide_personal_info: Option<bool>,
@@ -153,6 +171,8 @@ pub fn set_theme(theme: &str) {
     save(&saved);
 }
 
+/// Select a theme swatch. `auto` is a real pref value; manual choices turn
+/// system following off so the raw pref stays compatible with older installs.
 pub fn select_theme(theme: &str) {
     match theme {
         "auto" => {
@@ -178,6 +198,7 @@ pub fn set_sync_theme(on: bool) {
     save(&saved);
 }
 
+/// Whether theme choices are mirrored through the Discord account.
 pub fn sync_theme_across_devices() -> bool {
     load().sync_theme_across_devices.unwrap_or(true)
 }
@@ -508,6 +529,8 @@ fn gsettings_value(schema: &str, key: &str) -> Option<String> {
     )
 }
 
+/// Follow the desktop light/dark preference on Linux. `color-scheme` is the
+/// modern key; the GTK theme name is the fallback for older desktops.
 pub fn system_prefers_dark() -> bool {
     if let Some(scheme) = gsettings_value("org.gnome.desktop.interface", "color-scheme") {
         if scheme.contains("dark") {
@@ -544,6 +567,8 @@ pub fn resolved_theme() -> &'static str {
     resolved_theme_from(&load())
 }
 
+/// The CSS class suffix used by `requiem_ui::set_theme_name`. Density is part
+/// of the theme name so a density change re-resolves the message row tokens.
 fn theme_class_from(prefs: &Prefs) -> &'static str {
     let compact = prefs.message_display.as_deref() == Some("compact");
     let dynamic = prefs.dynamic_color.unwrap_or(true);

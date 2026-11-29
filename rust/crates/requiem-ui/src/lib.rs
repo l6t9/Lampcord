@@ -83,6 +83,8 @@ pub fn theme_generation() -> u64 {
     THEME_GENERATION.with(|slot| slot.get())
 }
 
+/// True for both static and dynamic light theme names, including compact
+/// variants. Used by consumers that must pick a light foreground palette.
 pub fn is_light_theme_name(name: &str) -> bool {
     name.trim()
         .trim_start_matches("dynamic-")
@@ -90,6 +92,8 @@ pub fn is_light_theme_name(name: &str) -> bool {
         == "light"
 }
 
+/// Live overrides formatted as CSS declarations, for embedded web views that
+/// cannot read Requiem's style cascade directly.
 pub fn theme_override_declarations() -> String {
     let mut overrides: Vec<_> = THEME_OVERRIDES.with(|slot| {
         slot.borrow()
@@ -109,6 +113,8 @@ pub fn theme_override_declarations() -> String {
     out
 }
 
+/// Live token overrides applied after the active theme class. Used by Requiem's
+/// wallpaper-derived palette so colors can change without shipping theme CSS.
 pub fn set_theme_overrides(tokens: HashMap<String, String>) {
     let changed = THEME_OVERRIDES.with(|slot| {
         let mut slot = slot.borrow_mut();
@@ -130,6 +136,7 @@ pub(crate) fn install_theme_tokens(tokens: HashMap<String, String>) {
     THEME_TOKENS.with(|slot| *slot.borrow_mut() = tokens);
 }
 
+/// Active theme value for `name`, or `fallback` before a stylesheet is installed.
 pub fn theme_color(name: &str, fallback: skia_safe::Color) -> skia_safe::Color {
     THEME_TOKENS.with(|slot| {
         slot.borrow()

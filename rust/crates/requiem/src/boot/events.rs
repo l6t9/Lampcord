@@ -68,6 +68,7 @@ fn bump_tick(tick: &Signal<u64>) {
     }
 }
 
+/// Handles the events other threads post to the UI thread through the event-loop proxy.
 pub(crate) struct EventHandler {
     pub state: AppState,
     pub signals: RootSignals,
@@ -77,7 +78,7 @@ pub(crate) struct EventHandler {
     pub end_session: Rc<dyn Fn(&mut WidgetTree)>,
     pub images: Rc<RefCell<Option<ImageCache>>>,
     pub queries: Rc<RefCell<Option<QueryClient>>>,
-
+    /// Re-arms the timer that clears an expiring custom status.
     pub arm_custom_status_expiry: Rc<dyn Fn()>,
     pub plugin_styles_applied: Cell<u64>,
 }
@@ -169,6 +170,7 @@ impl EventHandler {
         );
     }
 
+    /// A login finished: remember its token and start the session.
     fn on_auth(&self, outcome: AuthOutcome, tree: &mut WidgetTree) {
         if let Some((instance, token)) = features_auth::apply_outcome(&self.auth_state, outcome) {
             if let Err(err) = auth::TokenStore::new(instance.token_account()).save(&token) {
@@ -178,6 +180,9 @@ impl EventHandler {
         }
     }
 
+    /// READY already gives us the current user, but collectible URLs and cosmetic
+    /// metadata arrive on the plain profile endpoint. Fetch it once at login so
+    /// avatars, nameplates and full profiles have them without opening a profile.
     fn prefetch_own_collectibles(&self) {
         let collectibles_enabled = prefs::show_avatar_decorations()
             || prefs::show_profile_effects()
@@ -252,6 +257,7 @@ impl EventHandler {
         }
     }
 
+    /// The background tasks poked the UI thread: advance the tick and drain what they queued.
     fn on_wake(&self, tree: &mut WidgetTree) {
         let app_state = &self.state;
         let nav_select = &*self.signals.on_select_channel;

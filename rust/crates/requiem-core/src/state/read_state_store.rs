@@ -122,6 +122,7 @@ struct Inner {
 
     marker_version: Signal<u64>,
 
+    /// Whether any channel is unread or pinged. Changes far less often than `marker_version`.
     any_unread: Signal<bool>,
 
     marker_revisions: RefCell<HashMap<ChannelId, Signal<u64>>>,
@@ -689,7 +690,9 @@ impl ReadStateStore {
             }
         }
         let parent = channel.and_then(|c| c.parent_id);
-
+        // Muting a server suppresses notifications, but Discord still shows unread
+        // indicators there. Only a channel or category override hides the dot and
+        // bright name.
         let muted = self.settings.is_channel_individually_muted(
             guild.map(|g| g.id),
             channel_id,
@@ -716,7 +719,9 @@ impl ReadStateStore {
             .channels
             .by_guild
             .with_untracked(|all| all.get(&guild_id).cloned().unwrap_or_default());
-
+        // A muted guild hides the rail pill, but mentions still break through.
+        // Channel indicators are deliberately unaffected: those are governed by
+        // channel/category mutes only.
         let guild_muted = self.settings.is_guild_muted(guild_id);
         let mut badge = GuildBadge::default();
         for channel in &channels {
@@ -1165,7 +1170,8 @@ impl Store for ReadStateStore {
                 self.publish_channel(channel.id);
                 self.publish_all();
             }
-
+            // A thread belongs to its guild; without that its messages read as DMs and every
+            // one of them would count as a mention.
             Action::ThreadCreate(thread) | Action::ThreadUpdate(thread) => {
                 self.remember_channel(thread, None);
                 self.publish_channel(thread.id);

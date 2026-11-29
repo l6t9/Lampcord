@@ -44,7 +44,7 @@ pub enum Platform {
 }
 
 impl Platform {
-
+    /// The OS this build is running on.
     pub fn host() -> Self {
         if cfg!(target_os = "windows") {
             Platform::Windows
@@ -55,6 +55,10 @@ impl Platform {
         }
     }
 
+    /// The OS the client presents to Discord: the user agent, the super properties, the
+    /// client hints, the TLS profile and the identity it follows. Linux presents as Windows,
+    /// since Discord's abuse systems treat Linux clients far more harshly. Anything that
+    /// should follow the real OS uses [`Platform::host`].
     pub fn current() -> Self {
         Self::presented_for(Self::host())
     }
@@ -123,6 +127,8 @@ fn app_state() -> &'static str {
     }
 }
 
+/// The architecture presented to Discord. A Linux host presents as Windows x64, whatever it
+/// really is; Windows and macOS report their own.
 fn arch() -> &'static str {
     if cfg!(target_arch = "aarch64") && Platform::host() != Platform::Linux {
         "arm64"

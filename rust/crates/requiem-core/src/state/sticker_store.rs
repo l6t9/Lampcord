@@ -6,6 +6,8 @@ use super::{Action, GuildData, Store};
 use crate::models::id::marker::GuildMarker;
 use crate::models::{Id, Sticker};
 
+/// Guild stickers available to the composer. Discord includes them in ready and
+/// guild-create payloads, then keeps them current with `GUILD_STICKERS_UPDATE`.
 #[derive(Clone)]
 pub struct StickerStore {
     pub by_guild: Signal<HashMap<Id<GuildMarker>, Vec<Sticker>>>,

@@ -531,14 +531,17 @@
 }
 
 .themed-panel {
-
+  /* Keep the base panel's anchored `position: absolute`; `position: relative`
+     would drop the popout out of anchor positioning and let it grow downward. */
   position: absolute;
   gap: 0px;
   padding-top: 2px;
   padding-right: 2px;
   padding-bottom: 2px;
   padding-left: 2px;
-
+  /* Frames hang past the card; clipping here would turn them into a theme
+     colour that appears to continue below the footer. Frame layers themselves
+     are bounded by `.profile-frame-area`, not by clipping this outer panel. */
   overflow: visible;
   background-color: transparent;
 }
@@ -588,7 +591,7 @@
   padding-bottom: 0px;
   border-radius: var(--radius-sm);
   overflow: hidden;
-
+  /* Keep Nitro colors readable with the same translucency as profile settings. */
   background-color: var(--opacity-black-60);
 }
 
@@ -608,7 +611,8 @@
 
 .profile-frame-area {
   position: absolute;
-
+  /* The area already includes the intended top/side overhang. Clipping to it
+     stops a tall rail from painting below the card and over the footer. */
   overflow: hidden;
   pointer-events: none;
 }

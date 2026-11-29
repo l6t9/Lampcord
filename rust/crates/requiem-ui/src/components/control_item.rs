@@ -18,10 +18,12 @@ pub struct ControlItemProps {
 
     pub subtitle: Option<String>,
 
+    /// Replaces `subtitle` when set.
     pub subtitle_node: Option<Node>,
     pub leading: Option<Node>,
     pub trailing: Option<Node>,
 
+    /// `None` leaves the row inert.
     pub on_click: Option<Rc<dyn Fn()>>,
 }
 
@@ -94,9 +96,9 @@ pub fn control_item(props: ControlItemProps) -> Node {
 }
 
 pub struct AccordionProps {
-
+    /// Label while collapsed.
     pub title_closed: String,
-
+    /// Label while expanded.
     pub title_open: String,
     pub subtitle_closed: Option<String>,
     pub open: bool,

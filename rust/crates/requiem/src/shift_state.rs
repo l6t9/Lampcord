@@ -46,7 +46,7 @@ mod imp {
     impl Drop for X11 {
         fn drop(&mut self) {
             // SAFETY: `display` was returned non-null by XOpenDisplay, is owned by this struct, and
-
+            // is closed exactly once here.
             unsafe { (self.xlib.XCloseDisplay)(self.display) };
         }
     }
@@ -70,13 +70,13 @@ mod imp {
             let connection = slot.get_or_insert_with(|| {
                 let xlib = Xlib::open().ok()?;
                 // SAFETY: a null name makes Xlib use $DISPLAY; the result is null-checked before it
-
+                // is used.
                 let display = unsafe { (xlib.XOpenDisplay)(ptr::null()) };
                 (!display.is_null()).then_some(X11 { xlib, display })
             });
             let x11 = connection.as_ref()?;
             // SAFETY: `x11.display` is the open connection owned by `X11`, `root` comes from that
-
+            // display, and every out-parameter is a valid local.
             unsafe {
                 let root = (x11.xlib.XDefaultRootWindow)(x11.display);
                 let (mut root_return, mut child_return) = (0, 0);
@@ -125,7 +125,7 @@ mod tests {
         let xlib = Xlib::open().expect("libX11");
         let xtest = x11_dl::xtest::Xf86vmode::open().expect("libXtst");
         // SAFETY: the test opens its own display, checks it for null and closes it at the end; the
-
+        // XTest calls use that same display and a keycode obtained from it.
         unsafe {
             let display = (xlib.XOpenDisplay)(ptr::null());
             assert!(!display.is_null());

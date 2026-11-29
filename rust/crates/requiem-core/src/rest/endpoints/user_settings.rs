@@ -18,6 +18,8 @@ const FIELD_CUSTOM_STATUS: u64 = 2;
 const FIELD_STATUS_EXPIRES_AT: u64 = 4;
 const FIELD_GUILD_FOLDERS: u64 = 14;
 
+/// One entry of the user's server list as stored in their settings: a folder, or (without
+/// an `id`) a lone server that only carries its position.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct FolderSetting {
     pub id: Option<i64>,
@@ -26,6 +28,8 @@ pub struct FolderSetting {
     pub guild_ids: Vec<u64>,
 }
 
+/// The server list as the settings blob stores it. `None` when the blob has no folder
+/// settings at all, so an update that leaves them out doesn't clear what's shown.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct GuildFolderSettings {
     pub folders: Vec<FolderSetting>,
@@ -56,6 +60,7 @@ fn guild_folders_from_settings(settings: &[u8]) -> Option<GuildFolderSettings> {
     Some(out)
 }
 
+/// The `value` of a protobuf wrapper message such as `Int64Value`.
 fn wrapped<'a>(field: &Field<'a>) -> Option<Field<'a>> {
     field
         .payload
@@ -82,6 +87,7 @@ fn folder_from_message(message: &[u8]) -> FolderSetting {
     folder
 }
 
+/// A repeated `fixed64`, which arrives packed in one blob or as separate fields.
 fn fixed64s(field: &Field<'_>) -> Vec<u64> {
     match field.payload {
         Some(packed) => packed
@@ -102,6 +108,8 @@ struct LegacySettingsResponse {
     theme: Option<String>,
 }
 
+/// Discord's account-wide theme values are a little wider than Requiem's
+/// swatches. Map them onto the closest built-in themes when syncing down.
 pub fn theme_from_account(value: &str) -> Option<&'static str> {
     match value {
         "light" => Some("light"),
@@ -112,6 +120,7 @@ pub fn theme_from_account(value: &str) -> Option<&'static str> {
     }
 }
 
+/// The value accepted by `PATCH /users/@me/settings` for a Requiem swatch.
 pub fn theme_for_account(value: &str) -> &'static str {
     match value {
         "light" => "light",

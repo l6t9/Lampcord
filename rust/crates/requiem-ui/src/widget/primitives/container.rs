@@ -137,7 +137,7 @@ pub(crate) fn paint_borders(canvas: &Canvas, bounds: Rect, style: &ComputedStyle
             paint.set_style(PaintStyle::Stroke);
             paint.set_stroke_width(width);
             let y = bounds.bottom - width / 2.0;
-
+            // A rounded bottom-left corner is drawn by the left border.
             let bl = style.corner_radius_bottom_left.unwrap_or(0.0);
             let has_left = style.border_left_color.is_some() && style.border_left_width > 0.0;
             let x_start = if has_left && bl > width / 2.0 {

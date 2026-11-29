@@ -64,7 +64,7 @@ mod wasapi {
                 .name("wasapi-render".into())
                 .spawn(move || {
                     // SAFETY: CoInitializeEx on this freshly spawned thread; the matching
-
+                    // CoUninitialize runs below when it succeeded.
                     let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
                     match Renderer::new() {
                         Ok(renderer) => {
@@ -80,7 +80,7 @@ mod wasapi {
                     }
                     if com.is_ok() {
                         // SAFETY: balances the successful CoInitializeEx made at the start of this
-
+                        // thread.
                         unsafe { CoUninitialize() };
                     }
                 })
@@ -135,7 +135,8 @@ mod wasapi {
     impl Renderer {
         fn new() -> core::Result<Self> {
             // SAFETY: COM was initialised on this thread by `AudioOut::open`. Every interface used
-
+            // here is created and owned here, and the mix format from GetMixFormat is freed once
+            // with CoTaskMemFree.
             unsafe {
                 let enumerator: IMMDeviceEnumerator =
                     CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
@@ -153,14 +154,14 @@ mod wasapi {
             format: *mut WAVEFORMATEX,
         ) -> core::Result<Self> {
             // SAFETY: `format` comes from GetMixFormat, so it points to a WAVEFORMATEX; the read
-
+            // does not require alignment.
             let base = unsafe { ptr::read_unaligned(format) };
             let is_float = match base.wFormatTag {
                 WAVE_FORMAT_IEEE_FLOAT => true,
                 WAVE_FORMAT_EXTENSIBLE => {
                     let ext =
                         // SAFETY: when wFormatTag is WAVE_FORMAT_EXTENSIBLE, `format` points to a
-
+                        // full WAVEFORMATEXTENSIBLE.
                         unsafe { ptr::read_unaligned(format as *const WAVEFORMATEXTENSIBLE) };
                     let sub = ext.SubFormat;
                     sub == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT
@@ -174,7 +175,7 @@ mod wasapi {
                 ));
             }
             // SAFETY: `client` is a live IAudioClient and `format` is the valid mix format from
-
+            // GetMixFormat.
             unsafe {
                 client.Initialize(
                     AUDCLNT_SHAREMODE_SHARED,
@@ -186,7 +187,7 @@ mod wasapi {
                 )?;
             }
             // SAFETY: COM call on the live WASAPI interfaces this renderer owns, with valid locals
-
+            // as arguments.
             let event = unsafe { CreateEventA(None, false, false, PCSTR::null())? };
             unsafe { client.SetEventHandle(event)? };
             let buffer_frames = unsafe { client.GetBufferSize()? };
@@ -258,7 +259,8 @@ mod wasapi {
             started: bool,
         ) -> core::Result<()> {
             // SAFETY: the WASAPI interfaces are owned by this renderer. GetBuffer returns
-
+            // `available` frames of `channels` f32 samples (the mix format is 32-bit float, checked
+            // in `init_with_format`), valid until ReleaseBuffer.
             unsafe {
                 let padding = self.client.GetCurrentPadding()?;
                 let available = self.buffer_frames.saturating_sub(padding);
@@ -295,7 +297,7 @@ mod wasapi {
                     }
                     if control.flush.swap(false, Ordering::AcqRel) {
                         // SAFETY: COM call on the live WASAPI interfaces this renderer owns, with
-
+                        // valid locals as arguments.
                         unsafe {
                             if started {
                                 self.client.Stop()?;
@@ -310,14 +312,14 @@ mod wasapi {
                     if want && !started {
                         self.fill_available(&mut fill, &mut written_frames, false)?;
                         // SAFETY: COM call on the live WASAPI interfaces this renderer owns, with
-
+                        // valid locals as arguments.
                         unsafe { self.client.Start()? };
                         started = true;
                         continue;
                     }
                     if !want && started {
                         // SAFETY: COM call on the live WASAPI interfaces this renderer owns, with
-
+                        // valid locals as arguments.
                         unsafe { self.client.Stop()? };
                         started = false;
                     }
@@ -330,7 +332,7 @@ mod wasapi {
                 log::warn!("WASAPI output stopped: {err}");
             }
             // SAFETY: last use of the client and event handle: the renderer is consumed here, so
-
+            // nothing else touches them.
             unsafe {
                 let _ = self.client.Stop();
                 let _ = CloseHandle(self.event);

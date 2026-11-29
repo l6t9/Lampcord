@@ -41,7 +41,7 @@ impl ArtifactCheck {
                 found: self.seen,
             });
         }
-
+        // The hasher already holds the digest; hex-encode it rather than hashing it again.
         let digest: String = self
             .hasher
             .finalize()

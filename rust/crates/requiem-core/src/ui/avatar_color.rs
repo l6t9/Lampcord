@@ -39,6 +39,7 @@ pub fn default_avatar_primary_color(background: Color) -> Color {
     color
 }
 
+/// Discord's default avatar: the logo in white on `background`.
 pub fn default_avatar_image(background: Color) -> Option<Image> {
     render_default_avatar(background)
 }
@@ -425,7 +426,7 @@ mod tests {
             .chunks_exact(4)
             .filter(|p| p[0] > 240 && p[1] > 240 && p[2] > 240)
             .count();
-
+        // The corner is background; the logo covers a real share of the middle.
         assert_eq!(&rgba[..3], &[background.r(), background.g(), background.b()]);
         assert!(white > rgba.len() / 4 / 20, "no logo drawn: {white} white pixels");
     }

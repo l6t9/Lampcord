@@ -40,7 +40,7 @@ items_after_statements = "deny"
 print_stdout = "deny"
 print_stderr = "deny"
 undocumented_unsafe_blocks = "deny"
-
+# Readability opinions the code base does not follow.
 type_complexity = "allow"
 large_enum_variant = "allow"
 result_large_err = "allow"
@@ -56,6 +56,7 @@ await_holding_lock = "allow"
 
 [workspace.dependencies]
 
+# Workspace crates
 requiem-asset-build = { path = "crates/requiem-asset-build" }
 requiem-asset-store = { path = "crates/requiem-asset-store" }
 requiem-assets = { path = "crates/requiem-assets" }
@@ -72,6 +73,7 @@ requiem-ui = { path = "crates/requiem-ui" }
 requiem-update = { path = "crates/requiem-update" }
 requiem-updater = { path = "crates/requiem-updater" }
 
+# UI
 arboard = "3.6.1"
 cosmic-text = "0.19.0"
 cssparser = "0.37.0"
@@ -98,6 +100,7 @@ winit = "0.30.13"
 wry = "0.57.0"
 wuff = "0.2.9"
 
+# Text
 emojis = "0.9.0"
 fluent-bundle = "0.16.0"
 fluent-langneg = "0.13.1"
@@ -121,6 +124,7 @@ tree-sitter-yaml = "0.7.2"
 unic-langid = "0.9.6"
 unicode-segmentation = "1.13.3"
 
+# HTTP
 axum = "0.8.9"
 brotli = "8.0.4"
 btls = "0.5.6"
@@ -138,6 +142,7 @@ tower-http = "0.6.11"
 wreq = "6.0.0-rc.31"
 wreq-util = "3.0.0-rc.14"
 
+# Voice and media
 aes-gcm = "0.10.3"
 async-trait = "0.1.89"
 audiopus = "0.3.0-rc.0"
@@ -153,9 +158,11 @@ symphonia = { version = "0.5.5", default-features = false }
 webrtc = "0.21.1"
 xcap = "0.9.8"
 
+# Plugins
 wasmtime = { version = "49.0.2", default-features = false }
 wasmtime-wasi = { version = "49.0.2", default-features = false }
 
+# Updates and signing
 ed25519-dalek = "2.2.0"
 jsonwebtoken = "9.3.1"
 ring = "0.17.14"
@@ -165,6 +172,7 @@ tar = "0.4.46"
 zip = { version = "2.6.1", default-features = false }
 zstd = "0.13.3"
 
+# Data
 chrono = { version = "0.4.42", default-features = false }
 human-date-parser = "0.3.1"
 iana-time-zone = "0.1.65"
@@ -185,6 +193,7 @@ specta-typescript = "=0.0.14"
 toml = "0.9"
 uuid = "1.24.0"
 
+# Tools
 anyhow = "1.0.104"
 base64 = "0.23.1"
 clap = "4.6.7"

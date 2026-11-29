@@ -65,6 +65,8 @@ impl Default for ChannelOverride {
     }
 }
 
+/// Channel override and guild flags that choose what counts as an unread, regardless of
+/// the notification level (docs.discord.food, User Guild Settings).
 const CHANNEL_UNREADS_ONLY_MENTIONS: u64 = 1 << 9;
 const CHANNEL_UNREADS_ALL_MESSAGES: u64 = 1 << 10;
 const GUILD_UNREADS_ALL_MESSAGES: u64 = 1 << 11;
@@ -138,6 +140,7 @@ impl GuildSettings {
 pub struct GuildSettingsStore {
     pub by_guild: Signal<HashMap<Option<Id<GuildMarker>>, GuildSettings>>,
 
+    /// The user-wide `USE_NEW_NOTIFICATIONS` flag: unreads are separate from the notification level.
     new_notifications: rc::Rc<cell::Cell<bool>>,
 }
 
@@ -192,6 +195,8 @@ impl GuildSettingsStore {
         })
     }
 
+    /// Muting a server suppresses notifications there, but it must not visually dim every
+    /// channel. Only a channel or its category override gets that treatment.
     pub fn is_channel_individually_muted(
         &self,
         guild_id: Option<Id<GuildMarker>>,
@@ -213,6 +218,8 @@ impl GuildSettingsStore {
         })
     }
 
+    /// Whether an unread here is shown as important (the bright pill and name). The unread
+    /// flags win; without them unreads follow the notification level.
     pub fn unreads_are_important(
         &self,
         guild_id: Option<Id<GuildMarker>>,
@@ -221,7 +228,8 @@ impl GuildSettingsStore {
         parent_id: Option<Id<ChannelMarker>>,
         guild_default: u8,
     ) -> bool {
-
+        // Discord's `resolveUnreadSetting`: threads and DMs always count every message, and so
+        // does everything until the user turns on "new notifications".
         if !self.new_notifications.get() || kind.is_some_and(|kind| matches!(kind, 1 | 3 | 10..=12)) {
             return true;
         }

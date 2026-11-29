@@ -857,7 +857,8 @@ impl WidgetTree {
             current = next;
         }
         if self.focused.is_some_and(|f| self.nodes.contains_key(f)) {
-
+            // The rebuilt input took focus as it mounted (a composer built focused), which
+            // would otherwise leave its caret at the default end of the text.
             if self.focused == Some(current) {
                 if let (Some(caret), Some(node)) = (memo.caret, self.nodes.get_mut(current)) {
                     if let Some(widget) =

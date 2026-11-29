@@ -34,8 +34,10 @@ pub struct TabBarProps {
 
     pub fonts: Option<TextFonts>,
 
+    /// Extra padding on each tab.
     pub roomy: bool,
 
+    /// Tabs share the bar width instead of sizing to their labels.
     pub fill: bool,
 }
 

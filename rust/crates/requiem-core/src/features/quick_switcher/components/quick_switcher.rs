@@ -39,6 +39,7 @@ use crate::ui::{TEXT_DEFAULT, TEXT_SECONDARY, TEXT_SUBTLE};
 
 const MAX_RESULTS: usize = 8;
 
+/// Results list geometry, from the stylesheet.
 const LIST_HEIGHT: f32 = 262.0;
 const LIST_PADDING_TOP: f32 = 16.0;
 
@@ -46,6 +47,8 @@ thread_local! {
     static SCROLL_OFFSET: Cell<f32> = const { Cell::new(0.0) };
 }
 
+/// The scroll offset that keeps row `selected` in view. The list is rebuilt on
+/// every selection change, so it restarts from where the user left it.
 fn offset_for(selected: usize, has_header: bool) -> f32 {
     let top = LIST_PADDING_TOP
         + if has_header { ROW_HEIGHT } else { 0.0 }

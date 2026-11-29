@@ -35,6 +35,7 @@ pub struct Guild {
     #[serde(default)]
     pub default_message_notifications: u8,
 
+    /// The server's custom invite link (`discord.gg/<code>`), if it has one.
     #[serde(default)]
     pub vanity_url_code: Option<String>,
 }

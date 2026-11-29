@@ -303,6 +303,8 @@ fn open_guild(
     })
 }
 
+/// Folder color at 40% on the closed tile and 15% behind an open folder, as the web client
+/// mixes it. A folder without a color keeps the stylesheet's subtle fill.
 const CLOSED_TINT_ALPHA: u8 = 0x66;
 const OPEN_TINT_ALPHA: u8 = 0x26;
 const FOLDER_MINI_ICONS: usize = 4;
@@ -324,6 +326,10 @@ fn css_rgba(color: Color, alpha: u8) -> String {
     )
 }
 
+/// A folder: closed it's one tile previewing its first servers, open it's a header over the
+/// servers themselves, all on a tint of the folder's color. Both states are the same nodes, so
+/// the web client's animation plays: header and preview slide past each other and the tint
+/// fades over 150ms (stylesheet transitions) while the list grows (driven by the store).
 #[allow(clippy::too_many_arguments)]
 fn folder_group(
     state: &AppState,
@@ -398,7 +404,8 @@ fn folder_group(
             .class(cls::FOLDER_HEADER_BOX)
             .child(icon(FOLDER, color.unwrap_or(BRAND)).class(cls::FOLDER_HEADER_ICON)),
     );
-
+    // The folder icon sits above the preview and the column rides up to show the preview
+    // while closed.
     let column = div()
         .class(cls::FOLDER_COLUMN)
         .bind_class(open.clone(), cls::FOLDER_COLUMN_OPEN, "")
@@ -413,7 +420,9 @@ fn folder_group(
     if let Some(style) = tint(OPEN_TINT_ALPHA) {
         background = background.style(&style);
     }
-
+    // The list is re-rendered as the store's tween moves its height. A section is what the
+    // rest of the app drives from timers, and it keeps the list node itself out of the
+    // folder's stable nodes, which the stylesheet transitions need.
     let list = {
         let (state, images, backend, fonts) = (
             state.clone(),
@@ -461,6 +470,9 @@ fn folder_group(
         .child(list)
 }
 
+/// The folder's own rail row. While closed it carries the pill and badges of everything
+/// inside, so the pill takes the selected, unread and hover states for the whole folder; once
+/// open, each server has its own and this one goes away.
 fn folder_item(
     state: &AppState,
     content: Node,
@@ -773,6 +785,7 @@ mod tests {
         ))
     }
 
+    /// Restyle (inline bindings included) and lay out again.
     fn relayout(tree: &mut WidgetTree, theme: &[parser::StyleRule]) {
         cascade::apply_stylesheet(tree, theme);
         layout::compute_layout(tree, THEME_SPACE);
@@ -809,11 +822,12 @@ mod tests {
             &Signal::new(0),
         );
         relayout(&mut tree, &theme());
-
+        // The runtime has to outlive the images it decodes for.
         mem::forget(runtime);
         tree
     }
 
+    /// Every class in the rail with its rect relative to the rail and its translateY.
     fn rail(state: &AppState, selected: Option<u64>) -> Vec<Laid> {
         let tree = rail_tree(state, selected);
         laid_out(&tree)
@@ -860,6 +874,8 @@ mod tests {
         of(laid, class).iter().map(|l| l.rect).collect()
     }
 
+    // Reference values from the web client: 40px icons on a 48px pitch, a 48px closed
+    // folder tile at x=12, and an open folder whose list starts 4px under its header.
     #[test]
     fn a_closed_folder_is_a_48px_tile_between_40px_rows() {
         let laid = rail(&state_with_folder(&[10, 20]), None);
@@ -869,6 +885,7 @@ mod tests {
             [[12.0, 57.0, 48.0, 48.0]]
         );
 
+        // The folder icon sits above the preview and the column rides up to show it.
         let column = of(&laid, cls::FOLDER_COLUMN);
         assert_eq!(column[0].translate_y, -48.0);
         assert_eq!(rects(&laid, cls::FOLDER_HEADER), [[12.0, 57.0, 48.0, 48.0]]);
@@ -912,11 +929,13 @@ mod tests {
         assert_eq!(items, [[109.0, 40.0], [157.0, 40.0]]);
     }
 
+    // A closed folder holding the open server wears the selected pill, full height like a
+    // server's, and an open one hands the pill to the servers inside.
     #[test]
     fn the_closed_folder_takes_the_selected_pill_for_the_server_inside() {
         let state = state_with_folder(&[10, 20]);
         let closed = rail(&state, Some(20));
-
+        // The server inside has a pill too, but its hidden list takes no room.
         let pills: Vec<[f32; 4]> = of(&closed, cls::RAIL_PILL_SELECTED)
             .iter()
             .map(|l| l.rect)
@@ -953,6 +972,8 @@ mod tests {
         );
     }
 
+    // The store drives the list's height through a bound style; once the timers have run
+    // and the effects flushed, the laid out list has to have grown with it.
     #[test]
     fn opening_a_folder_grows_the_laid_out_list() {
         let state = state_with_folder(&[10, 20]);

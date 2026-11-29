@@ -18,6 +18,8 @@ env:
   FFMPEG_LINUX_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-linux64-lgpl-shared-9.0.tar.xz
   CARGO_TERM_COLOR: always
 
+# macOS is not a shipped target yet (release.yml builds Windows and Linux), so its legs are informational:
+# they cannot fail the run, but they show what breaks on the platform.
 jobs:
   check:
     name: Lint and test (${{ matrix.name }})
@@ -31,9 +33,9 @@ jobs:
           - name: windows-x64
             os: windows-latest
             experimental: false
-
+            # Skia's clang-cl build fails once this path gets deep.
             target_dir: C:\t
-
+            # Git Bash's link.exe would shadow MSVC's.
             shell: pwsh
           - name: linux-x64
             os: ubuntu-24.04
@@ -92,6 +94,8 @@ jobs:
         shell: ${{ matrix.shell }}
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
+      # The workspace builds requiem-core with every feature on, so a feature-gated import that is
+      # only valid with some of them would go unnoticed above.
       - name: Lint requiem-core feature combinations (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -109,6 +113,7 @@ jobs:
             cargo clippy --locked -p requiem-core --features "$features" -- -D warnings
           done
 
+      # Release builds drop debug_assertions, which hides the debug-only automation server.
       - name: Lint the release profile
         shell: ${{ matrix.shell }}
         run: cargo clippy --release --locked --workspace --all-targets -- -D warnings
@@ -120,6 +125,8 @@ jobs:
           -p requiem-icons -p requiem-assets -p requiem-asset-store -p requiem-asset-build
           -p requiem -p requiem-ui -p requiem-core -p requiem-plugin-host -p requiem-cli
 
+  # Project lints that clippy cannot express (lints/). They build on their own pinned nightly, so this
+  # compiles the workspace a second time under that toolchain.
   dylint:
     name: Project lints (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
@@ -189,6 +196,7 @@ jobs:
           key: ${{ matrix.name }}-dylint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'lints/**/Cargo.toml', 'lints/**/rust-toolchain.toml') }}
           restore-keys: ${{ matrix.name }}-dylint-
 
+      # pwsh on Windows: Git Bash's link.exe would shadow MSVC's.
       - name: Install Dylint (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

@@ -341,8 +341,11 @@ fn fallback(message: &Message) -> String {
     String::new()
 }
 
+/// The message as plain text for a notification: markdown removed, and mentions, channels
+/// and custom emoji written out as `@Name`, `#channel` and `:name:`.
 pub fn unparse(state: &AppState, content: &str, guild_id: Option<Id<GuildMarker>>) -> String {
-
+    // Tokens are swapped for placeholders (private-use marks around an index) so the
+    // markdown pass can't read a `_` in `@some_name` as italics, then written back.
     let mut shielded = String::with_capacity(content.len());
     let mut tokens: Vec<String> = Vec::new();
     let mut rest = content;
@@ -357,7 +360,7 @@ pub fn unparse(state: &AppState, content: &str, guild_id: Option<Id<GuildMarker>
         let inner = &tail[1..end];
         let text = match replacement(state, inner, guild_id) {
             Some(text) => text,
-
+            // `<https://...>` only hides the embed; the address is what reads.
             None if inner.starts_with("http://") || inner.starts_with("https://") => {
                 inner.to_string()
             }

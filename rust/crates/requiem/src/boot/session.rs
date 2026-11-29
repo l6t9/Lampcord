@@ -29,6 +29,7 @@ use requiem_ui::widget::primitives::BoxWidget;
 use crate::{background_main, ActiveSession, BackgroundReceivers, SessionTasks};
 use super::Services;
 
+/// Everything `make_start_session` needs to bring a session up.
 pub(crate) struct SessionEnv {
     pub state: AppState,
     pub signals: RootSignals,
@@ -41,6 +42,8 @@ pub(crate) struct SessionEnv {
     pub compose_tx: mpsc::UnboundedSender<ComposedMessage>,
 }
 
+/// Returns the function that starts a session on an instance: it builds the REST client, mounts
+/// the app UI and spawns the background tasks.
 pub(crate) fn make_start_session(
     env: SessionEnv,
 ) -> Rc<dyn Fn(&mut WidgetTree, Instance, String)> {
@@ -143,6 +146,7 @@ pub(crate) fn make_start_session(
     )
 }
 
+/// Everything `make_end_session` needs to tear a session down and show the login screen again.
 pub(crate) struct LogoutEnv {
     pub current_session: Rc<RefCell<Option<ActiveSession>>>,
     pub runtime: Arc<Runtime>,
@@ -155,6 +159,7 @@ pub(crate) struct LogoutEnv {
     pub auth_ctx: features_auth::AuthContext,
 }
 
+/// Returns the function that logs out of the running session.
 pub(crate) fn make_end_session(env: LogoutEnv) -> Rc<dyn Fn(&mut WidgetTree)> {
     let LogoutEnv {
         current_session,
@@ -181,6 +186,7 @@ pub(crate) fn make_end_session(env: LogoutEnv) -> Rc<dyn Fn(&mut WidgetTree)> {
     })
 }
 
+/// Stops the session's tasks, tells the server, and forgets the stored token.
 fn stop_session(runtime: &Runtime, session: &ActiveSession) {
     log::info!("logging out of instance \"{}\"", session.instance.name);
 
@@ -207,6 +213,7 @@ fn stop_session(runtime: &Runtime, session: &ActiveSession) {
     }
 }
 
+/// Clears everything the signed-in UI left behind, so the next login starts clean.
 fn reset_ui_state(
     state: &AppState,
     queries: &Rc<RefCell<Option<QueryClient>>>,

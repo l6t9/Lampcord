@@ -118,6 +118,8 @@ pub fn frame_sized(
     )
 }
 
+/// A still/animated frame pair keyed by URL rather than an emoji id. Cosmetics
+/// use this so their hover motion shares the emoji frame budget and decoder.
 pub fn frame_urls(
     images: &ImageCache,
     still_url: &str,
@@ -427,6 +429,8 @@ impl Widget for EmojiImageWidget {
     }
 }
 
+/// A hover-activated cosmetic image. The static asset is used at rest so the
+/// animation only costs frames while the pointer is over its parent.
 pub struct AnimatedUrlWidget {
     still_url: String,
     animated_url: String,

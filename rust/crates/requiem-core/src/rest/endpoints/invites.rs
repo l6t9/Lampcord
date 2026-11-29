@@ -202,12 +202,14 @@ pub enum Validate<'a> {
     Omit,
 }
 
+/// Discord's code for a server that already has as many invites as it may.
 pub const TOO_MANY_INVITES: u64 = 30016;
 
+/// What a create request came to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Created {
     Code(String),
-
+    /// The server is at its invite limit.
     TooMany,
 }
 

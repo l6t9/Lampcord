@@ -32,6 +32,9 @@ pub fn apply_stylesheet(tree: &mut WidgetTree, rules: &[StyleRule]) {
     recompute(tree);
 }
 
+/// Theme tokens are resolved when the index is built. A live switch leaves the
+/// parsed rules in place and only rebuilds the resolved values. Popouts share
+/// this index, so the resolved values live in one cell every window reads.
 pub fn refresh_theme(tree: &mut WidgetTree) -> bool {
     let Some(index) = tree.rules.clone() else {
         return false;
@@ -509,7 +512,7 @@ pub fn custom_properties_for(rules: &[StyleRule], theme: &str) -> HashMap<String
             }
         }
     }
-
+    // Runtime palette overrides win over both the base tokens and theme class.
     for (name, value) in crate::theme_overrides_snapshot() {
         props.insert(name, value);
     }
@@ -737,7 +740,7 @@ pub(super) fn apply_declaration(computed: &mut ComputedStyle, name: &str, value:
             computed.filter = values::parse_filter(value);
         }
         "mix-blend-mode" => {
-
+            // `normal` and anything unknown mean no blend mode.
             computed.blend_mode = super::BlendMode::parse(value);
         }
         "transform" => {
@@ -939,6 +942,8 @@ pub(super) fn apply_declaration(computed: &mut ComputedStyle, name: &str, value:
     }
 }
 
+/// `overflow: <x> [<y>]`: one value sets both axes, two set x then y. A value the engine
+/// doesn't know drops the whole declaration, as in CSS.
 fn parse_overflow_shorthand(value: &str) -> Option<(Overflow, Overflow)> {
     let mut parts = value.split_whitespace();
     let x = parse_overflow(parts.next()?)?;

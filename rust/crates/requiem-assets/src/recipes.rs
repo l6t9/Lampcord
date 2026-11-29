@@ -1,5 +1,6 @@
 use crate::resolve::Recipe;
 
+
 fn icon(name: &str, export: &str) -> Recipe {
     Recipe::SvgComponent {
         name: name.into(),

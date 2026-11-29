@@ -24,6 +24,9 @@ pub struct FallbackIcon {
     pub width_fraction: f32,
 }
 
+/// Draws a fallback icon in white, centered in `rect` and `width_fraction` of its width
+/// across. Shared by the avatar widget and the default-avatar images made for places
+/// that can't use the widget (notifications).
 pub fn draw_fallback_icon(
     canvas: &Canvas,
     art: &svg_icon::ParsedSvg,
@@ -47,6 +50,7 @@ pub fn draw_fallback_icon(
     canvas.restore();
 }
 
+/// A square avatar image: `icon` on `background`, with the same drawing the widget uses.
 pub fn render_fallback_avatar(background: Color, icon: FallbackIcon, size: i32) -> Option<Image> {
     let mut surface = surfaces::raster_n32_premul((size, size))?;
     let canvas = surface.canvas();

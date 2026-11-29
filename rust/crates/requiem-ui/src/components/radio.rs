@@ -18,6 +18,7 @@ pub struct RadioOption {
     pub value: String,
     pub label: String,
 
+    /// Selected when `on`. The group does not enforce a single selection.
     pub state: ToggleState,
 
     pub description: Option<String>,
@@ -26,6 +27,7 @@ pub struct RadioOption {
 
     pub disabled: bool,
 
+    /// `**bold**` in `label` renders as bold.
     pub markup: bool,
 }
 
@@ -63,6 +65,7 @@ impl RadioOption {
     }
 }
 
+/// Selected option `value`.
 pub struct RadioOnChange(pub Rc<dyn Fn(String)>);
 
 impl<F: Fn(String) + 'static> From<F> for RadioOnChange {

@@ -45,6 +45,7 @@ pub async fn remove_reaction(
     Ok(())
 }
 
+/// The users behind an aggregate reaction, for the hover tooltip and reactor list.
 pub async fn get_reaction_users(
     http: &HttpClient,
     channel_id: Id<ChannelMarker>,

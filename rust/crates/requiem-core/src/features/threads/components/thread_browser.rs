@@ -1,3 +1,7 @@
+//! Discord's thread browser: a popout under the header's Threads button, or a
+//! modal from "See all threads" in a thread-created message. Joined and other
+//! active threads come from the store; older (archived) threads and name
+//! searches come from `/threads/search`.
 
 use crate::models;
 use crate::rest::endpoints::threads as endpoints_threads;
@@ -42,6 +46,7 @@ use crate::ui_tsx::{self, Tsx, UiAction};
 use requiem_tsx::{StateQueries, Value, to_value};
 use requiem_ui::icons::{THREAD, X_SMALL};
 
+/// The virtual list loads the next archived page this close to the end.
 const LOAD_AHEAD: f32 = 200.0;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -79,7 +84,7 @@ thread_local! {
     static QUERY: Signal<String> = signal(String::new());
     static SEARCH: Signal<Search> = signal(Search::Idle);
     static ARCHIVED: Signal<Archived> = signal(Archived::default());
-
+    /// Newest messages that came with search and archive pages.
     static RECENT: Signal<HashMap<Id<ChannelMarker>, Message>> = signal(HashMap::new());
     static SCROLL: Cell<f32> = const { Cell::new(0.0) };
 }
@@ -125,6 +130,8 @@ pub fn open_modal(channel_id: Id<ChannelMarker>) {
     open(channel_id, Context::Modal);
 }
 
+/// The channel header's Threads button. Discord's popout sits below it,
+/// right-aligned, and does not flip.
 pub fn header_button(channel: &Channel) -> Option<Node> {
     if channel.is_thread() || !matches!(channel.kind, 0 | 5) {
         return None;
@@ -361,6 +368,7 @@ fn load_archived(env: &HomeEnv, channel_id: Id<ChannelMarker>) {
     );
 }
 
+/// Takes a search page's membership and newest messages; returns its ids.
 fn absorb(state: &state::AppState, page: &ThreadSearch) -> Vec<Id<ChannelMarker>> {
     let me = state
         .users
@@ -391,6 +399,8 @@ fn absorb(state: &state::AppState, page: &ThreadSearch) -> Vec<Id<ChannelMarker>
     page.threads.iter().map(|thread| thread.id).collect()
 }
 
+/// Discord's `useActiveThreads`: viewable active threads of the channel,
+/// newest message first, split into joined and not.
 fn active_threads(env: &HomeEnv, channel: &Channel) -> (Vec<Channel>, Vec<Channel>) {
     if let Some(guild_id) = channel.guild_id {
         env.state.channels.by_guild.watch(&guild_id);
@@ -479,7 +489,8 @@ fn sections(env: &HomeEnv, channel: &Channel, can_read: bool, can_create: bool) 
             column = column.child(row(env, thread));
         }
     }
-
+    // Discord's list reserves 64px for every section after the first but
+    // draws its header in 32, so each one leaves 32px at the end.
     let column = column.style(format!(
         "padding-bottom: {}px",
         8 + 32 * (shown_sections - 1)
@@ -587,6 +598,8 @@ fn empty_state(channel: &Channel, can_create: bool) -> Node {
     empty
 }
 
+/// Discord's `ThreadBrowserRow`: name, then the newest message (active) or
+/// who started it (archived).
 fn tsx_rows_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| env::var_os("REQUIEM_TSX_ROWS").is_none_or(|value| value != "0"))

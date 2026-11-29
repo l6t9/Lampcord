@@ -58,6 +58,7 @@ pub struct AutocompleteTrigger {
     pub trigger_char: char,
     pub candidates: Vec<AutocompleteCandidate>,
 
+    /// The trigger only opens a popup at the start of the text.
     pub only_at_message_start: bool,
 
     pub chip_background: Option<Color>,
@@ -65,8 +66,10 @@ pub struct AutocompleteTrigger {
 
     pub popup_label: String,
 
+    /// The query may contain spaces. A trigger that is not multi-word stops at the first space.
     pub multi_word: bool,
 
+    /// The query is the whole field, not the token after the trigger.
     pub whole_text: bool,
 }
 
@@ -90,12 +93,15 @@ pub struct AutocompleteCandidate {
 
     pub name_color: Option<Color>,
 
+    /// Text inserted on select. `None` inserts `display`.
     pub token: Option<String>,
 
+    /// The inserted token keeps the trigger character.
     pub show_trigger: bool,
 
     pub section_label: Option<String>,
 
+    /// Runs instead of inserting `token` when set.
     pub on_select: Option<Rc<dyn Fn()>>,
 }
 
@@ -105,6 +111,7 @@ pub struct DynamicAutocomplete {
 
     pub popup_label: String,
 
+    /// Search waits until the query is at least this long.
     pub min_query_len: usize,
 
     pub search: Rc<dyn Fn(&str) -> Vec<DynamicMatch>>,

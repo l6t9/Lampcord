@@ -342,6 +342,8 @@ fn run_splash_helper() -> SplashOutcome {
     }
 }
 
+/// Fetches Discord's assets, showing the splash window first when they need downloading.
+/// Returns `Ok(false)` when the user quit from the splash screen.
 fn load_assets(runtime: &Runtime) -> Result<bool, RunError> {
     let config = requiem::assets_config();
 
@@ -519,6 +521,7 @@ fn run() -> Result<(), RunError> {
     app.run().map_err(RunError::EventLoop)
 }
 
+/// Hands the event-loop proxy to everything that posts events to the UI thread.
 fn connect_proxy(
     app: &App<AppEvent>,
     services: &Services,
@@ -550,6 +553,8 @@ fn connect_proxy(
     *services.emoji_insert_proxy.borrow_mut() = Some(proxy);
 }
 
+/// Debug: replays `{"t": "MESSAGE_CREATE", "d": {..}}` from `path` as a gateway
+/// event each time the file changes, standing in for the web client's dispatcher.
 fn spawn_gateway_spoof(path: PathBuf, proxy: EventLoopProxy<AppEvent>) {
     tokio::spawn(async move {
         let mut seen = None;
@@ -774,6 +779,8 @@ async fn background_main(
 
             presence_local::connection_open(stored, custom);
 
+            // A synced theme is authoritative on login: pull the account value
+            // so another device's choice wins instead of the last local one.
             if prefs::sync_theme_across_devices() {
                 let http = http.clone();
                 let wake = proxy.clone();
@@ -837,7 +844,7 @@ fn notify_incoming_message(
                     .as_deref()
                     .and_then(|url| images?.get_or_decode_image(url))
                     .or_else(|| {
-
+                        // No avatar of their own: the default one, in their color.
                         notification.icon_url.is_none().then(|| {
                             let discriminator = state
                                 .users
@@ -852,7 +859,8 @@ fn notify_incoming_message(
                     });
                 match (avatar, notification.icon_url.clone(), images) {
                     (None, Some(url), Some(images)) => {
-
+                        // First sight of this avatar: it is still downloading. Wait for it
+                        // off the UI thread rather than showing the toast without one.
                         let probe = images.loaded_bytes_probe();
                         thread::spawn(move || {
                             let bytes = (0..30).find_map(|_| {
@@ -1266,6 +1274,8 @@ fn init_log() {
         path.unwrap_or_else(|| "<stderr>".into()).display()
     );
 
+    // A panic would otherwise reach only stderr, which a windowed build doesn't show, and
+    // the log would just end.
     let previous = panic::take_hook();
     panic::set_hook(Box::new(move |info| {
         log::error!(

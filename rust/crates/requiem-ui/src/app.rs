@@ -1585,6 +1585,8 @@ impl<T: 'static> AppHandler<T> {
             layout::compute_layout(&mut self.tree, layout_space)
         });
 
+        // Rebuilds, scrolling and relayout move content under a pointer that isn't moving, and
+        // hover is otherwise only resolved on mouse moves. Re-resolve it on the settled layout.
         if self.pointer_in_window && self.tree.pointer_capture.is_none() {
             let (x, y) = self.cursor_pos;
             if paint::hover_out_of_date(&self.tree, x, y) {

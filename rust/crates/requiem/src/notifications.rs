@@ -18,6 +18,7 @@ const MAX_PER_CHANNEL: usize = 20;
 #[cfg(windows)]
 const AUMID: &str = "Requiem.Client";
 
+/// The name notifications are shown under.
 const APP_NAME: &str = "Requiem";
 
 type OnClick = Arc<dyn Fn(Id<ChannelMarker>) + Send + Sync>;
@@ -145,6 +146,8 @@ pub fn clear_channel(channel_id: Id<ChannelMarker>) {
     let _ = had;
 }
 
+/// Notifications where there is no Windows toast API: the desktop's own notifier, run as a
+/// child process. They carry no click handler, so they don't jump to the channel.
 #[cfg(not(windows))]
 mod desktop {
     use std::path::Path;
@@ -179,7 +182,7 @@ mod desktop {
         command
             .arg(format!("--app-name={}", super::APP_NAME))
             .arg("--category=im.received")
-
+            // A newer message from the same channel replaces the one on screen.
             .arg(format!(
                 "--hint=string:x-canonical-private-synchronous:requiem-{}",
                 notification.channel_id.get()
@@ -234,7 +237,7 @@ mod platform {
         let mut key: HKEY = ptr::null_mut();
 
         // SAFETY: every pointer is a NUL-terminated UTF-16 buffer (or the key handle just returned
-
+        // by RegCreateKeyW) that outlives its call, and `name`'s byte length matches the buffer.
         unsafe {
             if RegCreateKeyW(HKEY_CURRENT_USER, path.as_ptr(), &mut key) == 0 {
                 let name = wide(APP_NAME);

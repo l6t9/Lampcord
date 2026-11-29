@@ -5,6 +5,8 @@ use super::id::{
     marker::{GuildMarker, StickerMarker},
 };
 
+/// A sticker from a guild's sticker list. Discord sends these on `READY` and
+/// `GUILD_CREATE`, and refreshes them with `GUILD_STICKERS_UPDATE`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Sticker {
     pub id: Id<StickerMarker>,
@@ -22,7 +24,8 @@ fn available_by_default() -> bool {
 }
 
 impl Sticker {
-
+    /// Discord's sticker CDN is keyed by the snowflake and format; guild stickers
+    /// don't ship a separate asset hash.
     pub fn image_url(&self) -> String {
         let extension = if self.format_type == 2 { "gif" } else { "png" };
         format!(

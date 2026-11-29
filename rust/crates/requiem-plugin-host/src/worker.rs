@@ -233,7 +233,8 @@ impl Worker {
         ));
         if cached.exists() {
             // SAFETY: the cache file is only written below, from `Component::serialize` for this
-
+            // engine, and its name embeds the wasm hash and the engine compatibility hash, so the
+            // bytes are a trusted precompiled artifact for this configuration.
             match unsafe { Component::deserialize_file(&self.engine, &cached) } {
                 Ok(component) => return Ok(component),
                 Err(err) => {

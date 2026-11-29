@@ -27,47 +27,62 @@ pub struct MessageTextProps {
     pub color: Color,
 
     pub fonts: Option<TextFonts>,
-
+    /// User id to display name, for `<@id>` tokens.
     pub mentions: Rc<HashMap<u64, String>>,
-
+    /// Channel id to name, for `<#id>` tokens.
     pub channels: Rc<HashMap<u64, String>>,
 
+    /// Role id to name and color, for `<@&id>` tokens.
     pub roles: Rc<HashMap<u64, (String, Option<Color>)>>,
 
+    /// `@everyone`, `@here`, and role-less mentions highlight when set.
     pub special_mentions: bool,
 
     pub on_mention:
         Option<Rc<dyn Fn(primitives::MentionTarget, widget::AbsoluteRect)>>,
 
+    /// Reuses a previous wrap measurement for `cache_key`.
     pub measure_cache: Option<Rc<MeasureCache>>,
     pub cache_key: Option<u64>,
 
+    /// Resolves a unicode emoji to an image. `None` leaves the glyph as text.
     pub emoji_provider: Option<EmojiProvider>,
 
+    /// Resolves `<:name:id>` tokens. `None` leaves them as text.
     pub custom_emoji: Option<primitives::CustomEmojiResolver>,
 
+    /// Which markdown spans to honor. `None` paints the string as plain text.
     pub markdown: Option<primitives::MarkdownFeatures>,
 
+    /// Emoji size relative to the font size. `None` uses 1.
     pub emoji_scale: Option<f32>,
 
     pub line_height: Option<f32>,
 
+    /// Substrings drawn with the highlight wash, case-insensitive.
     pub highlights: Vec<String>,
 
     pub on_emoji_click: Option<primitives::EmojiClickHandler>,
 
+    /// Emoji occupy a square of the line height instead of the glyph's own width.
     pub emoji_in_box: bool,
 
+    /// Link color and font weight. `None` uses the body style.
     pub link_style: Option<(Color, u16)>,
 
+    /// Colors for particular link targets, over `link_style`'s, e.g. a
+    /// system message's author in their role color.
     pub link_colors: Vec<(String, Color)>,
 
     pub on_link: Option<Rc<dyn Fn(&str, widget::AbsoluteRect)>>,
 
+    /// Takes no clicks or hover: for previews that sit inside something clickable.
     pub inert: bool,
 
+    /// `(edited)` label and its tooltip, drawn after the text.
     pub edited: Option<(String, String)>,
 
+    /// Bumps a repaint when an emoji image arrives after first layout.
     pub image_tick: Option<signal::Signal<u64>>,
 }
 
@@ -295,6 +310,7 @@ impl Shared {
         }
     }
 
+    /// A bar flush with the text's left edge, the quoted text 16px in.
     fn quote(&self, content: &str) -> Node {
         let bar = boxed().style(format!(
             "width: {QUOTE_BAR_WIDTH}px; flex: none; border-radius: {QUOTE_BAR_WIDTH}px; background-color: {}",
@@ -318,7 +334,8 @@ impl Shared {
     fn list(&self, list: &List, level: usize) -> Node {
         let props = &self.props;
         let line_height = props.line_height.unwrap_or(props.size * 1.2);
-
+        // The static Discord constants are only paint fallbacks. Resolve the
+        // live token here so list markers follow dynamic color like the text.
         let marker_color = if props.color == TEXT_DEFAULT {
             text_default()
         } else if props.color == TEXT_STRONG {

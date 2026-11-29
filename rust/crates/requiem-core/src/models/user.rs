@@ -5,6 +5,9 @@ use super::id::{
     marker::{GuildMarker, UserMarker},
 };
 
+/// Discord sends SKU ids as numeric snowflakes on the gateway but as strings
+/// in some REST payloads. Accept both so a cosmetic field never invalidates a
+/// whole user or READY payload.
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum SkuId {

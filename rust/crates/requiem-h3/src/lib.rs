@@ -109,7 +109,7 @@ pub fn quic_ssl(
         return Ok((ssl, remembered));
     }
     // SAFETY: `ssl` is the live handle built just above, and TRUST_ANCHORS is a static byte slice
-
+    // that BoringSSL copies.
     let ok = unsafe {
         btls_sys::SSL_set1_requested_trust_anchors(
             ssl.as_ptr(),

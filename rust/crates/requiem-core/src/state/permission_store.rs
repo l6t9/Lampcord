@@ -75,6 +75,8 @@ impl PermissionStore {
         roles
     }
 
+    /// A role by id alone, for places that only carry the id (a mention in a
+    /// message, a reply preview). Not tracked: roles change rarely.
     pub fn role(&self, role_id: Id<RoleMarker>) -> Option<Role> {
         self.roles
             .with_untracked(|all| all.values().find_map(|roles| roles.get(&role_id).cloned()))

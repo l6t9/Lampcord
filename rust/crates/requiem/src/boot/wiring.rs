@@ -34,6 +34,9 @@ use winit::event_loop::EventLoopProxy;
 use crate::AppEvent;
 use super::{Senders, Services};
 
+/// Fills in the callbacks that need more than the signals themselves: channel selection, the voice
+/// toggles, settings, presence, profile popouts and the context menu. Returns the root signals and
+/// the function that re-arms the custom-status expiry timer.
 pub(crate) fn wire_callbacks(
     mut signals: RootSignals,
     state: &AppState,
@@ -55,6 +58,7 @@ pub(crate) fn wire_callbacks(
     (signals, arm_custom_status_expiry)
 }
 
+/// Jumping to a search hit selects its channel first when it is not the open one.
 pub(crate) fn wire_search_jump(signals: &RootSignals) {
     *signals.search.on_jump.borrow_mut() = {
         let (select, selected) = (
@@ -162,6 +166,7 @@ fn install_image_picker() {
     }));
 }
 
+/// The settings modal: opening, closing, jumping to the profile page, and logging out.
 fn wire_settings(
     signals: &mut RootSignals,
     proxy_slot: &Arc<Mutex<Option<EventLoopProxy<AppEvent>>>>,
@@ -200,6 +205,8 @@ fn wire_settings(
     };
 }
 
+/// Own status and custom status, with the timer that clears an expiring custom status. Returns
+/// the function that (re)arms that timer.
 fn wire_presence(
     signals: &mut RootSignals,
     state: &AppState,

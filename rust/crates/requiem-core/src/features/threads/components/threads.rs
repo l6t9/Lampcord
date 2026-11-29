@@ -516,6 +516,8 @@ pub fn system_body(
     column
 }
 
+/// The curved line from the avatar column down to the thread card (Discord's
+/// `.cozy.hasThread::after`). Its row needs the `HAS_THREAD` class.
 pub fn spine(message: &models::Message, system: bool) -> Node {
     let mut spine = div().class(cls::SPINE);
     if system {
@@ -526,6 +528,8 @@ pub fn spine(message: &models::Message, system: bool) -> Node {
     spine
 }
 
+/// The card under a message that started a thread, or under the
+/// thread-created system message. The thread shares the message's id.
 pub fn thread_card(message: &models::Message, system: bool) -> Option<Node> {
     if !message.has_flag(message_flags::HAS_THREAD) {
         return None;
@@ -580,6 +584,8 @@ pub fn thread_card(message: &models::Message, system: bool) -> Option<Node> {
     Some(card)
 }
 
+// Discord's label: "See Thread ›" while empty, counts capped at 50+ for
+// threads from before message counts were tracked.
 fn message_count_label(thread: &Channel) -> String {
     const COUNT_TRACKED_SINCE: u64 = 992_549_565_104_128_000;
     let count = thread.message_count;
@@ -600,6 +606,7 @@ fn message_count_label(thread: &Channel) -> String {
     }
 }
 
+/// When the thread was last active: its newest message, else its creation.
 pub fn last_activity_ms(state: &state::AppState, thread: &Channel) -> i64 {
     let last_message = state
         .read_states
@@ -634,6 +641,7 @@ pub fn archived_activity_ms(state: &state::AppState, thread: &Channel) -> i64 {
         .unwrap_or_else(|| time::now_ms() as i64)
 }
 
+/// Discord's short relative time ("5m ago", "3d ago").
 pub fn ago(unix_ms: i64) -> String {
     let seconds = (time::now_ms() as i64 - unix_ms).max(0) / 1000;
     match seconds {
@@ -683,6 +691,8 @@ fn card_bottom_line(env: &HomeEnv, thread: &Channel) -> Node {
     }
 }
 
+/// Avatar, name and one line of a thread's newest message (Discord's
+/// `threadMessageAccessory`).
 pub fn recent_message(env: &HomeEnv, thread: &Channel, message: &models::Message) -> Node {
     let author = env.state.users.resolve(&message.author);
     let mut avatar = ui::user_avatar_props(author.id, &author.discriminator, &env.fonts);

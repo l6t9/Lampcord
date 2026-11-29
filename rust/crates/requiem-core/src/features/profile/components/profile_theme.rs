@@ -7,13 +7,16 @@ use crate::ui::author_style::{NameFill, display_name_fill};
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ProfileColors {
-
+    /// The two colors bought with Nitro. Accent colors and avatar-derived
+    /// colors are deliberately excluded: only an explicit profile theme should
+    /// tint a profile card.
     pub theme: Option<(Color, Color)>,
     pub name_color: Option<Color>,
 }
 
 fn rgb(value: i64) -> Color {
-
+    // Discord writes theme colors as 24-bit values even when the JSON number
+    // is negative (e.g. 0xff00ff00 arrives as -16711936).
     let value = (value as u32) & 0x00ff_ffff;
     Color::from_argb(
         255,
@@ -57,6 +60,8 @@ fn meta_theme(meta: Option<&ProfileMeta>) -> Option<(Color, Color)> {
 
 const THREE_Y_THREE_HEADER: [char; 3] = ['\u{e0033}', '\u{e0079}', '\u{e0033}'];
 
+/// The hidden `3y3` profile payload is stored as Unicode tag characters in a
+/// bio. Decode it the same way the mobile client does.
 fn decode_three_y_three(bio: &str) -> Option<String> {
     let chars: Vec<char> = bio.chars().collect();
     let start = chars
@@ -151,6 +156,7 @@ fn profile_name_styles(profile: &UserProfile) -> Option<&DisplayNameStyles> {
         .or(profile.user.display_name_styles.as_ref())
 }
 
+/// The default profile grey, matching the modal's background token.
 pub fn default_background() -> Color {
     requiem_ui::colors::token(
         "background-base-lower",
@@ -158,6 +164,7 @@ pub fn default_background() -> Color {
     )
 }
 
+/// Every color stop of a Nitro display-name style, for gradient text.
 pub fn name_fill(profile: &UserProfile) -> Option<NameFill> {
     display_name_fill(profile_name_styles(profile))
 }
@@ -190,6 +197,9 @@ fn merge_meta(base: &mut Option<ProfileMeta>, source: Option<&ProfileMeta>) {
     }
 }
 
+/// Popout/modal REST views are compact and can omit Nitro theme metadata. The
+/// plain view is authoritative for colors, so merge only its cosmetic fields
+/// into the compact response instead of replacing the popout payload.
 pub fn merge_theme_from(mut base: UserProfile, source: Option<&UserProfile>) -> UserProfile {
     let Some(source) = source else {
         return base;
@@ -200,7 +210,8 @@ pub fn merge_theme_from(mut base: UserProfile, source: Option<&UserProfile>) -> 
     if source.user.display_name_styles.is_some() {
         base.user.display_name_styles = source.user.display_name_styles.clone();
     }
-
+    // Compact popout payloads often omit avatar decorations; the plain profile
+    // is authoritative for cosmetics too.
     if source.user.avatar_decoration_data.is_some() {
         base.user.avatar_decoration_data = source.user.avatar_decoration_data.clone();
     }
@@ -220,6 +231,9 @@ pub fn merge_theme_from(mut base: UserProfile, source: Option<&UserProfile>) -> 
     base
 }
 
+/// The global plain profile is authoritative for Nitro colors. Guild-scoped
+/// plain responses often omit `user_profile.theme_colors`, so copy the global
+/// values after cosmetic merging and stop a stale guild theme from winning.
 pub fn merge_colors_from(mut base: UserProfile, global: &UserProfile) -> UserProfile {
     if base.user.avatar_decoration_data.is_none() {
         base.user.avatar_decoration_data = global.user.avatar_decoration_data.clone();
@@ -245,8 +259,12 @@ pub fn merge_colors_from(mut base: UserProfile, global: &UserProfile) -> UserPro
     base
 }
 
+/// Resolve colors for a real profile. Only explicit Nitro profile colors become
+/// a theme; the account accent color is not a substitute for them.
 pub fn resolve(profile: &UserProfile) -> ProfileColors {
-
+    // Profile settings previews `theme_colors` directly. Keep that field
+    // authoritative everywhere else too: the hidden 3y3 bio payload is only a
+    // fallback for old profiles that never stored an explicit theme.
     let theme = meta_theme(profile.guild_member_profile.as_ref())
         .or_else(|| meta_theme(profile.user_profile.as_ref()))
         .or_else(|| custom_theme(profile));
@@ -255,6 +273,8 @@ pub fn resolve(profile: &UserProfile) -> ProfileColors {
     ProfileColors { theme, name_color }
 }
 
+/// Keep the single-color accent path for callers that deliberately render
+/// accent-derived surfaces, such as the legacy profile preview.
 pub fn accent_theme(profile: &UserProfile) -> Option<(Color, Color)> {
     let accent = rgb(profile.user.accent_color?);
     Some((accent, darken(accent)))

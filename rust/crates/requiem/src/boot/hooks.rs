@@ -67,6 +67,8 @@ use requiem_ui::waker::FrameWaker;
 use crate::AppEvent;
 use super::EventHandler;
 
+/// Closes the popouts a click outside of them should dismiss, and handles the attach button's
+/// double click.
 pub(crate) fn mouse_down_hook(
     signals: &RootSignals,
     auth_state: &AuthState,
@@ -157,7 +159,8 @@ fn handle_attach_press(
     attach_selected_channel: &Signal<Option<Id<ChannelMarker>>>,
     last_attach_press: &Cell<Option<Instant>>,
 ) {
-
+    // The menu's backdrop takes the second click of a double click, so spot
+    // it here by position: a double click on the + button goes straight to upload.
     let (press_x, press_y) = paint::last_press();
     let on_attach_button = paint::rect_of_dom_id(tree, attachments::MENU_BUTTON_DOM_ID)
         .is_some_and(|rect| rect.contains(press_x, press_y));
@@ -246,6 +249,7 @@ fn dismiss_floating_panels(
     }
 }
 
+/// Typing with nothing focused goes to the message under the cursor, or else to the composer.
 pub(crate) fn text_fallback_hook(
     modal_open: &Rc<dyn Fn() -> bool>,
     state: &AppState,
@@ -291,6 +295,7 @@ pub(crate) fn resize_hook(signals: &RootSignals) -> impl FnMut(f32, f32) + 'stat
     move |_width, _height| profile_popout_window_resize_tick.update(|n| *n += 1)
 }
 
+/// Registers every popout with the escape-key stack.
 pub(crate) fn register_popouts(signals: &RootSignals) {
     let picker = signals.emoji_picker.open.clone();
     popouts::register(
@@ -369,6 +374,7 @@ pub(crate) fn register_popouts(signals: &RootSignals) {
     );
 }
 
+/// Whether a modal dialog is up, which disables the composer shortcuts behind it.
 pub(crate) fn make_modal_open(signals: &RootSignals) -> Rc<dyn Fn() -> bool> {
     let overlays = signals.profile_popout.overlays.clone();
     let custom_status = signals.account_popout.custom_status.clone();
@@ -403,6 +409,7 @@ pub(crate) fn make_modal_open(signals: &RootSignals) -> Rc<dyn Fn() -> bool> {
     })
 }
 
+/// The state the named-key hook (arrows, escape, edit shortcuts) reads.
 #[derive(Clone)]
 struct KeyEnv {
     modal_open: Rc<dyn Fn() -> bool>,
@@ -442,7 +449,7 @@ pub(crate) fn named_key_hook(
 }
 
 impl KeyEnv {
-
+    /// Returns whether the key was handled, which stops the normal key dispatch.
     fn on_key(&self, tree: &mut WidgetTree, key: NamedKey) -> bool {
         if self.message_keys(tree, key) {
             return true;
@@ -458,6 +465,7 @@ impl KeyEnv {
             || self.escape_to_composer(tree)
     }
 
+    /// The context menu's own keys, and the message list's keyboard navigation.
     fn message_keys(&self, tree: &mut WidgetTree, key: NamedKey) -> bool {
         let viewer = &self.viewer;
         let (key_state, key_selected) = (&self.state, &self.selected_channel);
@@ -487,6 +495,7 @@ impl KeyEnv {
         false
     }
 
+    /// While the media viewer is open it owns the arrow keys and escape.
     fn viewer_key(&self, key: NamedKey) -> Option<bool> {
         let viewer = &self.viewer;
         if !viewer.is_open() {
@@ -503,6 +512,7 @@ impl KeyEnv {
         Some(true)
     }
 
+    /// Escape closes the topmost of the app-level dialogs.
     fn dismiss_global_dialogs(&self) -> bool {
         let (key_state, key_selected) = (&self.state, &self.selected_channel);
         if emoji_style_menu::is_open() {
@@ -556,6 +566,8 @@ impl KeyEnv {
         false
     }
 
+    /// Escape closes the topmost settings-related surface: color popouts, popouts, guild settings,
+    /// attachment dialogs, profile dialogs and the settings modal itself.
     fn dismiss_settings_surfaces(&self) -> bool {
         let KeyEnv {
             fullscreen_video,
@@ -661,6 +673,8 @@ impl KeyEnv {
         false
     }
 
+    /// With nothing left to close, escape jumps the message list to the present and focuses the
+    /// composer.
     fn escape_to_composer(&self, tree: &mut WidgetTree) -> bool {
         let escape_modal_open = &self.modal_open;
         let escape_state = &self.state;
@@ -688,6 +702,7 @@ impl KeyEnv {
     }
 }
 
+/// Dropping files on the window attaches them to the open channel (shift sends right away).
 pub(crate) fn file_drop_hook(
     signals: &RootSignals,
     state: &AppState,
@@ -747,6 +762,7 @@ pub(crate) fn file_drop_hook(
     }
 }
 
+/// What `build_app` hangs the hooks on.
 pub(crate) struct AppEnv<'a> {
     pub state: &'a AppState,
     pub signals: &'a RootSignals,
@@ -755,6 +771,7 @@ pub(crate) struct AppEnv<'a> {
     pub frame_waker: &'a FrameWaker,
 }
 
+/// Creates the application with the user-event handler and every input hook attached.
 pub(crate) fn build_app(
     tree: WidgetTree,
     handler: EventHandler,

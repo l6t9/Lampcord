@@ -1,10 +1,16 @@
+//! Global key state for push-to-talk off Windows.
+//!
+//! A shortcut is stored as Windows virtual-key codes whatever the OS, so a saved setting means
+//! the same thing everywhere. Each code maps to the platform's own key: a CoreGraphics key code
+//! on macOS, a keysym on X11. Wayland offers no global key state, so there nothing is ever down
+//! and the shortcut can't be recorded.
 
 struct Key {
     vk: u32,
     name: &'static str,
-
+    /// The macOS virtual key code (`kVK_*`).
     mac: u16,
-
+    /// The X11 keysym.
     keysym: u32,
 }
 
@@ -113,6 +119,8 @@ const KEYS: &[Key] = &[
     key(0xDE, "'", 39, 0x27),
 ];
 
+/// The mouse buttons a shortcut may include, as Windows names them: the middle button and
+/// the two side buttons.
 const MOUSE: &[(u32, &str)] = &[(0x04, "MOUSE 3"), (0x05, "MOUSE 4"), (0x06, "MOUSE 5")];
 
 fn find(vk: u32) -> Option<&'static Key> {
@@ -130,6 +138,7 @@ pub fn name(vk: u32) -> String {
     find(vk).map_or_else(|| format!("KEY {vk}"), |key| key.name.to_string())
 }
 
+/// Every key and button of a shortcut that is down right now.
 pub fn pressed() -> Vec<u32> {
     let state = platform::State::capture();
     KEYS.iter()
@@ -153,6 +162,7 @@ mod platform {
         fn CGEventSourceButtonState(state: i32, button: u32) -> bool;
     }
 
+    /// kCGEventSourceStateCombinedSessionState: what the user is doing now, whatever app has focus.
     const COMBINED_SESSION_STATE: i32 = 0;
 
     pub struct State;
@@ -164,7 +174,7 @@ mod platform {
 
         pub fn is_down(&self, vk: u32) -> bool {
             if let Some(index) = MOUSE.iter().position(|(code, _)| *code == vk) {
-
+                // Buttons are numbered from 0; the middle one is 2.
                 let button = 2 + index as u32;
                 // SAFETY: plain CoreGraphics query with no pointer arguments.
                 return unsafe { CGEventSourceButtonState(COMBINED_SESSION_STATE, button) };
@@ -195,7 +205,7 @@ mod platform {
     impl Drop for Connection {
         fn drop(&mut self) {
             // SAFETY: `display` was returned non-null by XOpenDisplay, is owned by this struct, and
-
+            // is closed exactly once here.
             unsafe { (self.xlib.XCloseDisplay)(self.display) };
         }
     }
@@ -228,7 +238,7 @@ mod platform {
                 let connection = slot.get_or_insert_with(|| {
                     let xlib = Xlib::open().ok()?;
                     // SAFETY: a null name makes Xlib use $DISPLAY; the result is null-checked
-
+                    // before it is used.
                     let display = unsafe { (xlib.XOpenDisplay)(ptr::null()) };
                     (!display.is_null()).then_some(Connection { xlib, display })
                 });
@@ -236,7 +246,8 @@ mod platform {
                     return none;
                 };
                 // SAFETY: `connection.display` is the open connection owned by `Connection`;
-
+                // `keymap` is the 32-byte buffer XQueryKeymap requires and the other out-parameters
+                // are valid locals.
                 unsafe {
                     let mut keymap = [0 as c_char; 32];
                     (connection.xlib.XQueryKeymap)(connection.display, keymap.as_mut_ptr());
@@ -265,7 +276,7 @@ mod platform {
         }
 
         pub fn is_down(&self, vk: u32) -> bool {
-
+            // The side buttons aren't in X's pointer mask; only the middle one is.
             if vk == 0x04 {
                 return self.middle_button;
             }
@@ -276,7 +287,7 @@ mod platform {
                 let slot = slot.borrow();
                 let connection = slot.as_ref()?.as_ref()?;
                 // SAFETY: `connection.display` is the open connection owned by `Connection`, and
-
+                // XKeysymToKeycode only reads it.
                 let code = unsafe {
                     (connection.xlib.XKeysymToKeycode)(connection.display, key.keysym.into())
                 };

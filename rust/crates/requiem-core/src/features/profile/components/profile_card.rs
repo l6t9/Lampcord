@@ -118,10 +118,15 @@ pub struct CardParts {
 
     pub header_extra: Vec<Node>,
 
+    /// Effect layers that play over the card, behind its content.
     pub header_layers: Vec<Node>,
 
+    /// Profile frame layers, as the back and front halves of an absolute
+    /// surface around the card. They are siblings of the card so they can
+    /// overhang it without affecting its measured height.
     pub frame_layers: Option<(Node, Node)>,
 
+    /// A nameplate at 40% opacity behind the whole card.
     pub background_layers: Vec<Node>,
 
     pub after_username: Vec<Node>,
@@ -130,6 +135,7 @@ pub struct CardParts {
 
     pub roomy_body: bool,
 
+    /// A callout above the name, e.g. that part of the profile failed to load.
     pub notice: Option<Node>,
 }
 
@@ -145,6 +151,7 @@ pub fn footer_slot(child: Node) -> Node {
         .child(child)
 }
 
+/// A user's bio with its inline markdown and emoji.
 pub fn bio_text(
     bio: &str,
     size: f32,
@@ -373,6 +380,9 @@ pub fn profile_card(
                 content.push(footer);
             }
 
+            // One positioned surface owns the gradient and the effect layers, so
+            // they resolve against the visible card instead of the outer panel
+            // (which also hosts the friend/more menus).
             let is_themed = themed.is_some();
             let mut card = div().class(cls::THEMED_PANEL_CARD);
             if is_themed {
@@ -380,7 +390,9 @@ pub fn profile_card(
             } else {
                 card = card.children(content);
             }
-
+            // Effects are decorative and must not contribute to the card's
+            // intrinsic height. Frames live on the surface around the card so
+            // they can wrap it instead of stretching it.
             if !overlay_layers.is_empty() {
                 card = card.child(
                     div()

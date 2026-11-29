@@ -28,7 +28,7 @@ use super::text::{TextProps, text};
 use super::container::div;
 
 #[derive(Default)]
-
+/// Current text after each edit.
 pub struct OnChange(pub Option<Box<dyn FnMut(&str)>>);
 
 impl<F: FnMut(&str) + 'static> From<F> for OnChange {
@@ -38,7 +38,7 @@ impl<F: FnMut(&str) + 'static> From<F> for OnChange {
 }
 
 #[derive(Default)]
-
+/// Enter. The string is the text at submit.
 pub struct OnSubmit(pub Option<Box<dyn FnMut(String)>>);
 
 impl<F: FnMut(String) + 'static> From<F> for OnSubmit {
@@ -48,7 +48,7 @@ impl<F: FnMut(String) + 'static> From<F> for OnSubmit {
 }
 
 #[derive(Default)]
-
+/// `true` on focus, `false` on blur.
 pub struct OnFocusChange(pub Option<Box<dyn FnMut(bool)>>);
 
 impl<F: FnMut(bool) + 'static> From<F> for OnFocusChange {
@@ -58,7 +58,7 @@ impl<F: FnMut(bool) + 'static> From<F> for OnFocusChange {
 }
 
 #[derive(Default)]
-
+/// Key, Shift, current text. Return `true` to consume the key.
 pub struct KeyHook(pub Option<Box<dyn FnMut(event::NamedKey, bool, &str) -> bool>>);
 
 impl<F: FnMut(event::NamedKey, bool, &str) -> bool + 'static> From<F> for KeyHook {
@@ -85,10 +85,12 @@ pub struct TextInputProps {
 
     pub dynamic_autocomplete: Vec<DynamicAutocomplete>,
 
+    /// Extra px the autocomplete popup may extend past the field, `(x, y)`.
     pub popup_outset: Option<(f32, f32)>,
 
     pub multiline: bool,
 
+    /// Soft wrap. Only applies when `multiline`.
     pub wrap: bool,
 
     pub focus_border_color: Option<Color>,
@@ -103,18 +105,23 @@ pub struct TextInputProps {
 
     pub code_highlighter: Option<primitives::CodeHighlighter>,
 
+    /// Paints bullets. The stored text is unchanged.
     pub password: bool,
 
     pub autofocus: bool,
 
     pub helper_text: Option<String>,
 
+    /// Char limit. Further input is dropped. `None` is unlimited.
     pub max_length: Option<usize>,
 
+    /// `current/max` under the field. Needs `max_length`.
     pub show_character_count: bool,
 
+    /// Clear button while the field has text.
     pub clearable: bool,
 
+    /// Focusable, but edits are ignored.
     pub read_only: bool,
 
     pub disabled: bool,
@@ -123,30 +130,39 @@ pub struct TextInputProps {
 
     pub trailing: Option<Node>,
 
+    /// Visible lines for a multiline field. `None` grows with the text.
     pub rows: Option<u32>,
 
+    /// Horizontal padding inside the field, `(left, right)` in px.
     pub insets: Option<(f32, f32)>,
 
     pub placeholder_font_size: Option<f32>,
 
+    /// Placeholder that can change without rebuilding the field. Wins over `placeholder`.
     pub placeholder_live: Option<Signal<String>>,
 
     pub line_height: Option<f32>,
 
     pub vertical_padding: Option<f32>,
 
+    /// Enter on an empty field submits only when this returns `true`.
     pub submit_when_empty: Option<Rc<dyn Fn() -> bool>>,
 
+    /// Paste is consumed, and the clipboard is not inserted, when this returns `true`.
     pub paste_override: Option<Rc<dyn Fn() -> bool>>,
 
     pub key_hook: KeyHook,
 
+    /// Arrow at the start or end, and Escape and Tab, before the field handles them.
     pub edge_hook: KeyHook,
 
+    /// Width follows the text instead of the container.
     pub auto_width: bool,
 
+    /// Rect the autocomplete popup must stay inside.
     pub popup_frame: Option<Signal<widget::AbsoluteRect>>,
 
+    /// No border, background, or padding. The field is just the text.
     pub bare: bool,
 }
 

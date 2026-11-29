@@ -482,6 +482,7 @@ struct ReactionRemoveEmojiWire {
     emoji: ReactionEmoji,
 }
 
+/// The text around byte `column` of `json`, for a parse error that only gives a position.
 fn error_context(json: &str, column: usize) -> String {
     let mut start = column.saturating_sub(160).min(json.len());
     while !json.is_char_boundary(start) {
@@ -599,7 +600,7 @@ impl Action {
                         channel_kind_counts(&guild.channels)
                     );
                 }
-
+                // READY's merged_members runs parallel to `guilds` and its entries carry no guild_id.
                 let mut merged_members = ready.merged_members;
                 for (raw, entries) in ready.guilds.iter().zip(merged_members.iter_mut()) {
                     #[derive(Deserialize)]
@@ -757,7 +758,7 @@ impl Action {
             "USER_GUILD_SETTINGS_UPDATE" => parse(event).map(Self::UserGuildSettingsUpdate),
             "TYPING_START" => parse(event).map(Self::TypingStart),
             "USER_NOTIFICATION_SETTINGS_UPDATE" => {
-
+                // The settings object itself, or wrapped as `settings`.
                 #[derive(Deserialize)]
                 struct Update {
                     #[serde(default)]

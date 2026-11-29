@@ -29,13 +29,16 @@ pub struct FormSectionProps {
     pub tags: Vec<FeatureTag>,
     pub description: Option<String>,
 
+    /// Rule under the section.
     pub divider: bool,
 
+    /// Tinted background, for a section that should stand out from the form.
     pub highlighted: bool,
     pub children: Vec<Node>,
 
     pub fonts: Option<TextFonts>,
 }
+
 
 crate::builder_fields!(FormSectionProps {
     title: String,

@@ -23,8 +23,14 @@ const COLLECTIBLE_TYPE_EFFECT: i64 = 1;
 const COLLECTIBLE_TYPE_FRAME: i64 = 3;
 const DEFAULT_FRAME_INNER_WIDTH: i64 = 1200;
 
+/// Discord frames are decorative borders around the whole card, not part of
+/// its flow. The whole overlay is absolute, so it can hang past the card
+/// without changing the card's measured height.
 const PROFILE_FRAMES_ENABLED: bool = true;
 
+/// Geometry for one frame on one surface, derived from the shop product's
+/// design canvas and overflow numbers (the same values the mobile client
+/// uses). All lengths are in layout pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FrameMetrics {
     pub side: f32,
@@ -52,6 +58,8 @@ impl FrameMetrics {
         }
     }
 
+    /// Frames that omit their foot must still have an area that ends at the
+    /// card bottom; the negative bottom inset is what paints below the footer.
     fn bottom_inset(&self) -> f32 {
         if self.omit_bottom {
             0.0
@@ -87,6 +95,7 @@ struct FrameLayerMeta {
     front: bool,
 }
 
+/// One decoded still of a profile frame, with the geometry Discord gives it.
 struct LoadedFrameLayer {
     image: Image,
     meta: FrameLayerMeta,
@@ -115,6 +124,7 @@ fn meta_sku(meta: Option<&ProfileMeta>, kind: i64) -> Option<String> {
         .map(str::to_string)
 }
 
+/// Guild cosmetics win over the user's own, matching the mobile client.
 pub fn effect_sku(profile: &UserProfile) -> Option<String> {
     meta_sku(profile.guild_member_profile.as_ref(), COLLECTIBLE_TYPE_EFFECT)
         .or_else(|| meta_sku(profile.user_profile.as_ref(), COLLECTIBLE_TYPE_EFFECT))
@@ -186,6 +196,9 @@ fn frame_item(product: &Value) -> Option<&Value> {
     })
 }
 
+/// Discord's frame layers: `{id, anchor, order, type, responsive}` plus the
+/// product's `{inner_width, overflow_*}` metrics. This mirrors the mobile
+/// client's parser so both surfaces draw the same frame.
 fn parse_frame_layers(item: &Value) -> Vec<FrameLayerMeta> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
@@ -254,6 +267,7 @@ fn image_node(image: Image, class: &'static str) -> Node {
     Node::new("div", ImageWidget::new(Some(image)).with_cover_centered()).class(class)
 }
 
+/// The collectible nameplate shown behind account and row surfaces at 40% opacity.
 pub fn nameplate_node(
     asset: Option<&str>,
     sku: Option<&str>,
@@ -280,6 +294,8 @@ pub fn nameplate_node(
     Some(image_node(image, class))
 }
 
+/// A single still of a profile frame. Its box is the whole frame surface, so
+/// the layer can hang past the card without changing the card's measured size.
 pub struct ProfileFrameLayerWidget {
     image: Image,
     meta: FrameLayerMeta,
@@ -317,6 +333,9 @@ impl Widget for ProfileFrameLayerWidget {
             return;
         }
 
+        // The frame surface starts `over_top` above the card and ends
+        // `over_bottom` below it. Rails begin at the banner rather than the
+        // card top; staples hang past whichever end they are anchored to.
         let y = if self.meta.anchor == FrameAnchor::Bottom {
             rect.y + rect.height - art_height
         } else if self.meta.rail {
@@ -326,7 +345,9 @@ impl Widget for ProfileFrameLayerWidget {
         };
         let mut paint = Paint::default();
         paint.set_anti_alias(true);
-
+        // Frame art is intentionally allowed to overhang its layer, but never
+        // past the layer/card bounds. Clip explicitly as a second guard in
+        // addition to `overflow: hidden` on `.profile-frame-area`.
         canvas.save();
         canvas.clip_rect(
             Rect::from_xywh(rect.x, rect.y, rect.width, rect.height),
@@ -344,6 +365,8 @@ impl Widget for ProfileFrameLayerWidget {
     }
 }
 
+/// Static effects that play over the card. On Skia desktop an animated effect
+/// is rendered as its first frame.
 pub fn effect_layers(
     queries: &QueryClient,
     http: Option<&HttpClient>,
@@ -384,6 +407,9 @@ pub fn effect_layers(
     out
 }
 
+/// The back and front halves of a profile frame. Both are absolute siblings of
+/// the card: the back sits under the surface and the front over its content,
+/// while neither contributes to the card's intrinsic height.
 pub fn frame_area_nodes(
     queries: &QueryClient,
     http: Option<&HttpClient>,

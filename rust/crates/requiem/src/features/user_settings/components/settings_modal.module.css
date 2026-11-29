@@ -1,4 +1,5 @@
-
+/* Discord's settings dialog (`modal_e44912`): a little breathing room around
+   the window edge, at most 1440px wide. */
 .settings-modal {
   width: calc(100% - 112px);
   height: calc(100% - 112px);

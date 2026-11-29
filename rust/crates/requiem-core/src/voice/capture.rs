@@ -40,7 +40,8 @@ pub fn camera_names() -> Vec<String> {
     let mut names = Vec::new();
 
     // SAFETY: `fmt_name` is a valid NUL-terminated string. The device list from avdevice is freed
-
+    // once at the end, every device pointer is null-checked, and the media-type and description
+    // pointers it holds stay valid while the list is alive.
     unsafe {
         let fmt_name = CString::new("dshow").expect("static name");
         let fmt = ffi::av_find_input_format(fmt_name.as_ptr());
@@ -89,7 +90,8 @@ fn open_input_device(
     options: Dictionary,
 ) -> Result<Input, String> {
     // SAFETY: `fmt_name` and `url_c` are valid NUL-terminated strings that outlive the calls.
-
+    // Ownership of `opts` goes to FFmpeg and is taken back with `Dictionary::own`; `ps` is closed
+    // on the failure path or handed to `Input::wrap`, which owns it.
     unsafe {
         let fmt_name = CString::new(device_name).map_err(|e| e.to_string())?;
         let fmt = ffi::av_find_input_format(fmt_name.as_ptr());

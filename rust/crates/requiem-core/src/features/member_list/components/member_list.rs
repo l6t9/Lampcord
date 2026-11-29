@@ -154,7 +154,7 @@ pub fn build(
         column = column.child(match row {
             None => member_placeholder(),
             Some(MemberListRow::Group { id, count }) => {
-
+                // The list's `groups` carry the counts; a group row inside an op may omit it.
                 let count = list
                     .as_ref()
                     .and_then(|l| l.groups.iter().find(|g| g.id == *id))

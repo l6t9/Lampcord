@@ -153,6 +153,7 @@ const META_HIGHLIGHT: usize = 4;
 
 const META_TIMESTAMP_BASE: usize = 1 << 28;
 
+/// Tooltip key of the `(edited)` label. It shares the timestamp tooltip but not its pill.
 const EDITED_KEY: usize = 1 << 27;
 const META_EDITED: usize = META_TIMESTAMP_BASE + EDITED_KEY;
 
@@ -200,6 +201,8 @@ thread_local! {
         const { RefCell::new(None) };
 }
 
+/// Names a channel mentioned as `<#id>` that the text's own map doesn't have. A channel it
+/// can't name is shown as `#unknown`.
 pub fn set_channel_name_resolver(resolver: Rc<dyn Fn(u64) -> Option<String>>) {
     CHANNEL_NAME_RESOLVER.with(|r| *r.borrow_mut() = Some(resolver));
 }
@@ -209,6 +212,7 @@ fn resolve_channel_name(id: u64) -> Option<String> {
     resolver(id)
 }
 
+/// Opens a clicked link. The flag is `true` when the link's label isn't its address.
 static LINK_HANDLER: OnceLock<fn(&str, bool)> = OnceLock::new();
 
 pub fn set_link_handler(handler: fn(&str, bool)) {
@@ -259,12 +263,16 @@ pub struct MessageTextWidget {
 
     pressed: Cell<bool>,
 
+    /// Set once a spoiler in this text was clicked.
     spoilers_shown: Cell<bool>,
 
+    /// Link starts whose label differs from the address they open.
     masked_links: RefCell<HashSet<usize>>,
 
+    /// Draws like normal but takes no clicks: links, mentions, emoji and spoilers stay as shown.
     inert: bool,
 
+    /// Trailing `(edited)` label and the tooltip with the edit time.
     edited: Option<(String, String)>,
     emoji_provider: Option<EmojiProvider>,
 
@@ -282,6 +290,7 @@ pub struct MessageTextWidget {
 
     link_style: Option<(Color, FdWeight)>,
 
+    /// Colors for particular link targets, over `link_style`'s.
     link_colors: Vec<(String, Color)>,
 
     on_link: Option<Rc<dyn Fn(&str, AbsoluteRect)>>,
@@ -1549,12 +1558,14 @@ fn paint_metadata_backgrounds(
 }
 
 thread_local! {
-
+    /// Texts whose spoilers were clicked open, so a rebuild keeps them open.
     static REVEALED_SPOILERS: RefCell<HashSet<u64>> = RefCell::new(HashSet::new());
 }
 
+/// Hidden spoiler fill, measured on the web client.
 const SPOILER_HIDDEN_BACKGROUND: Color = Color::from_argb(255, 102, 103, 112);
 
+/// Paints an opaque fill over each spoiler's glyphs.
 fn cover_spoilers(canvas: &Canvas, buffer: &Buffer, origin: (f32, f32), scale: f32) {
     let mut paint = Paint::default();
     paint.set_color(SPOILER_HIDDEN_BACKGROUND);

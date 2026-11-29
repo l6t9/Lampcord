@@ -129,6 +129,8 @@ pub mod classes {
     include!(concat!(env!("OUT_DIR"), "/css_classes.rs"));
 }
 
+/// Message display density is implemented as inherited custom properties so a
+/// density change can rebind the stylesheet without touching message code.
 fn message_density_css() -> String {
     format!(
         ".{row} {{ padding-top: var(--message-row-padding-y); padding-bottom: var(--message-row-padding-y); gap: var(--message-row-gap); }}\n\
@@ -181,6 +183,7 @@ pub fn open_home(state: &AppState, signals: &RootSignals) -> Rc<dyn Fn()> {
     })
 }
 
+/// What every section of the root layout is built from.
 struct MountEnv<'a> {
     state: &'a AppState,
     ctx: &'a RootContext,
@@ -405,6 +408,7 @@ fn mount_title_bar(
     })
 }
 
+/// The pins, thread and member-list buttons of a server channel's header.
 fn guild_header_buttons(
     mut toolbar: Node,
     channel: Option<&models::Channel>,
@@ -455,6 +459,7 @@ fn guild_header_buttons(
     toolbar
 }
 
+/// The call, pins, add-friends and profile buttons of a direct message's header.
 fn dm_header_buttons(mut toolbar: Node, dm: &DmChannel, signals: &RootSignals) -> Node {
     let header_signals = signals;
         toolbar = toolbar.children([
@@ -507,7 +512,7 @@ fn dm_header_buttons(mut toolbar: Node, dm: &DmChannel, signals: &RootSignals) -
             showing,
             move || open.set(!open.peek()),
         ));
-
+    
     toolbar
 }
 
@@ -1482,6 +1487,7 @@ fn mount_fullscreen_video(
     })
 }
 
+/// Tells the escape-key stack which modal dialogs are open.
 fn register_modal_probes(state: &AppState, signals: &RootSignals) {
     let off = || ToggleState::new(false);
     let plugin_state = state.clone();
@@ -1521,6 +1527,7 @@ fn register_modal_probes(state: &AppState, signals: &RootSignals) {
     register("forward", forward::toggle);
 }
 
+/// Mounts the feature overlays that share the quick switcher's view of the home screen.
 fn mount_feature_overlays(
     tree: &mut WidgetTree,
     root: WidgetId,

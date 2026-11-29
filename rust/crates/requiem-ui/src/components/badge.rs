@@ -22,6 +22,7 @@ pub enum BadgeVariant {
     Epic,
     Mythic,
 
+    /// Error red, not a rarity tier.
     Critical,
 }
 

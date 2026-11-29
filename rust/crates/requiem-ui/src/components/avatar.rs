@@ -15,21 +15,26 @@ use crate::widget::{AbsoluteRect, Widget};
 #[derive(Default)]
 pub struct AvatarProps {
     pub image: Option<Image>,
-
+    /// Shown when `image` is absent.
     pub fallback_initial: String,
     pub fallback_background: Color,
 
     pub typeface: Option<Typeface>,
     pub shape: AvatarShape,
 
+    /// Hole punched for a status dot, in the avatar's own coordinates.
     pub status_cutout: Option<StatusCutout>,
 
+    /// Icon drawn instead of `fallback_initial` when there is no image.
     pub fallback_icon: Option<FallbackIcon>,
 
+    /// Replaces `image` when the signal changes, without rebuilding the node.
     pub image_binding: Option<ImageBinding>,
 
+    /// Transparent collectible overlay drawn on top of the avatar.
     pub decoration: Option<Image>,
 
+    /// Animated overlay, used when the decoration has a hover animation.
     pub decoration_widget: Option<Rc<dyn Widget>>,
 }
 

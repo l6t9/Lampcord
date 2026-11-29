@@ -123,7 +123,7 @@ fn remote_stems(manifest_dir: &Path) -> Vec<String> {
     let text = fs::read_to_string(&path)
         .unwrap_or_else(|err| panic!("requiem-icons: reading {}: {err}", path.display()));
     let mut stems = Vec::new();
-
+    // rustfmt breaks a long call after its opening parenthesis and puts the key on the next line.
     let mut call_open = false;
     for line in text.lines() {
         let trimmed = line.trim();

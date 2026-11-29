@@ -11,7 +11,7 @@ use crate::models::{Channel, Id};
 
 #[derive(Clone)]
 pub struct ChannelStore {
-
+    /// Follow one guild with `by_guild.watch(&guild_id)`; reading the whole map wakes on every guild.
     pub by_guild: KeyedSignal<Id<GuildMarker>, Vec<Channel>>,
     users: UserStore,
 }

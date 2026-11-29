@@ -59,6 +59,8 @@ pub fn warning() -> Color {
     token("text-feedback-warning", WARNING_DARK)
 }
 
+/// Mention text and fills follow the dynamic brand tone; the raw Discord
+/// constants are only fallbacks for static themes.
 pub fn mention() -> Color {
     token("text-brand", TEXT_MENTION)
 }

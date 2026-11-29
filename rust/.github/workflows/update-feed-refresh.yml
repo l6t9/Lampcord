@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write
+  id-token: write # the OIDC token the update server checks
 
 concurrency:
   group: update-feed-refresh

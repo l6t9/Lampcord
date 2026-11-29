@@ -290,6 +290,7 @@
 
   position: relative;
 
+  /* Opaque, so nothing behind the composer shows through. The chat area's color. */
   background-color: var(--background-base-lower);
 }
 
@@ -305,7 +306,7 @@
 
 .composer-line {
   width: 100%;
-
+  /* The box is 58px with its 1px border. */
   min-height: 56px;
   flex-shrink: 0;
   display: flex;
@@ -508,7 +509,7 @@
   width: auto;
   min-width: 0px;
 
-  height: auto;
+  height: auto; 
   min-height: 56px;
   max-height: 50vh;
   flex-grow: 1;

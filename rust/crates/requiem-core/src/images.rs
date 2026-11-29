@@ -241,6 +241,8 @@ impl ImageCache {
         )
     }
 
+    /// Wakes the UI the way a finished download does, from any thread. For async work that
+    /// isn't an image but should redraw what showed a placeholder.
     pub fn ready_notifier(&self) -> Arc<dyn Fn() + Send + Sync> {
         self.on_ready.clone()
     }
@@ -352,6 +354,8 @@ impl ImageCache {
         }
     }
 
+    /// Reads the bytes of an already downloaded image from any thread, for work that
+    /// can't touch the cache itself (e.g. a notification waiting for an avatar).
     pub fn loaded_bytes_probe(&self) -> impl Fn(&str) -> Option<Arc<[u8]>> + Send + Sync + 'static {
         let entries = self.entries.clone();
         move |url| match entries.lock().ok()?.get(url) {

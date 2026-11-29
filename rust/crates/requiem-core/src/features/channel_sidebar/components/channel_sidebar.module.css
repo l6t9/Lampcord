@@ -52,6 +52,8 @@
   pointer-events: none;
 }
 
+/* Covers the whole banner: the ellipse's blur runs past the header and fades out over the
+   picture below it, as Discord's does. */
 .guild-header-ellipse-clip {
   position: absolute;
   left: 0px;
@@ -63,6 +65,7 @@
   pointer-events: none;
 }
 
+/* A filter blurs only inside its own box, so the blur gets 30px of room around the ellipse. */
 .guild-header-ellipse-blur {
   position: absolute;
   left: -25%;
@@ -111,7 +114,7 @@
 }
 
 .guild-header-on-banner {
-
+  /* Same width as the plain header's rule, so nothing moves when the banner goes. */
   border-bottom: 1px solid #00000000;
   filter: drop-shadow(0px 1px 3px #00000099);
 }
@@ -232,16 +235,18 @@
 
   scrollbar-width: thin;
   scrollbar-fade: hover;
-
+  /* The card is 58px tall and floats 8px off the bottom; the list ends above it. */
   margin-bottom: 66px;
 }
 
+/* The banner is 130px tall and the header covers its top 49px; the list shows the rest. */
 .channel-list-banner-gap {
   width: 100%;
   height: 81px;
   flex-shrink: 0;
 }
 
+/* The rows sit on the sidebar's background, so they slide over the banner. */
 .channel-list-content {
   width: 100%;
   flex-grow: 1;
@@ -316,6 +321,8 @@
   border-radius: var(--radius-sm);
 }
 
+/* Discord's spine sits 24px and its thread rows 36px from the list edge;
+   this list's 8px padding takes the rest. */
 .thread-group {
   position: relative;
   width: 100%;
@@ -362,6 +369,8 @@
   height: 24px;
 }
 
+/* The pill sits at the list's left edge, not against the row: 8px of list padding and 8px of
+   row padding (and a thread row's 28px indent) are behind it. */
 .channel-row-unread.thread-unread {
   left: -43px;
 }
@@ -423,6 +432,7 @@
   background-color: var(--background-message-hover);
 }
 
+/* The invite icon only shows on the hovered or open channel, as on the web. */
 .channel-row-invite {
   display: none;
   width: 16px;

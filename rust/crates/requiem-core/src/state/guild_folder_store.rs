@@ -14,14 +14,15 @@ use crate::state::wire::LegacyFolderWire;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GuildFolder {
-
+    /// Folders the user made have an id; entries without one are lone servers.
     pub id: Option<i64>,
     pub name: Option<String>,
-
+    /// 0xRRGGBB. Folders without one use the brand color.
     pub color: Option<u32>,
     pub guild_ids: Vec<Id<GuildMarker>>,
 }
 
+/// One slot of the server rail.
 #[derive(Debug, Clone)]
 pub enum RailEntry {
     Guild(Guild),
@@ -31,10 +32,14 @@ pub enum RailEntry {
     },
 }
 
+/// The web client grows an opening folder with a react-spring transition: linear, 150ms.
 const OPEN_DURATION: Duration = Duration::from_millis(150);
 
+/// What an open folder adds per server: its 40px icon and the 8px under it.
 const ROW_PITCH: f32 = 48.0;
 
+/// How one folder is animating. Folders keep their nodes whether open or closed, so the
+/// stylesheet's transitions play; only the list's height needs driving from here.
 struct Motion {
     open: Signal<bool>,
     list_style: Signal<String>,
@@ -72,8 +77,10 @@ fn tween(motion: Rc<Motion>, from: f32, to: f32, start: Instant, generation: u64
 pub struct GuildFolderStore {
     pub folders: Signal<Vec<GuildFolder>>,
 
+    /// Where servers sit when the settings have no folders yet.
     positions: Signal<Vec<Id<GuildMarker>>>,
 
+    /// Open folders. Local to this session, like the real client.
     pub expanded: Signal<HashSet<i64>>,
 
     motion: Rc<RefCell<HashMap<i64, Rc<Motion>>>>,
@@ -95,6 +102,9 @@ impl GuildFolderStore {
         }
     }
 
+    /// Whether the folder is open, and the style that sizes its list, for a folder with
+    /// `rows` servers. The signals outlive rebuilds of the rail, so a rebuild mid-animation
+    /// carries on from where it was.
     pub fn motion(&self, id: i64, rows: usize) -> (Signal<bool>, Signal<String>) {
         let open = self.expanded.with_untracked(|set| set.contains(&id));
         let motion = self
@@ -162,6 +172,7 @@ impl GuildFolderStore {
         self.expanded.with(|open| open.contains(&id))
     }
 
+    /// The folder holding `guild`, if the user filed it.
     pub fn folder_of(&self, guild: Id<GuildMarker>) -> Option<GuildFolder> {
         self.folders.with_untracked(|folders| {
             folders
@@ -171,6 +182,8 @@ impl GuildFolderStore {
         })
     }
 
+    /// The rail in the user's order. Servers the settings don't mention yet, such as one just
+    /// joined, follow the rest.
     pub fn arrange(&self, guilds: &[Guild]) -> Vec<RailEntry> {
         let folders = self.folders.get();
         let positions = self.positions.get();
@@ -240,6 +253,7 @@ fn arrange(
         }
     }
 
+    // Older settings only carry a flat order.
     for id in positions {
         if let Some(guild) = find(id).filter(|_| placed.insert(*id)) {
             out.push(RailEntry::Guild(guild));
@@ -266,7 +280,8 @@ impl Store for GuildFolderStore {
             Action::GuildFoldersUpdate(folders) => (None, Some(folders.as_slice())),
             _ => return,
         };
-
+        // An update that doesn't touch the folders leaves them as they were. The settings
+        // blob wins; servers that only send the older JSON settings are read as a fallback.
         if let Some(settings) = blob.and_then(user_settings::guild_folders_from_base64) {
             self.apply(settings);
         } else if let Some(folders) = legacy {

@@ -21,6 +21,8 @@ pub fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de> + Default>(
     Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
 }
 
+/// Discord sends snowflakes as numbers on the gateway and as strings in some
+/// REST payloads. An activity should never be dropped over the difference.
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum SnowflakeText {
@@ -156,7 +158,7 @@ pub struct FriendPresence {
 
 #[derive(Deserialize)]
 struct FriendPresenceRaw {
-
+    /// Older payloads carry the whole user, newer ones only the id.
     #[serde(default)]
     user: Option<Box<RawValue>>,
     #[serde(default)]
@@ -171,7 +173,7 @@ struct FriendPresenceRaw {
 struct MergedPresences {
     #[serde(default, deserialize_with = "lenient_vec")]
     friends: Vec<FriendPresenceRaw>,
-
+    /// Presences of the members of each guild, one list per guild.
     #[serde(default, deserialize_with = "lenient_vec")]
     guilds: Vec<Vec<FriendPresenceRaw>>,
 }
@@ -187,7 +189,7 @@ impl ReadySupplementalWire {
         let Some(merged) = self.merged_presences else {
             return Vec::new();
         };
-
+        // Friends first so a guild's copy of someone can't hide their friend entry's user.
         merged
             .friends
             .into_iter()
@@ -227,6 +229,7 @@ pub enum ListOpKind {
     Other,
 }
 
+/// A member list section: the two presence buckets, or a hoisted role (a number on the wire).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(try_from = "GroupIdWire")]
 pub enum GroupId {
@@ -624,6 +627,8 @@ pub struct MergedMember {
     pub communication_disabled_until: Option<i64>,
 }
 
+/// A folder from the older JSON user settings (`guild_folders`). A null `id` with a single
+/// server is only that server's place in the list.
 #[derive(Debug, Clone, Deserialize)]
 pub struct LegacyFolderWire {
     #[serde(default)]
@@ -636,12 +641,15 @@ pub struct LegacyFolderWire {
     pub guild_ids: Vec<Id<GuildMarker>>,
 }
 
+/// `TYPING_START`: someone began typing in a channel.
 #[derive(Clone, Copy, Debug, Deserialize)]
 pub struct TypingWire {
     pub channel_id: Id<ChannelMarker>,
     pub user_id: Id<UserMarker>,
 }
 
+/// The user-wide notification settings: READY's `notification_settings` and the update event.
+/// Its `USE_NEW_NOTIFICATIONS` flag decides whether unreads follow the notification level.
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 pub struct NotificationFlagsWire {
     #[serde(default, deserialize_with = "nullable")]

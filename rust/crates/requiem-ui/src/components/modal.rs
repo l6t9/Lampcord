@@ -24,9 +24,11 @@ pub enum ModalSize {
     Medium,
     Large,
 
+    /// No preset width and no outer padding. The caller lays out the panel.
     Bare,
 }
 
+/// Backdrop click, close button, and Escape. Wrapper so a builder setter accepts a closure.
 pub struct OnDismiss(pub Rc<dyn Fn()>);
 
 impl<F: Fn() + 'static> From<F> for OnDismiss {
@@ -38,23 +40,32 @@ impl<F: Fn() + 'static> From<F> for OnDismiss {
 pub struct ModalProps {
     pub size: ModalSize,
 
+    /// Header title. Use `heading` for a plain string.
     pub title: Node,
 
+    /// `false` omits the title row and the close button.
     pub header: bool,
     pub subtitle: Option<String>,
 
+    /// Info icon before `subtitle`.
     pub subtitle_icon: bool,
 
+    /// Replaces `subtitle` when set.
     pub subtitle_content: Option<Node>,
 
+    /// `Some` paints a search row. The string is the placeholder, not a bound value.
     pub search_placeholder: Option<String>,
 
+    /// Row under the header, above the body.
     pub controls: Option<Node>,
 
+    /// Scrolling column. Independent of `body` and `preview`.
     pub list: Option<Node>,
 
+    /// Right column beside `list`.
     pub preview: Option<Node>,
 
+    /// Close button, backdrop click, and Escape call `on_dismiss`.
     pub dismissable: bool,
     pub on_dismiss: OnDismiss,
 
@@ -62,16 +73,21 @@ pub struct ModalProps {
 
     pub footer: Vec<Node>,
 
+    /// Left side of the footer. `footer` stays on the right.
     pub footer_leading: Option<Node>,
 
     pub fonts: Option<TextFonts>,
 
+    /// Drives the open and close transition. Closing does not drop the node.
     pub open: ToggleState,
 
+    /// Extra class on the panel, for a caller that needs its own width or padding.
     pub panel_class: Option<String>,
 
+    /// Body has no padding.
     pub flush_body: bool,
 
+    /// Body scrolls instead of growing the panel.
     pub scroll_body: bool,
 }
 

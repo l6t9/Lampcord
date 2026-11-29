@@ -2,7 +2,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-
+  /* The full profile's frame reaches above the card, past the modal padding. */
   overflow: visible;
 }
 
@@ -92,7 +92,8 @@
 }
 
 .card-themed {
-
+  /* Expanded profiles use the Nitro colors as the whole card surface, not as
+     the 2px border that frames the smaller popout. */
   padding: 0px;
   background-color: transparent;
 }
@@ -108,7 +109,7 @@
 }
 
 .card-themed-content {
-
+  /* Keep Nitro colors readable with the same translucency as profile settings. */
   background-color: var(--opacity-black-60);
 }
 

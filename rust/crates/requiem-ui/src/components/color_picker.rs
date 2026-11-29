@@ -328,15 +328,17 @@ impl Widget for HueSliderWidget {
 }
 
 pub struct ColorPickerProps {
-
+    /// Packed `0xRRGGBB`.
     pub rgb: u32,
 
+    /// Swatches under the field, each packed `0xRRGGBB`.
     pub suggested: Vec<u32>,
 
     pub on_change: Rc<dyn Fn(u32)>,
 
     pub fonts: Option<TextFonts>,
 
+    /// Field and hex input only. No swatches, no outer chrome.
     pub plain: bool,
 
     pub autofocus: bool,

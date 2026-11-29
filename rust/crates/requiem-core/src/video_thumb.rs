@@ -10,8 +10,10 @@ use std::path::Path;
 
 use skia_safe::Image;
 
+/// Longest edge of the decoded frame; the tray shows it at 200px, so this leaves room for HiDPI.
 const MAX_EDGE: u32 = 400;
 
+/// Decodes the first frame of a video file as an upscaled-free RGBA image.
 pub fn first_frame(path: &Path) -> Result<Image, String> {
 
     ffmpeg_next::init().map_err(|e| e.to_string())?;

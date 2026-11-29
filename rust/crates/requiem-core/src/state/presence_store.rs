@@ -22,6 +22,7 @@ pub struct UserPresence {
 pub struct PresenceStore {
     pub by_user: Signal<HashMap<Id<UserMarker>, UserPresence>>,
 
+    /// One signal per user someone is watching, so a presence change only wakes that user's readers.
     watched: Rc<RefCell<HashMap<Id<UserMarker>, Signal<UserPresence>>>>,
 }
 

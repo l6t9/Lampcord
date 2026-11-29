@@ -199,7 +199,8 @@ pub fn build(
         profile_popout::ProfileSurface::Modal,
     )
     .map(|popout| {
-
+        // Guild metadata stays guild-scoped, but Nitro colors come from the
+        // same global plain profile settings reads.
         let plain = profile_popout::load_profile(
             queries,
             http,
@@ -236,7 +237,8 @@ pub fn build(
         .as_deref()
         .and_then(|profile| profile_theme::resolve(profile).theme)
     {
-
+        // Nitro profile colors drive the overlay itself, its buttons, and its
+        // section accents, not the app-wide Discord theme.
         let brand = color_hex(primary);
         panel = panel.style(format!(
             "background-color: {brand}; --background-brand: {brand}; --brand-500: {brand};"
@@ -338,11 +340,13 @@ fn banner(ctx: &Ctx<'_>, class: &'static str) -> Node {
     }
 }
 
+/// The banner is repeated behind the whole expanded profile, including the
+/// tab column, and fades into the panel surface like Discord's profile modal.
 fn outer_banner(ctx: &Ctx<'_>) -> Node {
     if ctx.profile.user.banner.is_none() {
         return div();
     }
-
+    // Match the panel itself so the shortened banner ends without a seam.
     let surface = requiem_ui::colors::token(
         "background-base-lower",
         Color::from_rgb(0x1e, 0x1f, 0x22),
@@ -354,7 +358,9 @@ fn outer_banner(ctx: &Ctx<'_>) -> Node {
             Node::new(
                 "div",
                 ui_profile_card::GradientBoxWidget {
-
+                    // A soft shadow over the banner keeps it from competing
+                    // with the profile card, and the fade starts near the top
+                    // so only a thin strip of the image remains visible.
                     top: Color::from_argb(96, 0, 0, 0),
                     stop: 12.0,
                     bottom: surface,
@@ -602,6 +608,8 @@ fn profile_card(ctx: &Ctx<'_>) -> Node {
         );
     }
 
+    // Discord omits the frame's foot on the full profile; the rest wraps the
+    // card as an absolute sibling so the body cannot grow below the footer.
     let frame_layers = profile_decorations::frame_area_nodes(
         ctx.queries,
         ctx.http,
@@ -2101,6 +2109,10 @@ fn wishlist() -> Node {
     )
 }
 
+/// The modal's profile request only asks for the count, as Discord's does. The list comes from
+/// the user store, which keeps it from the popout and sidebar profiles that ask for it. Like
+/// Discord's tab, when the count says there are friends and the stored list is missing or a
+/// different length, this fetches it once.
 fn mutual_friend_list(ctx: &Ctx<'_>) -> Vec<MutualFriend> {
     let user_id = ctx.target.user_id;
     if let Some(friends) = &ctx.profile.mutual_friends {

@@ -74,7 +74,8 @@ fn tile_rect(col: u32, row: u32) -> Rect {
 }
 
 thread_local! {
-
+    /// The resting icon. Shared by every button instance so rebuilding the composer keeps it;
+    /// it only changes once the pointer has hovered and left.
     static IDLE_TILE: Cell<(u32, u32)> = Cell::new(random_tile());
 }
 

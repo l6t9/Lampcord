@@ -268,6 +268,9 @@ fn top_layer_nodes(tree: &WidgetTree) -> Vec<(WidgetId, f32, f32)> {
         &mut out,
     );
 
+    // Callers test this list back to front. A window-covering dismiss backdrop is
+    // mounted after the panel it dismisses, so left in place it would trap every
+    // pointer event before the panel saw one. Scrims go first (tested last).
     let (mut scrims, rest): (Vec<_>, Vec<_>) = out.into_iter().partition(|&(id, ..)| {
         let widget = &tree.nodes[id].widget;
         widget.is_dismiss_backdrop() && widget.is_top_layer()
@@ -309,12 +312,12 @@ pub fn content_extent(tree: &WidgetTree, id: WidgetId) -> (f32, f32) {
         let own = tree.layout(id);
         let mut width = own.size.width;
         let mut height = own.size.height;
-
+        // A clipped box contributes only itself: what it hides doesn't add scrollable room.
         if tree.nodes[id].widget.scroll_offset().is_none()
             && !overflow_clips(&tree.nodes[id].style)
         {
             for &child in &tree.nodes[id].children {
-
+                // Tooltips and popouts are painted on the top layer, not in the scroll flow.
                 if tree.nodes[child].widget.is_top_layer() {
                     continue;
                 }
@@ -501,6 +504,8 @@ fn paint_node(
     }
     let group = node.widget.paint_group_transform();
 
+    // The element is painted on its own layer and composited with its blend mode on the way
+    // out, so only it is blended with what is behind.
     let css_blend = style.blend_mode;
     if let Some(blend) = css_blend {
         let mut paint = Paint::default();
@@ -556,7 +561,8 @@ fn paint_node(
         }
         let mut layer_paint = Paint::default();
         if filter.blur > 0.0 {
-
+            // CSS blurs treat everything past the element's edge as transparent, so the
+            // element's own edges soften; clamping would keep them hard.
             layer_paint.set_image_filter(image_filters::blur(
                 (filter.blur, filter.blur),
                 skia_safe::TileMode::Decal,
@@ -755,6 +761,8 @@ thread_local! {
     static LAST_PRESS: Cell<(f32, f32)> = const { Cell::new((0.0, 0.0)) };
 }
 
+/// Where the most recent mouse press landed, in window coordinates. Lets a mouse-down
+/// hook tell which widget was under the pointer when a backdrop took the event.
 pub fn last_press() -> (f32, f32) {
     LAST_PRESS.with(Cell::get)
 }
@@ -950,6 +958,9 @@ thread_local! {
     static FOCUS_CLAIM: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
+/// Moves focus to `dom_id` once a rebuild has mounted it. Restoring focus by
+/// index after a rebuild would otherwise hand it back to the previously
+/// focused widget.
 pub fn claim_focus(dom_id: &str) {
     FOCUS_CLAIM.with(|claim| *claim.borrow_mut() = Some(dom_id.to_string()));
 }
@@ -958,6 +969,9 @@ pub fn release_focus_claim() {
     FOCUS_CLAIM.with(|claim| *claim.borrow_mut() = None);
 }
 
+/// Moves focus to the claimed widget once it is mounted. A flush applies it
+/// without releasing, since the restore that follows may still hand focus back
+/// to the old widget; the restore applies it again and releases.
 pub(crate) fn apply_focus_claim(tree: &mut WidgetTree, release: bool) {
     let Some(dom_id) = FOCUS_CLAIM.with(|claim| claim.borrow().clone()) else {
         return;
@@ -1166,6 +1180,8 @@ pub fn hit_test_all(tree: &WidgetTree, x: f32, y: f32) -> Option<WidgetId> {
         .or_else(|| hit_test(tree, tree.root, 0.0, app::current_top_inset(), x, y))
 }
 
+/// True when what's under the point no longer matches the hovered set, as after a rebuild,
+/// a scroll or a relayout moved content beneath a motionless pointer.
 pub fn hover_out_of_date(tree: &WidgetTree, x: f32, y: f32) -> bool {
     hit_path(tree, x, y) != tree.hovered_path
 }
@@ -2017,6 +2033,7 @@ mod ellipse_paint_tests {
         }
     }
 
+    /// White 300x120 with a 200x80 black-at-52% node painted at its top-left.
     fn painted(ellipse: bool, blur: f32) -> skia_safe::Surface {
         let mut root_style = sized(300.0, 120.0);
         root_style.background = Some(Color::WHITE);
@@ -2066,7 +2083,7 @@ mod ellipse_paint_tests {
     fn a_blur_filter_softens_the_edge() {
         let mut sharp = painted(true, 0.0);
         let mut blurred = painted(true, 10.0);
-
+        // Just inside the oval's left tangent point.
         let (sharp_edge, blurred_edge) = (red(&mut sharp, 2, 40), red(&mut blurred, 2, 40));
         eprintln!("edge: sharp {sharp_edge} blurred {blurred_edge}");
         assert!(
@@ -2149,7 +2166,7 @@ mod ellipse_paint_tests {
         );
         let mut surface = surfaces::raster_n32_premul((400, 200)).expect("surface");
         paint(&mut tree, surface.canvas());
-
+        // The oval's centre column x = 180, its bottom edge at y = 128.
         let column: Vec<i32> = [100, 120, 128, 134, 140, 150, 158].iter().map(|&y| red(&mut surface, 180, y)).collect();
         eprintln!("down the middle (y 100,120,128,134,140,150,158): {column:?}");
         assert!(column[0] < 140, "inside the oval it is dark");

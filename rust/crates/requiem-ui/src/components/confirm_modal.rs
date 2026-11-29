@@ -16,10 +16,13 @@ pub struct ConfirmModalProps {
     pub subtitle: Option<String>,
     pub confirm_label: String,
 
+    /// Visual of the confirm button. Does not change what confirm does.
     pub confirm_variant: ButtonVariant,
 
+    /// `None` omits the cancel button. Dismiss still closes.
     pub cancel_label: Option<String>,
 
+    /// Extra body under the message.
     pub content: Option<Node>,
 
     pub size: ModalSize,
@@ -27,7 +30,7 @@ pub struct ConfirmModalProps {
     pub on_confirm: Rc<dyn Fn()>,
 
     pub on_dismiss: Rc<dyn Fn()>,
-
+    /// Drives the open and close transition. Closing does not drop the node.
     pub open: ToggleState,
 }
 
