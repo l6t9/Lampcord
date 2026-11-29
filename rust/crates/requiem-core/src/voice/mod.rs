@@ -359,7 +359,7 @@ fn note_voice_state(event: &GatewayEvent) {
         log::debug!(
             "voice: VOICE_STATE_UPDATE user={} guild={:?} channel={:?} session={} mine={mine} target={:?}",
             update.user_id,
-            update.guild_id,
+            update._guild_id,
             update.channel_id,
             update.session_id.as_deref().unwrap_or("<none>"),
             s.target
@@ -393,8 +393,8 @@ fn note_voice_state(event: &GatewayEvent) {
                 let channel = u64::from(channel_id);
                 if let Some(target) = s.target.as_mut() {
                     target.channel = channel;
-                    if update.guild_id.is_some() {
-                        target.guild = update.guild_id.map(u64::from);
+                    if update._guild_id.is_some() {
+                        target.guild = update._guild_id.map(u64::from);
                     }
                     log::info!(
                         "voice: own voice state guild={:?} channel={channel} session={}",
@@ -442,7 +442,7 @@ fn note_voice_server(event: &GatewayEvent) {
     };
     log::info!(
         "voice: VOICE_SERVER_UPDATE guild={:?} endpoint={}",
-        update.guild_id,
+        update._guild_id,
         update.endpoint.as_deref().unwrap_or("<none>")
     );
     let waiting = with(|s| {
