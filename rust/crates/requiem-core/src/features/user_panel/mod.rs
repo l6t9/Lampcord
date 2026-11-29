@@ -1,3 +1,3 @@
 mod components;
 
-pub use components::user_panel::*;
+pub use components::user_panel::{build};

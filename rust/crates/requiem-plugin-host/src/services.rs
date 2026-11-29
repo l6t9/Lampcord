@@ -40,9 +40,8 @@ fn na<T>() -> HostResult<T> {
     Err(HostError::unavailable())
 }
 
-#[allow(unused_variables)]
 pub trait HostServices: Send + Sync + 'static {
-    fn log(&self, plugin: &str, level: LogLevel, message: &str) {
+    fn log(&self, _plugin: &str, level: LogLevel, message: &str) {
         let level = match level {
             LogLevel::Trace => log::Level::Trace,
             LogLevel::Debug => log::Level::Debug,
@@ -50,7 +49,7 @@ pub trait HostServices: Send + Sync + 'static {
             LogLevel::Warn => log::Level::Warn,
             LogLevel::Error => log::Level::Error,
         };
-        log::log!(target: "plugin", level, "[{plugin}] {message}");
+        log::log!(target: "plugin", level, "[{_plugin}] {message}");
     }
 
     fn is_discord_host(&self, host: &str) -> bool {

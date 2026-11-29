@@ -156,14 +156,13 @@ macro_rules! ui_actions {
                 ]
             }
 
-            #[allow(unused_mut, unused_variables)]
             fn from_call(name: &str, args: &[$crate::Value]) -> Option<Self> {
                 match name {
                     $(
                         stringify!($js) => {
-                            let mut values = args.iter();
+                            let mut _values = args.iter();
                             Some($name::$variant {
-                                $( $arg: <$ty as $crate::FromValue>::from_value(values.next()?)? ),*
+                                $( $arg: <$ty as $crate::FromValue>::from_value(_values.next()?)? ),*
                             })
                         }
                     )+

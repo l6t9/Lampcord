@@ -338,11 +338,10 @@ fn note_ready(event: &GatewayEvent) {
 }
 
 #[derive(serde::Deserialize)]
-#[allow(dead_code)]
 struct VoiceStateUpdate {
     user_id: Id<UserMarker>,
     #[serde(default)]
-    guild_id: Option<Id<GuildMarker>>,
+    _guild_id: Option<Id<GuildMarker>>,
     session_id: Option<String>,
     channel_id: Option<Id<ChannelMarker>>,
 }
@@ -427,12 +426,10 @@ fn note_voice_state(event: &GatewayEvent) {
 }
 
 #[derive(serde::Deserialize)]
-#[allow(dead_code)]
 struct VoiceServerUpdate {
     token: String,
-
     endpoint: Option<String>,
-    guild_id: Option<Id<GuildMarker>>,
+    _guild_id: Option<Id<GuildMarker>>,
 }
 
 fn note_voice_server(event: &GatewayEvent) {

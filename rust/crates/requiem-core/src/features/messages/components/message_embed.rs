@@ -1096,7 +1096,7 @@ fn embed_card(
         card = flush(card, &mut row);
     }
 
-    #[cfg_attr(not(feature = "video"), allow(unused_mut))]
+    #[cfg_attr(not(feature = "video"), allow(unused_mut, unused_assignments))]
     let mut media_handled = false;
     #[cfg(feature = "video")]
     if let (Some(video), Some(ctx)) = (embed.video.as_ref(), video_ctx) {

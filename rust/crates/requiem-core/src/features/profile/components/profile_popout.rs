@@ -3,7 +3,7 @@ use crate::ui::classes::profile_popout as cls;
 use requiem_ui::components::MenuItem;
 use requiem_ui::signal::signal;
 use std::time::Duration;
-use chrono::{TimeZone, Utc};
+// (chrono/time helpers removed; member_since moved out during cleanup)
 use crate::models::user_profile;
 use crate::models;
 use crate::rest::endpoints::channels;
@@ -28,7 +28,6 @@ use crate::ui::profile_decorations;
 use crate::ui::profile_theme;
 use crate::ui;
 use crate::utils::prefs;
-use crate::utils::time;
 use requiem_ui::colors::{DEFAULT_ROLE, TEXT_MUTED};
 use requiem_ui::components::Anchor;
 use requiem_ui::components::HelpMessageProps;
@@ -1654,19 +1653,6 @@ fn build_footer(
     }
 
     footer
-}
-
-#[allow(dead_code)]
-fn member_since(user_id: Id<UserMarker>) -> String {
-    let millis = user_id.created_at_millis();
-    let dt = Utc
-        .timestamp_millis_opt(millis)
-        .single()
-        .unwrap_or_else(Utc::now);
-    requiem_i18n::t!(
-        "profile-popout-member-since",
-        date = time::date_medium(&dt)
-    )
 }
 
 #[allow(clippy::too_many_arguments)]

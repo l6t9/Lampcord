@@ -2693,14 +2693,14 @@ impl TextInputWidget {
     }
 }
 
-#[allow(dead_code)]
+#[cfg(test)]
 #[derive(Debug, PartialEq, Eq)]
 enum TextDirection {
     LTR,
     RTL,
 }
 
-#[allow(dead_code)]
+#[cfg(test)]
 fn detect_text_direction(text: &str) -> TextDirection {
     for ch in text.chars() {
         let cp = ch as u32;
@@ -2722,12 +2722,12 @@ fn detect_text_direction(text: &str) -> TextDirection {
     TextDirection::LTR
 }
 
-#[allow(dead_code)]
+#[cfg(test)]
 fn utf16_len(s: &str) -> usize {
     s.encode_utf16().count()
 }
 
-#[allow(dead_code)]
+#[cfg(test)]
 fn utf16_offset_to_byte(text: &str, utf16_offset: usize) -> usize {
     let mut seen = 0;
     for (byte_idx, ch) in text.char_indices() {

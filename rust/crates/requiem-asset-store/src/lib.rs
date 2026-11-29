@@ -703,7 +703,7 @@ mod tests {
                 sha256: Some(sha),
             },
         };
-        let mut manifest = manifest_with(vec![entry], "unused");
+        let mut manifest = manifest_with(vec![entry], "stale");
         manifest.chunks.clear();
         let store =
             AssetStore::from_chunks(manifest, ManifestSource::Cache, &[], dir.clone()).unwrap();

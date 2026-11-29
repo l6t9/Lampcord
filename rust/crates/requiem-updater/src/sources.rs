@@ -68,20 +68,25 @@ pub fn official() -> Vec<Source> {
 }
 
 fn trusted_keys() -> KeySet {
-    #[allow(unused_mut)]
     let mut keys = requiem_update::official_keys();
     #[cfg(debug_assertions)]
-    if let Ok(list) = env::var(TEST_KEYS_ENV) {
-        for item in list.split(',').filter_map(|i| i.split_once('=')) {
-            if let Err(err) = keys.insert(&requiem_update::KeyEntry {
-                id: item.0.trim().to_string(),
-                public: item.1.trim().to_string(),
-            }) {
-                log::warn!("{TEST_KEYS_ENV}: {err}");
-            }
+    add_test_keys(&mut keys);
+    keys
+}
+
+#[cfg(debug_assertions)]
+fn add_test_keys(keys: &mut KeySet) {
+    let Ok(list) = env::var(TEST_KEYS_ENV) else {
+        return;
+    };
+    for item in list.split(',').filter_map(|i| i.split_once('=')) {
+        if let Err(err) = keys.insert(&requiem_update::KeyEntry {
+            id: item.0.trim().to_string(),
+            public: item.1.trim().to_string(),
+        }) {
+            log::warn!("{TEST_KEYS_ENV}: {err}");
         }
     }
-    keys
 }
 
 pub fn open(body: &str, keys: &KeySet, kind: &str) -> Option<String> {

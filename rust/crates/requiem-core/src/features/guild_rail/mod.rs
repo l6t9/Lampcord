@@ -1,3 +1,3 @@
 mod components;
 
-pub use components::guild_rail::*;
+pub use components::guild_rail::{RailPillWidget, build};

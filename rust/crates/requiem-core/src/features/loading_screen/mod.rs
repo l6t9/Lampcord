@@ -1,3 +1,3 @@
 mod components;
 
-pub use components::loading_screen::*;
+pub use components::loading_screen::{mount};

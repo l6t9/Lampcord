@@ -56,7 +56,10 @@ pub mod emoji_names;
 mod emoji_names_data;
 mod emoji_pack;
 pub mod requiem_emoji {
-    pub use super::emoji_pack::*;
+    pub use super::emoji_pack::{
+        EmojiPack, PackStatus, current, init, picked, preview, preview_tick, select, statuses, tile,
+        tile_exact,
+    };
 }
 pub mod emoji_text;
 pub mod logo;

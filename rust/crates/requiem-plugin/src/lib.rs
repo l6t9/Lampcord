@@ -206,7 +206,6 @@ pub mod overlay {
 #[macro_export]
 macro_rules! classes {
     () => {
-        #[allow(dead_code)]
         pub mod classes {
             include!(concat!(env!("OUT_DIR"), "/css_classes.rs"));
         }
