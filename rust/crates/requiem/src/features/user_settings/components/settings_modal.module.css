@@ -467,8 +467,8 @@
 
 .settings-theme-swatch-check-circle {
   position: absolute;
-  left: 4px;
-  top: 4px;
+  right: -4px;
+  top: -4px;
   width: 16px;
   height: 16px;
   display: flex;
