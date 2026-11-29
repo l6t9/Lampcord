@@ -24,7 +24,15 @@ use serde::{Deserialize, Serialize};
 use wasmtime::Engine;
 use wasmtime::component::{Linker, Resource};
 
-pub use data::*;
+pub use data::{
+    ActivityData, AttachmentData, ByPlugin, ChannelData, CommandData, CommandOption, EditDraft,
+    EmbedData, EventData, GuildData, HttpRequest, HttpResponse, IncomingItem, IncomingOutcome,
+    IncomingSource, LogLevel, MemberData, MenuItemData, MenuStateData, MessageData,
+    NotificationDraft, OutgoingDraft, OutgoingFile, OutgoingOutcome, OverlayUpdate, PresenceData,
+    PresenceDraft, ProfileData, ReactionData, ReadStateData, Registrations, RelationshipData,
+    RoleData, SendOptions, SlotItemData, Span, SuggestionData, Timestamp, UserData,
+    VoiceStateData,
+};
 pub use id::{
     ApplicationId, AttachmentId, ChannelId, EmojiId, GuildId, Id, MessageId, RoleId, UserId,
     WebhookId,
