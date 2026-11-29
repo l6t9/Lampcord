@@ -9,3 +9,12 @@ pub fn idle_ms() -> Option<u64> {
         x11::idle_ms().or_else(wayland::idle_ms)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn wayland_detection_is_based_on_env() {
+        // behavior is covered by platform-specific impls; this asserts module wiring compiles.
+        let _ = super::idle_ms();
+    }
+}

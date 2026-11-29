@@ -838,7 +838,7 @@ fn notify_incoming_message(
             if let Some(sound) = sound {
                 sounds::play(sound);
             }
-            if toasts::os_accepts() {
+            if toasts::system_accepts() {
                 let avatar = notification
                     .icon_url
                     .as_deref()
@@ -862,6 +862,7 @@ fn notify_incoming_message(
                         // First sight of this avatar: it is still downloading. Wait for it
                         // off the UI thread rather than showing the toast without one.
                         let probe = images.loaded_bytes_probe();
+                        let notification = notification.clone();
                         thread::spawn(move || {
                             let bytes = (0..30).find_map(|_| {
                                 probe(&url).or_else(|| {
@@ -872,10 +873,10 @@ fn notify_incoming_message(
                             let image = bytes.and_then(|bytes| {
                                 skia_safe::Image::from_encoded(skia_safe::Data::new_copy(&bytes))
                             });
-                            toasts::show(&notification, image.as_ref());
+                            toasts::show(notification, image.as_ref());
                         });
                     }
-                    (avatar, _, _) => toasts::show(&notification, avatar.as_ref()),
+                    (avatar, _, _) => toasts::show(notification, avatar.as_ref()),
                 }
             }
         }
