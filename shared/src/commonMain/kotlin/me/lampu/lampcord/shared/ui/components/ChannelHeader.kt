@@ -1,7 +1,8 @@
 package me.lampu.lampcord.shared.ui.components
 
 import me.lampu.lampcord.shared.api.CdnUrls
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -10,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -18,11 +18,11 @@ import androidx.compose.ui.unit.sp
 import me.lampu.lampcord.shared.model.Channel
 import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.PresenceStore
-import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.state.UserStore
 import me.lampu.lampcord.shared.state.VoiceStore
 import me.lampu.lampcord.shared.ui.icons.Icons
+import me.lampu.lampcord.shared.ui.kit.clickableCursor
 import me.lampu.lampcord.shared.ui.theme.RequiemColors
 import me.lampu.lampcord.shared.utils.CleanUtils
 import org.koin.compose.koinInject
@@ -36,22 +36,36 @@ fun ChannelHeader(
     presenceStore: PresenceStore = koinInject(),
     settingsStore: SettingsStore = koinInject(),
     voiceStore: VoiceStore = koinInject(),
-    isCompactMemberList: Boolean = false
+    isCompactMemberList: Boolean = false,
+    onNavigationClick: (() -> Unit)? = null,
+    onTitleClick: (() -> Unit)? = null,
+    showMemberListToggle: Boolean = false,
+    isMemberListVisible: Boolean = false,
+    windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
 ) {
     val currentUser by userStore.currentUser.collectAsState()
     val allUsers by userStore.users.collectAsState()
     val isChannelsAndRoles = navigationStore.isChannelsAndRolesVisible
-    val isDesktop = me.lampu.lampcord.shared.utils.getPlatformName() == "desktop" || 
-                    me.lampu.lampcord.shared.utils.getPlatformName() == "macos" || 
-                    me.lampu.lampcord.shared.utils.getPlatformName() == "windows" || 
-                    me.lampu.lampcord.shared.utils.getPlatformName() == "linux"
+    val platform = me.lampu.lampcord.shared.utils.getPlatformName()
+    val isDesktop = platform == "desktop" || platform == "macos" || platform == "windows" || platform == "linux"
+    val isMobile = !isDesktop
 
     TopAppBar(
+        windowInsets = windowInsets,
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            val canClickTitle = onTitleClick != null && !isChannelsAndRoles && channel != null
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = if (canClickTitle) {
+                    Modifier.clickableCursor(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onTitleClick?.invoke() }
+                } else Modifier
+            ) {
                 if (isChannelsAndRoles) {
                     Text(
-                        text = "Channels & Roles", 
+                        text = "Channels & Roles",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     )
                 } else if (channel != null) {
@@ -84,7 +98,10 @@ fun ChannelHeader(
                     }
                     Text(
                         text = name,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (isMobile) 17.sp else 18.sp
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -116,6 +133,14 @@ fun ChannelHeader(
             val inThread = navigationStore.selectedThread != null
             if (isDesktop && inThread) {
                 IconButton(onClick = { navigationStore.closeThread() }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            } else if (isMobile && onNavigationClick != null) {
+                IconButton(onClick = onNavigationClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
@@ -185,21 +210,12 @@ fun ChannelHeader(
                             5 -> Icons.Filled.Campaign
                             else -> Icons.Filled.Tag
                         }
-                        if (isThread) {
-                            Icon(
-                                imageVector = Icons.Rounded.Topic,
-                                contentDescription = null,
-                                modifier = Modifier.size(28.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(28.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Icon(
+                            imageVector = if (isThread) Icons.Rounded.Topic else icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -220,8 +236,7 @@ fun ChannelHeader(
 
                 if (channel.type == 0 || channel.type == 5 || channel.type == 15) {
                     IconButton(onClick = {
-                        navigationStore.isThreadPanelVisible =
-                            !navigationStore.isThreadPanelVisible
+                        navigationStore.isThreadPanelVisible = !navigationStore.isThreadPanelVisible
                     }) {
                         Icon(
                             Icons.Rounded.Topic,
@@ -254,12 +269,13 @@ fun ChannelHeader(
                     }
                 }
 
-                if (isDesktop && channel.type != 15 && (channel.guild_id != null || channel.type == 1 || channel.type == 3)) {
-                    val memberListVisible =
-                        if (isCompactMemberList) navigationStore.isMemberListModalVisible
-                        else navigationStore.isProfilePanelVisible
+                val showMemberToggle = showMemberListToggle || (isDesktop && channel.type != 15 && (channel.guild_id != null || channel.type == 1 || channel.type == 3))
+                if (showMemberToggle) {
+                    val memberVisible = if (showMemberListToggle) isMemberListVisible else if (isCompactMemberList) navigationStore.isMemberListModalVisible else navigationStore.isProfilePanelVisible
                     IconButton(onClick = {
-                        if (isCompactMemberList) {
+                        if (showMemberListToggle) {
+                            onTitleClick?.invoke()
+                        } else if (isCompactMemberList) {
                             navigationStore.isMemberListModalVisible = !navigationStore.isMemberListModalVisible
                         } else {
                             navigationStore.isProfilePanelVisible = !navigationStore.isProfilePanelVisible
@@ -269,7 +285,7 @@ fun ChannelHeader(
                             imageVector = if (channel.type == 1) Icons.Filled.AccountCircle else Icons.Filled.Group,
                             contentDescription = "Toggle Member List",
                             modifier = Modifier.size(24.dp),
-                            tint = if (memberListVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (memberVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

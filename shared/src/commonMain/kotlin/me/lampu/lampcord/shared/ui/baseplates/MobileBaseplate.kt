@@ -1495,195 +1495,33 @@ private fun MainBaseplateContent(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
                     if (activeChannel != null || navigationStore.isChannelsAndRolesVisible) {
-                        TopAppBar(
+                        val canOpenMemberListAction = settingsStore.mobileShowMemberListButton &&
+                                activeChannel != null &&
+                                !navigationStore.isChannelsAndRolesVisible &&
+                                activeChannel.type != 15
+                        val memberListVisible = panelState.currentValue == DiscordPanelValue.End
+                        ChannelHeader(
+                            channel = if (navigationStore.isChannelsAndRolesVisible) null else activeChannel,
+                            navigationStore = navigationStore,
+                            userStore = koinInject(),
+                            presenceStore = presenceStore,
+                            settingsStore = settingsStore,
+                            voiceStore = voiceStore,
+                            onNavigationClick = if (!navigationStore.isBubble && settingsStore.mobileShowChannelListButton) {
+                                {
+                                    when {
+                                        navigationStore.selectedThread != null -> navigationStore.selectedThread = null
+                                        navigationStore.isChannelsAndRolesVisible -> navigationStore.isChannelsAndRolesVisible = false
+                                        else -> panelState.openStart()
+                                    }
+                                }
+                            } else null,
+                            onTitleClick = if (canOpenMemberListAction) {
+                                { if (memberListVisible) panelState.close() else panelState.openEnd() }
+                            } else null,
+                            showMemberListToggle = canOpenMemberListAction,
+                            isMemberListVisible = memberListVisible,
                             windowInsets = TopAppBarDefaults.windowInsets,
-                            title = {
-                                val canOpenMemberList = settingsStore.mobileShowMemberListButton &&
-                                        activeChannel != null &&
-                                        !navigationStore.isChannelsAndRolesVisible
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = if (canOpenMemberList) {
-                                        Modifier.clickableCursor(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null
-                                        ) {
-                                            if (panelState.currentValue == DiscordPanelValue.End) panelState.close()
-                                            else panelState.openEnd()
-                                        }
-                                    } else {
-                                        Modifier
-                                    }
-                                ) {
-                                    if (navigationStore.isChannelsAndRolesVisible) {
-                                        Text(
-                                            text = "Browse Channels",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    } else if (activeChannel != null) {
-                                        if (activeChannel.type == 3) {
-                                            val groupIconUrl = activeChannel.icon?.let { CdnUrls.getChannelIconUrl(activeChannel.id, it, 64) }
-                                            if (groupIconUrl != null) {
-                                                Box(modifier = Modifier.size(32.dp)) {
-                                                    AvatarWithDecoration(
-                                                        avatarUrl = groupIconUrl,
-                                                        decorationData = null,
-                                                        size = 32.dp
-                                                    )
-                                                }
-                                            } else {
-                                                Surface(
-                                                    modifier = Modifier.size(32.dp),
-                                                    shape = CircleShape,
-                                                    color = MaterialTheme.colorScheme.primaryContainer
-                                                ) {
-                                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                                        Icon(
-                                                            imageVector = Icons.Rounded.Groups,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                            modifier = Modifier.size(20.dp)
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                            Spacer(Modifier.width(12.dp))
-                                        } else if (activeChannel.type == 1) {
-                                            val recipientId = activeChannel.recipients?.firstOrNull()?.id ?: activeChannel.recipient_ids?.firstOrNull()
-                                            val recipient = recipientId?.let { allUsers[it] } ?: activeChannel.recipients?.firstOrNull()
-
-                                            if (recipient != null) {
-                                                Box(modifier = Modifier.size(32.dp)) {
-                                                    AvatarWithDecoration(
-                                                        avatarUrl = recipient.avatar?.let { CdnUrls.getUserAvatarUrl(recipient.id, recipient.avatar, 64) },
-                                                        decorationData = recipient.avatar_decoration_data,
-                                                        size = 32.dp,
-                                                        status = presenceStore.getUserStatus(recipient.id, currentUser?.id, settingsStore.userSettings?.status)
-                                                    )
-                                                }
-                                                Spacer(Modifier.width(12.dp))
-                                            }
-                                        }
-
-                                        Column {
-                                            Text(
-                                                text = if (activeChannel.type == 3) {
-                                                    if (activeChannel.name?.isNotBlank() == true) {
-                                                        activeChannel.name
-                                                    } else {
-                                                        val recipients = activeChannel.recipients?.mapNotNull { allUsers[it.id] ?: it }
-                                                            ?: activeChannel.recipient_ids?.mapNotNull { allUsers[it] }
-                                                            ?: emptyList()
-                                                        val currentUserId = currentUser?.id
-                                                        val otherRecipients = if (currentUserId != null) recipients.filter { it.id != currentUserId } else recipients
-                                                        val displayList = if (otherRecipients.isNotEmpty()) otherRecipients else recipients
-                                                        displayList.mapNotNull { it.global_name ?: it.username }
-                                                            .joinToString(", ")
-                                                            .ifEmpty { "Unnamed Group DM" }
-                                                    }
-                                                } else if (activeChannel.type == 1) {
-                                                    val recipientId = activeChannel.recipients?.firstOrNull()?.id ?: activeChannel.recipient_ids?.firstOrNull()
-                                                    val recipient = recipientId?.let { allUsers[it] } ?: activeChannel.recipients?.firstOrNull()
-                                                    recipient?.let { it.global_name ?: it.username } ?: "Chat"
-                                                } else activeChannel.name ?: "Chat",
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = if (!me.lampu.lampcord.shared.settings.Settings.shared.marqueeEnabled) {
-                                                    Modifier
-                                                } else {
-                                                    Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 3000, velocity = 30.dp)
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                            navigationIcon = {
-                                if (!navigationStore.isBubble && settingsStore.mobileShowChannelListButton) {
-                                    val isThread = navigationStore.selectedThread != null
-                                    val isRoles = navigationStore.isChannelsAndRolesVisible
-                                    if (isThread) {
-                                        IconButton(onClick = {
-                                            navigationStore.selectedThread = null
-                                        }) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                                contentDescription = stringResource(Res.string.back)
-                                            )
-                                        }
-                                    } else if (isRoles) {
-                                        IconButton(onClick = {
-                                            navigationStore.isChannelsAndRolesVisible = false
-                                        }) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                                contentDescription = stringResource(Res.string.back)
-                                            )
-                                        }
-                                    } else {
-                                        IconButton(onClick = { panelState.openStart() }) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                                contentDescription = stringResource(Res.string.back)
-                                            )
-                                        }
-                                    }
-                                        IconButton(onClick = { panelState.openStart() }) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Menu,
-                                                contentDescription = "Menu"
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                            actions = {
-                                val canOpenMemberListAction = settingsStore.mobileShowMemberListButton &&
-                                        activeChannel != null &&
-                                        !navigationStore.isChannelsAndRolesVisible
-                                if (settingsStore.showCallButton && activeChannel != null && (activeChannel.type == 1 || activeChannel.type == 3)) VoiceCallButton(activeChannel)
-                                if (!navigationStore.isBubble && activeChannel != null && (activeChannel.guild_id != null || activeChannel.type == 1 || activeChannel.type == 3)) {
-                                    if (settingsStore.showChatSearch) {
-                                        IconButton(onClick = { navigationStore.isSearchVisible = true }) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Search,
-                                                contentDescription = stringResource(Res.string.search),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                    if (activeChannel.type != 2 && activeChannel.type != 13 && settingsStore.showChatPins) {
-                                        IconButton(onClick = { navigationStore.isPinsVisible = true }) {
-                                            Icon(
-                                                imageVector = Icons.Filled.PushPin,
-                                                contentDescription = stringResource(Res.string.pins),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                    if (canOpenMemberListAction && activeChannel.type != 15) {
-                                        val memberListVisible = panelState.currentValue == DiscordPanelValue.End
-                                        IconButton(
-                                            onClick = {
-                                                if (memberListVisible) panelState.close() else panelState.openEnd()
-                                            }
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Group,
-                                                contentDescription = "Toggle Member List",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                            )
                         )
                     }
                 }
