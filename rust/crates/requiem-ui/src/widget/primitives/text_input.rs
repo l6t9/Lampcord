@@ -5103,7 +5103,7 @@ mod layout_invariant_tests {
             for width in WIDTHS {
                 let widget = composer(text, width);
                 widget.with_layout(|layout| {
-                    let mut by_kind: HashMap<u32, f32> =
+                    let mut by_kind: HashMap<(u32, cosmic_text::fontdb::ID), f32> =
                         HashMap::new();
                     for run in layout.full.layout_runs() {
                         let Some(first) = run.glyphs.first() else {
@@ -5121,7 +5121,7 @@ mod layout_invariant_tests {
                             .iter()
                             .all(|g| g.font_size == first.font_size && g.font_id == first.font_id)
                         {
-                            let kind = first.font_size.to_bits();
+                            let kind = (first.font_size.to_bits(), first.font_id);
                             let seen = *by_kind.entry(kind).or_insert(baseline);
                             assert!(
                                 (seen - baseline).abs() < 0.01,
