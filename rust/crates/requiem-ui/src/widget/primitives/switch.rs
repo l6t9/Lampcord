@@ -239,28 +239,14 @@ impl Widget for SwitchWidget {
         );
 
         if self.icons {
-            let showing_on = if t < 0.5 {
-                !self.state.on
-            } else {
-                self.state.on
-            };
+            let showing_on = if t < 0.5 { !self.state.on } else { self.state.on };
             let (icon, color) = if showing_on {
                 (THUMB_CHECK, brand)
             } else {
                 (THUMB_CLOSE, THUMB_ICON_OFF)
             };
-
-            let unit = box_size / 24.0;
-            canvas.save();
-            canvas.translate((rect.x + box_left + 4.0 * unit, rect.y + 4.0 * unit));
-            canvas.scale((unit, unit));
-            let mut icon_paint = Paint::default();
-            icon_paint.set_color(color);
-            icon_paint.set_anti_alias(true);
-            if let Some(path) = Path::from_svg(icon.path()) {
-                canvas.draw_path(&path, &icon_paint);
-            }
-            canvas.restore();
+            let thumb = Rect::from_xywh(rect.x + box_left + local_x, rect.y + local_y, width, height);
+            draw_legacy_thumb_icon(canvas, thumb, icon, color);
         }
     }
 }
@@ -328,6 +314,25 @@ fn m3e_targets(on: bool, pressed: bool, icons: bool) -> (f32, f32) {
         min_offset
     };
     (offset, size)
+}
+
+fn draw_legacy_thumb_icon(canvas: &Canvas, thumb: Rect, icon: Icon, color: Color) {
+    // Icons are 960x960 Material symbols; scale to fit inside the thumb.
+    let icon_size = thumb.width().min(thumb.height()) * 0.65;
+    let scale = icon_size / M3E_ICON_VIEWPORT;
+    let left = thumb.x() + (thumb.width() - icon_size) / 2.0;
+    let top = thumb.y() + (thumb.height() - icon_size) / 2.0;
+    canvas.save();
+    canvas.translate((left, top));
+    canvas.scale((scale, scale));
+    canvas.translate((0.0, M3E_ICON_VIEWPORT));
+    let mut paint = Paint::default();
+    paint.set_color(color);
+    paint.set_anti_alias(true);
+    if let Some(path) = Path::from_svg(icon.path()) {
+        canvas.draw_path(&path, &paint);
+    }
+    canvas.restore();
 }
 
 fn draw_thumb_icon(canvas: &Canvas, thumb: Rect, icon: Icon, color: Color) {
@@ -509,13 +514,13 @@ mod tests {
     fn on_off_indicators_are_independent_from_m3e_style() {
         let m3e_before = SwitchWidget::m3e_style();
         let indicators_before = SwitchWidget::show_indicators();
-        SwitchWidget::set_m3e_style(false);
-        SwitchWidget::set_show_indicators(true);
-        assert!(!SwitchWidget::m3e_style());
-        assert!(SwitchWidget::show_indicators());
+        SwitchWidget::set_m3e_style(true);
         SwitchWidget::set_show_indicators(false);
+        assert!(SwitchWidget::m3e_style());
+        assert!(!SwitchWidget::show_indicators());
+        SwitchWidget::set_show_indicators(true);
+        assert!(SwitchWidget::show_indicators());
+        SwitchWidget::set_show_indicators(indicators_before);
         SwitchWidget::set_m3e_style(m3e_before);
-        assert_eq!(SwitchWidget::show_indicators(), indicators_before);
-        assert_eq!(SwitchWidget::m3e_style(), m3e_before);
     }
 }

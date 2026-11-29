@@ -100,7 +100,7 @@ pub fn switch(props: SwitchProps) -> Node {
         });
 
     let mut widget = SwitchWidget::new(props.state).with_interaction(press, hovered);
-    if props.icon || SwitchWidget::m3e_style() || SwitchWidget::show_indicators() {
+    if props.icon || SwitchWidget::show_indicators() {
         widget = widget.with_icons();
     }
     let mut track = Node::new("div", widget).class(classes_switch::TRACK);

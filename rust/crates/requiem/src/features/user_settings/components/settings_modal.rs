@@ -1213,21 +1213,6 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         }) as Rc<dyn Fn()>
     };
 
-    let smooth_switch = Node::reactive(move || {
-        let (value, toggle) =
-            SMOOTH_SCROLLING.with(|(value, toggle)| (value.clone(), toggle.get()));
-        let on = value.get();
-        let state = toggle.set(on);
-        SMOOTH_SCROLLING.with(|(_, toggle)| toggle.set(state));
-        SwitchProps::new(state, move |on: bool| {
-            scroll_animation::set_smooth_scrolling(on);
-            value.set(on);
-        })
-        .label(requiem_i18n::t!("settings-modal-smooth-scrolling").to_string())
-        .description(requiem_i18n::t!("settings-modal-glide-when-you-scroll-with-the").to_string())
-        .build()
-    });
-
     let show_indicators = {
         let refresh = refresh.clone();
         Node::reactive(move || {
@@ -1296,24 +1281,7 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
         })
     };
 
-    let dynamic_color = {
-        let refresh = refresh.clone();
-        Node::reactive(move || {
-            let refresh = refresh.clone();
-            SwitchProps::new(
-                appearance_toggle("accessibility-dynamic-color", prefs::dynamic_color()),
-                move |on: bool| {
-                    prefs::set_dynamic_color(on);
-                    refresh();
-                },
-            )
-            .label(requiem_i18n::t!("settings-modal-dynamic-color").to_string())
-            .description(
-                requiem_i18n::t!("settings-modal-dynamic-color-description").to_string(),
-            )
-            .build()
-        })
-    };
+
 
     let contrast_open = ACCESSIBILITY_CONTRAST_OPEN.with(|slot| slot.clone());
     let contrast_select = {
@@ -1480,14 +1448,14 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
             2,
             build_section_group(
                 &requiem_i18n::t!("settings-modal-color-contrast"),
-                vec![dynamic_color, contrast],
+                vec![contrast],
             ),
         ),
         accessibility_anchored(
             3,
             build_section_group(
                 &requiem_i18n::t!("settings-modal-reduced-motion-section"),
-                vec![reduce_motion, smooth_switch, m3e_switch],
+                vec![reduce_motion, m3e_switch],
             ),
         ),
         accessibility_anchored(
