@@ -77,7 +77,7 @@ import me.lampu.lampcord.shared.ui.components.profiles.ProfileFrameOverlay
 import me.lampu.lampcord.shared.ui.components.profiles.profileBannerHeight
 import me.lampu.lampcord.shared.ui.components.profiles.ProfileCard
 import me.lampu.lampcord.shared.ui.components.profiles.ProfileCardSkeleton
-import me.lampu.lampcord.shared.settings.PanelType
+
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.ui.navigation.Navigator
 import me.lampu.lampcord.shared.ui.navigation.Screen
@@ -618,20 +618,15 @@ fun MobileBaseplate(
 
     val settingsContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
 
-    val activePanelColor = remember(currentRoute, panelState.progress, lightPanelColor, darkPanelColor, chatBackground, memberHeaderColor, settingsContainerColor, isSettingsRoute, Settings.shared.panelType) {
+    val activePanelColor = remember(currentRoute, panelState.progress, lightPanelColor, darkPanelColor, chatBackground, memberHeaderColor, settingsContainerColor, isSettingsRoute) {
         if (currentRoute == Screen.Chat) {
-            val isOverlapping = Settings.shared.panelType == PanelType.OVERLAPPING
             val progress = panelState.progress
             val absProgress = kotlin.math.abs(progress).coerceIn(0f, 1f)
 
             if (progress > 0) {
                 androidx.compose.ui.graphics.lerp(chatBackground, lightPanelColor, absProgress)
             } else if (progress < 0) {
-                if (isOverlapping) {
-                    androidx.compose.ui.graphics.lerp(chatBackground, memberHeaderColor, absProgress)
-                } else {
-                    androidx.compose.ui.graphics.lerp(chatBackground, lightPanelColor, absProgress)
-                }
+                androidx.compose.ui.graphics.lerp(chatBackground, memberHeaderColor, absProgress)
             } else {
                 chatBackground
             }
@@ -664,10 +659,9 @@ fun MobileBaseplate(
             },
             endPanel = {
                 if (isChat) {
-                    val overlapping = Settings.shared.panelType == PanelType.OVERLAPPING
                     MemberList(
-                        overlapping = overlapping,
-                        onBack = if (overlapping) ({ panelState.close() }) else null
+                        overlapping = true,
+                        onBack = { panelState.close() }
                     )
                 }
             },
@@ -1629,62 +1623,14 @@ private fun MainBaseplateContent(
                                                 contentDescription = stringResource(Res.string.back)
                                             )
                                         }
-                                    } else if (Settings.shared.panelType != PanelType.OVERLAPPING && activeChannel != null && activeChannel.type != 1 && activeChannel.type != 3 && activeChannel.guild_id != null) {
-                                        val channelIcon = when (activeChannel.type) {
-                                            15 -> Icons.Rounded.Forum
-                                            2, 13 -> Icons.AutoMirrored.Filled.VolumeUp
-                                            5 -> Icons.Filled.Campaign
-                                            else -> Icons.Filled.Tag
-                                        }
-                                        val isChannelPrivate = remember(activeChannel, navigationStore.selectedGuild) {
-                                            val g = navigationStore.selectedGuild
-                                            if (g == null) false
-                                            else PermissionHelper.isChannelPrivate(g, activeChannel)
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .padding(start = 4.dp)
-                                                .size(44.dp)
-                                                .clickableCursor(
-                                                    interactionSource = remember { MutableInteractionSource() },
-                                                    indication = null
-                                                ) { panelState.openStart() },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Box(modifier = Modifier.size(28.dp)) {
-                                                Icon(
-                                                    imageVector = channelIcon,
-                                                    contentDescription = stringResource(Res.string.channels),
-                                                    modifier = Modifier.fillMaxSize(),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                if (isChannelPrivate && activeChannel.type != 4) {
-                                                    Surface(
-                                                        modifier = Modifier
-                                                            .align(Alignment.TopEnd)
-                                                            .offset(x = 2.dp, y = (-2).dp)
-                                                            .size(11.dp),
-                                                        shape = CircleShape,
-                                                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Filled.Lock,
-                                                            contentDescription = null,
-                                                            modifier = Modifier.padding(1.dp).fillMaxSize(),
-                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    } else if (Settings.shared.panelType == PanelType.OVERLAPPING) {
+                                    } else {
                                         IconButton(onClick = { panelState.openStart() }) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                                 contentDescription = stringResource(Res.string.back)
                                             )
                                         }
-                                    } else if (activeChannel?.type != 1 && activeChannel?.type != 3) {
+                                    }
                                         IconButton(onClick = { panelState.openStart() }) {
                                             Icon(
                                                 imageVector = Icons.Filled.Menu,

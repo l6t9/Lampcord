@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import me.lampu.lampcord.shared.settings.PanelAnimation
-import me.lampu.lampcord.shared.settings.PanelType
 import me.lampu.lampcord.shared.settings.Settings
 import kotlin.math.abs
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
@@ -86,11 +85,10 @@ fun DiscordPanels(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val screenWidth = maxWidth
-        val panelType = Settings.shared.panelType
-        val isOverlapping = panelType == PanelType.OVERLAPPING
+        val isOverlapping = true
 
-        val startPanelWidth = if (isOverlapping) screenWidth else (screenWidth - 72.dp)
-        val endPanelWidth = if (isOverlapping) screenWidth else (screenWidth - 72.dp)
+        val startPanelWidth = screenWidth
+        val endPanelWidth = screenWidth
 
         val startPanelWidthPx = with(density) { startPanelWidth.toPx() }
         val endPanelWidthPx = with(density) { endPanelWidth.toPx() }
@@ -297,48 +295,27 @@ fun DiscordPanels(
 
             val endSheetVisible = progress < -0.001f || state.currentValue == DiscordPanelValue.End
             if (endSheetVisible) {
-                val isOverlapping = panelType == PanelType.OVERLAPPING
                 val endProgress = (-progress).coerceIn(0f, 1f)
                 Surface(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(endPanelWidth)
                         .align(Alignment.CenterEnd)
-                        .padding(end = if (!isOverlapping) 8.dp else 0.dp)
-                        .zIndex(if (isOverlapping) 3f else 1f)
+                        .zIndex(3f)
                         .graphicsLayer {
                             val isEffectivelyVisible = progress < -0.001f || state.currentValue == DiscordPanelValue.End
                             alpha = if (isEffectivelyVisible) 1f else 0f
                             transformOrigin = TransformOrigin(0.5f, 0f)
 
-                            if (isOverlapping) {
-                                translationX = if (progress < 0) endPanelWidthPx * (1f + progress) else endPanelWidthPx
-                                shadowElevation = if (reduceMotion) 0f else 8.dp.toPx()
-                                scaleX = 1f
-                                scaleY = 1f
-                            } else if (reduceMotion) {
-                                translationX = 0f
-                                scaleX = 1f
-                                scaleY = 1f
-                                shadowElevation = 0f
-                            } else if (animationType == PanelAnimation.EXPRESSIVE) {
-                                translationX = (1f - endProgress) * (endPanelWidthPx * 0.3f)
-                                val scale = 0.92f + (endProgress * 0.08f)
-                                scaleX = scale
-                                scaleY = scale
-                                shadowElevation = 4.dp.toPx()
-                            } else {
-                                translationX = 0f
-                                scaleX = 1f
-                                scaleY = 1f
-                                shadowElevation = 0f
-                            }
-
-                            shape = if (!isOverlapping) RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp) else RoundedCornerShape(0.dp)
-                            clip = !isOverlapping
+                            translationX = if (progress < 0) endPanelWidthPx * (1f + progress) else endPanelWidthPx
+                            shadowElevation = if (reduceMotion) 0f else 8.dp.toPx()
+                            scaleX = 1f
+                            scaleY = 1f
+                            shape = RoundedCornerShape(0.dp)
+                            clip = false
                         },
-                    shape = if (!isOverlapping) RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp) else RoundedCornerShape(0.dp),
-                    color = if (isOverlapping) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.background,
+                    shape = RoundedCornerShape(0.dp),
+                    color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {

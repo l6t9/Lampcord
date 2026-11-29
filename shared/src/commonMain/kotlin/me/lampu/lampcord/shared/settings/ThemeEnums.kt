@@ -49,7 +49,6 @@ enum class PanelAnimation {
 }
 
 enum class PanelType {
-    CENTER,
     OVERLAPPING
 }
 

@@ -35,7 +35,7 @@ class Settings(private val settings: KmpSettings) {
     var swipeToReplyEnabled by preferenceBoolean("swipe_to_reply_enabled", false)
     var animateStickers by preferenceEnum("animate_stickers", StickerAnimation.ALWAYS)
     var panelAnimation by preferenceEnum("panel_animation", PanelAnimation.MINIMAL)
-    var panelType by preferenceEnum("panel_type", PanelType.CENTER)
+    var panelType by preferenceEnum("panel_type", PanelType.OVERLAPPING)
     var reduceMotion by preferenceBoolean("reduce_motion", false)
     var marqueeText by preferenceBoolean("marquee_text", false)
 
