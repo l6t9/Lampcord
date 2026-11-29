@@ -43,6 +43,17 @@ pub fn install_raster_resolver(
     })
 }
 
+/// Look up a bitmap override for a generated icon handle. Widgets call this on
+/// every paint: pack images arrive asynchronously, so an icon built before its
+/// file has downloaded still needs to switch over once the decode finishes.
+pub fn resolve_raster(name: &str) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
+    RASTER_RESOLVER.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .and_then(|resolve| resolve(name))
+    })
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Icon {
     Named(&'static str),
@@ -115,37 +126,37 @@ impl From<&str> for IconSpec {
     }
 }
 
-impl IconPath for IconSpec {
-    fn art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
-        match self {
-            IconSpec::Handle(icon) => icon.art(),
-            IconSpec::Path(path) => svg_icon::from_path_data(path),
-            IconSpec::Svg(svg) => svg_icon::parse(svg),
-        }
-    }
-}
-
-impl IconPath for &IconSpec {
-    fn art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
-        (*self).art()
-    }
-}
-
 pub trait IconPath {
     fn art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>>;
+
+    /// Generated handle name when this icon can be replaced by a bitmap pack.
+    fn raster_name(&self) -> Option<&'static str> {
+        None
+    }
+
+    /// The bundled vector art, without any bitmap override. Widgets keep this
+    /// as a fallback and re-check `resolve_raster` on every paint.
+    fn vector_art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
+        self.art()
+    }
 }
 
 impl IconPath for Icon {
     fn art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
-        if let Icon::Named(name) = self {
-            if let Some(raster) = RASTER_RESOLVER.with(|slot| {
-                slot.borrow()
-                    .as_ref()
-                    .and_then(|resolve| resolve(name))
-            }) {
-                return Some(raster);
-            }
+        if let Some(raster) = self.raster_name().and_then(resolve_raster) {
+            return Some(raster);
         }
+        self.vector_art()
+    }
+
+    fn raster_name(&self) -> Option<&'static str> {
+        match self {
+            Icon::Named(name) => Some(name),
+            Icon::Local(_) => None,
+        }
+    }
+
+    fn vector_art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
         match self.svg() {
             Some(svg) => svg_icon::parse(svg),
             None => svg_icon::from_path_data(self.path()),
@@ -156,6 +167,53 @@ impl IconPath for Icon {
 impl IconPath for &Icon {
     fn art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
         (*self).art()
+    }
+
+    fn raster_name(&self) -> Option<&'static str> {
+        (*self).raster_name()
+    }
+
+    fn vector_art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
+        (*self).vector_art()
+    }
+}
+
+impl IconPath for IconSpec {
+    fn art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
+        match self {
+            IconSpec::Handle(icon) => icon.art(),
+            IconSpec::Path(path) => svg_icon::from_path_data(path),
+            IconSpec::Svg(svg) => svg_icon::parse(svg),
+        }
+    }
+
+    fn raster_name(&self) -> Option<&'static str> {
+        match self {
+            IconSpec::Handle(icon) => icon.raster_name(),
+            _ => None,
+        }
+    }
+
+    fn vector_art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
+        match self {
+            IconSpec::Handle(icon) => icon.vector_art(),
+            IconSpec::Path(path) => svg_icon::from_path_data(path),
+            IconSpec::Svg(svg) => svg_icon::parse(svg),
+        }
+    }
+}
+
+impl IconPath for &IconSpec {
+    fn art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
+        (*self).art()
+    }
+
+    fn raster_name(&self) -> Option<&'static str> {
+        (*self).raster_name()
+    }
+
+    fn vector_art(&self) -> Option<rc::Rc<svg_icon::ParsedSvg>> {
+        (*self).vector_art()
     }
 }
 
@@ -195,9 +253,11 @@ mod tests {
             surface.image_snapshot(),
         )));
         let override_art = bitmap.clone();
-        assert!(install_raster_resolver(move |name| {
+        // The resolver is a one-shot thread-local; sequential test runs may
+        // already have installed one, and both tests use the same handle.
+        let _ = install_raster_resolver(move |name| {
             (name == "icon/BellIcon").then(|| override_art.clone())
-        }));
+        });
 
         let named = Icon::Named("icon/BellIcon")
             .art()
@@ -208,5 +268,28 @@ mod tests {
         let local = Icon::Local("M0 0h1v1h-1Z").art().expect("vector icon");
         assert!(local.image.is_none());
         assert!(!local.parts.is_empty());
+    }
+
+    #[test]
+    fn named_icons_keep_a_vector_fallback_while_the_resolver_changes() {
+        let named = Icon::Named("icon/BellIcon");
+        let mut surface = skia_safe::surfaces::raster_n32_premul((1, 1)).expect("surface");
+        let bitmap = rc::Rc::new(svg_icon::ParsedSvg::raster(rc::Rc::new(
+            surface.image_snapshot(),
+        )));
+        let _ = install_raster_resolver(move |_| Some(bitmap.clone()));
+
+        assert_eq!(named.raster_name(), Some("icon/BellIcon"));
+        assert!(named.art().expect("bitmap").image.is_some());
+        assert!(resolve_raster("icon/BellIcon").is_some());
+
+        // Widgets paint this instead while a pack file is still downloading.
+        let fallback = named.vector_art().expect("vector fallback");
+        assert!(fallback.image.is_none());
+        assert!(!fallback.parts.is_empty());
+
+        let spec = IconSpec::Handle(Icon::Named("icon/BellIcon"));
+        assert_eq!(spec.raster_name(), Some("icon/BellIcon"));
+        assert!(spec.vector_art().expect("spec fallback").image.is_none());
     }
 }

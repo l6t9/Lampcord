@@ -15,6 +15,7 @@ use crate::widget::{AbsoluteRect, Widget};
 
 pub struct ChevronWidget {
     art: Option<rc::Rc<svg_icon::ParsedSvg>>,
+    raster_name: Option<&'static str>,
     color: Color,
     hover_color: Option<Color>,
     open: bool,
@@ -48,15 +49,21 @@ const REBUILD_GRACE: Duration = Duration::from_millis(150);
 
 const DURATION_SECS: f32 = 0.2;
 
-fn flip_value(open: bool) -> f32 {
-    if open { -1.0 } else { 1.0 }
+/// Discord's chevron art points down. Expanded keeps that orientation;
+/// collapsed rotates it a quarter turn so it points right.
+fn rotation_value(open: bool) -> f32 {
+    if open { 0.0 } else { -90.0 }
 }
 
 fn motion_scale(motion: Motion, now: Instant) -> (f32, bool) {
     let elapsed = now.saturating_duration_since(motion.changed_at).as_secs_f32();
     let t = (elapsed / DURATION_SECS).clamp(0.0, 1.0);
     (
-        lerp(flip_value(motion.from_open), flip_value(motion.open), ease_out(t)),
+        lerp(
+            rotation_value(motion.from_open),
+            rotation_value(motion.open),
+            ease_out(t),
+        ),
         t < 1.0,
     )
 }
@@ -64,11 +71,12 @@ fn motion_scale(motion: Motion, now: Instant) -> (f32, bool) {
 impl ChevronWidget {
     pub fn new(icon: impl icon_handle::IconPath, color: Color, open: bool) -> Self {
         Self {
-            art: icon.art(),
+            raster_name: icon.raster_name(),
+            art: icon.vector_art().or_else(|| icon.art()),
             color,
             hover_color: None,
             open,
-            // A newly opened disclosure flips in on its first paint, like Discord.
+            // A newly opened disclosure spins into place on its first paint.
             from_open: false,
             opened_at: Instant::now(),
             identity: None,
@@ -98,14 +106,15 @@ impl ChevronWidget {
                 });
             if entry.open != open {
                 let current = motion_scale(*entry, now).0;
-                entry.from_open = current < 0.0;
+                entry.from_open = current > -45.0;
                 entry.open = open;
                 entry.changed_at = now;
             }
             *entry
         });
         Self {
-            art: icon.art(),
+            raster_name: icon.raster_name(),
+            art: icon.vector_art().or_else(|| icon.art()),
             color,
             hover_color: None,
             open,
@@ -177,7 +186,7 @@ impl Widget for ChevronWidget {
     }
 
     fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, style: &ComputedStyle) {
-        let (scale_y, animating) = match &self.motion_identity {
+        let (degrees, animating) = match &self.motion_identity {
             Some(identity) => {
                 let motion = MOTIONS.with(|motions| {
                     motions.borrow().get(identity).copied().unwrap_or(Motion {
@@ -201,13 +210,18 @@ impl Widget for ChevronWidget {
             paint::keep_animating();
         }
 
-        let Some(art) = &self.art else { return };
+        let art = self
+            .raster_name
+            .and_then(icon_handle::resolve_raster)
+            .or_else(|| self.art.clone());
+        let Some(art) = art else { return };
         let scale = (rect.width / art.width).min(rect.height / art.height);
         let cx = rect.x + rect.width / 2.0;
         let cy = rect.y + rect.height / 2.0;
         canvas.save();
         canvas.translate((cx, cy));
-        canvas.scale((scale, scale * scale_y));
+        canvas.scale((scale, scale));
+        canvas.rotate(degrees, None);
         canvas.translate((-art.width / 2.0, -art.height / 2.0));
         let color = colors::live(if let Some(color) = style.text_color {
             color
@@ -218,5 +232,16 @@ impl Widget for ChevronWidget {
         });
         art.draw(canvas, color, 1.0);
         canvas.restore();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn expanded_points_down_and_collapsed_rotates_to_the_right() {
+        assert_eq!(rotation_value(true), 0.0);
+        assert_eq!(rotation_value(false), -90.0);
     }
 }

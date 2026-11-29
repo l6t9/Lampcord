@@ -78,7 +78,7 @@ pub struct AvatarWidget {
     typeface: Typeface,
     shape: AvatarShape,
     status_cutout: Option<StatusCutout>,
-    fallback_icon: Option<(rc::Rc<svg_icon::ParsedSvg>, f32)>,
+    fallback_icon: Option<(Option<&'static str>, rc::Rc<svg_icon::ParsedSvg>, f32)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -147,7 +147,11 @@ impl AvatarWidget {
 
     pub fn with_fallback_icon(mut self, icon: Option<FallbackIcon>) -> Self {
         self.fallback_icon = icon.and_then(|icon| {
-            IconPath::art(&icon.path).map(|art| (art, icon.width_fraction))
+            let art = icon
+                .path
+                .vector_art()
+                .or_else(|| icon.path.art())?;
+            Some((icon.path.raster_name(), art, icon.width_fraction))
         });
         self
     }
@@ -204,8 +208,11 @@ impl Widget for AvatarWidget {
                 bg_paint.set_anti_alias(true);
                 canvas.draw_rect(bounds, &bg_paint);
 
-                if let Some((art, width_fraction)) = &self.fallback_icon {
-                    draw_fallback_icon(canvas, art, rect, *width_fraction);
+                if let Some((raster_name, art, width_fraction)) = &self.fallback_icon {
+                    let art = raster_name
+                        .and_then(icon_handle::resolve_raster)
+                        .unwrap_or_else(|| art.clone());
+                    draw_fallback_icon(canvas, &art, rect, *width_fraction);
                     canvas.restore();
                     return;
                 }

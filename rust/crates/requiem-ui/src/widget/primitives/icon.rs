@@ -3,13 +3,15 @@ use std::rc::Rc;
 
 use skia_safe::{Canvas, Color};
 
-use crate::icon_handle::IconPath;
+use crate::icon_handle::{self, IconPath};
 use crate::style::ComputedStyle;
 use crate::svg_icon::ParsedSvg;
 use crate::widget::{AbsoluteRect, Widget};
 
 pub struct IconWidget {
+    /// Bundled vector art, used until a bitmap pack has downloaded.
     art: Rc<ParsedSvg>,
+    raster_name: Option<&'static str>,
     color: Color,
 
     hover_color: Option<Color>,
@@ -20,7 +22,8 @@ pub struct IconWidget {
 impl IconWidget {
     pub fn new(icon: impl IconPath, color: Color) -> Option<Self> {
         Some(Self {
-            art: icon.art()?,
+            raster_name: icon.raster_name(),
+            art: icon.vector_art().or_else(|| icon.art())?,
             color,
             hover_color: None,
             rotation_deg: 0.0,
@@ -47,6 +50,12 @@ impl Widget for IconWidget {
         } else {
             self.color
         });
+        // A pack bitmap can finish downloading long after this widget was
+        // built, so resolve it on paint instead of freezing the vector art.
+        let art = self
+            .raster_name
+            .and_then(icon_handle::resolve_raster)
+            .unwrap_or_else(|| self.art.clone());
         if self.rotation_deg != 0.0 {
             canvas.save();
             canvas.rotate(
@@ -56,7 +65,7 @@ impl Widget for IconWidget {
                     rect.y + rect.height / 2.0,
                 )),
             );
-            self.art.draw_fitted(
+            art.draw_fitted(
                 canvas,
                 (rect.x, rect.y, rect.width, rect.height),
                 active_color,
@@ -64,7 +73,7 @@ impl Widget for IconWidget {
             );
             canvas.restore();
         } else {
-            self.art.draw_fitted(
+            art.draw_fitted(
                 canvas,
                 (rect.x, rect.y, rect.width, rect.height),
                 active_color,
