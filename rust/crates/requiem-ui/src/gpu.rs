@@ -74,7 +74,7 @@ impl GlWindow {
             .build(Some(raw_window_handle));
 
         // SAFETY: `raw_window_handle` belongs to the `window` that is kept alive for the lifetime
-        // of the context, as glutin requires.
+
         let not_current_gl_context = unsafe {
             gl_config
                 .display()
@@ -95,7 +95,7 @@ impl GlWindow {
         );
 
         // SAFETY: `raw_window_handle` belongs to the `window` that is kept alive for the lifetime
-        // of the surface, as glutin requires.
+
         let gl_surface = unsafe {
             gl_config
                 .display()
@@ -170,9 +170,7 @@ impl GlWindow {
 
     pub fn swap_buffers(&self) {
         if let Err(err) = self.gl_surface.swap_buffers(&self.gl_context) {
-            // Wayland can briefly fail a swap while a surface is being
-            // configured or while another client holds the GPU. That should
-            // cost a frame, not take down the whole client.
+
             let now = Instant::now();
             if self
                 .last_swap_error_log
@@ -242,7 +240,7 @@ impl SkiaGl {
         let fb_info = {
             let mut fboid: types::GLint = 0;
             // SAFETY: a GL context is current on this thread, and `fboid` is a valid out-pointer
-            // for one GLint.
+
             unsafe { gl::GetIntegerv(gl::FRAMEBUFFER_BINDING, &mut fboid) };
             FramebufferInfo {
                 fboid: fboid.try_into().unwrap(),
@@ -378,7 +376,7 @@ impl SkiaGl {
         let (mut total, mut count) = (0usize, 0usize);
 
         // SAFETY: a GL context is current on this thread; every call below passes valid
-        // out-pointers or ids that were just checked with `IsTexture`.
+
         unsafe {
             let mut prev: types::GLint = 0;
             gl::GetIntegerv(gl::TEXTURE_BINDING_2D, &mut prev);

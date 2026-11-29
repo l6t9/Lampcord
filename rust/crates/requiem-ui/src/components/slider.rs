@@ -149,10 +149,8 @@ pub struct SliderProps {
     pub max: f32,
     pub on_change: Rc<dyn Fn(f32)>,
 
-    /// Second fill, read each frame, drawn under the value. Used for a live level.
     pub overlay: Option<Rc<dyn Fn() -> f32>>,
 
-    /// Extra class on the track.
     pub bar_class: Option<&'static str>,
     pub disabled: bool,
 }

@@ -200,9 +200,6 @@ impl AppState {
         self.read_states.on_history(channel_id);
     }
 
-    /// The history fetched when a channel is first opened. A jump can land its own window
-    /// first; overwriting that with the latest page would pull the jump target out from
-    /// under the highlight, so the late page is dropped.
     pub fn set_initial_history(&self, channel_id: Id<ChannelMarker>, messages: Vec<Message>) {
         if self.messages.is_detached(channel_id) {
             return;

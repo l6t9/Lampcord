@@ -32,7 +32,6 @@ pub struct ComputedStyle {
 
     pub opacity: Option<f32>,
 
-    /// `mix-blend-mode`: how the element's painted result combines with what is behind it.
     pub blend_mode: Option<BlendMode>,
 
     pub filter: Option<Filter>,
@@ -46,8 +45,6 @@ pub struct ComputedStyle {
     pub background: Option<Color>,
     pub corner_radius: f32,
 
-    /// `border-radius: 50%`: each corner's radius is half the box's own width and height, so
-    /// a wide box is an ellipse. The other radii are circular.
     pub corner_ellipse: bool,
 
     pub squircle: bool,
@@ -83,11 +80,8 @@ pub struct ComputedStyle {
 
     pub text_layout: TextLayoutStyle,
 
-    /// The node itself is under the pointer.
     pub is_hovered: bool,
 
-    /// An ancestor is under the pointer. Needed by overlays with
-    /// `pointer-events: none` that still want to animate with their parent.
     pub is_ancestor_hovered: bool,
 
     pub transitions: Vec<transition::TransitionSpec>,
@@ -132,7 +126,7 @@ pub enum BlendMode {
 }
 
 impl BlendMode {
-    /// `normal` is the absence of a blend mode, so it isn't one of these.
+
     pub fn parse(value: &str) -> Option<Self> {
         Some(match value.trim() {
             "multiply" => Self::Multiply,

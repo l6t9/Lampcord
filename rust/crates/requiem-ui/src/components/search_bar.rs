@@ -32,13 +32,11 @@ impl SearchBarProps {
         }
     }
 
-    /// The query already typed, for a bar rebuilt while open.
     pub fn text(mut self, text: impl Into<String>) -> Self {
         self.text = text.into();
         self
     }
 
-    /// Enter.
     pub fn on_submit(mut self, on_submit: impl FnMut(String) + 'static) -> Self {
         self.on_submit = Some(Box::new(on_submit));
         self
@@ -49,7 +47,6 @@ impl SearchBarProps {
         self
     }
 
-    /// An X that empties the query while it has text.
     pub fn clearable(mut self, clearable: bool) -> Self {
         self.clearable = clearable;
         self

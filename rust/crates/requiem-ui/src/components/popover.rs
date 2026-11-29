@@ -7,10 +7,9 @@ use crate::widget::primitives::{ClickAreaWidget, DismissBackdropWidget};
 
 #[derive(Default)]
 pub struct PopoverProps {
-    /// Window coordinates. Ignored when `anchor` is set.
+
     pub position: Option<(f32, f32)>,
 
-    /// Places the popover against a rect. Wins over `position`.
     pub anchor: Option<Anchor>,
 
     pub on_hover_change: Option<Box<dyn FnMut(bool)>>,

@@ -46,27 +46,22 @@ pub struct ContextAction {
 
     pub icon: Option<icon_handle::IconSpec>,
 
-    /// Replaces `icon` on the leading side when set.
     pub leading: Option<Node>,
 
     pub icon_position: IconPosition,
-    /// Red label. Does not change the click.
+
     pub danger: bool,
 
     pub disabled: bool,
     pub trailing: Trailing,
     pub on_click: Rc<dyn Fn()>,
 
-    /// Built on hover. The row opens it instead of running `on_click`, unless `parent_action`.
     pub submenu: Option<Rc<dyn Fn() -> Vec<ContextItem>>>,
 
-    /// Click runs `on_click` without dismissing the menu.
     pub keep_open: bool,
 
-    /// `**bold**` in `label` renders as bold.
     pub markup: bool,
 
-    /// A submenu row still runs `on_click` when chosen, instead of only opening the submenu.
     pub parent_action: bool,
 }
 

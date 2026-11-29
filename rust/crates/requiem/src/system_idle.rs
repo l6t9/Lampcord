@@ -1,4 +1,3 @@
-//! How long the user has gone without keyboard or mouse input, if the OS says.
 
 #[cfg(windows)]
 use windows_sys::Win32::System::SystemInformation::GetTickCount;
@@ -15,7 +14,7 @@ pub fn idle_ms() -> Option<u64> {
     };
 
     // SAFETY: `info` is a valid LASTINPUTINFO with `cbSize` set, as GetLastInputInfo requires;
-    // GetTickCount has no preconditions.
+
     unsafe {
         if GetLastInputInfo(&mut info) == 0 {
             return None;
@@ -31,7 +30,7 @@ pub fn idle_ms() -> Option<u64> {
     unsafe extern "C" {
         fn CGEventSourceSecondsSinceLastEventType(state: i32, event_type: u32) -> f64;
     }
-    // kCGEventSourceStateCombinedSessionState and kCGAnyInputEventType (all bits set).
+
     const COMBINED_SESSION_STATE: i32 = 0;
     const ANY_INPUT_EVENT: u32 = u32::MAX;
     let seconds =
@@ -67,7 +66,7 @@ mod x11 {
     impl Drop for Connection {
         fn drop(&mut self) {
             // SAFETY: `display` was returned non-null by XOpenDisplay, is owned by this struct, and
-            // is closed exactly once here.
+
             unsafe { (self.xlib.XCloseDisplay)(self.display) };
         }
     }
@@ -76,7 +75,6 @@ mod x11 {
         static CONNECTION: RefCell<Option<Option<Connection>>> = const { RefCell::new(None) };
     }
 
-    /// The MIT-SCREEN-SAVER extension keeps the time since the last input.
     pub fn idle_ms() -> Option<u64> {
         CONNECTION.with(|slot| {
             let mut slot = slot.borrow_mut();
@@ -84,13 +82,13 @@ mod x11 {
                 let xlib = Xlib::open().ok()?;
                 let xss = Xss::open().ok()?;
                 // SAFETY: a null name makes Xlib use $DISPLAY; the result is null-checked before it
-                // is used.
+
                 let display = unsafe { (xlib.XOpenDisplay)(ptr::null()) };
                 (!display.is_null()).then_some(Connection { xlib, xss, display })
             });
             let connection = connection.as_ref()?;
             // SAFETY: `connection.display` is the open connection owned by `Connection`. `info` is
-            // checked for null, read while valid and freed once with XFree.
+
             unsafe {
                 let info = (connection.xss.XScreenSaverAllocInfo)();
                 if info.is_null() {
@@ -106,7 +104,6 @@ mod x11 {
     }
 }
 
-/// Wayland has no portable idle query; GNOME's compositor answers over D-Bus.
 #[cfg(all(unix, not(target_os = "macos")))]
 mod wayland {
     use std::process::{Command, Stdio};
@@ -133,7 +130,6 @@ mod wayland {
             .flatten()
     }
 
-    /// `(uint64 4200,)`
     fn parse_idletime(reply: &str) -> Option<u64> {
         reply
             .split("uint64")

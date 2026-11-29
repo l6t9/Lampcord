@@ -9,7 +9,6 @@ pub enum Block {
     Subtext(String),
     List(List),
 
-    /// `> ` lines or everything after `>>> `, markers removed.
     Quote(String),
 }
 
@@ -76,7 +75,6 @@ fn flush_text(out: &mut Vec<Block>, piece: &str) {
     }
 }
 
-/// A run of `> ` lines, or `>>> ` and everything after it.
 fn match_quote(text: &str, pos: usize) -> Option<(Block, usize)> {
     let first = text[pos..].trim_start_matches(' ');
     if let Some(rest) = first.strip_prefix(">>> ") {

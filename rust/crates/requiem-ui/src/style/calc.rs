@@ -170,7 +170,7 @@ pub fn intern(lin: Linear) -> *const () {
 
 pub fn resolve(handle: *const (), basis: f32) -> f32 {
     // SAFETY: `handle` was produced by `intern`, which leaks a `Linear` and returns a pointer to
-    // it, so it is valid, aligned and never freed.
+
     let lin = unsafe { &*(handle as *const Linear) };
     lin.px + lin.pct * basis
 }

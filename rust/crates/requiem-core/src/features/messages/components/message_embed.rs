@@ -72,7 +72,6 @@ fn cached_text(
     props
 }
 
-/// Makes `node` open `url` when clicked. Without a url the node is returned as is.
 fn linked(node: Node, url: Option<&str>) -> Node {
     let Some(url) = url.filter(|url| url.starts_with("http")).map(str::to_string) else {
         return node;
@@ -540,7 +539,6 @@ const MOSAIC_MAX: usize = 10;
 const MOSAIC_WIDTH: f32 = 550.0;
 const MOSAIC_GAP: f32 = 4.0;
 
-/// A picture cropped to fill `w` by `h`.
 pub(super) fn cover_picture(
     url: &str,
     placeholder: Option<&str>,
@@ -569,7 +567,6 @@ pub(super) fn cover_picture(
     })
 }
 
-/// One picture in a mosaic. Attachments carry their menu, other media do not.
 pub(super) struct MosaicItem<'a> {
     pub url: &'a str,
     pub width: Option<u32>,
@@ -840,8 +837,6 @@ pub fn download_attachment(
     }
 }
 
-/// Embeds Discord shows as the bare media: direct image links and GIF
-/// providers, not a card.
 fn is_bare_media(embed: &Embed) -> bool {
     if matches!(embed.kind.as_deref(), Some("image" | "gifv")) {
         return true;
@@ -1215,7 +1210,7 @@ mod viewer_tests {
     use tokio::runtime::Runtime;
 
     fn attachment(name: &str, content_type: &str) -> Attachment {
-        // Ids are snowflakes, so derive a stable numeric one from the name.
+
         let id = name
             .bytes()
             .fold(1u64, |hash, byte| hash * 31 + u64::from(byte))

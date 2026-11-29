@@ -26,8 +26,6 @@ use requiem_ui::widget::anim::ToggleState;
 use super::{Senders, Services};
 use crate::{AppEvent, GifQuery, UploadCommand};
 
-/// Builds the root signals with their state. Every callback starts as a no-op; `wire_callbacks`
-/// fills them in.
 pub(crate) fn build_root_signals(services: &Services, senders: &Senders) -> RootSignals {
     let global_tick: Signal<u64> = signal(0);
     RootSignals {
@@ -59,8 +57,6 @@ pub(crate) fn build_root_signals(services: &Services, senders: &Senders) -> Root
     }
 }
 
-/// Picking files opens the native dialog on its own thread; sending, cancelling and deleting go
-/// to the upload task.
 fn attachments_state(services: &Services, senders: &Senders) -> AttachmentsState {
     AttachmentsState::new(AttachmentsBackend {
         pick_files: {
@@ -147,8 +143,6 @@ fn media_viewer_state(services: &Services) -> MediaViewerState {
         .with_video_frames(media_viewer::video_frames(services.videos.clone()))
 }
 
-/// The emoji picker and its GIF tab. Inserting text goes through the event loop so it lands in
-/// whichever input has focus.
 fn emoji_picker_state(
     services: &Services,
     senders: &Senders,

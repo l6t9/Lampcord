@@ -14,7 +14,6 @@ use crate::widget::primitives::{ButtonWidget, CheckboxWidget};
 use super::container::div;
 use super::text::{TextProps, text};
 
-/// New checked state. Wrapper so a builder setter accepts a closure.
 pub struct CheckboxOnChange(pub Rc<dyn Fn(bool)>);
 
 impl Default for CheckboxOnChange {
@@ -48,7 +47,6 @@ pub struct CheckboxProps {
     pub disabled: bool,
     pub on_change: CheckboxOnChange,
 
-    /// Replaces the label row when set.
     pub content: Option<Node>,
 
     pub fonts: Option<TextFonts>,

@@ -69,7 +69,6 @@ use requiem_ui::icons::{
 
 const SESSIONS_QUERY_KEY: &str = "auth/sessions";
 
-/// Discord's Auto theme glyph: two curved arrows chasing each other.
 const THEME_AUTO_ICON: &str = concat!(
     "M21 2a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 1 1 0-2h3.93A8 8 0 0 0 6.97 5.78",
     "a1 1 0 0 1-1.26-1.56A9.98 9.98 0 0 1 20 6V3a1 1 0 0 1 1-1Z",
@@ -798,8 +797,6 @@ fn build_email_row(
     )
 }
 
-/// Never leak a phone number by accident: only the last four digits survive,
-/// and revealing them is an explicit, per-row action just like email.
 fn censor_phone(phone: &str) -> String {
     let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
     if digits.len() <= 4 {
@@ -1570,7 +1567,7 @@ fn build_appearance_page(
     queries: &QueryClient,
     http: Option<&HttpClient>,
 ) -> Node {
-    // Re-evaluate `auto` whenever Appearance is opened, even if no pref changed.
+
     prefs::apply_theme();
 
     let raw_theme = prefs::theme();
@@ -1672,8 +1669,7 @@ fn build_appearance_page(
         TooltipProps::default().text(label.to_string()).build(card)
     })
     .collect::<Vec<_>>();
-    // Discord's selection ring uses the brand color; with dynamic color off it
-    // stays the classic blurple instead of following the wallpaper accent.
+
     let selection_color = if prefs::dynamic_color() {
         "var(--brand-500)"
     } else {

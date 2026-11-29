@@ -69,7 +69,7 @@ fn default_auto_archive() -> u32 {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ThreadMember {
-    /// Absent on the member embedded in a thread, which is the thread's own.
+
     #[serde(default, alias = "thread_id")]
     pub id: Option<Id<ChannelMarker>>,
     #[serde(default)]

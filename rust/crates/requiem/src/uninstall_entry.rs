@@ -42,7 +42,7 @@ mod imp {
             let mut key: HKEY = null_mut();
 
             // SAFETY: `parent` is a valid open key, the path is a NUL-terminated UTF-16 buffer that
-            // outlives the call, and `key` is a valid out-pointer.
+
             (unsafe { RegOpenKeyExW(parent, wide(path).as_ptr(), 0, access, &mut key) }
                 == ERROR_SUCCESS)
                 .then_some(Key(key))
@@ -53,7 +53,7 @@ mod imp {
             let (mut kind, mut bytes) = (0u32, 0u32);
 
             // SAFETY: `self.0` is an open key and `name` is NUL-terminated; passing a null data
-            // pointer is the documented way to query the value size.
+
             if unsafe {
                 RegQueryValueExW(
                     self.0,
@@ -71,7 +71,7 @@ mod imp {
             let mut buf = vec![0u16; (bytes as usize).div_ceil(2)];
 
             // SAFETY: `self.0` is an open key, `name` is NUL-terminated, and `buf` holds at least
-            // `bytes` bytes as reported by the size query above.
+
             if unsafe {
                 RegQueryValueExW(
                     self.0,
@@ -93,7 +93,7 @@ mod imp {
             let value = wide(value);
 
             // SAFETY: `self.0` is an open key, `name` is NUL-terminated, and the data pointer and
-            // byte length describe `value`'s UTF-16 buffer.
+
             unsafe {
                 RegSetValueExW(
                     self.0,
@@ -121,7 +121,7 @@ mod imp {
             let mut len = buf.len() as u32;
 
             // SAFETY: `root.0` is an open key, and `buf`/`len` describe a writable buffer of the
-            // size passed.
+
             if unsafe {
                 RegEnumKeyExW(
                     root.0,
@@ -180,7 +180,7 @@ mod imp {
 
             assert_eq!(
                 // SAFETY: the key path is a NUL-terminated UTF-16 buffer that outlives the call,
-                // and `key` is a valid out-pointer.
+
                 unsafe {
                     RegCreateKeyW(
                         HKEY_CURRENT_USER,
@@ -242,7 +242,7 @@ mod imp {
             );
 
             // SAFETY: the path is a NUL-terminated UTF-16 buffer that outlives the call; the test
-            // owns the key it deletes.
+
             unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(&root).as_ptr()) };
         }
     }

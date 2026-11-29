@@ -665,7 +665,6 @@ fn people_list(env: &HomeEnv, tab: FriendsTab) -> Node {
         .build(),
     );
 
-    // Only the rows near the viewport are built; the rest are spacers of the same height.
     let people: Rc<Vec<(Relationship, String, PresenceStatus)>> = Rc::new(
         people
             .into_iter()
@@ -708,11 +707,10 @@ fn people_list(env: &HomeEnv, tab: FriendsTab) -> Node {
         .child(window)
 }
 
-/// A divider (1px) and a row (61px).
 const FRIEND_PITCH: f32 = 62.0;
 const FRIEND_TITLE_HEIGHT: f32 = 52.0;
 const FRIEND_OVERSCAN: usize = 8;
-/// The window is rebuilt every this many rows scrolled, not on every pixel.
+
 const FRIEND_BAND: usize = 4;
 const FRIEND_FALLBACK_VIEWPORT: f32 = 600.0;
 

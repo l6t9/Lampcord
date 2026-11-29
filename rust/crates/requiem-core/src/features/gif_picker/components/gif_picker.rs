@@ -127,7 +127,7 @@ pub fn build(state: &GifPickerState, images: &ImageCache, on_pick: Rc<dyn Fn(Str
     let search = state.signals.search.get();
     let view = state.signals.view.get();
     let favorites = state.signals.favorites.get();
-    // A new grid is a new scroll view, which starts at the top.
+
     GIF_SCROLL.with(|scroll| scroll.set(0.0));
 
     let searching = !search.trim().is_empty();
@@ -243,9 +243,6 @@ fn subview_header(title: &str, view: &Signal<GifView>) -> Node {
         .child(title)
 }
 
-/// Two tiles a row, and only the rows near the viewport are built. The window is its own
-/// reactive node, so scrolling rebuilds the rows and nothing around them (the search field,
-/// the scroll view itself).
 fn rows_of_two(count: usize, make: Rc<dyn Fn(usize) -> Node>) -> Node {
     const ROW: f32 = 152.0;
     const OVERSCAN: f32 = 304.0;

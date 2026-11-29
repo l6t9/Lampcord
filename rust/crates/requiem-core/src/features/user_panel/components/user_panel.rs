@@ -502,8 +502,7 @@ pub fn build(
         return;
     };
     let user = &user;
-    // READY/USER_UPDATE do not always carry collectibles or a display-name
-    // style. The cached profile request fills the authoritative user copy.
+
     profile_popout::load_profile(
         queries,
         http,

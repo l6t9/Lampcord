@@ -21,19 +21,14 @@ pub enum ButtonVariant {
     CriticalSecondary,
     Active,
 
-    /// White fill, black label, for use over imagery.
     OverlayPrimary,
 
-    /// Translucent black fill, white label, for use over imagery.
     OverlaySecondary,
 
-    /// White fill, black label, 20px icon. No glow behind the fill.
     Expressive,
 
-    /// No fill at rest. Hover and press fill the button and turn the icon white.
     IconOnly,
 
-    /// No variant classes. Click behavior only, styling comes from `extra_classes`.
     Bare,
 }
 
@@ -62,7 +57,6 @@ pub enum ButtonSize {
     Small,
 }
 
-/// Closure wrapper so a builder setter accepts `|| { ... }`.
 #[derive(Default)]
 pub struct OnClick(pub Option<Box<dyn FnMut()>>);
 
@@ -72,7 +66,6 @@ impl<F: FnMut() + 'static> From<F> for OnClick {
     }
 }
 
-/// Extra click callback. `true` when Shift was held.
 #[derive(Default)]
 pub struct OnClickShift(pub Option<Box<dyn FnMut(bool)>>);
 
@@ -82,11 +75,9 @@ impl<F: FnMut(bool) + 'static> From<F> for OnClickShift {
     }
 }
 
-/// Fires once on hover enter and once on leave.
 #[derive(Default)]
 pub struct OnHoverChange(pub Option<Box<dyn FnMut(bool)>>);
 
-/// Click callback given the button's on-screen rect.
 #[derive(Default)]
 pub struct OnClickAt(pub Option<Box<dyn FnMut(widget::AbsoluteRect)>>);
 
@@ -107,32 +98,24 @@ pub struct ButtonProps {
     pub variant: ButtonVariant,
     pub size: ButtonSize,
 
-    /// Centered label. `None` leaves the content to the caller.
     pub label: Option<String>,
     pub extra_classes: Vec<String>,
     pub on_click: OnClick,
     pub on_click_shift: OnClickShift,
     pub on_hover_change: OnHoverChange,
 
-    /// Click callback given the button's on-screen rect, for anchoring a popout.
     pub on_click_at: OnClickAt,
 
-    /// Stretch to the container width.
     pub full_width: bool,
 
-    /// Half opacity, no hover, no clicks.
     pub disabled: bool,
 
-    /// Hides the label in place and shows a pulsing ellipsis. Clicks stop.
     pub loading: bool,
 
-    /// Minimum width in px.
     pub min_width: Option<f32>,
 
-    /// Overrides the ambient fonts. `None` uses those.
     pub fonts: Option<TextFonts>,
 
-    /// Icon before the label, drawn in the label color. No label makes a square icon button.
     pub icon: Option<icon_handle::IconSpec>,
 }
 
@@ -154,7 +137,7 @@ crate::builder_fields!(ButtonProps {
 });
 
 impl ButtonProps {
-    /// Labelled button. `variant` is a [`ButtonVariant`] or a parseable name.
+
     pub fn new(
         variant: impl Into<ButtonVariant>,
         label: impl Into<String>,

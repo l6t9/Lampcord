@@ -27,7 +27,6 @@ pub struct SelectOption {
 
     pub description: Option<String>,
 
-    /// Heading drawn above the first option that carries this name.
     pub group: Option<String>,
 
     pub leading: Option<Node>,
@@ -36,7 +35,6 @@ pub struct SelectOption {
 
     pub disabled: bool,
 
-    /// Trigger text when this option is selected. `None` uses `label`.
     pub selected_label: Option<String>,
 }
 
@@ -91,7 +89,6 @@ pub fn select_icon(path: impl icon_handle::IconPath) -> Node {
 
 const MAX_UNSCROLLED_OPTIONS: usize = 5;
 
-/// Open or close the panel. The caller owns `open`.
 pub struct OnToggle(pub Rc<dyn Fn()>);
 
 impl<F: Fn() + 'static> From<F> for OnToggle {
@@ -100,7 +97,6 @@ impl<F: Fn() + 'static> From<F> for OnToggle {
     }
 }
 
-/// Chosen option `value`.
 pub struct OnSelect(pub Rc<dyn Fn(String)>);
 
 impl<F: Fn(String) + 'static> From<F> for OnSelect {
@@ -110,10 +106,9 @@ impl<F: Fn(String) + 'static> From<F> for OnSelect {
 }
 
 pub struct SelectSearch {
-    /// `None` paints the field empty. The caller owns the string.
+
     pub query: Option<String>,
 
-    /// Highlighted row index in the filtered list.
     pub active: usize,
     pub on_query: Rc<dyn Fn(String)>,
     pub on_active: Rc<dyn Fn(usize)>,
@@ -124,7 +119,6 @@ pub struct SelectProps {
 
     pub selected: Option<String>,
 
-    /// `on_select` toggles membership in `selected_values` instead of replacing `selected`.
     pub multiple: bool,
     pub selected_values: Vec<String>,
     pub placeholder: String,
@@ -134,26 +128,20 @@ pub struct SelectProps {
 
     pub on_select: OnSelect,
 
-    /// `Some` paints a clear control. The callback should drop the selection.
     pub on_clear: Option<OnToggle>,
 
-    /// Open the list upward. Default opens downward.
     pub panel_above: bool,
 
     pub footer: Vec<Node>,
 
-    /// Error border. Does not block selection.
     pub invalid: bool,
 
-    /// Shows the value and ignores open and select.
     pub read_only: bool,
 
     pub disabled: bool,
 
-    /// No box around the trigger. The label uses medium weight.
     pub text_only: bool,
 
-    /// Shorter trigger, for a row that is already dense.
     pub compact: bool,
 
     pub trigger_leading: Option<Node>,

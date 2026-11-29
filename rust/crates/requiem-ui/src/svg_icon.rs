@@ -34,7 +34,6 @@ pub struct ParsedSvg {
     pub height: f32,
     pub parts: Vec<SvgPart>,
 
-    /// Iconpacks ship bitmaps instead of Discord's vector paths.
     pub image: Option<Rc<skia_safe::Image>>,
 }
 
@@ -87,10 +86,7 @@ impl ParsedSvg {
 
     pub fn draw(&self, canvas: &skia_safe::Canvas, tint: Color, alpha: f32) {
         if let Some(image) = &self.image {
-            // Iconpacks ship opaque PNGs in their own palette. Treat them as
-            // masks, like ThemesPlus does, so every pack follows the same live
-            // theme icon color instead of forcing grey or black icons on dark
-            // themes.
+
             let mut paint = Paint::default();
             paint.set_alpha_f(alpha);
             paint.set_color_filter(color_filters::blend(tint, BlendMode::SrcIn));

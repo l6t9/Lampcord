@@ -100,8 +100,6 @@ impl MessageStore {
         self.bump(channel_id);
     }
 
-    /// True while the channel shows a window that isn't the latest page (a jump target or a
-    /// truncated view), which a late initial fetch must not replace.
     pub fn is_detached(&self, channel_id: Id<ChannelMarker>) -> bool {
         self.detached
             .with_untracked(|detached| detached.contains(&channel_id))

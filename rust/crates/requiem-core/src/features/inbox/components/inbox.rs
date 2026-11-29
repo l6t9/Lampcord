@@ -553,9 +553,6 @@ fn content_width() -> f32 {
     panel_width(window_w) - 32.0 - 2.0 - 72.0 - 16.0
 }
 
-/// Server-muted channels still produce unread badges in the guild list, but
-/// they should not show up in the inbox. Keep that filter local so the badge
-/// behavior elsewhere stays untouched.
 fn visible_unread_channels(env: &ResultsEnv) -> Vec<Id<ChannelMarker>> {
     env.state
         .read_states

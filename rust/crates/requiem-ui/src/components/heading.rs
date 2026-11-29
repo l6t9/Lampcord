@@ -46,7 +46,6 @@ pub struct HeadingProps {
     pub level: HeadingLevel,
     pub content: String,
 
-    /// Type size. Overrides the size implied by `level`.
     pub variant: TextVariant,
     pub color: Color,
 

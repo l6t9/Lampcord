@@ -3,7 +3,7 @@ use crate::ui::classes::profile_popout as cls;
 use requiem_ui::components::MenuItem;
 use requiem_ui::signal::signal;
 use std::time::Duration;
-// (chrono/time helpers removed; member_since moved out during cleanup)
+
 use crate::models::user_profile;
 use crate::models;
 use crate::rest::endpoints::channels;
@@ -261,8 +261,7 @@ pub fn load_profile(
     surface: ProfileSurface,
 ) -> Option<Arc<UserProfile>> {
     let key = profile_query_key_for(surface, user_id, guild_id);
-    // Colors come from the global plain profile, even when the rest of the
-    // popout is guild-scoped. This is the payload profile settings reads.
+
     let fetch_guild = if surface == ProfileSurface::Colors {
         None
     } else {
@@ -291,8 +290,7 @@ pub fn load_profile(
                 },
             );
             if result.is_hard_error() {
-                // The request failed: show what the client already knows. The full profile
-                // says so with a toast; the popout just shows the smaller card.
+
                 if surface == ProfileSurface::Modal {
                     warn_partial(&key);
                 }
@@ -311,7 +309,6 @@ pub fn load_profile(
     profile
 }
 
-/// The warning callout shown when a profile couldn't be fully loaded.
 fn partial_notice() -> Node {
     HelpMessageProps::default()
         .content(
@@ -325,7 +322,6 @@ fn partial_notice() -> Node {
         .build()
 }
 
-/// A profile made only of what the client has already seen of the user.
 fn known_profile(users: &state::UserStore, user_id: Id<UserMarker>) -> UserProfile {
     let user = users.get(user_id);
     UserProfile {
@@ -368,12 +364,11 @@ thread_local! {
         RefCell::new(HashSet::new());
 }
 
-/// One "Unable to load parts of profile" toast per failed profile, not one per redraw.
 fn warn_partial(key: &str) {
     if !WARNED.with(|warned| warned.borrow_mut().insert(key.to_string())) {
         return;
     }
-    // Shown after this draw: a toast changes state the draw is reading.
+
     timer::set_timeout(Duration::ZERO, || {
         context_menu::notify_failure(&requiem_i18n::t!("full-profile-load-partial"));
     });
@@ -385,8 +380,7 @@ pub enum ProfileSurface {
     Modal,
     Sidebar,
     Plain,
-    /// The guild-independent plain profile used only for Nitro theme colors.
-    /// It deliberately shares settings' global cache key.
+
     Colors,
 }
 
@@ -463,8 +457,6 @@ pub fn banner_color(
     }
 }
 
-/// Discord shows at most six profile badges, followed by a `+N` pill when the
-/// user has more. The row shares the clan tag's compact card treatment.
 pub fn badges_row(
     profile: &UserProfile,
     images: &ImageCache,
@@ -596,9 +588,6 @@ pub fn build(
     let all_roles = guild_id
         .map(|guild_id| Arc::new(author_style::guild_roles(app, guild_id)));
 
-    // Guild metadata stays guild-scoped, but Nitro colors come from the same
-    // global plain profile settings reads. Otherwise a guild view that omits
-    // `user_profile.theme_colors` makes the whole card look unthemed.
     let plain = load_profile(
         queries,
         http,
@@ -897,13 +886,11 @@ pub fn build(
         bot: profile.user.bot,
         badges_from: Some(&profile),
     };
-    // The compact REST view can omit frame and effect metadata; the plain
-    // profile merged above is authoritative for cosmetics as well as colors.
+
     let header_layers = profile_decorations::effect_layers(
         queries, http, &color_profile, images, backend,
     );
-    // The themed panel has a 2px border on each side, so its card is 4px
-    // narrower than the popout itself.
+
     let card_width = if colors.theme.is_some() { 296.0 } else { 300.0 };
     let frame_layers = profile_decorations::frame_area_nodes(
         queries,
@@ -913,9 +900,7 @@ pub fn build(
         backend,
         card_width,
         105.0,
-        // Compact profile popups keep the frame's bottom foot; full profiles
-        // intentionally omit it. Frame layers are absolute and do not grow the
-        // card, so this cannot push the message footer past the card.
+
         false,
     );
     let open_for_card = open_full.clone();
@@ -1318,7 +1303,7 @@ pub fn build_role_section(
             .child(dot)
             .child(name);
         if remove.is_none() {
-            // The remove button is the chip's right edge; without it the name needs its own.
+
             chip = chip.class(profile_popout::ROLE_CHIP_PLAIN);
         }
         if let Some(icon) = author_style::role_icon_of(role).and_then(|icon| {
@@ -1841,8 +1826,7 @@ mod tests {
         for (index, key) in keys.iter().enumerate() {
             assert!(!keys[..index].contains(key), "duplicate key {key}");
         }
-        // Colors intentionally reuses the global plain cache entry so profile
-        // settings and every other surface resolve the same Nitro colors.
+
         assert_eq!(
             profile_query_key_for(ProfileSurface::Colors, user, Some(guild)),
             profile_query_key_for(ProfileSurface::Plain, user, None)

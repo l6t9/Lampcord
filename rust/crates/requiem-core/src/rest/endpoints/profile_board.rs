@@ -9,7 +9,6 @@ use crate::{
     rest::{HttpClient, RequestExtras, RestError},
 };
 
-/// One game listed in a profile board widget.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BoardGameEntry {
     pub game_id: String,
@@ -18,7 +17,6 @@ pub struct BoardGameEntry {
     pub tags: Vec<String>,
 }
 
-/// A widget from `/users/:id/profile`. Only the known board widget types are kept.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BoardWidget {
     #[serde(rename = "type")]
@@ -28,21 +26,18 @@ pub struct BoardWidget {
     pub application_id: Option<String>,
 }
 
-/// Resolved title artwork for a game id.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BoardGameInfo {
     pub name: String,
     pub image: Option<String>,
 }
 
-/// A single value/label pair from an application widget's bottom surface.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BoardStat {
     pub value: String,
     pub label: String,
 }
 
-/// Resolved identity and widget configuration for an application widget.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BoardApplication {
     pub name: String,
@@ -83,10 +78,6 @@ const WIDGET_TYPES: &[&str] = &[
     "application",
 ];
 
-/// Loads and resolves the game/application widgets on a user's profile.
-///
-/// Failing auxiliary lookups leave the affected entries unresolved instead of failing the whole
-/// board. A profile without widgets yields an empty [`ProfileBoard`].
 pub async fn load(
     http: &HttpClient,
     config: &BackendConfig,
@@ -700,8 +691,6 @@ fn media_url(value: Option<&Value>, config: &BackendConfig) -> Option<String> {
     proxy.or_else(|| text(media.get("url")).and_then(|url| normalize_media_url(&url, config)))
 }
 
-/// Accepts absolute HTTPS URLs and resolves relative ones against the configured CDN, as the
-/// collectible asset parser does.
 fn normalize_media_url(raw: &str, config: &BackendConfig) -> Option<String> {
     let raw = raw.trim();
     let url = if raw.starts_with("//") {

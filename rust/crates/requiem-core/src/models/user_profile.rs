@@ -32,7 +32,6 @@ pub struct UserProfile {
     #[serde(default)]
     pub connected_accounts: Vec<ConnectedAccount>,
 
-    /// Made from what the client already knew because the profile request failed.
     #[serde(skip)]
     pub partial: bool,
 }

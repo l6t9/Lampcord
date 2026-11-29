@@ -1,11 +1,3 @@
-//! ThemesPlus-compatible iconpacks.
-//!
-//! The catalog is a checked-in copy of ThemesPlus' `iconpacks/list.json`. Each
-//! pack stores bitmaps at
-//! `<load>/design/components/Icon/native/redesign/generated/images/<Name><suffix>.png`,
-//! using Discord's icon asset names. Requiem's generated `Icon::Named` handles
-//! ask this module for a bitmap through requiem-ui's raster resolver, so every
-//! named icon in the app picks up the selected pack without per-widget wiring.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -72,7 +64,6 @@ pub fn selected_pack() -> Option<&'static IconPack> {
     find(Some(&id))
 }
 
-/// Choose an iconpack by catalog id. `None` restores Discord's vector icons.
 pub fn select(id: Option<&str>) {
     let next = find(id).map(|pack| pack.id.clone());
     let changed = SELECTED.with(|slot| {
@@ -87,8 +78,6 @@ pub fn select(id: Option<&str>) {
     }
 }
 
-/// Installed once by the desktop shell. The cache is shared with avatars and
-/// attachments, so icon requests dedupe and decode on the same runtime.
 pub fn install(images: Option<ImageCache>) {
     CACHE.with(|slot| *slot.borrow_mut() = images);
     requiem_ui::icon_handle::install_raster_resolver(|name| raster(name));
@@ -110,9 +99,6 @@ fn raster(name: &str) -> Option<Rc<ParsedSvg>> {
     Some(art)
 }
 
-/// Resolve a generated icon handle to the Discord asset name used by packs.
-/// Handles that only exist in Requiem (window controls, voice pings, and a few
-/// custom glyphs) have no pack counterpart, so they keep their vector art.
 fn icon_file(name: &str) -> Option<&str> {
     let raw = name.strip_prefix("icon/").unwrap_or(name);
     Some(match raw {

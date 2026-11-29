@@ -479,8 +479,7 @@ pub fn build_page(
     };
     let mut page = div().class(c::PAGE);
     if nitro {
-        // Discord themes the profile editor's controls with the active Nitro
-        // profile colors, not the app-wide accent.
+
         let (primary, _) = draft.peek().theme_colors.unwrap_or(ProfileDraft::DEFAULT_THEME);
         let brand = color_hex(rgb(primary));
         page = page.style(format!(
@@ -1400,8 +1399,7 @@ fn save(
     ];
     let mut invalidates = Vec::new();
     if let Some(id) = me {
-        // A theme-only save still has to refresh popouts/full profiles in
-        // guilds; those surfaces all read the same global color cache key.
+
         let scopes = std::iter::once(None)
             .chain(guilds.iter().map(|guild| Some(guild.id)))
             .chain(nick.iter().map(|(guild, _)| Some(*guild)));

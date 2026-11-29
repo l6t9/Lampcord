@@ -9,7 +9,7 @@ use crate::svg_icon::ParsedSvg;
 use crate::widget::{AbsoluteRect, Widget};
 
 pub struct IconWidget {
-    /// Bundled vector art, used until a bitmap pack has downloaded.
+
     art: Rc<ParsedSvg>,
     raster_name: Option<&'static str>,
     color: Color,
@@ -50,8 +50,7 @@ impl Widget for IconWidget {
         } else {
             self.color
         });
-        // A pack bitmap can finish downloading long after this widget was
-        // built, so resolve it on paint instead of freezing the vector art.
+
         let art = self
             .raster_name
             .and_then(icon_handle::resolve_raster)

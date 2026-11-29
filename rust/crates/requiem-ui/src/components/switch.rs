@@ -14,7 +14,6 @@ use crate::widget::primitives::{ButtonWidget, SwitchWidget};
 use super::container::div;
 use super::text::{TextProps, text};
 
-/// New on state.
 pub struct SwitchOnChange(pub Rc<dyn Fn(bool)>);
 
 impl<F: Fn(bool) + 'static> From<F> for SwitchOnChange {
@@ -29,15 +28,12 @@ pub struct SwitchProps {
     pub label: Option<String>,
     pub description: Option<String>,
 
-    /// Replaces `description` when set.
     pub description_node: Option<Node>,
 
-    /// Draws the required mark. Does not validate.
     pub required: bool,
 
     pub error: Option<String>,
 
-    /// Check and cross inside the thumb.
     pub icon: bool,
 
     pub disabled: bool,

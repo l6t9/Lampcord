@@ -164,11 +164,10 @@ pub fn copy_with_toast(text: impl Into<String>, success: &str) {
 }
 
 thread_local! {
-    /// Cancel button text for the open confirm, when it isn't the default "Cancel".
+
     static CONFIRM_CANCEL: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
-/// Like [`confirm`], with its own text on the cancel button.
 pub fn confirm_labeled(request: ConfirmRequest, cancel_label: String) {
     CONFIRM_CANCEL.with(|c| *c.borrow_mut() = Some(cancel_label));
     confirm(request);

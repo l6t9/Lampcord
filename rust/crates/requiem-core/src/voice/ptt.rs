@@ -160,7 +160,6 @@ mod keys {
         unsafe { GetAsyncKeyState(vk as i32) as u16 & 0x8000 != 0 }
     }
 
-    /// Every recordable key and button that is down right now.
     pub fn pressed() -> Vec<u32> {
         (3..=0xFE)
             .filter(|&vk| recordable(vk) && is_down(vk))
@@ -184,7 +183,7 @@ mod keys {
         }
 
         // SAFETY: plain Win32 calls, and GetKeyNameTextW writes into a local buffer of the length
-        // it is given.
+
         unsafe {
             let scan = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
 

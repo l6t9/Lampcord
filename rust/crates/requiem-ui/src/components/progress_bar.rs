@@ -7,10 +7,9 @@ use super::container::div;
 pub use crate::widget::primitives::forget_progress;
 
 pub struct ProgressBarProps {
-    /// Identity for the fill animation. A new key restarts it.
+
     pub key: u64,
 
-    /// `0.0` to `1.0`. Values outside that clamp.
     pub fraction: f32,
 }
 

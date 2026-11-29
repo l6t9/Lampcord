@@ -130,7 +130,6 @@ pub struct VoiceStateStore {
     pub channel_info: Signal<HashMap<Id<ChannelMarker>, ChannelVoiceInfo>>,
     pub rtc: Signal<Rtc>,
 
-    /// Per guild: is anyone in one of its voice channels. A guild's flag only changes when it gains its first or loses its last participant, and only wakes that guild's readers.
     voice_flags: Rc<RefCell<HashMap<Id<GuildMarker>, Signal<bool>>>>,
 
     pub speaking: Signal<HashSet<Id<UserMarker>>>,

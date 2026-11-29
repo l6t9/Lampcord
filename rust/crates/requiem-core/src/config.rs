@@ -159,9 +159,6 @@ impl BackendConfig {
         )
     }
 
-    /// Discord web's avatar-decoration and nameplate assets. Unlike the legacy
-    /// `/avatar-decoration-presets/{asset}.png` CDN path, these are keyed by the
-    /// SKU and come in both static and animated forms.
     pub fn collectible_asset_url(&self, sku: &str, format: &str) -> String {
         format!(
             "{}/media/v1/collectibles-shop/{sku}/{format}",
@@ -178,8 +175,6 @@ impl BackendConfig {
         )
     }
 
-    /// Art attached to a rich-presence activity. Spotify assets use their own
-    /// CDN key, which is handled by the caller.
     pub fn app_asset_url(&self, application_id: &str, asset: &str) -> String {
         format!(
             "{}/app-assets/{}/{}.png?size=512",

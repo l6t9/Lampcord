@@ -114,7 +114,6 @@ pub struct ReplyTo {
     pub pings: bool,
 }
 
-/// Identifies the message being forwarded, including the guild it came from when applicable.
 #[derive(Debug, Clone, Copy)]
 pub struct ForwardSource {
     pub message_id: Id<MessageMarker>,
@@ -184,8 +183,6 @@ impl<'a> SendBody<'a> {
         }
     }
 
-    /// A sticker-only message still goes through the normal send body, but carries
-    /// Discord's `sticker_ids` array instead of writing anything into `content`.
     pub fn stickers(
         content: &'a str,
         nonce: &'a str,
@@ -204,8 +201,6 @@ impl<'a> SendBody<'a> {
         }
     }
 
-    /// Discord forwards are a message with `message_reference.type == 1`, not a reply.
-    /// `content` is the optional comment the user added in the forward dialog.
     pub fn forward(
         content: &'a str,
         nonce: &'a str,
@@ -264,8 +259,6 @@ pub async fn send_reply(
     send_reply_from(http, channel_id, content, reply, send_location::CHAT_INPUT).await
 }
 
-/// Sends a sticker message. Stickers use the same endpoint as text messages but
-/// need a `sticker_ids` array; the plugin hook still runs on the (usually empty) content.
 pub async fn send_reply_with_stickers(
     http: &HttpClient,
     channel_id: Id<ChannelMarker>,
@@ -327,9 +320,6 @@ pub async fn send_reply_from(
     Ok(response.json().await?)
 }
 
-/// Sends a Discord forward. This intentionally bypasses `plugins::before_send`: that hook
-/// rewrites ordinary outgoing drafts as replies, while a forward already carries its own
-/// `message_reference` with `type = 1`.
 pub async fn send_forward(
     http: &HttpClient,
     channel_id: Id<ChannelMarker>,

@@ -1,6 +1,3 @@
-//! Start-up wiring for the desktop shell. `run` in `main.rs` calls these in order: the shared
-//! services and channels, the root signals and their callbacks, the session lifecycle, and finally
-//! the event loop's hooks and user-event handler.
 
 use requiem_core::ui::ComposedMessage;
 use requiem_core::ui::emoji_anim;
@@ -28,7 +25,6 @@ use winit::event_loop::EventLoopProxy;
 
 use crate::{AppEvent, BackgroundReceivers, GifQuery, UploadCommand};
 
-
 mod events;
 mod hooks;
 mod session;
@@ -43,7 +39,6 @@ pub(crate) use session::{LogoutEnv, SessionEnv, make_end_session, make_start_ses
 pub(crate) use signals::build_root_signals;
 pub(crate) use wiring::{wire_callbacks, wire_search_jump};
 
-/// The sending halves of the channels the background tasks listen on.
 #[derive(Clone)]
 pub(crate) struct Senders {
     pub compose_tx: mpsc::UnboundedSender<ComposedMessage>,
@@ -53,7 +48,6 @@ pub(crate) struct Senders {
     pub status_tx: mpsc::UnboundedSender<PresenceUpdate>,
 }
 
-/// Creates the channels the UI thread uses to talk to the background tasks.
 pub(crate) fn channels() -> (Senders, BackgroundReceivers) {
     let (compose_tx, compose_rx) = mpsc::unbounded_channel::<ComposedMessage>();
     let (upload_tx, upload_rx) = mpsc::unbounded_channel::<UploadCommand>();
@@ -77,7 +71,6 @@ pub(crate) fn channels() -> (Senders, BackgroundReceivers) {
     (senders, receivers)
 }
 
-/// Long-lived handles shared by the UI and the background tasks.
 #[derive(Clone)]
 pub(crate) struct Services {
     pub proxy_slot: Arc<Mutex<Option<EventLoopProxy<AppEvent>>>>,

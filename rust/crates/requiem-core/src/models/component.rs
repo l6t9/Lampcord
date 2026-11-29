@@ -20,30 +20,23 @@ pub mod button_style {
     pub const LINK: u32 = 5;
 }
 
-/// A message component of any type. The kinds share one shape so an unknown
-/// or future component still parses; each reads only the fields it uses.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Component {
     #[serde(rename = "type", default)]
     pub kind: u32,
 
-    /// Children of a row, section, or container.
     #[serde(default)]
     pub components: Vec<Component>,
 
-    /// A section's button or thumbnail.
     #[serde(default)]
     pub accessory: Option<Box<Component>>,
 
-    /// Text display markdown.
     #[serde(default)]
     pub content: Option<String>,
 
-    /// Thumbnail image.
     #[serde(default)]
     pub media: Option<ComponentMedia>,
 
-    /// Attached file.
     #[serde(default)]
     pub file: Option<ComponentMedia>,
 
@@ -53,7 +46,6 @@ pub struct Component {
     #[serde(default)]
     pub divider: Option<bool>,
 
-    /// Separator padding: 1 small, 2 large.
     #[serde(default)]
     pub spacing: Option<u32>,
 
@@ -131,7 +123,6 @@ pub struct ComponentEmoji {
     pub animated: bool,
 }
 
-/// A snowflake that arrives as a string or as a bare number.
 fn id_text<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
     Ok(match Option::<serde_json::Value>::deserialize(deserializer)? {
         Some(serde_json::Value::String(text)) => Some(text),
@@ -145,7 +136,6 @@ impl Component {
         self.content.as_deref().unwrap_or_default()
     }
 
-    /// Text a component contributes to the message for search and copy.
     pub fn collect_text(&self, out: &mut Vec<String>) {
         if let Some(content) = self.content.as_deref().filter(|c| !c.is_empty()) {
             out.push(content.to_string());

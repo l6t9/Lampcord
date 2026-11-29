@@ -83,7 +83,6 @@ fn rgb(value: i64) -> Color {
     Color::from_rgb((value >> 16) as u8, (value >> 8) as u8, value as u8)
 }
 
-/// `None` for a role with no color: 0 is "unset", not black.
 pub fn role_fill(role: &Role) -> Option<NameFill> {
     let primary = if role.colors.primary_color != 0 {
         role.colors.primary_color
@@ -108,7 +107,6 @@ pub fn role_fill(role: &Role) -> Option<NameFill> {
     Some(NameFill::Gradient(colors))
 }
 
-/// Nitro display-name colors, used when no role color wins.
 pub fn display_name_fill(styles: Option<&DisplayNameStyles>) -> Option<NameFill> {
     if !crate::utils::prefs::show_display_name_styles() {
         return None;
@@ -147,8 +145,6 @@ pub fn role_icon_of(role: &Role) -> Option<RoleIcon> {
     }
 }
 
-/// What `<@&id>` mentions resolve to: name and color, `None` color when the
-/// role has none so the mention keeps its normal color.
 pub fn role_mention_map(roles: &[Role]) -> collections::HashMap<u64, (String, Option<Color>)> {
     roles
         .iter()
@@ -283,8 +279,6 @@ impl AuthorStyle {
     }
 }
 
-/// One color for a name drawn inside running text, such as a system
-/// message's author: the role color, or a gradient's first stop.
 pub fn inline_name_color(fill: Option<&NameFill>, default: Color) -> Color {
     match fill {
         Some(NameFill::Solid(color)) => *color,

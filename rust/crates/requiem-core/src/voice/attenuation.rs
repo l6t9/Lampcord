@@ -51,7 +51,7 @@ mod platform {
 
     pub fn run() {
         // SAFETY: CoInitializeEx on this dedicated thread, which runs for the life of the process,
-        // so there is no matching uninitialise.
+
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         let mut ducked: Ducked = HashMap::new();
         loop {
@@ -70,7 +70,7 @@ mod platform {
 
     fn sessions() -> core::Result<Vec<(u32, ISimpleAudioVolume)>> {
         // SAFETY: COM was initialised on the calling thread by `run`; every interface is created
-        // and owned within this call.
+
         unsafe {
             let enumerator: IMMDeviceEnumerator =
                 CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
@@ -102,7 +102,7 @@ mod platform {
     fn duck(ducked: &mut Ducked, factor: f32) -> core::Result<()> {
         for (pid, volume) in sessions()? {
             // SAFETY: `volume` is a live ISimpleAudioVolume from the session list; a null event
-            // context is allowed.
+
             unsafe {
                 let original = match ducked.get(&pid) {
                     Some(original) => *original,
@@ -126,7 +126,7 @@ mod platform {
             for (pid, volume) in list {
                 if let Some(original) = ducked.get(&pid) {
                     // SAFETY: `volume` is a live ISimpleAudioVolume from the session list; a null
-                    // event context is allowed.
+
                     let _ = unsafe { volume.SetMasterVolume(*original, ptr::null()) };
                 }
             }
@@ -135,15 +135,12 @@ mod platform {
     }
 }
 
-/// PulseAudio, and PipeWire through its PulseAudio server, scale each app's stream volume. They
-/// are driven with `pactl`, so no audio library is linked.
 #[cfg(all(unix, not(target_os = "macos")))]
 mod platform {
     use std::collections::HashMap;
     use std::process::{Command, Stdio};
     use std::time::Duration;
 
-    /// Sink-input index to the volume it had before it was ducked.
     type Ducked = HashMap<u64, u64>;
 
     pub fn run() {
@@ -154,7 +151,7 @@ mod platform {
                 None if !ducked.is_empty() => restore(&mut ducked),
                 None => {}
             }
-            // Each pass starts `pactl`, so this is slower than the Windows loop.
+
             std::thread::sleep(Duration::from_millis(250));
         }
     }
@@ -175,7 +172,6 @@ mod platform {
         parse_inputs(&output.stdout, std::process::id())
     }
 
-    /// The streams other apps are playing, each with its loudest channel's volume.
     fn parse_inputs(json: &[u8], own_pid: u32) -> Vec<Input> {
         let Ok(serde_json::Value::Array(list)) = serde_json::from_slice(json) else {
             return Vec::new();
@@ -245,7 +241,6 @@ mod platform {
     }
 }
 
-/// macOS has no per-app volume to scale, so ducking other apps is not available there.
 #[cfg(target_os = "macos")]
 mod platform {
     pub fn run() {}

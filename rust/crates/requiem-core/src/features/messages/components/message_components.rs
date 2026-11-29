@@ -26,7 +26,6 @@ const GALLERY_WIDTH: f32 = 600.0;
 const GALLERY_MAX: usize = 10;
 const SINGLE_HEIGHT: f32 = 350.0;
 
-/// Container border and padding on both sides.
 const CONTAINER_INSET: f32 = 34.0;
 
 struct Ctx<'a> {
@@ -37,12 +36,9 @@ struct Ctx<'a> {
     measure_cache: Option<&'a Rc<MeasureCache>>,
     key: u64,
 
-    /// Width a gallery can fill: the message's, less any container's inset.
     width: Cell<f32>,
 }
 
-/// The message's components, top level first. Legacy rows and Components V2
-/// share this renderer.
 pub fn cards(
     message: &Message,
     images: &ImageCache,
@@ -62,7 +58,6 @@ pub fn cards(
     )
 }
 
-/// Render components from a message snapshot with a caller-provided cache key.
 pub fn cards_for(
     components: &[Component],
     key: u64,

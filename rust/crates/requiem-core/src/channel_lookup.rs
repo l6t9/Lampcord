@@ -1,5 +1,3 @@
-//! Names for channels mentioned as `<#id>`, for any channel the account can reach: in the
-//! store when it's there, otherwise fetched once.
 
 use crate::models::Permissions;
 use crate::rest::RequestExtras;
@@ -15,8 +13,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use crate::models::Id;
 use crate::ui::home::HomeEnv;
 
-/// What a fetch found: the name, or that the channel exists but isn't open to this
-/// account. A channel that doesn't exist is recorded as `None`.
 #[derive(Clone)]
 enum Fetched {
     Name(String),
@@ -27,7 +23,6 @@ static FETCHED: Mutex<Option<HashMap<u64, Option<Fetched>>>> = Mutex::new(None);
 static REQUESTED: Mutex<Option<HashSet<u64>>> = Mutex::new(None);
 static REVISION: AtomicU64 = AtomicU64::new(0);
 
-/// Changes whenever a fetched name arrives, so rows that showed a placeholder rebuild.
 pub fn revision() -> u64 {
     REVISION.load(Ordering::Relaxed)
 }
@@ -98,7 +93,7 @@ fn fetch(env: &HomeEnv, id: u64) {
                 .ok()
                 .and_then(|channel| channel.get("name")?.as_str().map(str::to_string))
                 .map(Fetched::Name),
-            // Forbidden: it exists, this account just can't open it.
+
             Err(RestError::Status { status, .. }) if status.as_u16() == 403 => {
                 Some(Fetched::NoAccess)
             }

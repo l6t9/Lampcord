@@ -24,8 +24,6 @@ thread_local! {
     static SHOW_INDICATORS: Cell<bool> = const { Cell::new(false) };
 }
 
-// Metrolist's `ExpressiveSwitch` uses Material 3's `Switch` with these two
-// filled Material Symbols in a 16dp thumb icon slot.
 const THUMB_CHECK: Icon = Icon::Local("M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z");
 const THUMB_CLOSE: Icon = Icon::Local(
     "m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z",
@@ -59,16 +57,12 @@ const M3E_ICON_SIZE: f32 = 16.0;
 const M3E_ICON_VIEWPORT: f32 = 960.0;
 const M3E_OUTLINE_WIDTH: f32 = 2.0;
 const M3E_STATE_LAYER: f32 = 40.0;
-// Material 3's expressive `FastSpatial` spring: stiffness 800, damping ratio 0.6.
+
 const M3E_SPRING_STIFFNESS: f32 = 800.0;
 const M3E_SPRING_DAMPING_RATIO: f32 = 0.6;
 const M3E_SPRING_DURATION: Duration = Duration::from_millis(700);
 const M3E_SETTLE_THRESHOLD: f32 = 0.01;
 
-/// Analytic underdamped spring. Using elapsed time rather than accumulated
-/// state is important: the settings UI rebuilds switch widgets through
-/// `Node::reactive`, so incremental spring state would be discarded on every
-/// toggle and the switch would snap instead of animating.
 fn m3e_spring(t: f32, from: f32, to: f32) -> f32 {
     if t <= 0.0 {
         return from;
@@ -101,7 +95,6 @@ impl SwitchWidget {
         M3E_STYLE.with(Cell::get)
     }
 
-    /// Discord's "Show on/off indicators" accessibility setting.
     pub fn set_show_indicators(on: bool) {
         SHOW_INDICATORS.with(|slot| slot.set(on));
     }
@@ -266,9 +259,7 @@ impl Widget for SwitchWidget {
 }
 
 impl SwitchWidget {
-    /// Compute the current thumb offset/size from the two toggle timestamps.
-    /// Press snaps (Material's `SnapSpec`); toggle and release use the
-    /// expressive spring.
+
     fn m3e_motion(&self, pressed: bool, press: ToggleState) -> (f32, f32, bool) {
         let toggle_elapsed = self.state.changed_at.elapsed();
         let press_elapsed = press.changed_at.elapsed();
@@ -278,9 +269,6 @@ impl SwitchWidget {
             return (target_offset, target_size, false);
         }
 
-        // Use whichever interaction happened more recently as the spring's
-        // starting point. `ToggleState::new` backdates `changed_at` so an
-        // untouched switch is already settled.
         let use_press = press_elapsed < toggle_elapsed;
         let (from_offset, from_size) = if use_press {
             m3e_targets(self.state.on, true, self.icons)

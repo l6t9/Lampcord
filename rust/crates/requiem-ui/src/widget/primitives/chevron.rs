@@ -49,8 +49,6 @@ const REBUILD_GRACE: Duration = Duration::from_millis(150);
 
 const DURATION_SECS: f32 = 0.2;
 
-/// Discord's chevron art points down. Expanded keeps that orientation;
-/// collapsed rotates it a quarter turn so it points right.
 fn rotation_value(open: bool) -> f32 {
     if open { 0.0 } else { -90.0 }
 }
@@ -76,7 +74,7 @@ impl ChevronWidget {
             color,
             hover_color: None,
             open,
-            // A newly opened disclosure spins into place on its first paint.
+
             from_open: false,
             opened_at: Instant::now(),
             identity: None,
@@ -84,9 +82,6 @@ impl ChevronWidget {
         }
     }
 
-    /// A chevron whose animation state survives rebuilds. Callers pass an
-    /// identity unique to the disclosure, so toggling it rebuilds the node
-    /// without restarting or snapping the rotation.
     pub fn animated(
         icon: impl icon_handle::IconPath,
         color: Color,

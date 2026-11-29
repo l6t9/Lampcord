@@ -15,7 +15,6 @@ mod icon;
 mod image;
 pub(crate) mod markdown;
 
-/// Markdown stripped to the text it shows.
 pub use markdown::plain_text as markdown_plain_text;
 pub(crate) mod markdown_blocks;
 mod message_text;

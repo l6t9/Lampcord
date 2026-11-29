@@ -1,9 +1,3 @@
-//! Wallpaper-derived Material colors for the desktop UI.
-//!
-//! The extraction algorithm and scheme variants mirror KiiteShell's theme
-//! module. Wallpaper discovery deliberately tries desktop-provided sources and
-//! time-limited commands instead of depending on one installation-specific
-//! path.
 
 use std::collections::HashMap;
 use std::env;
@@ -72,7 +66,7 @@ pub enum PaletteStyle {
 }
 
 impl PaletteStyle {
-    /// UI order. The first entry is the default and resolves to Tonal Spot.
+
     pub const ALL: [(&'static str, &'static str); 9] = [
         ("auto", "Auto"),
         ("tonal-spot", "Tonal Spot"),
@@ -128,9 +122,6 @@ impl PaletteStyle {
     }
 }
 
-/// The four Discord base themes. Dynamic color must keep their original
-/// lightness ladder (light > ash > dark > onyx) rather than treating every
-/// non-light theme as the same dark palette.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiscordTheme {
     Light,
@@ -140,8 +131,7 @@ pub enum DiscordTheme {
 }
 
 impl DiscordTheme {
-    /// Accepts both the resolved theme (`onyx`) and the CSS class
-    /// (`dynamic-onyx-compact`) so callers can pass either form.
+
     pub fn parse(value: &str) -> Self {
         let raw = value
             .trim()
@@ -161,8 +151,7 @@ impl DiscordTheme {
 
     fn tones(self) -> SurfaceTones {
         match self {
-            // These are the neutral-palette tones used by the static
-            // .theme-dynamic-* blocks in themes.css.
+
             Self::Light => SurfaceTones {
                 base_lowest: 92,
                 base_lower: 94,
@@ -458,7 +447,6 @@ fn pywal_wallpaper() -> Option<PathBuf> {
     normalize_wallpaper_path(raw.lines().next()?)
 }
 
-/// Find the active wallpaper without depending on one desktop or distro path.
 pub fn discover_wallpaper(prefs: &Prefs) -> Option<PathBuf> {
     if let Some(path) = prefs.wallpaper_path.as_deref() {
         if path.is_file() {
@@ -492,7 +480,6 @@ fn wallpaper_cache_key(path: &Path) -> String {
     format!("{}:{}:{}", path.display(), len, modified)
 }
 
-/// Kiite's extraction pipeline: downscale, quantize, score, fall back safely.
 pub fn extract_seed(image: &RgbaImage) -> Argb {
     let resized = prepare_extraction_image(image);
     let pixels: Vec<Argb> = resized
@@ -577,7 +564,6 @@ fn resolve_seed(prefs: &Prefs) -> Argb {
         .unwrap_or(GOOGLE_BLUE)
 }
 
-/// Display value for the Appearance swatch: the custom seed or discovered wallpaper color.
 pub fn seed_hex(prefs: &Prefs) -> String {
     hex(resolve_seed(prefs))
 }
@@ -590,16 +576,12 @@ fn insert_alpha(out: &mut HashMap<String, String>, name: &str, color: Argb, alph
     out.insert(name.to_string(), hex_with_alpha(color, alpha));
 }
 
-/// Material role values translated into the CSS custom properties the UI uses.
 pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, String> {
     let seed = resolve_seed(prefs);
     let scheme = PaletteStyle::parse(prefs.palette_style.as_deref())
         .scheme(seed, theme.is_dark(), prefs.contrast);
     let mut out = HashMap::new();
 
-    // Discord's dynamic themes always fill brand controls with the tone-40
-    // primary color; only foreground text flips to the scheme's `primary()`
-    // (tone 80 in dark themes).
     let brand = scheme.primary_palette.tone(40);
     let brand_hover = scheme.primary_palette.tone(35);
     let brand_active = scheme.primary_palette.tone(30);
@@ -608,14 +590,11 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     let on_surface_variant = scheme.on_surface_variant();
     let error = scheme.error_palette.tone(40);
     let error_hover = scheme.error_palette.tone(35);
-    // Discord's ping highlight is a warning tint. Dynamic palettes do not have
-    // a dedicated warning role, so use the tertiary identity for it.
+
     let warning = scheme.tertiary_palette.tone(40);
     let tones = theme.tones();
     let neutral = |tone: i32| scheme.neutral_palette.tone(tone);
 
-    // Surfaces keep the selected theme's original lightness ladder. Each entry
-    // is the neutral-palette tone used by the matching .theme-dynamic-* block.
     insert_color(&mut out, "background-base-lowest", neutral(tones.base_lowest));
     insert_color(&mut out, "background-base-lower", neutral(tones.base_lower));
     insert_color(&mut out, "background-base-low", neutral(tones.base_low));
@@ -636,7 +615,6 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
         neutral(if theme.is_dark() { 0 } else { 95 }),
     );
 
-    // Brand-filled controls and the translucent hover/selected tints.
     insert_color(&mut out, "background-brand", brand);
     insert_color(&mut out, "brand-500", brand);
     insert_color(&mut out, "text-brand", brand_text);
@@ -645,9 +623,9 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_color(&mut out, "control-primary-background-default", brand);
     insert_color(&mut out, "control-primary-background-hover", brand_hover);
     insert_color(&mut out, "control-primary-background-active", brand_active);
-    // Foreground on the brand fill (tooltips and primary buttons).
+
     insert_color(&mut out, "control-primary-text-default", scheme.on_primary());
-    // Material 3 switch roles, matching Metrolist's MaterialTheme colors.
+
     insert_color(
         &mut out,
         "control-primary-container-text-default",
@@ -657,11 +635,10 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_color(&mut out, "switch-track-off", scheme.surface_container_highest());
     insert_color(&mut out, "switch-border-off", scheme.outline());
     insert_color(&mut out, "switch-surface-highest", scheme.surface_container_highest());
-    // Scrollbar thumbs follow the scheme's neutral foreground instead of the
-    // fixed Discord grays.
+
     insert_alpha(&mut out, "scrollbar-thin-thumb", scheme.on_surface_variant(), 0x99);
     insert_alpha(&mut out, "scrollbar-auto-thumb", scheme.on_surface_variant(), 0x99);
-    // Unread/new-message dividers use the Material error role under dynamic color.
+
     insert_color(&mut out, "material-error", scheme.error());
     insert_color(&mut out, "gif-category-fade-blurple", brand);
     insert_alpha(&mut out, "mention-background", brand, 0x2e);
@@ -681,8 +658,6 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_alpha(&mut out, "border-strong", brand, 0x73);
     insert_alpha(&mut out, "option-pill-focus-border", brand, 0x73);
 
-    // Text and icons follow the scheme polarity so onyx never keeps dark
-    // foreground tokens from a light scheme.
     insert_color(&mut out, "text-strong", on_surface);
     insert_color(&mut out, "text-default", on_surface);
     insert_color(&mut out, "text-muted", on_surface_variant);
@@ -712,8 +687,6 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_alpha(&mut out, "control-icon-only-border-hover", on_surface_variant, 0x33);
     insert_alpha(&mut out, "control-icon-only-border-active", on_surface_variant, 0x33);
 
-    // Discord feedback tints are tone-40 palettes with alpha, not Material's
-    // opaque error-container role.
     insert_alpha(&mut out, "background-feedback-critical", error, 0x14);
     insert_color(&mut out, "text-feedback-critical", scheme.error());
     insert_alpha(&mut out, "background-feedback-warning", warning, 0x14);

@@ -1,7 +1,6 @@
 .guild-rail {
   width: 72px;
-  /* The user card is 58px tall and floats 8px off the bottom; the rail ends above it, as the
-     channel list does. */
+
   height: calc(100% - 66px);
   flex-shrink: 0;
   display: flex;

@@ -11,7 +11,6 @@ on:
     tags:
       - 'v*.*.*'
 
-
 env:
   FFMPEG_WIN_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-lgpl-shared-9.0.zip
   FFMPEG_LINUX_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-linux64-lgpl-shared-9.0.tar.xz
@@ -32,7 +31,7 @@ jobs:
             target_dir: target
           - name: windows-x64
             os: windows-latest
-            # Skia's clang-cl build fails once this path gets deep.
+
             target_dir: C:\t
 
     env:
@@ -85,7 +84,6 @@ jobs:
         with:
           ffmpeg-url: ${{ env.FFMPEG_LINUX_URL }}
 
-      # $ORIGIN so the shipped .so files resolve next to the binary.
       - name: Set the Linux rpath
         if: runner.os == 'Linux'
         run: echo 'RUSTFLAGS=-C link-arg=-Wl,-rpath,$ORIGIN' >> "$GITHUB_ENV"
@@ -116,8 +114,6 @@ jobs:
         shell: pwsh
         run: cargo clippy --locked -p requiem -- -D warnings
 
-      # pwsh: Git Bash's link.exe would shadow MSVC's.
-      # REQUIEM_RELEASE_VERSION is the tag. The crate version cannot tell prereleases apart.
       - name: Build release binary
         shell: pwsh
         env:
@@ -132,7 +128,7 @@ jobs:
           name="requiem-$REQUIEM_RELEASE_VERSION-${{ matrix.name }}"
           mkdir -p "dist/$name"
           cp "$CARGO_TARGET_DIR/ship/requiem" "dist/$name/"
-          # Copy each loaded FFmpeg library under its soname so $ORIGIN finds it.
+
           LD_LIBRARY_PATH="$FFMPEG_DIR/lib" ldd "dist/$name/requiem" \
             | awk -v dir="$FFMPEG_DIR/lib" 'index($3, dir) == 1 { print $1, $3 }' \
             | while read -r soname path; do cp -L "$path" "dist/$name/$soname"; done
@@ -155,8 +151,6 @@ jobs:
           Compress-Archive -Path $out -DestinationPath "dist\$name.zip"
           "ASSET=dist\$name.zip" >> $env:GITHUB_ENV
 
-          # The installer (installer/installer.nsi): per user, no administrator rights. The zip stays as the portable build. The file
-          # name avoids "setup"/"install"/"update", which Windows treats as installer-detection hints.
           $version = "$env:REQUIEM_RELEASE_VERSION".TrimStart('v')
           $numeric = (($version -split '-')[0]) + ".0"
           $installer = "dist\$name.exe"
@@ -197,8 +191,7 @@ jobs:
             VERSION="$REF_NAME"
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
-          # Anything with a suffix (v0.1.0-alpha.1) is a prerelease; plain
-          # v1.2.3 is a normal release.
+
           if [[ "$VERSION" == *-* ]]; then
             echo "PRERELEASE=true" >> "$GITHUB_OUTPUT"
           else
@@ -209,7 +202,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.get_version.outputs.VERSION }}
-          # For manual runs the tag doesn't exist yet; create it on this commit.
+
           target_commitish: ${{ github.sha }}
           name: Release ${{ steps.get_version.outputs.VERSION }}
           prerelease: ${{ steps.get_version.outputs.PRERELEASE }}
@@ -217,7 +210,7 @@ jobs:
             extracted-artifacts/**/*.zip
             extracted-artifacts/**/*.exe
           body: |
-            ### Automated build
+
             - Triggered by: `@${{ github.actor }}`
             - Commit: `${{ github.sha }}`
 
@@ -226,8 +219,6 @@ jobs:
             > [!WARNING]
             > This is an early build. Expect bugs and breaking changes!
 
-  # Prerelease tags stay on GitHub and are not offered to installed apps.
-  # REQUIEM_SIGNING_KEY lives in update-signing. Leave UPDATE_BACKEND_BASE unset to skip the upload.
   publish-update:
     needs: release
     runs-on: ubuntu-24.04
@@ -235,7 +226,7 @@ jobs:
     environment: update-signing
     permissions:
       contents: read
-      id-token: write # the OIDC token the update server checks
+      id-token: write
     env:
       CARGO_TERM_COLOR: always
       CARGO_TARGET_DIR: target
@@ -304,14 +295,14 @@ jobs:
           mkdir -p "backend/v1/releases/$v" backend/v1/channels/stable
           cp "$zip" "backend/v1/releases/$v/"
           $cli release keys-json --out backend/v1/keys.json
-          # The GitHub release asset is always a download source; the backend one too when there is a backend.
+
           base_args=()
           [ -z "$BASE" ] || base_args=(--base "$BASE")
           $cli release sign "$zip" --release-version "$VERSION" --key-id primary-2026 "${base_args[@]}" \
             --artifact-url "https://github.com/${{ github.repository }}/releases/download/$VERSION/$name" \
             --notes-url "https://github.com/${{ github.repository }}/releases/tag/$VERSION" \
             --out backend/v1/channels/stable/windows-x64.json
-          # What a client will do with it: check it against the public key in keys.json.
+
           public=$(jq -er '.keys[] | select(.id == "primary-2026") | .public' backend/v1/keys.json)
           $cli release verify backend/v1/channels/stable/windows-x64.json --key-id primary-2026 --public "$public"
 
@@ -323,8 +314,6 @@ jobs:
           path: backend
           retention-days: 14
 
-      # Release files first (in parts under the proxy's request limit), then the signed feed that points at them. The server checks the
-      # feed's signature and that the zip it names is there with the promised hash before it goes live.
       - name: Publish to the update server
         if: steps.version.outputs.STABLE == 'true' && vars.UPDATE_BACKEND_BASE != ''
         run: target/release/requiem release publish backend --base "${{ vars.UPDATE_BACKEND_BASE }}"

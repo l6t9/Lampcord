@@ -57,8 +57,6 @@ enum Page {
     Settings,
 }
 
-/// What the dialog is for, as the web client decides it: invites you can create, the server's
-/// vanity link (shown as it is, with nothing to edit), or neither.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
     Create,
@@ -87,7 +85,7 @@ thread_local! {
 
     static CODE: Signal<Option<String>> = signal(None);
     static ERROR: Signal<Option<String>> = signal(None);
-    /// The server is at its invite limit, which has its own message.
+
     static LIMIT: Signal<bool> = signal(false);
 
     static SETTINGS: Signal<InviteSettings> = signal(InviteSettings::default());
@@ -224,8 +222,7 @@ fn target_channel(
             .map(|(_, parent)| parent),
         _ => Some(channel),
     });
-    // The open channel, if you can invite from it. Otherwise any channel you can: one channel's
-    // overwrites shouldn't turn the whole server's invite button into the no-permission page.
+
     let viewable = current.filter(|c| state.can(c, Permissions::VIEW_CHANNEL));
     if let Some(channel) = viewable
         .clone()
@@ -257,8 +254,6 @@ enum ValidateOwned {
     Omit,
 }
 
-/// The vanity code stands in for the link until a real one arrives, and stays if none does
-/// (the server's invite limit, a failed request).
 fn vanity_placeholder() -> Option<String> {
     VANITY.with(|v| v.borrow().clone())
 }
@@ -297,8 +292,7 @@ fn request_invite(
 fn dialog(env: &HomeEnv) -> Node {
     match MODE.with(Cell::get) {
         Mode::Denied => return denied_page(),
-        // The same dialog as when you can invite: the people list sends the vanity link, there is
-        // just no editing of it.
+
         Mode::Vanity | Mode::Create => {}
     }
     match PAGE.with(Signal::get) {
@@ -307,7 +301,6 @@ fn dialog(env: &HomeEnv) -> Node {
     }
 }
 
-/// No permission to invite and no vanity link: only a notice.
 fn denied_page() -> Node {
     ConfirmModalProps::new(
         requiem_i18n::t!("invite-modal-permission-required"),
@@ -471,8 +464,7 @@ fn rows(env: &HomeEnv) -> Node {
     let rows = suggestions(env, &query);
     let has_code = CODE.with(Signal::get).is_some();
     let sends = SENDS.with(Signal::get);
-    // The people show as soon as we know them; sending waits for a link, but a link that fails
-    // to arrive must not hide them.
+
     if rows.is_empty() {
         let message = requiem_i18n::t!("invite-modal-no-results");
         return div().class(cls::EMPTY).child(
@@ -681,8 +673,6 @@ fn link_section(env: &HomeEnv) -> Node {
     FormItemProps::new(requiem_i18n::t!("invite-modal-send-link"), stack).build()
 }
 
-/// Web client parity: with Manage Server the message links to the invite list and the help
-/// article, without it it points at admins.
 fn limit_message(env: &HomeEnv) -> Node {
     let text = |content: String| {
         TextProps::styled(content, TextVariant::TEXT_XS_NORMAL)

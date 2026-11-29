@@ -141,8 +141,6 @@ const GIF_BUTTON_FPS: f64 = 60.0;
 const STICKER_BUTTON_HOVER_SECS: f32 = 0.16;
 const STICKER_BUTTON_POP: f32 = 0.18;
 
-/// The small emoticons Discord rewrites while composing. Longer spellings go
-/// first so `:-D` is not eaten by `:D`.
 fn convert_emoticons(text: &str) -> String {
     const EMOTICONS: [(&str, &str); 12] = [
         (":-D", "😀"),
@@ -355,7 +353,6 @@ mod virtualization {
     use crate::models;
     use crate::models::id::marker;
     use std::time;
-
 
     pub const ROW_HEIGHT_START: f32 = 48.0;
 
@@ -754,8 +751,6 @@ pub fn header_icon_button(
         .build(header_icon(icon_path, selected, on_click))
 }
 
-/// A header button that opens a popout: selected and without its tooltip
-/// while the popout is shown.
 pub fn header_popout_button(
     icon_path: impl IconPath,
     label: String,
@@ -783,7 +778,6 @@ fn header_icon(icon_path: impl IconPath, selected: bool, on_click: impl FnMut() 
     }
 }
 
-/// The state shared by every row of one `build`.
 struct RowEnv<'a> {
     state: &'a AppState,
     channel: &'a Channel,
@@ -814,14 +808,12 @@ struct RowEnv<'a> {
     video_ctx: Option<message_embed::VideoContext<'a>>,
 }
 
-/// The author of a message as its row shows them.
 struct RowAuthor {
     user: models::User,
     name: String,
     style: author_style::AuthorStyle,
 }
 
-/// One message with what the caller worked out about its place in the list.
 struct RowInput<'a> {
     message: &'a models::Message,
     starts_group: bool,
@@ -830,7 +822,6 @@ struct RowInput<'a> {
     author: RowAuthor,
 }
 
-/// The system row announcing a pinned message.
 fn pinned_row(env: &RowEnv<'_>, input: &RowInput<'_>) -> Node {
     let channel = env.channel;
     let colors = env.colors;
@@ -876,7 +867,6 @@ fn pinned_row(env: &RowEnv<'_>, input: &RowInput<'_>) -> Node {
         .retained(row_key, row_version)
 }
 
-/// The system row announcing that someone joined.
 fn join_row(env: &RowEnv<'_>, input: &RowInput<'_>) -> Node {
     let channel = env.channel;
     let colors = env.colors;
@@ -922,7 +912,6 @@ fn join_row(env: &RowEnv<'_>, input: &RowInput<'_>) -> Node {
         .retained(row_key, row_version)
 }
 
-/// The system row announcing a new thread.
 fn thread_created_row(env: &RowEnv<'_>, input: &RowInput<'_>) -> Node {
     let channel = env.channel;
     let colors = env.colors;
@@ -975,7 +964,6 @@ fn thread_created_row(env: &RowEnv<'_>, input: &RowInput<'_>) -> Node {
         .retained(row_key, row_version)
 }
 
-/// The avatar column, plus the start of the message body: the command or reply line above it.
 fn leading_and_prefix(env: &RowEnv<'_>, input: &RowInput<'_>) -> (Node, Node) {
     let state = env.state;
     let channel = env.channel;
@@ -1327,7 +1315,6 @@ fn forward_card(env: &RowEnv<'_>, input: &RowInput<'_>) -> Node {
     div().class(cls::FORWARD_CARD).children([header, body])
 }
 
-/// The name, tags, badges and timestamp that open a group of messages.
 fn append_header(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> Node {
     let channel = env.channel;
     let images = env.images;
@@ -1434,7 +1421,6 @@ fn append_header(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> Node
     body
 }
 
-/// The message text (or its editor), split around code blocks, and any plugin note.
 fn append_content(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> Node {
     let state = env.state;
     let channel = env.channel;
@@ -1516,7 +1502,7 @@ fn append_content(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> Nod
             )
         });
         let text_node = |piece: &str, index: u64, edited: bool| {
-            
+
             message_text(MessageTextProps {
                 edited: edited_label.clone().filter(|_| edited),
                 content: piece.to_string(),
@@ -1594,7 +1580,6 @@ fn append_content(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> Nod
     body
 }
 
-/// Attachments, embeds, components, invites and the ephemeral footer.
 fn append_accessories(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> Node {
     let state = env.state;
     let channel = env.channel;
@@ -1710,7 +1695,6 @@ fn append_accessories(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) ->
     body
 }
 
-/// The reaction pills under the message.
 fn append_reactions(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> Node {
     let channel = env.channel;
     let images = env.images;
@@ -1772,7 +1756,6 @@ fn append_reactions(env: &RowEnv<'_>, input: &RowInput<'_>, mut body: Node) -> N
     body
 }
 
-/// A regular message row: avatar, body, hover toolbar and the thread spine.
 fn regular_row(env: &RowEnv<'_>, input: &RowInput<'_>) -> Node {
     let channel = env.channel;
     let menu_env = env.menu_env;
@@ -1856,7 +1839,6 @@ fn regular_row(env: &RowEnv<'_>, input: &RowInput<'_>) -> Node {
     row.retained(row_key, row_version)
 }
 
-/// A hash of everything a row renders, so an unchanged row can be reused as is.
 fn compute_row_version(
     env: &RowEnv<'_>,
     message: &models::Message,
@@ -1901,8 +1883,7 @@ let avatar_loaded = starts_group
             ))
         })
         .unwrap_or(0);
-    // The replied-to author's avatar: without it a row built before the
-    // image arrived keeps the default avatar.
+
     let reference_avatar = message
         .referenced_message
         .as_ref()
@@ -1954,7 +1935,6 @@ let avatar_loaded = starts_group
     row_version(message, &extra)
 }
 
-
 struct RowMeta {
     starts_group: bool,
     height: f32,
@@ -1966,7 +1946,6 @@ struct RowMeta {
     unread_marker: bool,
 }
 
-/// Sending a message jumps the list back to the newest one.
 fn follow_own_message(
     channel: &Channel,
     messages: &[&models::Message],
@@ -1988,8 +1967,6 @@ fn follow_own_message(
     }
 }
 
-/// A search hit or reply asked to jump to a message: anchor the list on it when it is loaded, or
-/// fetch the window around it first.
 fn resolve_pending_jump(
     state: &AppState,
     channel: &Channel,
@@ -2018,8 +1995,6 @@ fn resolve_pending_jump(
                 let started = Instant::now();
                 virtualization::JUMPED.with(|j| j.set(Some((jump_message, started))));
 
-                // Only the newest jump may end its own highlight; an older timer firing
-                // mid-flash would switch the new one off and back on.
                 timer::set_timeout(JUMP_FLASH, move || {
                     let current = virtualization::JUMPED
                         .with(|j| j.peek())
@@ -2063,7 +2038,6 @@ fn resolve_pending_jump(
     }
 }
 
-/// "Jump to present" while the newest messages are not loaded: fetch them, then scroll down.
 fn resolve_pending_present(
     state: &AppState,
     channel: &Channel,
@@ -2108,8 +2082,6 @@ fn resolve_pending_present(
     }
 }
 
-/// Estimates each row's position: group starts, day dividers, the unread marker and the heights
-/// measured so far.
 fn compute_row_metas(
     state: &AppState,
     messages: &[&models::Message],
@@ -2181,7 +2153,6 @@ fn compute_row_metas(
     metas
 }
 
-/// Near the top of the loaded history: fetch the page before the oldest loaded message.
 fn fetch_older_history(
     state: &AppState,
     channel: &Channel,
@@ -2219,7 +2190,6 @@ fn fetch_older_history(
     }
 }
 
-/// Above the first loaded message: the loading skeleton, or the channel's beginning.
 fn mount_history_header(
     tree: &mut WidgetTree,
     list_id: WidgetId,
@@ -2269,7 +2239,6 @@ fn mount_history_header(
     }
 }
 
-/// Rows that were deferred to keep this rebuild short get built over the next few frames.
 fn schedule_follow_up(deferred_rows: usize) {
     if deferred_rows > 0 {
         let follow_ups = virtualization::FOLLOW_UPS.with(|n| {
@@ -2286,7 +2255,6 @@ fn schedule_follow_up(deferred_rows: usize) {
     }
 }
 
-/// The pill shown while the list is detached from the newest messages.
 fn mount_jump_to_present(
     tree: &mut WidgetTree,
     main_id: WidgetId,
@@ -2321,7 +2289,6 @@ fn mount_jump_to_present(
     );
 }
 
-/// The bar above the list saying how many messages arrived while away, with jump and mark-read.
 fn mount_new_messages_bar(
     tree: &mut WidgetTree,
     main_id: WidgetId,
@@ -2370,7 +2337,6 @@ fn mount_new_messages_bar(
     tree.mount(main_id, bar);
 }
 
-/// The profile popout opened from a message's avatar or name.
 fn mount_profile_popout(
     tree: &mut WidgetTree,
     main_id: WidgetId,
@@ -2438,7 +2404,6 @@ fn mount_profile_popout(
     tree.mount(main_id, popout);
 }
 
-/// Which rows are in the window, from the scroll position and the estimated row heights.
 struct ListWindow {
     total_estimated_height: f32,
     viewport_px: f32,
@@ -2514,8 +2479,6 @@ fn compute_window(
     }
 }
 
-/// The scroll view for the window: pinning, load-more, the measured row heights and which
-/// scroll positions need a rebuild.
 fn list_scroll_widget(
     state: &AppState,
     message_scroll: &Signal<HashMap<Id<ChannelMarker>, MessageListScroll>>,
@@ -2641,7 +2604,6 @@ fn message_menu_env(
     }
 }
 
-/// The day divider and unread line above a row.
 fn day_divider(meta: &RowMeta, colors: &ChatColors) -> Node {
         let mut line = match &meta.day {
             Some(_) => div().class(cls::DAY_DIVIDER),
@@ -2671,16 +2633,13 @@ fn day_divider(meta: &RowMeta, colors: &ChatColors) -> Node {
         line
 }
 
-/// What the row loop reports back.
 struct RowsOutcome {
-    /// The message whose author's profile popout is open, if it is among the rows.
+
     popout_target: Option<(Id<UserMarker>, Option<models::User>)>,
-    /// Rows replaced by placeholders to keep this rebuild short.
+
     deferred_rows: usize,
 }
 
-/// Mounts the rows of the window (reusing unchanged ones), with their dividers and pending-upload
-/// notices.
 fn mount_rows(
     tree: &mut WidgetTree,
     list_id: WidgetId,
@@ -3144,7 +3103,6 @@ pub fn build(
         pending_uploads::build_bottom(attachments, channel.id, pending_ctx, fonts),
     );
 
-    // The typing strip overlays the list's bottom edge; leave it room so the last message stays clear.
     tree.mount(
         list_id,
         div()
@@ -3337,8 +3295,6 @@ const CHANNEL_HEADER_HEIGHT_PX: f32 = 48.0;
 
 const COMPOSER_ROW_HEIGHT_PX: f32 = 66.0;
 
-/// Tail space after the last row. The typing strip is 24px and overlays the list's bottom
-/// edge; the list's own 16px bottom padding covers most of it.
 const TYPING_CLEARANCE_PX: f32 = 8.0;
 
 pub fn message_target(
@@ -3387,7 +3343,7 @@ fn reply_preview(
             if let Some(image) = image {
                 props = props.image(image);
             }
-            // The reply pings its author only when they are among its mentions.
+
             let pinged = message.mentions.iter().any(|user| user.id == author.id);
             let shown = author_display_name(state, channel, &author);
             (
@@ -4276,13 +4232,13 @@ fn build_composer(
             }),
         ))
         .child(composer_box);
-    // The fade is first so the composer box paints over it, as on Discord.
+
     let mut row = div()
         .class(row_class)
         .child(typing_bar::fade())
         .child(pill);
     if !in_command {
-        // Top-layer like the emoji picker and attach menu, so the message list can't paint over it.
+
         row = row.child(
             Node::new("div", primitives::TopLayerWidget)
                 .class(classes_commands_panel::CMD_PANEL_HOLDER)

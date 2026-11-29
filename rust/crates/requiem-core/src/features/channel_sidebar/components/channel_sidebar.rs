@@ -75,8 +75,6 @@ pub struct SidebarEnv {
 
 const VERIFIED_GREEN: Color = Color::from_rgb(0x3d, 0x9e, 0x60);
 
-/// Discord keeps the channel types in fixed sections: regular text-like channels
-/// first, then stages, then voice channels. Position only orders within a section.
 fn channel_kind_group(kind: u8) -> u8 {
     match kind {
         13 => 1,
@@ -205,8 +203,6 @@ pub fn build(
 
     let guild = selected_guild.and_then(|id| guilds.iter().find(|g| g.id == id));
 
-    // A list with an `on_scroll` handler isn't given its offset back after a rebuild, so it is
-    // seeded from the saved one; another server's list starts at the top.
     if LIST_GUILD.with(|last| last.replace(guild.map(|g| g.id))) != guild.map(|g| g.id) {
         BANNER_SCROLL.with(|offset| offset.set(0.0));
         BANNER_VISIBLE.with(|visible| visible.set(true));
@@ -248,8 +244,7 @@ pub fn build(
     }
     let scroller_id = tree.mount(sidebar_id, list);
     if has_banner {
-        // Transparent, so the banner shows through; the rows below it have a background and
-        // slide over the banner as the list scrolls.
+
         tree.mount(
             scroller_id,
             div().class(channel_sidebar::CHANNEL_LIST_BANNER_GAP),
@@ -526,8 +521,7 @@ fn guild_header(state: &AppState, guild: Option<&Guild>, env: &SidebarEnv) -> No
         .children([name_row, chevron]);
 
     let mut row = div().class(cls::GUILD_HEADER_CONTENT).child(dropdown);
-    // Always there, as in the web client: what it opens depends on whether you can invite, the
-    // server has a vanity link, or neither.
+
     {
         let invite_guild = guild.id;
         row = row.child(
@@ -556,7 +550,7 @@ fn guild_header(state: &AppState, guild: Option<&Guild>, env: &SidebarEnv) -> No
     )
     .class(cls::GUILD_HEADER);
     if has_banner {
-        // The banner's look (no rule, a soft shadow) only holds while the banner is showing.
+
         header = header.bind_class(
             BANNER_VISIBLE.with(Clone::clone),
             cls::GUILD_HEADER_ON_BANNER,
@@ -567,12 +561,11 @@ fn guild_header(state: &AppState, guild: Option<&Guild>, env: &SidebarEnv) -> No
 
     let mut wrap = div().class(cls::GUILD_HEADER_WRAP);
     if let Some(banner) = banner {
-        // The banner stays where it is. The channel list, whose content has a background,
-        // slides over it as it scrolls, and the header layers fade in as it does.
+
         let anchor = Node::reactive(move || {
             let progress = (BANNER_SCROLL.with(Signal::get) / BANNER_COLLAPSE_PX).clamp(0.0, 1.0);
             let hovered = HEADER_HOVER.with(Signal::get);
-            // Past the collapse the banner and the header layers are gone altogether.
+
             if progress >= 1.0 {
                 return div();
             }
@@ -594,8 +587,7 @@ fn guild_header(state: &AppState, guild: Option<&Guild>, env: &SidebarEnv) -> No
                         .style(format!("opacity: {value}")),
                 )
                 .child(layer(HeaderLayer::Backdrop))
-                // Black at 52%, an ellipse twice the header's height that reaches a quarter of the
-                // sidebar past each side, blurred 10px and multiplied onto the banner.
+
                 .child(
                     div()
                         .class(cls::GUILD_HEADER_ELLIPSE_CLIP)
@@ -616,20 +608,16 @@ fn guild_header(state: &AppState, guild: Option<&Guild>, env: &SidebarEnv) -> No
 
 thread_local! {
     static LIST_GUILD: Cell<Option<Id<GuildMarker>>> = const { Cell::new(None) };
-    /// Categories the user has folded, keyed by guild and category id.
+
     static CATEGORY_COLLAPSED: Signal<collections::HashSet<(u64, u64)>> = signal(Default::default());
-    /// Whether the pointer is over the header; while the banner shows, that brings the glass in.
+
     static HEADER_HOVER: Signal<bool> = signal(false);
-    /// How far the channel list is scrolled; drives the banner's collapse.
+
     static BANNER_SCROLL: Signal<f32> = signal(0.0);
-    /// True until the banner has scrolled away.
+
     static BANNER_VISIBLE: Signal<bool> = signal(true);
 }
 
-/// The header's layers above the banner, as Discord stacks them: a 2px blur behind the header,
-/// a blurred black ellipse that darkens the top, and the 30px "glass" that frosts the header
-/// once the list scrolls under it (or while it is hovered). `value` is 1 at the top of the
-/// list and 0 once it has scrolled 88px.
 #[derive(Clone, Copy)]
 enum HeaderLayer {
     Backdrop,
@@ -641,7 +629,6 @@ struct HeaderLayerWidget {
     value: f32,
 }
 
-/// Reports whether the pointer is over the header or anything in it.
 struct HoverProbeWidget(Box<dyn FnMut(bool)>);
 
 impl Widget for HoverProbeWidget {
@@ -655,7 +642,7 @@ impl Widget for HoverProbeWidget {
 }
 
 const HEADER_HEIGHT: f32 = 49.0;
-/// How far the list scrolls before the banner is gone.
+
 const BANNER_COLLAPSE_PX: f32 = 88.0;
 
 fn backdrop_blur(canvas: &Canvas, bounds: Rect, sigma: f32, alpha: f32) {
@@ -682,7 +669,7 @@ impl Widget for HeaderLayerWidget {
         let value = self.value.clamp(0.0, 1.0);
         let area = Rect::from_xywh(rect.x, rect.y, rect.width, rect.height);
         canvas.save();
-        // Round-clipped like the banner, so the sidebar's rounded corner holds.
+
         if has_any_corner_radius(style) {
             canvas.clip_rrect(RRect::new_rect_radii(area, &corner_radii(style)), None, true);
         } else {
@@ -696,8 +683,7 @@ impl Widget for HeaderLayerWidget {
                 0.5 * value,
             ),
             HeaderLayer::Glass { hovered } => {
-                // A 30px blur that comes in over the first 15px scrolled, a little darker the
-                // further the banner has gone, with a hairline under it.
+
                 let scrolled = ((1.0 - value) * 6.0).clamp(0.0, 1.0);
                 let glass = if hovered { 1.0 } else { scrolled };
                 let glass_area =
@@ -750,8 +736,6 @@ fn thread_muted(thread: &Channel) -> bool {
     thread.member.as_ref().is_some_and(|member| member.muted)
 }
 
-// Discord's thread relevance deadline: the latest activity plus the
-// auto-archive duration.
 fn relevance_deadline(state: &AppState, thread: &Channel) -> Option<i64> {
     let metadata = thread.thread_metadata.as_ref()?;
     let last_message = state
@@ -791,10 +775,6 @@ fn thread_status(state: &AppState, thread: &Channel, now: i64) -> ThreadStatus {
     }
 }
 
-// Which threads Discord lists under a channel, newest join first: the joined
-// active threads that are relevant (or only the unread ones while the channel
-// is muted), all of them while the channel is selected, and the selected
-// thread even when it isn't joined.
 fn sidebar_threads<'a>(
     state: &AppState,
     guild_id: Id<GuildMarker>,
@@ -858,8 +838,6 @@ fn sidebar_threads<'a>(
     threads
 }
 
-// Rebuilds the sidebar when the earliest shown thread stops being recently
-// active, like Discord's THREAD_UPDATE timeout.
 fn schedule_relevance_check(deadlines: &[i64]) {
     if let Some(handle) = THREAD_RELEVANCE_TIMER.with(Cell::take) {
         clear_timeout(handle);
@@ -1035,8 +1013,7 @@ fn add_channel_row(
     let glyph = ui::channel_icon(state, channel);
     let is_voice = matches!(channel.kind, 2 | 13);
     let voice_state = state.clone();
-    // The web client's per-row invite icon: shown when you can invite from here or the server
-    // has a vanity link to hand out.
+
     let can_invite = state.can(channel, Permissions::CREATE_INSTANT_INVITE)
         || state
             .guilds

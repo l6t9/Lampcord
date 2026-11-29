@@ -19,12 +19,10 @@ pub enum TextLinkVariant {
 
     Secondary,
 
-    /// Stays white on hover, for use over imagery.
     AlwaysWhite,
 
     Critical,
 
-    /// Underlined, for a link inside a sentence.
     Anchor,
 }
 
@@ -46,12 +44,10 @@ pub struct TextLinkProps {
     pub label: String,
     pub variant: TextLinkVariant,
 
-    /// 14px instead of 16px.
     pub small: bool,
 
     pub disabled: bool,
 
-    /// Type size and weight. Wins over `small` and the variant default.
     pub inline_variant: Option<typography::TextVariant>,
     pub on_click: OnClick,
 

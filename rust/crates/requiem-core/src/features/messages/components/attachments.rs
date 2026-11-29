@@ -903,7 +903,6 @@ fn build_card(
                 holder = holder.child(thumb);
             }
 
-            // Videos only borrow a frame for the card; the image viewer can't open the file.
             if let Some(viewer) = viewer.filter(|_| file.kind == FileKind::Image) {
                 let (viewer, file) = (viewer.clone(), file.clone());
                 holder = Node::new(

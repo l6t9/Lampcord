@@ -61,8 +61,6 @@
   background-color: var(--border-subtle);
 }
 
-/* The search bar and the spacer split the free space; the bar starts from
-   its 187px natural width. */
 .search {
   flex: 1 1 187px;
   min-width: 0px;

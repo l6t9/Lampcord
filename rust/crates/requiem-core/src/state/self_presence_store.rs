@@ -16,8 +16,6 @@ pub struct SelfPresenceStore {
 
     pub custom_status: Signal<Option<CustomStatus>>,
 
-    /// Rich presence activities from our own PRESENCE_UPDATE, without the
-    /// custom status activity that is stored separately.
     pub activities: Signal<Vec<Activity>>,
 
     self_id: Cell<Option<Id<UserMarker>>>,

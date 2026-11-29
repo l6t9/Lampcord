@@ -10,11 +10,11 @@ pub struct Anchor {
     pub position: PopoverSide,
 
     pub align: Option<PopoverAlign>,
-    /// Gap between the target and the popover, in px.
+
     pub spacing: f32,
-    /// Flip `position` when the preferred side does not fit.
+
     pub auto_invert: bool,
-    /// Slide along the edge so the popover stays inside the window.
+
     pub nudge: bool,
 }
 

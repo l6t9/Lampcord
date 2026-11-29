@@ -10,7 +10,7 @@ use super::text::TextProps;
 
 #[derive(Default)]
 pub struct NumberBadgeProps {
-    /// Counts of 1000 and up draw as `Nk+`, capped at `9k+`.
+
     pub count: u32,
 
     pub fonts: Option<TextFonts>,

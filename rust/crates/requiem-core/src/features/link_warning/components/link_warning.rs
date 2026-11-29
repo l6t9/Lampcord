@@ -12,15 +12,12 @@ use crate::ui::{TEXT_DEFAULT, TEXT_SECONDARY, TEXT_SUBTLE};
 use crate::utils::link::open_url;
 use crate::utils::prefs;
 
-/// Hosts that never need the warning.
 const ALWAYS_TRUSTED: [&str; 3] = ["discord.com", "discordapp.com", "discord.gg"];
 
 thread_local! {
     static TRUST: Signal<ToggleState> = signal(ToggleState::new(false));
 }
 
-/// Opens a link, first asking when it is a masked link (its label hides where it goes)
-/// to a host the user hasn't trusted.
 pub fn open_link(url: &str, masked: bool) {
     let Some(host) = host_of(url) else {
         return open_url(url);
@@ -49,7 +46,6 @@ pub fn open_link(url: &str, masked: bool) {
     );
 }
 
-/// The host of an `http(s)` address, lowercase, without credentials or port.
 fn host_of(url: &str) -> Option<String> {
     let rest = url
         .strip_prefix("https://")
@@ -87,7 +83,6 @@ fn piece(text: String, weight: Weight, color: skia_safe::Color) -> Node {
     props.build()
 }
 
-/// The address with its host picked out, then the trust option.
 fn content(url: &str, host: &str) -> Node {
     let scheme_end = url.find("://").map_or(0, |at| at + 3);
     let host_end = (scheme_end + url[scheme_end..].find(host).unwrap_or(0) + host.len()).min(url.len());

@@ -17,7 +17,6 @@ pub struct UserStore {
     version: Signal<u64>,
     watched: KeyedSignal<Id<UserMarker>, ()>,
 
-    /// Who you and each user both have as a friend, kept from the profiles that ask for it.
     mutual_friends: KeyedSignal<Id<UserMarker>, Vec<MutualFriend>>,
     mutual_friends_tried: Rc<RefCell<HashSet<Id<UserMarker>>>>,
 }
@@ -61,16 +60,12 @@ impl UserStore {
         }
     }
 
-    /// The stored list, or `None` if no profile has brought one.
     pub fn mutual_friends_of(&self, user_id: Id<UserMarker>) -> Option<Vec<MutualFriend>> {
         self.mutual_friends.watch(&user_id);
         self.mutual_friends
             .with_untracked(|all| all.get(&user_id).cloned())
     }
 
-    /// Whether the list for `user_id` should be fetched: the profile reports friends and the
-    /// stored list is missing or a different length, and it hasn't been tried this session.
-    /// Marks the user as tried.
     pub fn should_fetch_mutual_friends(&self, user_id: Id<UserMarker>, count: u32) -> bool {
         if count == 0 {
             return false;

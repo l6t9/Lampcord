@@ -430,7 +430,6 @@ pub const REACTOR_LIST_DOM_ID: &str = "reaction-users-panel";
 
 pub const REACTION_HOVER_CARD_DOM_ID: &str = "reaction-hover-card-panel";
 
-// Discord shows the reaction tooltip immediately; the reactor list is click-only.
 const TOOLTIP_DELAY: Duration = Duration::ZERO;
 
 #[derive(Clone)]
@@ -439,8 +438,7 @@ struct ReactionTarget {
     guild_id: Option<Id<GuildMarker>>,
     message_id: Id<MessageMarker>,
     reaction: Reaction,
-    /// Every reaction on the message, so the reactor sheet can show Discord's
-    /// reaction tabs and switch the selected reaction in place.
+
     reactions: Vec<Reaction>,
     anchor: AbsoluteRect,
 }
@@ -465,7 +463,6 @@ pub fn hover_card_open() -> bool {
     REACTION_HOVER_CARD.with(|slot| slot.peek()).is_some()
 }
 
-/// Invalidates pending show/hide timers so a stale reaction cannot change a newer card.
 fn cancel_hover_card_timers() {
     if let Some(handle) = HOVER_CARD_TIMER.with(|slot| slot.take()) {
         timer::clear_timeout(handle);
@@ -477,7 +474,6 @@ pub fn close_hover_card() {
     cancel_hover_card_timers();
     REACTION_HOVER_CARD.with(|slot| slot.set(None));
 }
-
 
 fn show_tooltip(target: ReactionTarget) {
     if list_open() || hover_card_open() {
@@ -512,7 +508,6 @@ fn open_list(target: ReactionTarget) {
     REACTION_LIST.with(|slot| slot.set(Some(target)));
 }
 
-/// Called by the message row when a reaction pill is clicked.
 pub fn open_reactor_list(
     channel_id: Id<ChannelMarker>,
     guild_id: Option<Id<GuildMarker>>,
@@ -649,8 +644,6 @@ fn tooltip_panel(env: &MenuEnv) -> Node {
         .map(|summary| format!("{name} {summary}"))
         .unwrap_or(name);
 
-    // Use the shared Discord-style tooltip instead of a bespoke panel. The
-    // label stays reactive because the reactor summary arrives after hover.
     let state = TooltipState::new();
     state.set_label(label);
     state.force_open(true);
@@ -670,7 +663,6 @@ fn tooltip_panel(env: &MenuEnv) -> Node {
         .child(bubble)
 }
 
-/// Discord's reactor sheet opens with a tab per reaction on the message.
 fn reaction_tabs(env: &MenuEnv, target: &ReactionTarget, on_select: Rc<dyn Fn(Reaction)>) -> Node {
     let mut tabs = div().class(cls::REACTOR_TABS);
     for reaction in &target.reactions {
@@ -743,7 +735,6 @@ fn reactor_row(
         )
 }
 
-/// Shared body for the click-to-open reactor list and the hover card.
 fn reactor_card_body(
     env: &MenuEnv,
     fonts: &Fonts,
@@ -809,7 +800,6 @@ fn reactor_list_panel(env: &MenuEnv, fonts: &Fonts) -> Node {
         )
 }
 
-/// Tooltip and click-to-open reactor-list layers, mounted alongside the reaction picker.
 pub fn overlays(env: &MenuEnv, fonts: &Fonts) -> Node {
     let (env, fonts) = (env.clone(), fonts.clone());
     Node::reactive(move || {

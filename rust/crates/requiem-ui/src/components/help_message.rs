@@ -14,12 +14,10 @@ use crate::node::Node;
 pub struct HelpMessageProps {
     pub text: String,
 
-    /// Replaces `text` when set.
     pub content: Option<Node>,
 
     pub fonts: Option<TextFonts>,
 }
-
 
 crate::builder_fields!(HelpMessageProps {
     text: String,

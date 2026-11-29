@@ -35,12 +35,10 @@ pub struct FormItemProps {
     pub title: Option<String>,
     pub description: Option<String>,
 
-    /// Replaces `description` when set.
     pub description_node: Option<Node>,
-    /// Draws the required mark. Does not validate.
+
     pub required: bool,
 
-    /// Replaces `helper_text` and marks the field invalid.
     pub error: Option<String>,
 
     pub helper_text: Option<String>,
@@ -49,16 +47,12 @@ pub struct FormItemProps {
 
     pub badge: Option<Node>,
 
-    /// Label and control on one row.
     pub horizontal: bool,
 
-    /// Dims the field. The child control still needs its own disabled state.
     pub disabled: bool,
 
-    /// `title` is not painted.
     pub hide_label: bool,
 
-    /// `**bold**` in `title` renders as bold.
     pub markup: bool,
     pub children: Node,
 

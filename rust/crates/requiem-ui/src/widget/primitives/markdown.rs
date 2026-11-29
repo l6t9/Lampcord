@@ -13,7 +13,6 @@ pub struct SpanAttrs {
 
     pub subtext: bool,
 
-    /// The marker characters themselves, not the spanned text.
     pub delimiter: bool,
 }
 
@@ -36,12 +35,10 @@ pub struct MarkdownFeatures {
 
     pub quotes: bool,
 
-    /// `[label](url)` hides the url and paints `label` as the link.
     pub masked_links: bool,
 
     pub subtext: bool,
 
-    /// Headings, lists, and quotes break out of the inline run.
     pub blocks: bool,
 }
 
@@ -81,17 +78,14 @@ impl MarkdownFeatures {
         ..Self::ALL
     };
 
-    /// Every inline span with masked links, and no blocks.
     pub const INLINE: Self = Self {
         masked_links: true,
         subtext: false,
         ..Self::ALL
     };
 
-    /// Profile bios.
     pub const BIO: Self = Self::INLINE;
 
-    /// Bot-authored text: chat's spans plus `[label](url)` and `-#`.
     pub const EMBED: Self = Self {
         masked_links: true,
         subtext: true,
@@ -115,9 +109,6 @@ const DELIMITERS: &[(&str, fn(&mut SpanAttrs), fn(&MarkdownFeatures) -> bool)] =
     ("*", |a| a.italic = true, |f| f.italic),
 ];
 
-/// The text as plain characters: what is shown with every marker removed. For places that
-/// can't draw markdown, such as a desktop notification. Block markers (`# `, `-# `, `> `) go
-/// too; the words inside spoilers, code and links stay.
 pub fn plain_text(text: &str) -> String {
     let unmarked: Vec<String> = text
         .lines()
@@ -145,7 +136,7 @@ pub fn plain_text(text: &str) -> String {
         masked_links: true,
         ..MarkdownFeatures::ALL
     };
-    // Underscores and asterisks inside a bare address belong to it.
+
     let addresses: Vec<Range<usize>> = scan_urls(&joined).into_iter().map(|u| u.range).collect();
     tokenize(&joined, features)
         .into_iter()
@@ -243,7 +234,6 @@ pub struct ComposerCodeBlock {
 
     pub content: Range<usize>,
 
-    /// Info string on the opening fence. `None` when the fence named no language.
     pub lang: Option<String>,
 
     pub lines: Range<usize>,
@@ -349,7 +339,7 @@ fn scan_masked_links(text: &str) -> Vec<MaskedLink> {
         if !text[close + 1..].starts_with('(') {
             continue;
         }
-        // `(<url>)` is the same link with its embed suppressed.
+
         let angled = text[close + 2..].starts_with('<');
         let url_start = close + 2 + usize::from(angled);
         if !(text[url_start..].starts_with("http://") || text[url_start..].starts_with("https://"))

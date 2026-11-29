@@ -48,7 +48,6 @@ pub struct Message {
     #[serde(default)]
     pub components: Vec<super::Component>,
 
-    /// Discord includes the forwarded message here. Only the first snapshot is rendered.
     #[serde(default)]
     pub message_snapshots: Vec<MessageSnapshot>,
 
@@ -167,7 +166,6 @@ pub struct MessageReference {
 
 pub const MESSAGE_REFERENCE_FORWARD: u8 = 1;
 
-/// A compact sticker reference returned by Discord on messages and snapshots.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct StickerItem {
     #[serde(default)]
@@ -178,8 +176,6 @@ pub struct StickerItem {
     pub format_type: u8,
 }
 
-/// Discord omits the author from forwarded snapshots; the outer message's reference
-/// identifies where the forward came from.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MessageSnapshot {
     pub message: SnapshotMessage,
@@ -299,7 +295,6 @@ impl Message {
         }
     }
 
-    /// Unix seconds of the last edit, `None` for a message never edited.
     pub fn edited_unix(&self) -> Option<i64> {
         DateTime::parse_from_rfc3339(self.edited_timestamp.as_deref()?)
             .ok()

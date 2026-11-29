@@ -37,39 +37,31 @@ pub struct TextProps {
     pub size: f32,
     pub color: Color,
 
-    /// Color while the pointer is over the text. `None` keeps `color`.
     pub hover_color: Option<Color>,
     pub weight: TextWeight,
 
     pub fonts: Option<TextFonts>,
 
-    /// Reuses a previous wrap measurement for `cache_key`.
     pub measure_cache: Option<Rc<MeasureCache>>,
 
     pub cache_key: Option<u64>,
 
-    /// Center each line in the box.
     pub center: bool,
 
-    /// Byte ranges drawn at a different weight.
     pub strong: Vec<(ops::Range<usize>, Weight)>,
 
     pub line_height: Option<f32>,
 
     pub italic: bool,
 
-    /// Paints uppercase. `content` is unchanged.
     pub uppercase: bool,
 
-    /// Extra px between glyphs. `0` is the font default.
     pub letter_spacing: f32,
 
-    /// Max lines before an ellipsis. `None` wraps freely.
     pub line_clamp: Option<u32>,
 
-    /// Fill colors. Empty uses `color`.
     pub gradient: Vec<Color>,
-    /// Repeat width of `gradient`, in px.
+
     pub gradient_tile: f32,
 }
 

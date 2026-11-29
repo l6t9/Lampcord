@@ -9,36 +9,7 @@ use rustc_errors::{Diag, DiagDecorator};
 use rustc_lint::{EarlyContext, EarlyLintPass, LintContext as _};
 
 dylint_linting::declare_early_lint! {
-    /// ### What it does
-    ///
-    /// Flags `use` declarations written inside a block (a function body, closure or nested
-    /// block). Glob imports (`use Enum::*;`) are allowed, since pulling a handful of enum
-    /// variants into one function is the usual reason for a local import.
-    ///
-    /// ### Why is this bad?
-    ///
-    /// Imports scattered through function bodies hide a file's dependencies, repeat the same
-    /// alias per function, and make it easy for two functions to bind one name to different
-    /// paths. Module-level imports keep them in one place.
-    ///
-    /// ### Example
-    ///
-    /// ```rust
-    /// fn count() -> usize {
-    ///     use std::collections::HashMap;
-    ///     HashMap::<u8, u8>::new().len()
-    /// }
-    /// ```
-    ///
-    /// Use instead:
-    ///
-    /// ```rust
-    /// use std::collections::HashMap;
-    ///
-    /// fn count() -> usize {
-    ///     HashMap::<u8, u8>::new().len()
-    /// }
-    /// ```
+
     pub FUNCTION_LOCAL_USE,
     Deny,
     "`use` declaration inside a function body"

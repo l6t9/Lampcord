@@ -83,14 +83,12 @@ pub fn fit(
 pub struct BasePopoverProps {
     pub side: PopoverSide,
     pub align: PopoverAlign,
-    /// Panel width in px. Height comes from the children.
+
     pub width: f32,
     pub hide_caret: bool,
 
-    /// Caret position along the edge, in px. `None` uses the default inset.
     pub caret_offset: Option<f32>,
 
-    /// Extra px shift along the anchor edge after placement.
     pub shift: f32,
     pub dom_id: Option<String>,
     pub children: Vec<Node>,

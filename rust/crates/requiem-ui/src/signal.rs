@@ -213,12 +213,10 @@ impl<T> Signal<T> {
         self.schedule_subscribers();
     }
 
-    /// Changes the value without waking anyone. Pair it with `notify` or a narrower signal.
     pub fn update_silent(&self, f: impl FnOnce(&mut T)) {
         f(&mut self.0.borrow_mut().value);
     }
 
-    /// Wakes everything that read this signal.
     pub fn notify(&self) {
         self.schedule_subscribers();
     }
@@ -263,9 +261,6 @@ pub fn signal<T>(value: T) -> Signal<T> {
     Signal::new(value)
 }
 
-/// A map that readers can follow one key at a time. `watch(&key)` subscribes to that key
-/// only, so a change under another key leaves the reader alone. Readers that need the whole
-/// map still use `with`/`get`, and `update_key` wakes them as well.
 pub struct KeyedSignal<K, V> {
     map: Signal<HashMap<K, V>>,
     keys: Rc<RefCell<HashMap<K, Signal<()>>>>,
@@ -288,7 +283,6 @@ impl<K: hash::Hash + Eq + Clone, V> KeyedSignal<K, V> {
         }
     }
 
-    /// Tracks `key` and nothing else.
     pub fn watch(&self, key: &K) {
         let watched = self
             .keys
@@ -299,7 +293,6 @@ impl<K: hash::Hash + Eq + Clone, V> KeyedSignal<K, V> {
         watched.with(|_| ());
     }
 
-    /// Reads the whole map, tracked on every key.
     pub fn with<R>(&self, f: impl FnOnce(&HashMap<K, V>) -> R) -> R {
         self.map.with(f)
     }
@@ -308,7 +301,6 @@ impl<K: hash::Hash + Eq + Clone, V> KeyedSignal<K, V> {
         self.map.with_untracked(f)
     }
 
-    /// Changes what is stored under `key` and wakes that key's readers and the whole-map readers.
     pub fn update_key(&self, key: &K, f: impl FnOnce(&mut HashMap<K, V>)) {
         self.map.update_silent(f);
         let watched = self.keys.borrow().get(key).cloned();
@@ -318,7 +310,6 @@ impl<K: hash::Hash + Eq + Clone, V> KeyedSignal<K, V> {
         self.map.notify();
     }
 
-    /// Changes the map in ways that can touch any key; wakes every reader.
     pub fn update(&self, f: impl FnOnce(&mut HashMap<K, V>)) {
         self.map.update_silent(f);
         self.wake_all();

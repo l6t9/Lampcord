@@ -1,12 +1,9 @@
-/* Discord theme tokens from the signed-in test client. Ash is theme-dark; Dark is theme-dark theme-darker. */
 
 :root {
   --message-row-padding-y: 2px;
   --message-row-gap: 16px;
   --message-list-padding-y: 16px;
 }
-
-/* Additional material-expressive and density theme variants. */
 
 .theme-dynamic-light {
   --background-base-low: #f9f6fd;

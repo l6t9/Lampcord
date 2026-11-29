@@ -50,8 +50,7 @@ pub fn parse(value: &str) -> Option<Transform> {
         s.strip_suffix("deg")
             .and_then(|v| v.trim().parse::<f32>().ok())
     };
-    // Without perspective a rotation about X or Y only projects to a scale of
-    // cos(angle) on the other axis, so rotateX(180deg) is an exact flip.
+
     let projected = |angle: f32| {
         let cos = angle.to_radians().cos();
         if (cos - cos.round()).abs() < 1e-6 {
@@ -60,8 +59,7 @@ pub fn parse(value: &str) -> Option<Transform> {
             cos
         }
     };
-    // Functions compose left to right like CSS: a translate after a scale or
-    // rotate moves along the already scaled and rotated axes.
+
     let mut t = Transform::IDENTITY;
     let translate = |t: &mut Transform, x: f32, y: f32| {
         let (x, y) = (x * t.scale_x, y * t.scale_y);
@@ -175,8 +173,7 @@ mod tests {
                 ..Transform::IDENTITY
             })
         );
-        // Discord's inverted thread spine; Chrome computes
-        // matrix3d(1,0,0,0, 0,-1,0,0, 0,0,-1,0, 0,9,0,1) for it.
+
         assert_eq!(
             parse("rotateX(180deg) translateY(-9px)"),
             Some(Transform {

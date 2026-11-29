@@ -412,8 +412,6 @@ impl CustomEmojiSource {
     }
 }
 
-/// Servers in the order the rail actually shows them, including folders, with
-/// the current server first. Both the emoji and sticker tabs use this order.
 fn rail_guilds(
     state: &state::AppState,
     current_guild: Option<Id<GuildMarker>>,
@@ -836,8 +834,6 @@ struct StickerKey {
     sticker: Id<StickerMarker>,
 }
 
-/// Sticker rows are a fixed-size flex grid, so the rail can jump to a section
-/// without waiting for a layout pass. Keep this in sync with the CSS tile size.
 fn sticker_section_offsets(sizes: &[(Id<GuildMarker>, usize)]) -> Vec<(f32, Id<GuildMarker>)> {
     let mut y = 0.0;
     sizes

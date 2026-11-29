@@ -10,7 +10,7 @@ use super::super::HttpClient;
 pub struct ThreadSearch {
     #[serde(default)]
     pub threads: Vec<Channel>,
-    /// The current user's membership in the returned threads.
+
     #[serde(default)]
     pub members: Vec<ThreadMember>,
     #[serde(default)]
@@ -66,11 +66,10 @@ pub async fn create(
     response.json().await.map_err(|e| e.to_string())
 }
 
-/// What the thread browser asks `/threads/search` for.
 pub enum ThreadSearchQuery<'a> {
-    /// Threads whose name matches.
+
     Name(&'a str),
-    /// One page of archived threads, newest activity first.
+
     Archived { offset: usize },
 }
 

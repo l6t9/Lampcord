@@ -230,22 +230,16 @@ pub struct TooltipProps {
 
     pub fonts: Option<TextFonts>,
 
-    /// Shared hover and dismiss state. `None` creates one for this tooltip.
     pub state: Option<TooltipState>,
 
-    /// A click on the anchor dismisses until the pointer leaves and returns.
     pub hide_on_click: bool,
 
-    /// Wait before showing. `None` shows immediately.
     pub delay_ms: Option<u64>,
 
-    /// Classes on the hover target, not the tooltip bubble.
     pub anchor_classes: Vec<String>,
 
-    /// Wider bubble, for a label that should not wrap.
     pub large: bool,
 
-    /// Cuts the label off, with an ellipsis, after this many lines.
     pub max_lines: Option<u32>,
 }
 
@@ -301,7 +295,7 @@ pub fn bubble(
     };
     let label = text(TextProps {
         content: state.0.text.peek(),
-        // Discord's mobile design tooltip is body-xs/semibold on a brand fill.
+
         size: if large { 14.0 } else { 12.0 },
         line_height: Some(if large { 18.0 } else { 16.0 }),
         weight: Weight::SEMI_BOLD.into(),

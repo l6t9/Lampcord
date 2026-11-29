@@ -468,8 +468,6 @@ pub struct Fonts {
     pub text_fonts: font_system::TextFonts,
 }
 
-/// A composer submission. Stickers ride alongside the text so they can be sent
-/// as Discord `sticker_ids` instead of being written into the content.
 pub type ComposedMessage = (Id<ChannelMarker>, String, Vec<Id<StickerMarker>>);
 
 #[derive(Clone)]

@@ -6,10 +6,9 @@ use super::text_input::{TextInputProps, text_input};
 pub struct TextFieldProps {
     pub title: String,
     pub description: Option<String>,
-    /// Draws the required mark. Does not validate.
+
     pub required: bool,
 
-    /// Replaces the helper line and marks the input invalid.
     pub error: Option<String>,
     pub input: TextInputProps,
 }

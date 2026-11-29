@@ -20,10 +20,8 @@ use crate::rest::endpoints::relationships::BLOCKED;
 use crate::state::AppState;
 use crate::ui::{TEXT_SECONDARY, TEXT_STRONG};
 
-/// Discord names up to three people, then says "Several people".
 const NAMED: usize = 3;
 
-/// Three dots that pulse one after another, each between 2.8px and 3.5px across.
 struct TypingDotsWidget;
 
 impl Widget for TypingDotsWidget {
@@ -42,15 +40,13 @@ impl Widget for TypingDotsWidget {
             let cx = rect.x + 3.5 + dot as f32 * 8.75;
             canvas.draw_circle((cx, rect.y + rect.height / 2.0), radius, &paint);
         }
-        // The dots never settle; ask for the next frame.
+
         requiem_ui_paint::keep_animating();
     }
 }
 
-/// Height of the composer's top fade (0.5rem).
 const FADE_HEIGHT: f32 = 8.0;
 
-/// Transparent to a color, top to bottom.
 struct FadeWidget {
     token: &'static str,
     fallback: Color,
@@ -59,8 +55,7 @@ struct FadeWidget {
 impl Widget for FadeWidget {
     fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, _style: &ComputedStyle) {
         let base = colors::token(self.token, self.fallback);
-        // The same color at zero alpha, not transparent black: blending from black
-        // would pass through a grey band.
+
         let colors = [
             Color4f::from(Color::from_argb(0, base.r(), base.g(), base.b())),
             Color4f::from(base),
@@ -88,9 +83,6 @@ impl Widget for FadeWidget {
     }
 }
 
-/// Discord's `form::before`: an 8px strip over the top of the composer, from
-/// transparent to the chat background, painted behind the composer box. Messages
-/// scroll beneath it, so they dissolve instead of ending on a hard edge.
 pub fn fade() -> Node {
     let widget = FadeWidget {
         token: "background-base-low",
@@ -101,14 +93,10 @@ pub fn fade() -> Node {
     ))
 }
 
-/// Width of the message list's scrollbar (`scrollbar-width: auto`), which the backdrop leaves clear.
 const LIST_SCROLLBAR_PX: f32 = 16.0;
 
-/// How far the backdrop reaches above the strip, so the text sits on mostly solid color.
 const BACKDROP_RISE: f32 = 16.0;
 
-/// What the typing text sits on: messages under the strip fade into the composer's
-/// background, so the text stays readable and joins the composer without an edge.
 fn backdrop() -> Node {
     let widget = FadeWidget {
         token: "background-base-lower",
@@ -119,7 +107,6 @@ fn backdrop() -> Node {
     ))
 }
 
-/// The people to name: not blocked, with a name we can show.
 fn typers(state: &AppState, channel_id: Id<ChannelMarker>, guild: Option<Id<GuildMarker>>) -> Vec<String> {
     state
         .typing
@@ -147,7 +134,6 @@ fn display_name(state: &AppState, guild: Option<Id<GuildMarker>>, user_id: Id<Us
         .map(|user| state.users.display_name(&user))
 }
 
-/// The sentence as pieces: `(text, is_name)`.
 fn sentence(names: &[String]) -> Vec<(String, bool)> {
     let name = |index: usize| (names[index].clone(), true);
     let plain = |text: String| (text, false);
@@ -172,8 +158,6 @@ fn sentence(names: &[String]) -> Vec<(String, bool)> {
     }
 }
 
-/// The strip above the composer. It keeps its height when nobody is typing so the composer
-/// doesn't move.
 pub fn build(state: &AppState, channel_id: Id<ChannelMarker>) -> Node {
     let guild = ui::find_channel(state, channel_id).map(|(guild, _)| guild);
     let state = state.clone();

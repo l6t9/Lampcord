@@ -171,13 +171,12 @@ pub struct StackProps {
     pub direction: Direction,
     pub align: Align,
     pub justify: Justify,
-    /// Children wrap onto the next line instead of overflowing.
+
     pub wrap: bool,
 
     pub gap: Space,
     pub padding: Padding,
 
-    /// Stretch to the container width.
     pub full_width: bool,
 }
 

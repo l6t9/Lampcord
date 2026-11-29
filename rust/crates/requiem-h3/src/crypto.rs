@@ -80,7 +80,7 @@ struct Secret {
 fn ex_index() -> c_int {
     static INDEX: OnceLock<c_int> = OnceLock::new();
     // SAFETY: SSL_get_ex_new_index only reserves an ex-data slot; the null pointers and absent
-    // callbacks are its documented "no argument, no free function" values.
+
     *INDEX.get_or_init(|| unsafe {
         btls_sys::SSL_get_ex_new_index(0, ptr::null_mut(), ptr::null_mut(), None, None)
     })
@@ -88,7 +88,7 @@ fn ex_index() -> c_int {
 
 unsafe fn shared<'a>(ssl: *mut btls_sys::SSL) -> &'a mut Shared {
     // SAFETY: the caller guarantees `ssl` is a live SSL whose ex-data slot `Session::new` set to a
-    // boxed `Shared` that outlives the returned reference and is not aliased.
+
     unsafe { &mut *(btls_sys::SSL_get_ex_data(ssl, ex_index()) as *mut Shared) }
 }
 
@@ -100,14 +100,13 @@ unsafe extern "C" fn set_read_secret(
     len: usize,
 ) -> c_int {
     // SAFETY: BoringSSL calls this callback with the SSL registered by `Session::new`; it runs
-    // synchronously inside an SSL call made while the session is borrowed mutably, so the `Shared`
-    // reference is unique.
+
     let state = unsafe { shared(ssl) };
     state.read[level.0 as usize] = Some(Secret {
         // SAFETY: BoringSSL passes a valid, non-null cipher pointer to the secret callbacks.
         cipher: unsafe { btls_sys::SSL_CIPHER_get_protocol_id(cipher) },
         // SAFETY: BoringSSL guarantees `secret` points to `len` readable bytes for the duration of
-        // the callback; they are copied out immediately.
+
         secret: unsafe { slice::from_raw_parts(secret, len) }.to_vec(),
     });
     state.maybe_keys(level.0 as usize);
@@ -122,13 +121,13 @@ unsafe extern "C" fn set_write_secret(
     len: usize,
 ) -> c_int {
     // SAFETY: same contract as `set_read_secret`: the SSL is the one registered by `Session::new`
-    // and the reference is unique for the duration of the callback.
+
     let state = unsafe { shared(ssl) };
     state.write[level.0 as usize] = Some(Secret {
         // SAFETY: BoringSSL passes a valid, non-null cipher pointer to the secret callbacks.
         cipher: unsafe { btls_sys::SSL_CIPHER_get_protocol_id(cipher) },
         // SAFETY: BoringSSL guarantees `secret` points to `len` readable bytes for the duration of
-        // the callback; they are copied out immediately.
+
         secret: unsafe { slice::from_raw_parts(secret, len) }.to_vec(),
     });
     state.maybe_keys(level.0 as usize);
@@ -142,10 +141,10 @@ unsafe extern "C" fn add_handshake_data(
     len: usize,
 ) -> c_int {
     // SAFETY: BoringSSL guarantees `data` points to `len` readable bytes for the duration of the
-    // callback.
+
     let bytes = unsafe { slice::from_raw_parts(data, len) };
     // SAFETY: the SSL is the one registered by `Session::new` and the reference is unique for the
-    // duration of the callback.
+
     let state = unsafe { shared(ssl) };
     match state.events.back_mut() {
         Some(Event::Data(existing)) => existing.extend_from_slice(bytes),
@@ -164,7 +163,7 @@ unsafe extern "C" fn send_alert(
     alert: u8,
 ) -> c_int {
     // SAFETY: the SSL is the one registered by `Session::new` and the reference is unique for the
-    // duration of the callback.
+
     unsafe { shared(ssl) }.alert = Some(alert);
     1
 }
@@ -200,16 +199,14 @@ pub struct Session {
 }
 
 // SAFETY: quinn requires `Sync`. Every `&self` method only reads connection state through BoringSSL
-// accessors that do not mutate it, and all mutation takes `&mut self`, so a shared reference never
-// races with a writer.
+
 unsafe impl Sync for Session {}
 
 impl Session {
     fn new(ssl: ssl::Ssl, params: Vec<u8>, remembered: Option<TransportParameters>) -> Self {
         let mut shared = Box::new(Shared::default());
         // SAFETY: `raw` comes from the live `ssl` this session owns. `shared` is boxed, so the
-        // ex-data pointer stays valid for as long as the session, which owns both. `METHOD` is a
-        // static and `params` is a valid buffer of the given length that BoringSSL copies.
+
         unsafe {
             let raw = ssl.as_ptr();
             btls_sys::SSL_set_connect_state(raw);
@@ -243,11 +240,11 @@ impl Session {
         let mut data = ptr::null();
         let mut len = 0;
         // SAFETY: `self.raw()` is the live SSL owned by this session and the out-pointers are valid
-        // locals.
+
         unsafe { btls_sys::SSL_get0_alpn_selected(self.raw(), &mut data, &mut len) };
         (!data.is_null() && len > 0)
             // SAFETY: when `data` is non-null BoringSSL returns `len` bytes owned by the SSL, valid
-            // until the next SSL call; they are copied out before then.
+
             .then(|| unsafe { slice::from_raw_parts(data, len as usize) }.to_vec())
     }
 
@@ -283,7 +280,7 @@ impl Session {
 
     fn advance(&mut self) -> Result<(), TransportError> {
         // SAFETY: `self.raw()` is the live SSL owned by this session, and `&mut self` means nothing
-        // else is using it during the handshake calls.
+
         unsafe {
             if btls_sys::SSL_in_init(self.raw()) != 0 {
                 let mut ret = btls_sys::SSL_do_handshake(self.raw());
@@ -352,7 +349,7 @@ impl crypto::Session for Session {
 
     fn read_handshake(&mut self, buf: &[u8]) -> Result<bool, TransportError> {
         // SAFETY: `self.raw()` is the live SSL owned by this session. `buf` is valid for
-        // `buf.len()` bytes, which BoringSSL copies into its own buffer.
+
         unsafe {
             let level = btls_sys::SSL_quic_read_level(self.raw());
             if btls_sys::SSL_provide_quic_data(self.raw(), level, buf.as_ptr(), buf.len()) != 1 {
@@ -371,13 +368,13 @@ impl crypto::Session for Session {
         let mut data = ptr::null();
         let mut len = 0;
         // SAFETY: `self.raw()` is the live SSL owned by this session and the out-pointers are valid
-        // locals.
+
         unsafe { btls_sys::SSL_get_peer_quic_transport_params(self.raw(), &mut data, &mut len) };
         if data.is_null() || len == 0 {
             return Ok(self.remembered);
         }
         // SAFETY: when `data` is non-null BoringSSL returns `len` bytes owned by the SSL, valid
-        // until the next SSL call; they are parsed before then.
+
         let mut bytes = unsafe { slice::from_raw_parts(data, len) };
         TransportParameters::read(Side::Client, &mut bytes)
             .map(Some)
@@ -470,7 +467,7 @@ impl crypto::Session for Session {
         context: &[u8],
     ) -> Result<(), ExportKeyingMaterialError> {
         // SAFETY: `self.raw()` is the live SSL owned by this session. Each pointer and length pair
-        // comes from a slice valid for that length, and the output buffer is written in place.
+
         let ok = unsafe {
             btls_sys::SSL_export_keying_material(
                 self.raw(),

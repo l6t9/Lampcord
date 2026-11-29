@@ -1102,7 +1102,6 @@ fn plugin_guild_items(
     items
 }
 
-/// The menu on a server folder in the rail.
 pub fn folder_items(
     state: &state::AppState,
     guilds: &[Id<GuildMarker>],

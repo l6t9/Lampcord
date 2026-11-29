@@ -56,8 +56,6 @@ pub async fn get_user_profile(
     Ok(response.json().await?)
 }
 
-/// The friends both you and `user_id` have. The profile modal asks for the count only, and its
-/// Mutual Friends tab loads this list when it opens without a complete one.
 pub async fn get_mutual_friends(
     http: &HttpClient,
     user_id: Id<UserMarker>,
@@ -277,7 +275,6 @@ pub async fn list_catalog(http: &HttpClient) -> Result<Vec<CatalogItem>, RestErr
     }
 }
 
-/// Fetch a collectible product definition so profile effects and frames can be rendered.
 pub async fn get_collectible_product(
     http: &HttpClient,
     sku: &str,

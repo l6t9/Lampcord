@@ -28,8 +28,6 @@ impl Relationship {
         self.kind == BLOCKED
     }
 
-    /// READY dedupes user objects: a relationship then carries only the user's `id`, and the
-    /// user is in the payload's `users`. `known` is that list.
     fn from_wire(wire: &RelationshipWire, known: &[User]) -> Option<Self> {
         let user = wire.user.clone().or_else(|| {
             let id = wire.id?;
