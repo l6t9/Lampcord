@@ -38,7 +38,7 @@ use requiem_core::auth;
 use requiem_ui::event::UiEvent;
 use requiem_ui::widget::WidgetTree;
 
-use crate::{notify_incoming_message, restore_composer_text, ActiveSession, AppEvent};
+use crate::{notifications_bridge, restore_composer_text, ActiveSession, AppEvent};
 
 const TICK_WINDOW: Duration = Duration::from_millis(60);
 
@@ -246,7 +246,7 @@ impl EventHandler {
                 nonce: Option<serde_json::Value>,
             }
 
-            notify_incoming_message(app_state, selected_channel_for_sounds.peek(), &event, images_for_notifications.borrow().as_ref());
+            notifications_bridge::notify_incoming_message(app_state, selected_channel_for_sounds.peek(), &event, images_for_notifications.borrow().as_ref());
             let nonce = event.parse::<NonceOnly>().ok().and_then(|m| m.nonce).and_then(|n| n.as_str().map(str::to_string).or_else(|| n.as_u64().map(|n| n.to_string())));
             if let Some(nonce) = nonce {
                 attachments.message_created(&nonce);

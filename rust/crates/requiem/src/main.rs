@@ -9,14 +9,12 @@ use requiem::features::auth::AuthState;
 use requiem::features::captcha;
 use requiem::features::splash;
 use requiem::notifications as requiem_notifications;
-use requiem::notifications as toasts;
+
 use requiem::shift_state;
 use requiem::shortcuts;
 use requiem::system_idle;
 use requiem::updater;
-use requiem_core::notifications::Context;
-use requiem_core::notifications::Outcome;
-use requiem_core::notifications::self as decide;
+
 use requiem_core::ui::context_menu::EditorCommand;
 use requiem_core::assets;
 use requiem_core::net_profile;
@@ -24,7 +22,7 @@ use requiem_core::plugins;
 use requiem_core::presence_local;
 use requiem_core::properties;
 use requiem_core::typing_local;
-use requiem_core::ui::avatar_color;
+
 use requiem_core::ui::devtools;
 use requiem_core::ui::emoji_skin;
 use requiem_core::ui::language_settings;
@@ -34,12 +32,12 @@ use requiem_core::ui::requiem_emoji;
 use requiem_core::ui::timestamps;
 use requiem_core::ui;
 use requiem_core::utils::backoff::Backoff;
-use requiem_core::utils::notification_settings;
+
 use requiem_core::utils::prefs;
 use requiem_core::utils::time;
 use requiem_core::voice;
 use requiem_core::voice::status;
-use requiem_ui::app::WindowAction;
+
 use requiem_ui::app;
 use requiem_ui::emoji_display;
 use requiem_ui::font_system::TextFonts;
@@ -54,13 +52,11 @@ use requiem_ui::widget::primitives;
 use serde_json::value::RawValue;
 use skia_safe::font_style::Weight;
 use std::env;
-use std::fs;
 use std::future;
 
 use std::path::PathBuf;
 use std::process::Command;
 use std::process;
-use std::thread;
 use tokio::runtime::Runtime;
 use tokio::runtime;
 use tokio::sync::mpsc;
@@ -82,7 +78,7 @@ use requiem::shell;
 use boot::{AppEnv, EventHandler, LogoutEnv, Services, SessionEnv};
 use requiem_core::config::BackendConfig;
 use requiem_core::gateway::events::GatewayEvent;
-use requiem_core::images::ImageCache;
+
 use requiem_core::instances::{Instance, InstanceStore};
 use requiem_core::models::id::marker::{ChannelMarker, GuildMarker, UserMarker};
 use requiem_core::models::{Channel, Id, Message};
@@ -91,7 +87,7 @@ use requiem_core::properties::SuperProperties;
 use requiem_core::rest::HttpClient;
 use requiem_core::rest::endpoints::favorite_gifs::FavoriteGifs;
 use requiem_core::rest::endpoints::gifs::GifResult;
-use requiem_core::sounds::{self};
+
 use requiem_core::state::AppState;
 use requiem_core::ui::attachments::AttachmentsState;
 use requiem_core::ui::{ComposedMessage, Fonts};
@@ -106,7 +102,9 @@ use requiem_ui::widget::primitives::BoxWidget;
 use winit::event_loop::EventLoopProxy;
 
 mod boot;
+mod gateway_spoof;
 mod logging;
+mod notifications_bridge;
 
 fn main() {
     console::maybe_attach_console();
@@ -545,37 +543,7 @@ fn connect_proxy(
 
 /// Debug: replays `{"t": "MESSAGE_CREATE", "d": {..}}` from `path` as a gateway
 /// event each time the file changes, standing in for the web client's dispatcher.
-fn spawn_gateway_spoof(path: PathBuf, proxy: EventLoopProxy<AppEvent>) {
-    tokio::spawn(async move {
-        let mut seen = None;
-        loop {
-            tokio_time::sleep(Duration::from_millis(500)).await;
-            let Ok(modified) = fs::metadata(&path).and_then(|m| m.modified()) else {
-                continue;
-            };
-            if seen.replace(modified) == Some(modified) {
-                continue;
-            }
-            let Ok(text) = fs::read_to_string(&path) else {
-                continue;
-            };
-            let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
-                log::warn!("spoof gateway file is not valid JSON");
-                continue;
-            };
-            let (Some(name), Some(data)) = (value["t"].as_str(), value.get("d")) else {
-                continue;
-            };
-            let Ok(raw) = RawValue::from_string(data.to_string()) else {
-                continue;
-            };
-            let _ = proxy.send_event(AppEvent::Gateway(GatewayEvent::from_raw(
-                name.to_string(),
-                raw,
-            )));
-        }
-    });
-}
+
 
 async fn background_main(
     backend: BackendConfig,
@@ -590,7 +558,7 @@ async fn background_main(
     let (tx, mut rx) = mpsc::unbounded_channel();
 
     if let Some(path) = env::var_os("REQUIEM_SPOOF_GATEWAY_FILE") {
-        spawn_gateway_spoof(path.into(), proxy.clone());
+        gateway_spoof::spawn(path.into(), proxy.clone());
     }
 
     let (gateway_tx, mut gateway_rx) = mpsc::unbounded_channel::<serde_json::Value>();
@@ -799,79 +767,7 @@ async fn background_main(
     }
 }
 
-fn notify_incoming_message(
-    state: &AppState,
-    selected: Option<Id<ChannelMarker>>,
-    event: &GatewayEvent,
-    images: Option<&ImageCache>,
-) {
-    let context = Context {
-        window_focused: properties::app_focused(),
-        selected_channel: selected,
-    };
-    let outcome = decide::on_message_create(state, event, &context, |message| {
-        toasts::avatar_url(message)
-    });
-    if outcome != Outcome::Nothing
-        && !context.window_focused
-        && notification_settings::get().taskbar_flash
-    {
-        app::request_window_action(WindowAction::Attention);
-    }
-    match outcome {
-        Outcome::Nothing => {}
-        Outcome::Sound(sound) => sounds::play(sound),
-        Outcome::Show {
-            notification,
-            sound,
-        } => {
-            if let Some(sound) = sound {
-                sounds::play(sound);
-            }
-            if toasts::system_accepts() {
-                let avatar = notification
-                    .icon_url
-                    .as_deref()
-                    .and_then(|url| images?.get_or_decode_image(url))
-                    .or_else(|| {
-                        // No avatar of their own: the default one, in their color.
-                        notification.icon_url.is_none().then(|| {
-                            let discriminator = state
-                                .users
-                                .get(notification.author_id)
-                                .map_or_else(|| "0".to_string(), |user| user.discriminator);
-                            let color = ui::default_avatar_color(
-                                notification.author_id,
-                                &discriminator,
-                            );
-                            avatar_color::default_avatar_image(color)
-                        })?
-                    });
-                match (avatar, notification.icon_url.clone(), images) {
-                    (None, Some(url), Some(images)) => {
-                        // First sight of this avatar: it is still downloading. Wait for it
-                        // off the UI thread rather than showing the toast without one.
-                        let probe = images.loaded_bytes_probe();
-                        let notification = notification.clone();
-                        thread::spawn(move || {
-                            let bytes = (0..30).find_map(|_| {
-                                probe(&url).or_else(|| {
-                                    thread::sleep(Duration::from_millis(100));
-                                    None
-                                })
-                            });
-                            let image = bytes.and_then(|bytes| {
-                                skia_safe::Image::from_encoded(skia_safe::Data::new_copy(&bytes))
-                            });
-                            toasts::show(notification, image.as_ref());
-                        });
-                    }
-                    (avatar, _, _) => toasts::show(notification, avatar.as_ref()),
-                }
-            }
-        }
-    }
-}
+
 
 #[derive(serde::Deserialize)]
 struct GuildChannelsPeek {
