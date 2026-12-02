@@ -79,7 +79,10 @@ data class SemanticVersion(
         fun isNewer(candidate: String, current: String): Boolean {
             val candidateVersion = parse(candidate) ?: return false
             val currentVersion = parse(current) ?: return false
-            return candidateVersion > currentVersion
+            val cmp = candidateVersion.compareTo(currentVersion)
+            if (cmp != 0) return cmp > 0
+            // Same base version: a different build metadata means a different nightly build.
+            return !candidateVersion.build.isNullOrBlank() && candidateVersion.build != currentVersion.build
         }
     }
 }

@@ -96,7 +96,9 @@ class UpdateManager(
                 releases.firstOrNull { !it.prerelease && SemanticVersion.parse(it.version) != null }
                     ?: runCatching { fetchLatestStable() }.getOrNull()
 
-            UpdateChannel.NIGHTLY -> releases.latestNightlyFor(target)
+            UpdateChannel.NIGHTLY ->
+                runCatching { fetchReleaseByTag("nightly") }.getOrNull()?.takeIf { !it.draft }
+                    ?: releases.latestNightlyFor(target)
         }
         if (release == null) {
             return@withLock fail("Could not reach the release feed", null)
@@ -205,6 +207,11 @@ class UpdateManager(
         val release = json.decodeFromString<GitHubRelease>(get("$API_BASE/releases/latest"))
         return release.takeIf { !it.draft }
     }
+
+    private suspend fun fetchReleaseByTag(tag: String): GitHubRelease? =
+        runCatching {
+            json.decodeFromString<GitHubRelease>(get("$API_BASE/releases/tags/$tag"))
+        }.getOrNull()?.takeIf { !it.draft }
 
     private suspend fun get(url: String): String =
         client.get(url) {
