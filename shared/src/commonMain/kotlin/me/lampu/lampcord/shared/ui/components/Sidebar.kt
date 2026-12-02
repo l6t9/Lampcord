@@ -190,7 +190,7 @@ fun Sidebar(
         }
 
         if (showAccountPanel) {
-            Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, bottom = 8.dp)) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = voiceStore.activeChannel != null,
                     enter = androidx.compose.animation.expandVertically(expandFrom = androidx.compose.ui.Alignment.Top) + androidx.compose.animation.fadeIn(),
