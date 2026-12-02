@@ -19,6 +19,7 @@ import me.lampu.lampcord.shared.ui.components.settings.*
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.FilePicker
 import me.lampu.lampcord.shared.utils.importCustomFont
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 @Composable
@@ -304,6 +305,54 @@ fun AppearanceSettingsContent(
                                                 settingsStore.customEmojiPackName = ""
                                             }) {
                                                 Icon(Icons.Rounded.Close(), null)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    )
+                }
+
+                if (settingsStore.emojiPack == EmojiPack.TWEMOJI || settingsStore.emojiPack == EmojiPack.NOTO_3D) {
+                    add(
+                        Material3SettingsItem(
+                            title = { Text("Offline emoji pack") },
+                            description = {
+                                val pack = settingsStore.emojiPack
+                                val bundleState by me.lampu.lampcord.shared.utils.EmojiBundleManager.state(pack).collectAsState()
+                                val scope = rememberCoroutineScope()
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        "Download this emoji pack for offline use. If not downloaded, Lampcord loads emoji from CDN and caches them.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    when (val s = bundleState) {
+                                        is me.lampu.lampcord.shared.utils.EmojiBundleState.NotInstalled -> {
+                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.EmojiBundleManager.install(pack) } }) {
+                                                Text("Download")
+                                            }
+                                        }
+                                        is me.lampu.lampcord.shared.utils.EmojiBundleState.Downloading -> {
+                                            LinearProgressIndicator(
+                                                progress = { if (s.total > 0) s.done.toFloat() / s.total else 0f },
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            Text("${s.done}/${s.total}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        is me.lampu.lampcord.shared.utils.EmojiBundleState.Installed -> {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Text("Downloaded", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                                                OutlinedButton(onClick = { me.lampu.lampcord.shared.utils.EmojiBundleManager.remove(pack) }) {
+                                                    Text("Remove")
+                                                }
+                                            }
+                                        }
+                                        is me.lampu.lampcord.shared.utils.EmojiBundleState.Failed -> {
+                                            Text(s.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.EmojiBundleManager.install(pack) } }) {
+                                                Text("Retry")
                                             }
                                         }
                                     }

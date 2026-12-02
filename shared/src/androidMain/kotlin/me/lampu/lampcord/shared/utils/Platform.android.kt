@@ -243,8 +243,9 @@ actual fun writeInternalFile(name: String, content: String) {
 
 actual fun writeInternalBytes(name: String, content: ByteArray) {
     val dir = AndroidContext.context.filesDir
-    if (!dir.exists()) dir.mkdirs()
-    java.io.File(dir, name).writeBytes(content)
+    val file = java.io.File(dir, name)
+    file.parentFile?.mkdirs()
+    file.writeBytes(content)
 }
 
 actual fun readInternalFile(name: String): String? {
@@ -258,6 +259,10 @@ actual fun checkInternalFileExists(name: String): Boolean {
 
 actual fun deleteInternalFile(name: String): Boolean {
     return java.io.File(AndroidContext.context.filesDir, name).delete()
+}
+
+actual fun deleteInternalDirectory(name: String): Boolean {
+    return java.io.File(AndroidContext.context.filesDir, name).deleteRecursively()
 }
 
 actual fun getInternalFilePath(name: String): String {

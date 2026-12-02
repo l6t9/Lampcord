@@ -54,6 +54,7 @@ fun Emoji.getDisplayUrl(): String? {
 }
 
 internal const val TWEMOJI_CDN_BASE_URL = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.3/assets/72x72"
+internal const val NOTO_3D_CDN_BASE_URL = "https://cdn.jsdelivr.net/gh/googlefonts/noto-emoji@main/3D/png/72"
 
 fun String.toUnicodeEmojiUrl(pack: me.lampu.lampcord.shared.settings.EmojiPack = me.lampu.lampcord.shared.settings.Settings.shared.emojiPack): String {
     if (pack == me.lampu.lampcord.shared.settings.EmojiPack.SYSTEM) return ""
@@ -89,7 +90,19 @@ fun String.toUnicodeEmojiUrl(pack: me.lampu.lampcord.shared.settings.EmojiPack =
     val notoStr = rawCodepoints.joinToString("_")
     return when (pack) {
         me.lampu.lampcord.shared.settings.EmojiPack.SYSTEM -> ""
-        me.lampu.lampcord.shared.settings.EmojiPack.TWEMOJI -> "$TWEMOJI_CDN_BASE_URL/$twemojiStr.png"
+        me.lampu.lampcord.shared.settings.EmojiPack.TWEMOJI -> {
+            if (me.lampu.lampcord.shared.utils.EmojiBundleManager.isInstalled(me.lampu.lampcord.shared.settings.EmojiPack.TWEMOJI)) {
+                val p = me.lampu.lampcord.shared.utils.getInternalFilePath("emoji_packs/twemoji/$twemojiStr.png")
+                if (p.startsWith("/")) "file://$p" else "file:///$p"
+            } else "$TWEMOJI_CDN_BASE_URL/$twemojiStr.png"
+        }
+        me.lampu.lampcord.shared.settings.EmojiPack.NOTO_3D -> {
+            val name = "emoji_u${twemojiStr.replace("-", "_")}.png"
+            if (me.lampu.lampcord.shared.utils.EmojiBundleManager.isInstalled(me.lampu.lampcord.shared.settings.EmojiPack.NOTO_3D)) {
+                val p = me.lampu.lampcord.shared.utils.getInternalFilePath("emoji_packs/noto_3d/$name")
+                if (p.startsWith("/")) "file://$p" else "file:///$p"
+            } else "$NOTO_3D_CDN_BASE_URL/$name"
+        }
         me.lampu.lampcord.shared.settings.EmojiPack.CUSTOM -> ""
     }
 }

@@ -101,6 +101,11 @@ actual fun checkInternalFileExists(name: String): Boolean = stat(internalFile(na
 actual fun deleteInternalFile(name: String): Boolean = unlink(internalFile(name)) == 0
 
 @OptIn(ExperimentalForeignApi::class)
+actual fun deleteInternalDirectory(name: String): Boolean {
+    return NSFileManager.defaultManager.removeItemAtPath(internalFile(name), error = null)
+}
+
+@OptIn(ExperimentalForeignApi::class)
 actual fun getInternalFilePath(name: String): String = internalFile(name)
 
 actual fun showToast(text: String) {
@@ -120,6 +125,10 @@ actual fun RequestMediaPermissions(onResult: (Boolean) -> Unit) {
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun writeBytes(path: String, bytes: ByteArray): Boolean {
+    val parent = path.substringBeforeLast('/', "")
+    if (parent.isNotEmpty()) {
+        NSFileManager.defaultManager.createDirectoryAtPath(parent, withIntermediateDirectories = true, attributes = null, error = null)
+    }
     val file = fopen(path, "wb") ?: return false
     return try {
         val written = bytes.usePinned { pinned ->

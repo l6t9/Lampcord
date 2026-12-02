@@ -48,6 +48,7 @@ enum class FontOption {
 enum class EmojiPack(val label: String) {
     SYSTEM("System"),
     TWEMOJI("Twemoji"),
+    NOTO_3D("Noto 3D"),
     CUSTOM("Custom"),
 }
 
