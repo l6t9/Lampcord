@@ -14,7 +14,11 @@ val rustCoreEnabled = false
 
 android {
     namespace = "me.lampu.lampcord"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     val keystoreProperties = Properties().apply {
         val propertiesFile = rootProject.file("local.properties")
