@@ -126,8 +126,10 @@
     <string name="lampcord_settings_general">General</string>
     <string name="lampcord_settings_hide_blocked_messages">Hide Blocked Messages</string>
     <string name="lampcord_settings_hide_blocked_messages_desc">Completely remove messages from blocked users.</string>
-    <string name="lampcord_settings_hide_nav_labels">Hide Navigation Labels</string>
-    <string name="lampcord_settings_hide_nav_labels_desc">Only show icons in the navigation bar.</string>
+    <string name="lampcord_settings_slim_nav_bar">Slim Navigation Bar</string>
+    <string name="lampcord_settings_slim_nav_bar_desc">Hide labels and reduce the navigation bar height.</string>
+    <string name="lampcord_settings_floating_nav_bar">Floating Navigation Bar</string>
+    <string name="lampcord_settings_floating_nav_bar_desc">Show the navigation bar as a floating pill.</string>
     <string name="lampcord_settings_incoming_call_sound">Incoming Call Sound</string>
     <string name="lampcord_settings_incoming_call_sound_desc">Play a sound when you are being called.</string>
     <string name="lampcord_settings_install_restart">Install and restart</string>

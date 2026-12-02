@@ -56,8 +56,10 @@
     <string name="lampcord_settings_friend_requests">フレンド申請</string>
     <string name="lampcord_settings_hide_blocked_messages">ブロックしたユーザーのメッセージを非表示</string>
     <string name="lampcord_settings_hide_blocked_messages_desc">ブロックしたユーザーからのメッセージを完全に非表示にします。</string>
-    <string name="lampcord_settings_hide_nav_labels">ナビゲーションのラベルを非表示</string>
-    <string name="lampcord_settings_hide_nav_labels_desc">ナビゲーションバーにアイコンのみを表示します。</string>
+    <string name="lampcord_settings_slim_nav_bar">スリムなナビゲーションバー</string>
+    <string name="lampcord_settings_slim_nav_bar_desc">ラベルを非表示にしてナビゲーションバーの高さを小さくします。</string>
+    <string name="lampcord_settings_floating_nav_bar">フローティングナビゲーションバー</string>
+    <string name="lampcord_settings_floating_nav_bar_desc">ナビゲーションバーをフローティングピルとして表示します。</string>
     <string name="lampcord_settings_incoming_call_sound">着信音</string>
     <string name="lampcord_settings_incoming_call_sound_desc">着信時に音を鳴らします。</string>
     <string name="lampcord_settings_install_restart">インストールして再起動</string>

@@ -56,8 +56,10 @@
     <string name="lampcord_settings_friend_requests">Запросы в друзья</string>
     <string name="lampcord_settings_hide_blocked_messages">Скрывать сообщения заблокированных</string>
     <string name="lampcord_settings_hide_blocked_messages_desc">Полностью удалять сообщения от заблокированных пользователей.</string>
-    <string name="lampcord_settings_hide_nav_labels">Скрывать подписи в навигации</string>
-    <string name="lampcord_settings_hide_nav_labels_desc">Показывать только значки на панели навигации.</string>
+    <string name="lampcord_settings_slim_nav_bar">Компактная панель навигации</string>
+    <string name="lampcord_settings_slim_nav_bar_desc">Скрыть подписи и уменьшить высоту панели навигации.</string>
+    <string name="lampcord_settings_floating_nav_bar">Плавающая панель навигации</string>
+    <string name="lampcord_settings_floating_nav_bar_desc">Показывать панель навигации как плавающую капсулу.</string>
     <string name="lampcord_settings_incoming_call_sound">Звук входящего вызова</string>
     <string name="lampcord_settings_incoming_call_sound_desc">Воспроизводить звук при входящем вызове.</string>
     <string name="lampcord_settings_install_restart">Установить и перезапустить</string>

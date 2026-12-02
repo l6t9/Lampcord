@@ -56,8 +56,10 @@
     <string name="lampcord_settings_friend_requests">好友請求</string>
     <string name="lampcord_settings_hide_blocked_messages">隱藏已封鎖使用者的訊息</string>
     <string name="lampcord_settings_hide_blocked_messages_desc">完全隱藏已封鎖使用者傳送的訊息。</string>
-    <string name="lampcord_settings_hide_nav_labels">隱藏導覽標籤</string>
-    <string name="lampcord_settings_hide_nav_labels_desc">導覽列僅顯示圖示。</string>
+    <string name="lampcord_settings_slim_nav_bar">精簡導覽列</string>
+    <string name="lampcord_settings_slim_nav_bar_desc">隱藏標籤並縮小導覽列高度。</string>
+    <string name="lampcord_settings_floating_nav_bar">浮動導覽列</string>
+    <string name="lampcord_settings_floating_nav_bar_desc">將導覽列顯示為浮動膠囊。</string>
     <string name="lampcord_settings_incoming_call_sound">來電音效</string>
     <string name="lampcord_settings_incoming_call_sound_desc">有來電時播放音效。</string>
     <string name="lampcord_settings_install_restart">安裝並重新啟動</string>

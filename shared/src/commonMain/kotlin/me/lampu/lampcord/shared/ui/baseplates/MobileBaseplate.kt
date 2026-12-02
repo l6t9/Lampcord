@@ -472,7 +472,7 @@ private fun MobileBaseplateContentRoot(
     )
 
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val navBarHeight = 80.dp + bottomInset
+    val navBarHeight = if (settingsStore.slimNavBar) 56.dp + bottomInset else 80.dp + bottomInset
 
     val entries = navigationState.toEntries(
         entryProvider {
@@ -933,97 +933,159 @@ private fun MobileBaseplateContentRoot(
         }
 
         if (isTabRoute && navBarVisibleAmount > 0.001f && !settingsStore.useYouBar) {
-            NavigationBar(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        translationY = (1f - navBarVisibleAmount) * navBarHeight.toPx()
-                        alpha = navBarVisibleAmount
-                    },
-                containerColor = MaterialTheme.colorScheme.background,
-                tonalElevation = 0.dp,
-                windowInsets = WindowInsets.navigationBars
-            ) {
-                navItems.forEach { item ->
-                    val selected = when (item.key) {
-                        "home" -> currentRoute == Screen.Chat
-                        "dm" -> false
-                        "search" -> currentRoute == Screen.GlobalSearch
-                        "mentions" -> currentRoute == Screen.Mentions
-                        "you" -> currentRoute == Screen.You
-                        else -> false
+            val navItemSelected: (BottomNavItem) -> Boolean = { item ->
+                when (item.key) {
+                    "home" -> currentRoute == Screen.Chat
+                    "dm" -> false
+                    "search" -> currentRoute == Screen.GlobalSearch
+                    "mentions" -> currentRoute == Screen.Mentions
+                    "you" -> currentRoute == Screen.You
+                    else -> false
+                }
+            }
+            val onNavItemClick: (BottomNavItem) -> Unit = { item ->
+                when (item.key) {
+                    "home", "dm" -> {
+                        navigationStore.selectHome()
+                        navigator.navigate(Screen.Chat)
                     }
-                    NavigationBarItem(
-                        selected = selected,
-                        modifier = if (item.key == "you") {
-                            Modifier.pointerInput(Unit) {
-                                awaitEachGesture {
-                                    awaitFirstDown(requireUnconsumed = false)
-                                    suppressYouNavClick = false
-                                    // Wait for release, ignoring consumption by the
-                                    // NavigationBarItem's own clickable: a timeout
-                                    // means the finger is still down (long press).
-                                    val releasedInTime = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                                        do {
-                                            val event = awaitPointerEvent(PointerEventPass.Final)
-                                        } while (event.changes.any { it.pressed })
-                                        true
-                                    }
-                                    if (releasedInTime == null) {
-                                        showUserStatusSheet = true
-                                        suppressYouNavClick = true
-                                        do {
-                                            val event = awaitPointerEvent(PointerEventPass.Final)
-                                        } while (event.changes.any { it.pressed })
-                                    }
-                                }
-                            }
-                        } else {
-                            Modifier
-                        },
-                        onClick = {
-                            when (item.key) {
-                                "home", "dm" -> {
-                                    navigationStore.selectHome()
-                                    navigator.navigate(Screen.Chat)
-                                }
-                                "search" -> navigator.navigate(Screen.GlobalSearch)
-                                "mentions" -> navigator.navigate(Screen.Mentions)
-                                "you" -> {
-                                    if (suppressYouNavClick) {
+                    "search" -> navigator.navigate(Screen.GlobalSearch)
+                    "mentions" -> navigator.navigate(Screen.Mentions)
+                    "you" -> {
+                        if (suppressYouNavClick) suppressYouNavClick = false
+                        else navigator.navigate(Screen.You)
+                    }
+                }
+            }
+            val navIcon: @Composable (BottomNavItem, Boolean) -> Unit = { item, selected ->
+                me.lampu.lampcord.shared.ui.icons.PackIcon(
+                    assetName = when (item.key) {
+                        "home" -> "HomeIcon"
+                        "dm" -> "ChatIcon"
+                        "search" -> "MagnifyingGlassIcon"
+                        "mentions" -> "BellIcon"
+                        else -> "UserIcon"
+                    },
+                    fallback = when (item.key) {
+                        "home" -> if (selected) Icons.Filled.Home() else Icons.Rounded.Home()
+                        "dm" -> if (selected) Icons.Filled.ChatBubble() else Icons.Rounded.ChatBubble()
+                        "search" -> Icons.Filled.Search()
+                        "mentions" -> Icons.Rounded.Notifications()
+                        else -> Icons.Rounded.AccountCircle()
+                    },
+                    contentDescription = item.key,
+                    tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            if (settingsStore.floatingNavBar) {
+                me.lampu.lampcord.shared.ui.components.FloatingNavigation(
+                    items = navItems.map { item ->
+                        me.lampu.lampcord.shared.ui.components.FloatingNavItem(
+                            key = item.key,
+                            label = item.key.replaceFirstChar { it.uppercase() },
+                            icon = { selected -> navIcon(item, selected) },
+                            modifier = if (item.key == "you") {
+                                Modifier.pointerInput(Unit) {
+                                    awaitEachGesture {
+                                        awaitFirstDown(requireUnconsumed = false)
                                         suppressYouNavClick = false
-                                    } else {
-                                        navigator.navigate(Screen.You)
+                                        val releasedInTime = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                            do { val event = awaitPointerEvent(PointerEventPass.Final) } while (event.changes.any { it.pressed })
+                                            true
+                                        }
+                                        if (releasedInTime == null) {
+                                            showUserStatusSheet = true
+                                            suppressYouNavClick = true
+                                            do { val event = awaitPointerEvent(PointerEventPass.Final) } while (event.changes.any { it.pressed })
+                                        }
                                     }
                                 }
-                            }
+                            } else Modifier
+                        )
+                    },
+                    selectedKey = navItems.firstOrNull { navItemSelected(it) }?.key,
+                    onSelect = { key -> navItems.firstOrNull { it.key == key }?.let(onNavItemClick) },
+                    navigationVisible = navBarVisibleAmount > 0.001f,
+                    showLabels = !settingsStore.slimNavBar,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer {
+                            translationY = (1f - navBarVisibleAmount) * 120.dp.toPx()
+                            alpha = navBarVisibleAmount
+                        }
+                )
+            } else if (settingsStore.slimNavBar) {
+                NavigationBar(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(56.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                        .graphicsLayer {
+                            translationY = (1f - navBarVisibleAmount) * navBarHeight.toPx()
+                            alpha = navBarVisibleAmount
                         },
-                        icon = {
-                            me.lampu.lampcord.shared.ui.icons.PackIcon(
-                                assetName = when (item.key) {
-                                    "home" -> "HomeIcon"
-                                    "dm" -> "ChatIcon"
-                                    "search" -> "MagnifyingGlassIcon"
-                                    "mentions" -> "BellIcon"
-                                    else -> "UserIcon"
-                                },
-                                fallback = when (item.key) {
-                                    "home" -> if (selected) Icons.Filled.Home() else Icons.Rounded.Home()
-                                    "dm" -> if (selected) Icons.Filled.ChatBubble() else Icons.Rounded.ChatBubble()
-                                    "search" -> Icons.Filled.Search()
-                                    "mentions" -> Icons.Rounded.Notifications()
-                                    else -> Icons.Rounded.AccountCircle()
-                                },
-                                contentDescription = item.key,
-                                tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(24.dp)
-                            )
+                    containerColor = MaterialTheme.colorScheme.background,
+                    tonalElevation = 0.dp,
+                    windowInsets = WindowInsets.navigationBars
+                ) {
+                    navItems.forEach { item ->
+                        val selected = navItemSelected(item)
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { onNavItemClick(item) },
+                            icon = { navIcon(item, selected) },
+                            label = null,
+                            alwaysShowLabel = false
+                        )
+                    }
+                }
+            } else {
+                NavigationBar(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            translationY = (1f - navBarVisibleAmount) * navBarHeight.toPx()
+                            alpha = navBarVisibleAmount
                         },
-                        label = { Text(item.key.replaceFirstChar { it.uppercase() }) },
-                        alwaysShowLabel = !settingsStore.hideNavLabels
-                    )
+                    containerColor = MaterialTheme.colorScheme.background,
+                    tonalElevation = 0.dp,
+                    windowInsets = WindowInsets.navigationBars
+                ) {
+                    navItems.forEach { item ->
+                        val selected = navItemSelected(item)
+                        NavigationBarItem(
+                            selected = selected,
+                            modifier = if (item.key == "you") {
+                                Modifier.pointerInput(Unit) {
+                                    awaitEachGesture {
+                                        awaitFirstDown(requireUnconsumed = false)
+                                        suppressYouNavClick = false
+                                        val releasedInTime = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                            do {
+                                                val event = awaitPointerEvent(PointerEventPass.Final)
+                                            } while (event.changes.any { it.pressed })
+                                            true
+                                        }
+                                        if (releasedInTime == null) {
+                                            showUserStatusSheet = true
+                                            suppressYouNavClick = true
+                                            do {
+                                                val event = awaitPointerEvent(PointerEventPass.Final)
+                                            } while (event.changes.any { it.pressed })
+                                        }
+                                    }
+                                }
+                            } else Modifier,
+                            onClick = { onNavItemClick(item) },
+                            icon = { navIcon(item, selected) },
+                            label = { Text(item.key.replaceFirstChar { it.uppercase() }) },
+                            alwaysShowLabel = true
+                        )
+                    }
                 }
             }
         }

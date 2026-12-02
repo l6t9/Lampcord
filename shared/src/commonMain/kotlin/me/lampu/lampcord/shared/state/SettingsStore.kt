@@ -170,12 +170,12 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.panelType = value
         }
 
-    private var _hideNavLabels by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.hideNavLabels)
-    var hideNavLabels: Boolean
-        get() = _hideNavLabels
+    private var _slimNavBar by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.slimNavBar)
+    var slimNavBar: Boolean
+        get() = _slimNavBar
         set(value) {
-            _hideNavLabels = value
-            me.lampu.lampcord.shared.settings.Settings.shared.hideNavLabels = value
+            _slimNavBar = value
+            me.lampu.lampcord.shared.settings.Settings.shared.slimNavBar = value
         }
 
     private var _showChatSearch by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.showChatSearch)
@@ -256,6 +256,14 @@ class SettingsStore(
         set(value) {
             _useYouBar = value
             me.lampu.lampcord.shared.settings.Settings.shared.useYouBar = value
+        }
+
+    private var _floatingNavBar by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.floatingNavBar)
+    var floatingNavBar: Boolean
+        get() = _floatingNavBar
+        set(value) {
+            _floatingNavBar = value
+            me.lampu.lampcord.shared.settings.Settings.shared.floatingNavBar = value
         }
 
     private var _navTabsOrderJson by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.navTabsOrderJson)

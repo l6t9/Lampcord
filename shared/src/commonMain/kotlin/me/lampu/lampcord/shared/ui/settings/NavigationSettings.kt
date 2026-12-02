@@ -20,7 +20,10 @@ import me.lampu.lampcord.shared.ui.components.settings.*
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.getPlatformName
 import me.lampu.lampcord.shared.generated.resources.Res
-import me.lampu.lampcord.shared.generated.resources.lampcord_settings_hide_nav_labels
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_slim_nav_bar
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_slim_nav_bar_desc
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_floating_nav_bar
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_floating_nav_bar_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_nav_dm
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_nav_home
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_nav_you
@@ -111,9 +114,16 @@ private fun NavigationSettingsContent(
                     onCheckedChange = { settingsStore.showNavSettings = it }
                 ),
                 switchSettingsItem(
-                    title = stringResource(Res.string.lampcord_settings_hide_nav_labels),
-                    checked = settingsStore.hideNavLabels,
-                    onCheckedChange = { settingsStore.hideNavLabels = it }
+                    title = stringResource(Res.string.lampcord_settings_slim_nav_bar),
+                    description = stringResource(Res.string.lampcord_settings_slim_nav_bar_desc),
+                    checked = settingsStore.slimNavBar,
+                    onCheckedChange = { settingsStore.slimNavBar = it }
+                ),
+                switchSettingsItem(
+                    title = stringResource(Res.string.lampcord_settings_floating_nav_bar),
+                    description = stringResource(Res.string.lampcord_settings_floating_nav_bar_desc),
+                    checked = settingsStore.floatingNavBar,
+                    onCheckedChange = { settingsStore.floatingNavBar = it }
                 )
             )
         )

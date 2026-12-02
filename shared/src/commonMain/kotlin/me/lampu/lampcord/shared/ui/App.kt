@@ -85,7 +85,6 @@ fun App(onExitApp: () -> Unit = {}) {
             me.lampu.lampcord.shared.i18n.ProvideAppLocale(languageTag) {
                 ProvideClipboard()
                 MainScreen(onExitApp = onExitApp)
-                UpdatePrompt()
                 PendingInviteHost()
                 CaptchaHost()
                 OAuthConsentHost()

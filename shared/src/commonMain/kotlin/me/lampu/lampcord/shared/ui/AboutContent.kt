@@ -1,10 +1,14 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+
 package me.lampu.lampcord.shared.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,50 +19,53 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import me.lampu.lampcord.shared.ui.icons.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.lampu.lampcord.shared.ui.components.AsyncImage
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
-import me.lampu.lampcord.shared.ui.kit.handCursor
 
-enum class AboutContributorRole {
-    CREATOR,
-    MAIN_DEVELOPER,
-    CONTRIBUTOR,
-}
+enum class AboutContributorRole { CREATOR, MAIN_DEVELOPER, CONTRIBUTOR }
 
 enum class AboutAvatarShape {
-    COOKIE_4_SIDED,
-    COOKIE_6_SIDED,
-    COOKIE_9_SIDED,
-    BURST,
-    PUFFY_DIAMOND,
-    SUNNY,
-    GEM,
+    COOKIE_4_SIDED, COOKIE_6_SIDED, COOKIE_9_SIDED, BURST, PUFFY_DIAMOND, SUNNY, GEM
 }
 
 data class AboutContributor(
@@ -67,288 +74,232 @@ data class AboutContributor(
     val githubHandle: String? = null,
     val websiteUrl: String? = null,
     val sponsorUrl: String? = null,
-    val avatarShape: AboutAvatarShape,
+    val avatarShape: AboutAvatarShape = AboutAvatarShape.COOKIE_9_SIDED,
 ) {
-    val avatarUrl: String = "https://github.com/${githubHandle}.png"
+    val avatarUrl: String = githubHandle?.let { "https://github.com/$it.png" } ?: ""
     val githubUrl: String? = githubHandle?.let { "https://github.com/$it" }
 }
 
-data class AboutScreenText(
-    val title: String = "About",
-    val contributors: String = "Contributors",
-    val communityAndInfo: String = "Community & Info",
-    val openWebsite: String = "Open Website",
-    val openGithubProfile: String = "Open GitHub Profile",
-    val supportDevelopment: String = "Support the development",
-) {
-    fun roleLabel(role: AboutContributorRole): String = when (role) {
-        AboutContributorRole.CREATOR -> "Creator"
-        AboutContributorRole.MAIN_DEVELOPER -> "Main Developer"
-        AboutContributorRole.CONTRIBUTOR -> "Contributor"
-    }
+object AboutContributors {
+    val lead = AboutContributor(
+        name = "Lamp",
+        role = AboutContributorRole.CREATOR,
+        githubHandle = "l6t9",
+        websiteUrl = "https://lamp.delivery",
+        sponsorUrl = "https://github.com/sponsors/l6t9",
+        avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
+    )
+    val contributors = listOf(
+        AboutContributor(name = "brbfr", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "brb-fr", avatarShape = AboutAvatarShape.COOKIE_6_SIDED),
+        AboutContributor(name = "dim-ghub", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "dim-ghub", avatarShape = AboutAvatarShape.SUNNY),
+        AboutContributor(name = "dino", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "dinocdx", avatarShape = AboutAvatarShape.GEM),
+        AboutContributor(name = "Importantamigo", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "Importantamigo", avatarShape = AboutAvatarShape.BURST),
+        AboutContributor(name = "Juniper", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "juniperisms", avatarShape = AboutAvatarShape.PUFFY_DIAMOND),
+        AboutContributor(name = "Kofhisho", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "Kofhisho", avatarShape = AboutAvatarShape.COOKIE_4_SIDED),
+        AboutContributor(name = "NotKwei", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "notkwei", avatarShape = AboutAvatarShape.COOKIE_9_SIDED),
+    )
+    val all = listOf(lead) + contributors
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AboutContent(
     version: String,
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val text = AboutScreenText()
-    val leadDeveloper = AboutContributor(
-        name = "Lamp",
-        role = AboutContributorRole.MAIN_DEVELOPER,
-        githubHandle = "l6t9",
-        websiteUrl = "https://lamp.delivery",
-        sponsorUrl = "https://github.com/sponsors/l6t9",
-        avatarShape = AboutAvatarShape.COOKIE_9_SIDED
-    )
+    var selectedContributor by remember { mutableStateOf<AboutContributor?>(null) }
+    val colorScheme = MaterialTheme.colorScheme
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(24.dp),
+        modifier = modifier.fillMaxWidth().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        AppHeaderCard(version)
+        AppHeaderCard(version = version, colorScheme = colorScheme)
 
-        Spacer(Modifier.height(24.dp))
+        CommunitySection(onOpenUrl = onOpenUrl)
 
-        LeadDeveloperCard(
-            contributor = leadDeveloper,
-            text = text,
-            onOpenUrl = onOpenUrl
+        CollaboratorsList(
+            contributors = listOf(AboutContributors.lead),
+            title = "Creator",
+            avatarSize = 64.dp,
+            colorScheme = colorScheme,
+            onContributorClick = { selectedContributor = it },
         )
 
-        Spacer(Modifier.height(32.dp))
-
-        val otherContributors = emptyList<AboutContributor>()
-        if (otherContributors.isNotEmpty()) {
-            ContributorsSection(
-                contributors = otherContributors,
-                text = text,
-                onOpenUrl = onOpenUrl
+        if (AboutContributors.contributors.isNotEmpty()) {
+            CollaboratorsList(
+                contributors = AboutContributors.contributors,
+                title = "Contributors",
+                avatarSize = 48.dp,
+                colorScheme = colorScheme,
+                onContributorClick = { selectedContributor = it },
             )
-            Spacer(Modifier.height(32.dp))
         }
 
-        val links = listOf(
-            Triple("Discord", "https://discord.gg/uHXJJzxSD8", Icons.Brand.Discord()),
-            Triple("GitHub Repository", "https://github.com/l6t9/lampcord", Icons.Brand.Github()),
-            Triple("License", "https://github.com/l6t9/lampcord/blob/main/LICENSE", Icons.Filled.Info())
+        Text(
+            text = "Lampcord is open source software licensed under GPL-3.0.",
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            color = colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .clickable(role = Role.Button) { onOpenUrl("https://github.com/l6t9/lampcord/blob/main/LICENSE") }
+                .padding(16.dp),
         )
+    }
 
-        AboutSection(
-            title = text.communityAndInfo,
-            itemCount = links.size,
-            itemContent = { index ->
-                val (name, _, icon) = links[index]
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Text(text = name, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                }
-            },
-            onClick = { index -> onOpenUrl(links[index].second) }
+    selectedContributor?.let { contributor ->
+        AuthorInfoSheet(
+            contributor = contributor,
+            onDismiss = { selectedContributor = null },
+            onOpenUrl = onOpenUrl,
         )
-
-        Spacer(Modifier.height(32.dp))
     }
 }
 
 @Composable
-private fun AppHeaderCard(version: String) {
-    ElevatedCard(
-        shape = MaterialTheme.shapes.extraLarge,
+private fun AppHeaderCard(version: String, colorScheme: androidx.compose.material3.ColorScheme) {
+    Card(
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium),
-                contentAlignment = Alignment.Center
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = colorScheme.primaryContainer,
+                modifier = Modifier.size(112.dp),
             ) {
-                Icon(
-                    Icons.Brand.Discord(),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
-            Spacer(Modifier.width(20.dp))
-            Column {
-                Text(
-                    text = "Lampcord",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    letterSpacing = (-0.5).sp,
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    InfoBadge(version, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun LeadDeveloperCard(
-    contributor: AboutContributor,
-    text: AboutScreenText,
-    onOpenUrl: (String) -> Unit,
-) {
-    ElevatedCard(
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(Modifier.padding(24.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                ContributorAvatar(
-                    contributor = contributor,
-                    sizeDp = 110,
-                )
-                Column(verticalArrangement = Arrangement.Center) {
-                    Text(
-                        text = contributor.name,
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 38.sp,
-                        letterSpacing = (-0.5).sp,
-                    )
-                    Text(
-                        text = text.roleLabel(contributor.role),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Brand.Discord(),
+                        contentDescription = "Lampcord",
+                        tint = colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(56.dp)
                     )
                 }
             }
-            Spacer(Modifier.height(24.dp))
-            DeveloperSocials(contributor, text, onOpenUrl)
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = { contributor.sponsorUrl?.let(onOpenUrl) },
-                enabled = contributor.sponsorUrl != null,
+            Text(
+                text = "Lampcord",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(12.dp))
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(Icons.Filled.Favorite(), contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(text.supportDevelopment, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                InfoBadge(version, colorScheme.surfaceContainerHighest, colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun DeveloperSocials(
-    contributor: AboutContributor,
-    text: AboutScreenText,
-    onOpenUrl: (String) -> Unit,
-) {
-    ButtonGroup(
-        overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
-        expandedRatio = 1f,
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().height(48.dp),
+private fun CommunitySection(onOpenUrl: (String) -> Unit) {
+    val links = listOf(
+        Triple("Discord", "https://discord.gg/uHXJJzxSD8", Icons.Brand.Discord()),
+        Triple("GitHub", "https://github.com/l6t9/lampcord", Icons.Brand.Github()),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        customItem(
-            buttonGroupContent = {
-                val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                FilledTonalButton(
-                    onClick = { contributor.websiteUrl?.let(onOpenUrl) },
-                    enabled = contributor.websiteUrl != null,
-                    interactionSource = interactionSource,
-                    shapes = ButtonDefaults.shapes(
-                        shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                        pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape,
-                    ),
-                    modifier = Modifier.weight(1f).height(48.dp).animateWidth(interactionSource),
+        links.forEach { (label, url, icon) ->
+            Surface(
+                modifier = Modifier.weight(1f).clickableCursor { onOpenUrl(url) },
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(Icons.Rounded.Language(), contentDescription = text.openWebsite)
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
                 }
-            },
-            menuContent = { menuState ->
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    leadingIcon = { Icon(Icons.Rounded.Language(), contentDescription = null) },
-                    text = { Text(text.openWebsite) },
-                    enabled = contributor.websiteUrl != null,
-                    onClick = {
-                        contributor.websiteUrl?.let(onOpenUrl)
-                        menuState.dismiss()
-                    },
-                )
-            },
-        )
-        customItem(
-            buttonGroupContent = {
-                val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                FilledTonalButton(
-                    onClick = { contributor.githubUrl?.let(onOpenUrl) },
-                    enabled = contributor.githubUrl != null,
-                    interactionSource = interactionSource,
-                    shapes = ButtonDefaults.shapes(
-                        shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                        pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape,
-                    ),
-                    modifier = Modifier.weight(1f).height(48.dp).animateWidth(interactionSource),
-                ) {
-                    Icon(Icons.Brand.Github(), contentDescription = text.openGithubProfile)
-                }
-            },
-            menuContent = { menuState ->
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    leadingIcon = { Icon(Icons.Brand.Github(), contentDescription = null) },
-                    text = { Text(text.openGithubProfile) },
-                    enabled = contributor.githubUrl != null,
-                    onClick = {
-                        contributor.githubUrl?.let(onOpenUrl)
-                        menuState.dismiss()
-                    },
-                )
-            },
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoBadge(label: String, containerColor: Color, contentColor: Color) {
+    Surface(shape = RoundedCornerShape(20.dp), color = containerColor, contentColor = contentColor) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ContributorAvatar(
-    contributor: AboutContributor,
-    sizeDp: Int,
-    modifier: Modifier = Modifier,
+private fun CollaboratorsList(
+    contributors: List<AboutContributor>,
+    title: String,
+    avatarSize: Dp,
+    colorScheme: androidx.compose.material3.ColorScheme,
+    onContributorClick: (AboutContributor) -> Unit,
 ) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+            color = colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp).semantics { heading() },
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            contributors.forEachIndexed { index, contributor ->
+                val shape = RoundedCornerShape(
+                    topStart = if (index == 0) 20.dp else 5.dp,
+                    topEnd = if (index == 0) 20.dp else 5.dp,
+                    bottomStart = if (index == contributors.lastIndex) 20.dp else 5.dp,
+                    bottomEnd = if (index == contributors.lastIndex) 20.dp else 5.dp,
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = shape,
+                    color = colorScheme.surfaceContainer,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onContributorClick(contributor) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        ContributorAvatar(contributor, avatarSize)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(contributor.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(roleLabel(contributor.role), style = MaterialTheme.typography.bodyMedium, color = colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Rounded.ChevronRight(), contentDescription = null, tint = colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContributorAvatar(contributor: AboutContributor, size: Dp) {
     val shape: Shape = when (contributor.avatarShape) {
         AboutAvatarShape.COOKIE_4_SIDED -> MaterialShapes.Cookie4Sided.toShape()
         AboutAvatarShape.COOKIE_6_SIDED -> MaterialShapes.Cookie6Sided.toShape()
@@ -358,12 +309,7 @@ private fun ContributorAvatar(
         AboutAvatarShape.SUNNY -> MaterialShapes.Sunny.toShape()
         AboutAvatarShape.GEM -> MaterialShapes.Gem.toShape()
     }
-    Surface(
-        modifier = modifier.size(sizeDp.dp),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        tonalElevation = 4.dp,
-    ) {
+    Surface(modifier = Modifier.size(size), shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHighest, tonalElevation = 4.dp) {
         AsyncImage(
             model = contributor.avatarUrl,
             contentDescription = contributor.name,
@@ -375,112 +321,43 @@ private fun ContributorAvatar(
 }
 
 @Composable
-private fun ContributorsSection(
-    contributors: List<AboutContributor>,
-    text: AboutScreenText,
-    onOpenUrl: (String) -> Unit,
-) {
-    AboutSection(
-        title = text.contributors,
-        itemCount = contributors.size,
-        itemContent = { index ->
-            val contributor = contributors[index]
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ContributorAvatar(
-                    contributor = contributor,
-                    sizeDp = 48,
-                )
-                Spacer(Modifier.width(16.dp))
+private fun AuthorInfoSheet(contributor: AboutContributor, onDismiss: () -> Unit, onOpenUrl: (String) -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(modifier = Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                ContributorAvatar(contributor, 72.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(text = contributor.name, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        text = text.roleLabel(contributor.role),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (contributor.sponsorUrl != null) {
-                    IconButton(
-                        onClick = { onOpenUrl(contributor.sponsorUrl) },
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Filled.Favorite(),
-                                    contentDescription = "Sponsor",
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
+                    Text(contributor.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(roleLabel(contributor.role), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        },
-        onClick = { index -> contributors[index].githubUrl?.let(onOpenUrl) },
-    )
-}
-
-@Composable
-private fun InfoBadge(
-    label: String,
-    containerColor: androidx.compose.ui.graphics.Color,
-    contentColor: androidx.compose.ui.graphics.Color,
-) {
-    Surface(shape = MaterialTheme.shapes.small, color = containerColor) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = contentColor,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        )
-    }
-}
-
-@Composable
-private fun AboutSection(
-    title: String,
-    itemCount: Int,
-    itemContent: @Composable (Int) -> Unit,
-    onClick: (Int) -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            repeat(itemCount) { index ->
-                val cornerRadius = 12.dp
-                val reducedRadius = 2.dp
-                val shape =
-                    RoundedCornerShape(
-                        topStart = if (index == 0) cornerRadius else reducedRadius,
-                        topEnd = if (index == 0) cornerRadius else reducedRadius,
-                        bottomStart = if (index == itemCount - 1) cornerRadius else reducedRadius,
-                        bottomEnd = if (index == itemCount - 1) cornerRadius else reducedRadius,
-                    )
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickableCursor { onClick(index) },
-                    shape = shape,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    itemContent(index)
-                }
+            contributor.websiteUrl?.let { url ->
+                SheetAction("Open Website", Icons.Rounded.Language(), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer) { onOpenUrl(url) }
             }
+            contributor.githubUrl?.let { url ->
+                SheetAction("Open GitHub Profile", Icons.Brand.Github(), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) { onOpenUrl(url) }
+            }
+            contributor.sponsorUrl?.let { url ->
+                SheetAction("Sponsor", Icons.Filled.Favorite(), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer) { onOpenUrl(url) }
+            }
+            Spacer(Modifier.height(16.dp))
         }
     }
+}
+
+@Composable
+private fun SheetAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, container: Color, content: Color, onClick: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), shape = MaterialTheme.shapes.medium, color = container) {
+        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, color = content, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+private fun roleLabel(role: AboutContributorRole): String = when (role) {
+    AboutContributorRole.CREATOR -> "Creator"
+    AboutContributorRole.MAIN_DEVELOPER -> "Main Developer"
+    AboutContributorRole.CONTRIBUTOR -> "Contributor"
 }
