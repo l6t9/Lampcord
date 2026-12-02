@@ -76,6 +76,7 @@ fun ProfileBanner(
     contentScale: ContentScale = ContentScale.Crop,
     onDismiss: (() -> Unit)? = null,
     onEdit: (() -> Unit)? = null,
+    onClose: (() -> Unit)? = null,
     customProfileOverride: me.lampu.lampcord.shared.model.CustomProfile? = null,
     relationshipStore: RelationshipStore = koinInject(),
     userStore: UserStore = koinInject(),
@@ -240,19 +241,38 @@ fun ProfileBanner(
                     end = if (platform == "android" && isExpanded) 16.dp else 8.dp
                 )
         ) {
-            Surface(
-                onClick = { menuExpanded = true },
-                modifier = Modifier.size(32.dp),
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.4f),
-                contentColor = Color.White
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreHoriz(),
-                        contentDescription = "More options",
-                        modifier = Modifier.size(20.dp)
-                    )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onClose != null && (platform == "android" || platform == "ios")) {
+                    Surface(
+                        onClick = onClose,
+                        modifier = Modifier.size(32.dp),
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.4f),
+                        contentColor = Color.White
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.Close(),
+                                contentDescription = "Close",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+                Surface(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.size(32.dp),
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.4f),
+                    contentColor = Color.White
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreHoriz(),
+                            contentDescription = "More options",
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
 

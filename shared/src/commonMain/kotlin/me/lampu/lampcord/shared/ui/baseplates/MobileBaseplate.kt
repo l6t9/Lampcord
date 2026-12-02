@@ -537,7 +537,8 @@ private fun MobileBaseplateContentRoot(
                             showFrameArt = false,
                             showMemberSince = true,
                             contentBottomPadding = 112.dp,
-                            onOpenFriends = { navigator.navigate(Screen.Friends) }
+                            onOpenFriends = { navigator.navigate(Screen.Friends) },
+                            onClose = { navigator.goBack() }
                         )
                         val frameSku = remember(profile) {
                             ProfileCollectibles.frameSku(profile.user_profile, profile.guild_member_profile)

@@ -277,6 +277,7 @@ fun ProfileCard(
     onOpenFriends: (() -> Unit)? = null,
     onExpand: (() -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
+    onClose: (() -> Unit)? = null,
     onEditBanner: (() -> Unit)? = null,
     onEditAvatar: (() -> Unit)? = null,
     customProfileOverride: me.lampu.lampcord.shared.model.CustomProfile? = null,
@@ -365,7 +366,7 @@ fun ProfileCard(
                         .then(if (isSidebar || fillAvailableHeight) Modifier.weight(1f) else Modifier.wrapContentHeight())
                         .verticalScroll(scrollState ?: fallbackScrollState)
                 ) {
-                    ProfileBanner(profile, theme, isExpanded, bannerHeightOverride, topShape, bannerHeightRatio, bannerContentScale, onDismiss = onDismiss, onEdit = onEditBanner, customProfileOverride = customProfile)
+                    ProfileBanner(profile, theme, isExpanded, bannerHeightOverride, topShape, bannerHeightRatio, bannerContentScale, onDismiss = onDismiss, onEdit = onEditBanner, onClose = onClose, customProfileOverride = customProfile)
 
                     Column(modifier = Modifier.padding(start = if (isExpanded) { 16.dp } else 10.dp, end = 16.dp)) {
                         ProfileHeader(
