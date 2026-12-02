@@ -129,7 +129,7 @@ actual fun AudioPlayer(
                         },
                     ) {
                         Icon(
-                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            imageVector = if (isPlaying) Icons.Filled.Pause() else Icons.Filled.PlayArrow(),
                             contentDescription = if (isPlaying) "Pause audio" else "Play audio",
                         )
                     }

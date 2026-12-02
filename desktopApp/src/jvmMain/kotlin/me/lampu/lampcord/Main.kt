@@ -112,7 +112,7 @@ fun main() {
             animationSpec = if (Settings.shared.reduceMotion) snap() else androidx.compose.animation.core.spring()
         )
 
-        val discordPainter = rememberVectorPainter(Icons.Brand.Discord)
+        val discordPainter = rememberVectorPainter(Icons.Brand.Discord())
         val dynamicIcon = remember(seedColor) {
             object : Painter() {
                 override val intrinsicSize: Size = Size(256f, 256f)

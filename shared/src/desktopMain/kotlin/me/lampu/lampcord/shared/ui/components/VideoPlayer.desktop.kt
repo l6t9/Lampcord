@@ -227,7 +227,7 @@ actual fun VideoPlayer(
                         modifier = Modifier.size(32.dp),
                         contentDescription = "Download"
                     ) {
-                        Icon(Icons.Filled.Download, null, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Filled.Download(), null, modifier = Modifier.size(20.dp))
                     }
                 }
                 if (onFullscreenClick != null) {
@@ -236,7 +236,7 @@ actual fun VideoPlayer(
                         modifier = Modifier.size(32.dp),
                         contentDescription = "Fullscreen"
                     ) {
-                        Icon(Icons.Filled.Fullscreen, null, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Filled.Fullscreen(), null, modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -330,7 +330,7 @@ private fun HoverablePlayControls(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Filled.PlayArrow,
+                        imageVector = Icons.Filled.PlayArrow(),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(if (compact) 24.dp else 40.dp)
@@ -379,7 +379,7 @@ private fun BottomVideoControls(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val playPauseIcon = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow
+                    val playPauseIcon = if (isPlaying) Icons.Filled.Pause() else Icons.Filled.PlayArrow()
                     Surface(
                         onClick = onTogglePlay,
                         shape = CircleShape,
@@ -527,10 +527,10 @@ private fun VideoConnectedButtonGroup(
     }
 
     val volumeIcon = when {
-        volume > 0.66f -> Icons.AutoMirrored.Filled.VolumeUp
-        volume > 0.33f -> Icons.AutoMirrored.Filled.VolumeDown
-        volume > 0f -> Icons.AutoMirrored.Filled.VolumeMute
-        else -> Icons.AutoMirrored.Filled.VolumeOff
+        volume > 0.66f -> Icons.AutoMirrored.Filled.VolumeUp()
+        volume > 0.33f -> Icons.AutoMirrored.Filled.VolumeDown()
+        volume > 0f -> Icons.AutoMirrored.Filled.VolumeMute()
+        else -> Icons.AutoMirrored.Filled.VolumeOff()
     }
 
     Row(
@@ -567,7 +567,7 @@ private fun VideoConnectedButtonGroup(
                 modifier = Modifier.size(groupHeight),
                 contentDescription = "Copy URL"
             ) {
-                Icon(Icons.Filled.ContentCopy, null, modifier = Modifier.size(iconSize - 2.dp))
+                Icon(Icons.Filled.ContentCopy(), null, modifier = Modifier.size(iconSize - 2.dp))
             }
         }
 
@@ -577,7 +577,7 @@ private fun VideoConnectedButtonGroup(
                 modifier = Modifier.size(groupHeight),
                 contentDescription = "Download"
             ) {
-                Icon(Icons.Filled.Download, null, modifier = Modifier.size(iconSize))
+                Icon(Icons.Filled.Download(), null, modifier = Modifier.size(iconSize))
             }
         }
 
@@ -587,7 +587,7 @@ private fun VideoConnectedButtonGroup(
                 modifier = Modifier.size(groupHeight),
                 contentDescription = "Fullscreen"
             ) {
-                Icon(Icons.Filled.Fullscreen, null, modifier = Modifier.size(iconSize + 4.dp))
+                Icon(Icons.Filled.Fullscreen(), null, modifier = Modifier.size(iconSize + 4.dp))
             }
         }
     }

@@ -152,7 +152,7 @@ fun FullProfileDialog(
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Filled.Close,
+                                    imageVector = Icons.Filled.Close(),
                                     contentDescription = "Close",
                                     modifier = Modifier.size(20.dp)
                                 )

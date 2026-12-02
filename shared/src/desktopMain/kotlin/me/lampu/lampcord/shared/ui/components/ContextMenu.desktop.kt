@@ -107,7 +107,7 @@ actual fun ContextMenu(
                         leadingIcon = item.icon?.let {
                             {
                                 Icon(
-                                    imageVector = it,
+                                    imageVector = it(),
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                     tint = item.color ?: MaterialTheme.colorScheme.onSurfaceVariant
