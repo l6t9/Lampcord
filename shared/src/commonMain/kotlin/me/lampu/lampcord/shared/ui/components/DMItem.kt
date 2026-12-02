@@ -179,7 +179,7 @@ fun DMItem(
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
             },
             color = when {
-                isSelected -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                isSelected -> MaterialTheme.colorScheme.secondaryContainer
                 isHovered -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
                 else -> Color.Transparent
             },
@@ -204,7 +204,7 @@ fun DMItem(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val nameColor = when {
-                        isSelected -> MaterialTheme.colorScheme.onSurface
+                        isSelected -> MaterialTheme.colorScheme.onSecondaryContainer
                         showUnread -> MaterialTheme.colorScheme.onSurface
                         isHovered -> MaterialTheme.colorScheme.onSurface
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
