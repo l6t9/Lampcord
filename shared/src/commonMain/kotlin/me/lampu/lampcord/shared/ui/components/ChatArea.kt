@@ -442,7 +442,7 @@ fun ChatArea(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     me.lampu.lampcord.shared.ui.icons.PackIcon(
-                        assetName = "ArrowDownwardIcon",
+                        assetName = "ArrowLargeDownIcon",
                         fallback = Icons.Rounded.ArrowDownward(),
                         contentDescription = null,
                         modifier = Modifier.size(14.dp),
@@ -482,7 +482,7 @@ fun ChatArea(
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
                 me.lampu.lampcord.shared.ui.icons.PackIcon(
-                    assetName = "ArrowDownwardIcon",
+                    assetName = "ArrowLargeDownIcon",
                     fallback = Icons.Filled.ArrowDownward(),
                     contentDescription = "Jump to bottom",
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
