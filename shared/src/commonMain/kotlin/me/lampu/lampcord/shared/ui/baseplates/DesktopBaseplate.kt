@@ -344,6 +344,25 @@ fun DesktopBaseplate(
                 }
 
                 AnimatedVisibility(
+                    visible = navigationStore.isSearchVisible,
+                    enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
+                    exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .width(400.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                    ) {
+                        SearchScreen(
+                            onDismiss = { navigationStore.isSearchVisible = false },
+                            embedded = true
+                        )
+                    }
+                }
+
+                AnimatedVisibility(
                     visible = showPersistentSidePanel,
                     enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
                     exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut()
@@ -498,9 +517,7 @@ fun DesktopBaseplate(
         }
     }
 
-    if (navigationStore.isSearchVisible) {
-        SearchScreen(onDismiss = { navigationStore.isSearchVisible = false })
-    }
+    // Search is rendered as a right-side drawer in the main desktop row.
     }
 }
 

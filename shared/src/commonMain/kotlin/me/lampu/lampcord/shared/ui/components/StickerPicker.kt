@@ -52,6 +52,7 @@ fun StickerPicker(
     emojiStore: EmojiStore = koinInject(),
     navigationStore: NavigationStore = koinInject(),
     userApi: UserApi = koinInject(),
+    scrollEnabled: Boolean = true,
     onStickerSelected: (Sticker) -> Unit
 ) {
     val guilds by guildStore.guilds.collectAsState()
@@ -190,7 +191,8 @@ fun StickerPicker(
                 state = listState,
                 modifier = Modifier
                     .weight(1f),
-            contentPadding = PaddingValues(4.dp)
+                contentPadding = PaddingValues(4.dp),
+                userScrollEnabled = scrollEnabled
             ) {
                 filteredStickerGroups.forEach { pack ->
                     item(key = "header_${pack.id}") {

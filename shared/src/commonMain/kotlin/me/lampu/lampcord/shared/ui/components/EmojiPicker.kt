@@ -425,13 +425,14 @@ fun EmojiPicker(
                                 EmojiGrid(
                                     groups = filteredGroups,
                                     state = gridState,
-                                        emojiStore = emojiStore,
+                                    emojiStore = emojiStore,
                                     navigationStore = navigationStore,
                                     coroutineScope = coroutineScope,
+                                    userScrollEnabled = scrollEnabled,
                                     onCloneRequested = { url ->
                                         cloneImageUrl = url
                                         showCloneModal = true
-                                                                },
+                                    },
                                     onEmojiSelected = onEmojiSelected,
                                     favorites = favoriteKeys,
                                     onToggleFavorite = { key ->
@@ -467,6 +468,7 @@ fun EmojiPicker(
                                 query = searchQuery,
                                 onQueryChange = { searchQuery = it },
                                 mediaApi = mediaApi,
+                                scrollEnabled = scrollEnabled,
                                 onGifSelected = { gif ->
 
                                     messageStore.sendMessageDraft(
@@ -481,6 +483,7 @@ fun EmojiPicker(
                             2 -> StickerPicker(
                                 query = searchQuery,
                                 mediaApi = mediaApi,
+                                scrollEnabled = scrollEnabled,
                                 onStickerSelected = { sticker ->
                                     val replacement = me.lampu.lampcord.shared.utils.FreeNitroEmojis.getStickerReplacement(
                                         sticker,

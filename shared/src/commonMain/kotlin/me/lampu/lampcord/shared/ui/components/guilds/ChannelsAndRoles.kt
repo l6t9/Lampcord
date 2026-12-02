@@ -341,20 +341,10 @@ private fun BrowseChannelsTab(
         if (guildId == null) kotlinx.coroutines.flow.MutableStateFlow(emptyList<Channel>())
         else guildStore.channelsForGuild(guildId)
     }.collectAsState()
-    val loaded = channels.isNotEmpty()
 
-    if (!loaded) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
-        return
-    }
     if (channels.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                "No channels to show.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            CircularProgressIndicator()
         }
         return
     }
@@ -367,7 +357,7 @@ private fun BrowseChannelsTab(
     val rows = buildList {
         val roots = browsable.filter { it.parent_id == null }.sortedWith(order)
         if (roots.isNotEmpty()) {
-            add(Row.Header("Channels"))
+            add(Row.Header("Channels", "root"))
             roots.forEach { add(Row.ChannelRow(it)) }
         }
         channels.filter { it.type == CATEGORY }
@@ -375,7 +365,7 @@ private fun BrowseChannelsTab(
             .forEach { category ->
                 val children = browsable.filter { it.parent_id == category.id }.sortedWith(order)
                 if (children.isNotEmpty()) {
-                    add(Row.Header(category.name ?: "Channels"))
+                    add(Row.Header(category.name ?: "Channels", category.id))
                     children.forEach { add(Row.ChannelRow(it)) }
                 }
             }
@@ -426,8 +416,8 @@ private fun BrowseChannelsTab(
 private sealed interface Row {
     val id: String
 
-    data class Header(val title: String) : Row {
-        override val id: String get() = "header:$title"
+    data class Header(val title: String, val key: String = title) : Row {
+        override val id: String get() = "header:$key"
     }
 
     data class ChannelRow(val channel: Channel) : Row {

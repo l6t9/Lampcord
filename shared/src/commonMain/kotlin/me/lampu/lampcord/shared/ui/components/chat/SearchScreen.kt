@@ -97,13 +97,14 @@ private fun dmSearchLabel(channel: me.lampu.lampcord.shared.model.Channel?, user
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    embedded: Boolean = false,
 ) {
     val isMobile = getPlatformName() == "android" || getPlatformName() == "ios"
-    if (isMobile) {
+    if (isMobile || embedded) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surface
+            color = MaterialTheme.colorScheme.surfaceContainer
         ) {
             SearchScreenContent(onDismiss)
         }

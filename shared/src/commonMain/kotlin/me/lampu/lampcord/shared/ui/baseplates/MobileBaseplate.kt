@@ -502,24 +502,21 @@ private fun MobileBaseplateContentRoot(
 
                 var youVisible by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { youVisible = true }
-                val youPageOffset by androidx.compose.animation.core.animateDpAsState(
-                    targetValue = if (youVisible) 0.dp else 80.dp,
-                    animationSpec = androidx.compose.animation.core.spring(
-                        dampingRatio = 0.47f,
-                        stiffness = 300f
-                    ),
-                    label = "YouPageOffset"
-                )
-                val youPageAlpha by androidx.compose.animation.core.animateFloatAsState(
+                val youPageProgress by androidx.compose.animation.core.animateFloatAsState(
                     targetValue = if (youVisible) 1f else 0f,
-                    animationSpec = androidx.compose.animation.core.tween(150),
-                    label = "YouPageAlpha"
+                    animationSpec = androidx.compose.animation.core.spring(
+                        dampingRatio = 0.84f,
+                        stiffness = 380f
+                    ),
+                    label = "YouPageProgress"
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .offset(y = youPageOffset)
-                        .alpha(youPageAlpha)
+                        .graphicsLayer {
+                            translationY = (1f - youPageProgress) * size.height
+                            alpha = 0.2f + 0.8f * youPageProgress
+                        }
                         .clipToBounds()
                 ) {
                     // Twice the status-bar height of breathing room at the top.
@@ -1406,6 +1403,15 @@ private fun MainBaseplateContent(
                                 val density = LocalDensity.current
                                 var composerHeightPx by remember { mutableStateOf(0) }
                                 val composerBottomPadding = with(density) { composerHeightPx.toDp() }
+                                val keyboardSheetMinHeight = LocalCustomKeyboardGeometry.current.minimum
+                                val imeBottom = with(density) { WindowInsets.ime.getBottom(density).toDp() }
+                                val navBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
+                                val customPickerVisible = navigationStore.isCustomKeyboardPickerVisible
+                                val mobileFloatingBottom = when {
+                                    customPickerVisible -> keyboardSheetMinHeight
+                                    imeBottom > 0.dp -> imeBottom
+                                    else -> navBottomDp
+                                }
                                 Column(
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -1435,7 +1441,8 @@ private fun MainBaseplateContent(
                                                     modifier = Modifier
                                                         .align(Alignment.BottomCenter)
                                                         .fillMaxWidth()
-                                                        .height(composerBottomPadding)
+                                                        .padding(bottom = mobileFloatingBottom)
+                                                        .height((composerBottomPadding - mobileFloatingBottom).coerceAtLeast(0.dp))
                                                         .background(
                                                             Brush.verticalGradient(
                                                                 0f to scrimColor.copy(alpha = 0f),

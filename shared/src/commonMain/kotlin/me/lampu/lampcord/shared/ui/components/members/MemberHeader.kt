@@ -78,11 +78,10 @@ fun MemberHeader(
                 if (overlapping || isDesktop) MaterialTheme.colorScheme.surfaceContainerLow
                 else MaterialTheme.colorScheme.surface
             )
-            .statusBarsPadding()
             .padding(
                 top = when {
                     isDesktop -> 12.dp
-                    overlapping -> 8.dp
+                    overlapping -> 6.dp
                     else -> 16.dp
                 },
                 bottom = if (overlapping) 4.dp else 8.dp

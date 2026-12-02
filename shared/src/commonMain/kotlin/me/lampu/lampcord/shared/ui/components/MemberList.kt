@@ -154,7 +154,7 @@ fun MemberList(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding(),
-                contentPadding = PaddingValues(top = if (isTouch) 8.dp else 0.dp, bottom = 72.dp)
+                contentPadding = PaddingValues(bottom = 72.dp)
             ) {
                 stickyHeader {
                     MemberHeader(activeChannel, onBack = onBack, overlapping = overlapping)

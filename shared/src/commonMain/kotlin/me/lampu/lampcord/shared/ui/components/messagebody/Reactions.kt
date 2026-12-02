@@ -152,9 +152,10 @@ fun ReactionsView(
                                 .combinedClickableCursor(
                                     onClick = {
                                         preview = null
-                                        showReactionUsers = reaction
+                                        messageStore.toggleReaction(message, reaction.emoji)
                                     },
                                     onLongClick = {
+                                        preview = null
                                         showReactionUsers = reaction
                                     }
                                 )
