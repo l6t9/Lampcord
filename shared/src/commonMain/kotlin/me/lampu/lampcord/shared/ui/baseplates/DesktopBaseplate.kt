@@ -133,295 +133,297 @@ fun DesktopBaseplate(
     val canGoBack = historyIndex > 0
     val canGoForward = historyIndex >= 0 && historyIndex < history.lastIndex
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        val title = when {
-            navigationStore.isChannelsAndRolesVisible -> "Channels & Roles"
-            navigationStore.isFriendsSelected -> "Friends"
-            activeChannel != null && activeChannel.guild_id != null && activeChannel.name != null -> "#${activeChannel.name}"
-            activeChannel != null -> activeChannel.name ?: "Direct Messages"
-            else -> "Lampcord"
-        }
-        DesktopTopBar(
-            title = title,
-            canGoBack = canGoBack,
-            canGoForward = canGoForward,
-            onBack = {
-                if (canGoBack) {
-                    historyIndex -= 1
-                    restoreLocation(history[historyIndex])
-                }
-            },
-            onForward = {
-                if (canGoForward) {
-                    historyIndex += 1
-                    restoreLocation(history[historyIndex])
-                }
+        Column(modifier = Modifier.fillMaxSize()) {
+            val title = when {
+                navigationStore.isChannelsAndRolesVisible -> "Channels & Roles"
+                navigationStore.isFriendsSelected -> "Friends"
+                activeChannel != null && activeChannel.guild_id != null && activeChannel.name != null -> "#${activeChannel.name}"
+                activeChannel != null -> activeChannel.name ?: "Direct Messages"
+                else -> "Lampcord"
             }
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .weight(1f)
-                .systemBarsPadding(),
-            horizontalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            val density = LocalDensity.current
-            val defaultSidebarWidth = when (widthBreakpoint) {
-                WindowWidthBreakpoint.MEDIUM -> 240.dp
-                else -> 312.dp
-            }
-            var sidebarWidth by remember { mutableStateOf(defaultSidebarWidth) }
-            Sidebar(
-                modifier = Modifier.width(sidebarWidth),
-                showAccountPanel = true
+            DesktopTopBar(
+                title = title,
+                canGoBack = canGoBack,
+                canGoForward = canGoForward,
+                onBack = {
+                    if (canGoBack) {
+                        historyIndex -= 1
+                        restoreLocation(history[historyIndex])
+                    }
+                },
+                onForward = {
+                    if (canGoForward) {
+                        historyIndex += 1
+                        restoreLocation(history[historyIndex])
+                    }
+                }
             )
-            Box(
+            Row(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .width(12.dp)
-                    .pointerHoverIcon(PointerIcon.Hand)
-                    .pointerInput(Unit) {
-                        detectTapGestures(onDoubleTap = { sidebarWidth = defaultSidebarWidth })
-                    }
-                    .draggable(
-                        orientation = Orientation.Horizontal,
-                        state = rememberDraggableState { deltaPx ->
-                            val deltaDp = with(density) { deltaPx.toDp() }
-                            sidebarWidth = (sidebarWidth + deltaDp).coerceIn(200.dp, 460.dp)
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                VerticalDragHandle()
-            }
-
-            Column(
-                modifier = Modifier
+                    .fillMaxSize()
                     .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.background),
-                verticalArrangement = Arrangement.Top
+                    .systemBarsPadding(),
+                horizontalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    val quickSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-                    val quickEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-                    val reduceMotion = Settings.shared.reduceMotion
-
-                    AnimatedContent(
-                        targetState = activeChannel?.id
-                            ?: if (navigationStore.isChannelsAndRolesVisible) "roles" else if (navigationStore.isFriendsSelected) "friends" else "none",
-                        transitionSpec = {
-                            if (reduceMotion) {
-                                EnterTransition.None togetherWith ExitTransition.None
-                            } else {
-                                (fadeIn(quickEffectsSpec) + slideInHorizontally(quickSpatialSpec) { it / 8 }).togetherWith(
-                                    fadeOut(quickEffectsSpec) + slideOutHorizontally(quickSpatialSpec) { -it / 8 }
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-                        label = "MainContentTransition"
-                    ) { target ->
-                        if (activeChannel != null && target == activeChannel.id) {
-                            val isVoice = activeChannel.type == 2 || activeChannel.type == 13
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                ChannelHeader(
-                                    activeChannel,
-                                    navigationStore,
-                                    isCompactMemberList = widthBreakpoint == WindowWidthBreakpoint.MEDIUM,
-                                    showMemberListToggle = true,
-                                    isMemberListVisible = navigationStore.isProfilePanelVisible
-                                )
-                                DmCallStage(activeChannel)
-
-                                Box(modifier = Modifier.weight(1f)) {
-                                    if (isVoice) {
-                                        if (voiceStore.isVoiceChatTextVisible && widthBreakpoint >= WindowWidthBreakpoint.LARGE) {
-                                            Row(Modifier.fillMaxSize()) {
-                                                VoiceArea(activeChannel, modifier = Modifier.weight(1f))
-                                                Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                                                ChatArea(modifier = Modifier.width(400.dp))
-                                            }
-                                        } else if (voiceStore.isVoiceChatTextVisible) {
-                                            ChatArea(modifier = Modifier.fillMaxSize())
-                                        } else {
-                                            VoiceArea(activeChannel)
-                                        }
-                                    } else if (activeChannel.type == 15 && selectedThread == null) {
-                                        ForumPostList()
-                                    } else {
-                                        ChatArea(
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    }
-                                }
-
-                                if (activeChannel.type != 15 && ((!isVoice) || voiceStore.isVoiceChatTextVisible)) {
-                                    ChatInputBar(activeChannel)
-                                }
-                            }
-                        } else if (target == "roles") {
-                            ChannelsAndRoles()
-                        } else if (target == "friends") {
-                            FriendsList()
-                        } else {
-                            ChatUnselectedPlaceholder()
-                        }
-                    }
+                val density = LocalDensity.current
+                val defaultSidebarWidth = when (widthBreakpoint) {
+                    WindowWidthBreakpoint.MEDIUM -> 240.dp
+                    else -> 312.dp
                 }
-            }
-
-            val showPersistentSidePanel = activeChannel != null &&
-                                activeChannel.type != 15 &&
-                                (activeChannel.guild_id != null || activeChannel.type == 1 || activeChannel.type == 3) &&
-                                widthBreakpoint >= WindowWidthBreakpoint.EXPANDED &&
-                                navigationStore.isProfilePanelVisible
-            val defaultMemberListWidth = when (widthBreakpoint) {
-                WindowWidthBreakpoint.EXTRA_LARGE -> 300.dp
-                else -> 240.dp
-            }
-            var memberListWidth by remember { mutableStateOf(defaultMemberListWidth) }
-
-            AnimatedVisibility(
-                visible = navigationStore.isThreadPanelVisible,
-                enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
-                exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut()
-            ) {
+                var sidebarWidth by remember { mutableStateOf(defaultSidebarWidth) }
+                Sidebar(
+                    modifier = Modifier.width(sidebarWidth),
+                    showAccountPanel = true
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .width(340.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                ) {
-                    ThreadPanel()
-                }
-            }
-
-            AnimatedVisibility(
-                visible = showPersistentSidePanel,
-                enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
-                exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut()
-            ) {
-                Row(modifier = Modifier.fillMaxHeight()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .width(12.dp)
-                            .pointerHoverIcon(PointerIcon.Hand)
-                            .pointerInput(Unit) {
-                                detectTapGestures(onDoubleTap = { memberListWidth = defaultMemberListWidth })
+                        .width(12.dp)
+                        .pointerHoverIcon(PointerIcon.Hand)
+                        .pointerInput(Unit) {
+                            detectTapGestures(onDoubleTap = { sidebarWidth = defaultSidebarWidth })
+                        }
+                        .draggable(
+                            orientation = Orientation.Horizontal,
+                            state = rememberDraggableState { deltaPx ->
+                                val deltaDp = with(density) { deltaPx.toDp() }
+                                sidebarWidth = (sidebarWidth + deltaDp).coerceIn(200.dp, 460.dp)
                             }
-                            .draggable(
-                                orientation = Orientation.Horizontal,
-                                state = rememberDraggableState { deltaPx ->
-                                    val deltaDp = with(density) { deltaPx.toDp() }
-                                    memberListWidth = (memberListWidth - deltaDp).coerceIn(200.dp, 460.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    VerticalDragHandle()
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.background),
+                    verticalArrangement = Arrangement.Top
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        val quickSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+                        val quickEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                        val reduceMotion = Settings.shared.reduceMotion
+
+                        AnimatedContent(
+                            targetState = activeChannel?.id
+                                ?: if (navigationStore.isChannelsAndRolesVisible) "roles" else if (navigationStore.isFriendsSelected) "friends" else "none",
+                            transitionSpec = {
+                                if (reduceMotion) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else {
+                                    (fadeIn(quickEffectsSpec) + slideInHorizontally(quickSpatialSpec) { it / 8 }).togetherWith(
+                                        fadeOut(quickEffectsSpec) + slideOutHorizontally(quickSpatialSpec) { -it / 8 }
+                                    )
                                 }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        VerticalDragHandle()
+                            },
+                            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                            label = "MainContentTransition"
+                        ) { target ->
+                            if (activeChannel != null && target == activeChannel.id) {
+                                val isVoice = activeChannel.type == 2 || activeChannel.type == 13
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    ChannelHeader(
+                                        activeChannel,
+                                        navigationStore,
+                                        isCompactMemberList = widthBreakpoint == WindowWidthBreakpoint.MEDIUM,
+                                        showMemberListToggle = true,
+                                        isMemberListVisible = navigationStore.isProfilePanelVisible
+                                    )
+                                    DmCallStage(activeChannel)
+
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        if (isVoice) {
+                                            if (voiceStore.isVoiceChatTextVisible && widthBreakpoint >= WindowWidthBreakpoint.LARGE) {
+                                                Row(Modifier.fillMaxSize()) {
+                                                    VoiceArea(activeChannel, modifier = Modifier.weight(1f))
+                                                    Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                                                    ChatArea(modifier = Modifier.width(400.dp))
+                                                }
+                                            } else if (voiceStore.isVoiceChatTextVisible) {
+                                                ChatArea(modifier = Modifier.fillMaxSize())
+                                            } else {
+                                                VoiceArea(activeChannel)
+                                            }
+                                        } else if (activeChannel.type == 15 && selectedThread == null) {
+                                            ForumPostList()
+                                        } else {
+                                            ChatArea(
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
+                                    }
+
+                                    if (activeChannel.type != 15 && ((!isVoice) || voiceStore.isVoiceChatTextVisible)) {
+                                        ChatInputBar(activeChannel)
+                                    }
+                                }
+                            } else if (target == "roles") {
+                                ChannelsAndRoles()
+                            } else if (target == "friends") {
+                                FriendsList()
+                            } else {
+                                ChatUnselectedPlaceholder()
+                            }
+                        }
                     }
+                }
+
+                val showPersistentSidePanel = activeChannel != null &&
+                                    activeChannel.type != 15 &&
+                                    (activeChannel.guild_id != null || activeChannel.type == 1 || activeChannel.type == 3) &&
+                                    widthBreakpoint >= WindowWidthBreakpoint.EXPANDED &&
+                                    navigationStore.isProfilePanelVisible
+                val defaultMemberListWidth = when (widthBreakpoint) {
+                    WindowWidthBreakpoint.EXTRA_LARGE -> 300.dp
+                    else -> 240.dp
+                }
+                var memberListWidth by remember { mutableStateOf(defaultMemberListWidth) }
+
+                AnimatedVisibility(
+                    visible = navigationStore.isThreadPanelVisible,
+                    enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
+                    exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut()
+                ) {
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
-                            .width(memberListWidth)
+                            .width(340.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainer)
                     ) {
-                        MemberList()
+                        ThreadPanel()
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = showPersistentSidePanel,
+                    enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
+                    exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut()
+                ) {
+                    Row(modifier = Modifier.fillMaxHeight()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(12.dp)
+                                .pointerHoverIcon(PointerIcon.Hand)
+                                .pointerInput(Unit) {
+                                    detectTapGestures(onDoubleTap = { memberListWidth = defaultMemberListWidth })
+                                }
+                                .draggable(
+                                    orientation = Orientation.Horizontal,
+                                    state = rememberDraggableState { deltaPx ->
+                                        val deltaDp = with(density) { deltaPx.toDp() }
+                                        memberListWidth = (memberListWidth - deltaDp).coerceIn(200.dp, 460.dp)
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            VerticalDragHandle()
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(memberListWidth)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                        ) {
+                            MemberList()
+                        }
                     }
                 }
             }
         }
 
-        val showModalSidePanel = activeChannel != null &&
-                            activeChannel.type != 15 &&
-                            (activeChannel.guild_id != null || activeChannel.type == 1 || activeChannel.type == 3) &&
-                            widthBreakpoint == WindowWidthBreakpoint.MEDIUM &&
-                            navigationStore.isMemberListModalVisible
+    val showModalSidePanel = activeChannel != null &&
+                        activeChannel.type != 15 &&
+                        (activeChannel.guild_id != null || activeChannel.type == 1 || activeChannel.type == 3) &&
+                        widthBreakpoint == WindowWidthBreakpoint.MEDIUM &&
+                        navigationStore.isMemberListModalVisible
 
-        AnimatedVisibility(
-            visible = showModalSidePanel,
-            enter = fadeIn(),
-            exit = fadeOut()
+    AnimatedVisibility(
+        visible = showModalSidePanel,
+        enter = fadeIn(),
+        exit = fadeOut()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.4f))
+                .clickableCursor(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { navigationStore.isMemberListModalVisible = false }
         ) {
-            Box(
+            Surface(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.4f))
-                    .clickableCursor(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { navigationStore.isMemberListModalVisible = false }
+                    .fillMaxHeight()
+                    .width(320.dp)
+                    .align(Alignment.CenterEnd)
+                    .clickableCursor(enabled = false) {}
+                    .animateEnterExit(
+                        enter = slideInHorizontally { it },
+                        exit = slideOutHorizontally { it }
+                    ),
+                shape = RoundedCornerShape(0.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                tonalElevation = 0.dp
             ) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(320.dp)
-                        .align(Alignment.CenterEnd)
-                        .clickableCursor(enabled = false) {}
-                        .animateEnterExit(
-                            enter = slideInHorizontally { it },
-                            exit = slideOutHorizontally { it }
-                        ),
-                    shape = RoundedCornerShape(0.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    tonalElevation = 0.dp
-                ) {
-                    MemberList()
-                }
+                MemberList()
             }
         }
+    }
 
-        if (navigationStore.isSettingsVisible) {
-            SettingsScreen(onDismiss = { navigationStore.isSettingsVisible = false })
-        }
+    if (navigationStore.isSettingsVisible) {
+        SettingsScreen(onDismiss = { navigationStore.isSettingsVisible = false })
+    }
 
-        if (navigationStore.isServerSettingsVisible) {
-            ServerSettings(onDismiss = { navigationStore.isServerSettingsVisible = false })
-        }
+    if (navigationStore.isServerSettingsVisible) {
+        ServerSettings(onDismiss = { navigationStore.isServerSettingsVisible = false })
+    }
 
-        if (navigationStore.channelSettingsChannel != null) {
-            ChannelSettingsScreen(onDismiss = { navigationStore.closeChannelSettings() })
-        }
+    if (navigationStore.channelSettingsChannel != null) {
+        ChannelSettingsScreen(onDismiss = { navigationStore.closeChannelSettings() })
+    }
 
-        if (navigationStore.isQuickSwitcherVisible) {
-            QuickSwitcher(onDismiss = { navigationStore.isQuickSwitcherVisible = false })
-        }
+    if (navigationStore.isQuickSwitcherVisible) {
+        QuickSwitcher(onDismiss = { navigationStore.isQuickSwitcherVisible = false })
+    }
 
-        if (navigationStore.isAttachmentViewerVisible) {
-            AttachmentViewer(
-                items = navigationStore.attachmentViewerItems,
-                selectedIndex = navigationStore.attachmentViewerIndex,
-                onIndexChange = { navigationStore.attachmentViewerIndex = it },
-                onDismiss = { navigationStore.closeAttachmentViewer() }
-            )
-        }
+    if (navigationStore.isAttachmentViewerVisible) {
+        AttachmentViewer(
+            items = navigationStore.attachmentViewerItems,
+            selectedIndex = navigationStore.attachmentViewerIndex,
+            onIndexChange = { navigationStore.attachmentViewerIndex = it },
+            onDismiss = { navigationStore.closeAttachmentViewer() }
+        )
+    }
 
-        if (!profileStore.isFullProfileVisible &&
-            (profileStore.isProfileLoading || profileStore.selectedProfile != null)
-        ) {
-            UserProfileDialog(
-                profile = profileStore.selectedProfile,
-                onDismiss = {
-                    profileStore.selectedProfile = null
-                    profileStore.isProfileLoading = false
-                }
-            )
-        }
+    if (!profileStore.isFullProfileVisible &&
+        (profileStore.isProfileLoading || profileStore.selectedProfile != null)
+    ) {
+        UserProfileDialog(
+            profile = profileStore.selectedProfile,
+            onDismiss = {
+                profileStore.selectedProfile = null
+                profileStore.isProfileLoading = false
+            }
+        )
+    }
 
-        FullProfileOverlay(profileStore)
+    FullProfileOverlay(profileStore)
 
-        if (navigationStore.isSearchVisible) {
-            SearchScreen(onDismiss = { navigationStore.isSearchVisible = false })
-        }
+    if (navigationStore.isSearchVisible) {
+        SearchScreen(onDismiss = { navigationStore.isSearchVisible = false })
+    }
     }
 }
 

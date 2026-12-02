@@ -80,7 +80,11 @@ fun MemberHeader(
             )
             .statusBarsPadding()
             .padding(
-                top = if (overlapping) 4.dp else 16.dp,
+                top = when {
+                    isDesktop -> 12.dp
+                    overlapping -> 4.dp
+                    else -> 16.dp
+                },
                 bottom = if (overlapping) 4.dp else 8.dp
             )
     ) {
@@ -321,7 +325,9 @@ fun MemberHeader(
             }
         }
 
-        Spacer(Modifier.height(if (overlapping) 4.dp else 16.dp))
+        if (!isDesktop) {
+            Spacer(Modifier.height(if (overlapping) 4.dp else 16.dp))
+        }
 
         if (!isDesktop && !overlapping) {
             Spacer(Modifier.height(12.dp))
