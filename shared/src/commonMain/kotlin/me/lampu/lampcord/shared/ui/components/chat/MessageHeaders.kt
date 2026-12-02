@@ -220,8 +220,8 @@ fun ReplyBar(
 
     Row(
         modifier = Modifier
-            .padding(start = 0.dp, bottom = 4.dp)
-            .height(24.dp)
+            .padding(start = 0.dp, bottom = 2.dp)
+            .height(22.dp)
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -365,7 +365,7 @@ fun ThreadStarterBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             androidx.compose.material3.Icon(
-                imageVector = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Topic,
+                imageVector = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Topic(),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -388,7 +388,7 @@ fun ThreadStarterBar(
                 }
             }
             androidx.compose.material3.Icon(
-                imageVector = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Topic,
+                imageVector = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Topic(),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)

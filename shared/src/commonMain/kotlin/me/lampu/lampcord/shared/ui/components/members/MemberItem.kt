@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -34,7 +34,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import me.lampu.lampcord.shared.model.Member
 import me.lampu.lampcord.shared.model.User
 import me.lampu.lampcord.shared.api.CdnUrls
@@ -61,6 +63,8 @@ import me.lampu.lampcord.shared.ui.kit.handCursor
 fun MemberItem(
     member: Member,
     env: MemberRowEnv,
+    roundedTop: Boolean = true,
+    roundedBottom: Boolean = true,
     userStore: UserStore = koinInject(),
     navigationStore: NavigationStore = koinInject(),
     profileStore: ProfileStore = koinInject(),
@@ -114,35 +118,35 @@ fun MemberItem(
     val contextMenuItems = remember(displayUser, env.developerMode, relationshipType, env.currentUserId, errorColor) {
         val isMe = userId == env.currentUserId
         val items = mutableListOf<ContextMenuItem>()
-        items.add(ContextMenuItem("Profile", Icons.Filled.AccountCircle, onClick = { profileStore.showProfile(userId, guildId) }, group = "Primary"))
-        items.add(ContextMenuItem("Mention", Icons.Rounded.AlternateEmail, onClick = {
+        items.add(ContextMenuItem("Profile", { Icons.Filled.AccountCircle() }, onClick = { profileStore.showProfile(userId, guildId) }, group = "Primary"))
+        items.add(ContextMenuItem("Mention", { Icons.Rounded.AlternateEmail() }, onClick = {
             val channelId = navigationStore.selectedChannel?.id ?: return@ContextMenuItem
             val current = messageStore.draftMessages[channelId] ?: ""
             messageStore.draftMessages[channelId] = "$current <@$userId> "
         }, group = "Primary"))
-        items.add(ContextMenuItem("Message", Icons.Filled.Chat, onClick = { navigationStore.openDm(userId) }, group = "Primary"))
+        items.add(ContextMenuItem("Message", { Icons.Filled.Chat() }, onClick = { navigationStore.openDm(userId) }, group = "Primary"))
 
         if (!isMe) {
             when (relationshipType) {
-                1 -> items.add(ContextMenuItem("Remove Friend", Icons.Filled.PersonRemove, onClick = {
+                1 -> items.add(ContextMenuItem("Remove Friend", { Icons.Filled.PersonRemove() }, onClick = {
                     relationshipStore.removeFriend(userId)
                 }, group = "Social"))
-                2 -> items.add(ContextMenuItem("Unblock", Icons.Filled.Block, onClick = {
+                2 -> items.add(ContextMenuItem("Unblock", { Icons.Filled.Block() }, onClick = {
                     relationshipStore.unblockUser(userId)
                 }, group = "Social"))
-                3 -> items.add(ContextMenuItem("Accept Friend Request", Icons.Filled.PersonAdd, onClick = {
+                3 -> items.add(ContextMenuItem("Accept Friend Request", { Icons.Filled.PersonAdd() }, onClick = {
                     relationshipStore.addFriend(userId)
                 }, group = "Social"))
-                else -> items.add(ContextMenuItem("Add Friend", Icons.Filled.PersonAdd, onClick = {
+                else -> items.add(ContextMenuItem("Add Friend", { Icons.Filled.PersonAdd() }, onClick = {
                     relationshipStore.addFriend(userId)
                 }, group = "Social"))
             }
-            items.add(ContextMenuItem("Block", Icons.Filled.Block, onClick = {
+            items.add(ContextMenuItem("Block", { Icons.Filled.Block() }, onClick = {
                 relationshipStore.blockUser(userId)
             }, color = errorColor, group = "Destructive"))
         }
         if (env.developerMode) {
-            items.add(ContextMenuItem("Copy User ID", Icons.Filled.Dns, onClick = { setClipboardText(userId) }, group = "Developer"))
+            items.add(ContextMenuItem("Copy User ID", { Icons.Filled.Dns() }, onClick = { setClipboardText(userId) }, group = "Developer"))
         }
         items
     }
@@ -173,25 +177,32 @@ fun MemberItem(
         items = contextMenuItems,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp)
+            .padding(horizontal = 8.dp)
             .onGloballyPositioned { coordinates[0] = it }
             .then(hoverModifier)
             .graphicsLayer {
-                alpha = if (isOffline && !isHovered) 0.4f else 1f
+                alpha = if (isOffline && !isHovered) 0.3f else 1f
             },
-        shape = RoundedCornerShape(8.dp)
+        shape = RoundedCornerShape(12.dp)
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+                .height(56.dp)
                 .handCursor(),
             onClick = {
                 val position = coordinates[0]?.positionInRoot() ?: Offset.Zero
                 profileStore.showProfile(userId, guildId, position = position)
             },
-            color = Color.Transparent,
-            shape = RoundedCornerShape(8.dp)
+            color = if (isHovered) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+            else MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(
+                topStart = if (roundedTop) 20.dp else 5.dp,
+                topEnd = if (roundedTop) 20.dp else 5.dp,
+                bottomStart = if (roundedBottom) 20.dp else 5.dp,
+                bottomEnd = if (roundedBottom) 20.dp else 5.dp
+            )
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 if (nameplate != null && env.loadImages) {
@@ -201,7 +212,7 @@ fun MemberItem(
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
-                        alpha = 0.4f,
+                        alpha = if (isHovered) 0.45f else 0.35f,
                         allowAnimation = isHovered
                     )
                 }
@@ -220,7 +231,7 @@ fun MemberItem(
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -228,7 +239,10 @@ fun MemberItem(
                             UsernameView(
                                 name = member.nick ?: displayUser.global_name ?: displayUser.username ?: "Unknown User",
                                 style = member.display_name_styles ?: displayUser.display_name_styles,
-                                baseStyle = MaterialTheme.typography.bodyMedium,
+                                baseStyle = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
                                 color = roleColor,
                                 roleGradient = roleGradient,
                                 maxLines = 1,
@@ -246,7 +260,7 @@ fun MemberItem(
                             if (userId == guild?.owner_id) {
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Icon(
-                                    imageVector = Icons.Filled.Crown,
+                                    imageVector = Icons.Filled.Crown(),
                                     contentDescription = "Owner",
                                     modifier = Modifier.size(14.dp),
                                     tint = Color(0xFFF9A825)
@@ -257,11 +271,33 @@ fun MemberItem(
                         val activities = presence?.activities ?: emptyList()
                         val customStatus = activities.find { it.type == 4 }
                         val otherActivity = activities.find { it.type != 4 }
+                        val displayName = member.nick ?: displayUser.global_name ?: displayUser.username ?: "Unknown User"
+                        val username = displayUser.username
+                        val showUsername = !username.isNullOrBlank() && displayName != username && customStatus == null && otherActivity == null
 
                         if (customStatus != null) {
-                            UserActivity(customStatus, compact = true, modifier = Modifier.alpha(0.7f))
+                            val statusText = listOfNotNull(
+                                customStatus.emoji?.name,
+                                customStatus.state
+                            ).joinToString(" ").ifBlank { customStatus.name ?: "" }
+                            androidx.compose.material3.Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.alpha(0.75f)
+                            )
                         } else if (otherActivity != null) {
-                            UserActivity(otherActivity, compact = true, modifier = Modifier.alpha(0.7f))
+                            UserActivity(otherActivity, compact = true, modifier = Modifier.alpha(0.75f))
+                        } else if (showUsername) {
+                            androidx.compose.material3.Text(
+                                text = username!!,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

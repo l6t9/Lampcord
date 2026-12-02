@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -423,7 +424,7 @@ fun ProfileCard(
                                 SiteStyleTab(
                                     selected = bodyTab == 0,
                                     onClick = { bodyTab = 0 },
-                                    icon = Icons.Rounded.Person,
+                                    icon = { Icons.Rounded.Person() },
                                     label = "Main",
                                     theme = theme,
                                     modifier = Modifier.weight(1f).fillMaxHeight()
@@ -431,7 +432,7 @@ fun ProfileCard(
                                 SiteStyleTab(
                                     selected = bodyTab == 1,
                                     onClick = { bodyTab = 1 },
-                                    icon = Icons.Rounded.SpaceDashboard,
+                                    icon = { Icons.Rounded.SpaceDashboard() },
                                     label = "Board",
                                     theme = theme,
                                     modifier = Modifier.weight(1f).fillMaxHeight()
@@ -493,7 +494,7 @@ fun ProfileCard(
 private fun SiteStyleTab(
     selected: Boolean,
     onClick: () -> Unit,
-    icon: ImageVector,
+    icon: @Composable () -> ImageVector,
     label: String,
     theme: ProfileTheme,
     modifier: Modifier = Modifier
@@ -532,7 +533,7 @@ private fun SiteStyleTab(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = icon,
+                imageVector = icon(),
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
                 tint = contentColor

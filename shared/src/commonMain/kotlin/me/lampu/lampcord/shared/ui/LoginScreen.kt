@@ -39,7 +39,7 @@ import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -155,6 +155,7 @@ import me.lampu.lampcord.shared.ui.components.OtpInput
 import me.lampu.lampcord.shared.ui.components.PlatformBackHandler
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.kit.handCursor
+import me.lampu.lampcord.shared.ui.theme.RequiemColors
 import me.lampu.lampcord.shared.utils.getPlatformName
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -506,7 +507,7 @@ fun LoginScreen(
                     false
                 }
             },
-        color = MaterialTheme.colorScheme.background
+        color = RequiemColors.AuthBackground
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             IconButton(
@@ -518,7 +519,7 @@ fun LoginScreen(
                     .handCursor()
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Language,
+                    imageVector = Icons.Rounded.Language(),
                     contentDescription = stringResource(Res.string.language)
                 )
             }
@@ -533,7 +534,7 @@ fun LoginScreen(
                         .handCursor()
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.ArrowBack,
+                        imageVector = Icons.Rounded.ArrowBack(),
                         contentDescription = stringResource(Res.string.back_to_login)
                     )
                 }
@@ -612,7 +613,7 @@ fun LoginScreen(
                                         trailingIcon = {
                                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                                 Icon(
-                                                    imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                    imageVector = if (passwordVisible) Icons.Default.VisibilityOff() else Icons.Default.Visibility(),
                                                     contentDescription = if (passwordVisible) {
                                                         stringResource(Res.string.lampcord_login_password_hide)
                                                     } else {
@@ -712,7 +713,7 @@ fun LoginScreen(
                                         trailingIcon = {
                                             IconButton(onClick = { tokenVisible = !tokenVisible }) {
                                                 Icon(
-                                                    imageVector = if (tokenVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                    imageVector = if (tokenVisible) Icons.Default.VisibilityOff() else Icons.Default.Visibility(),
                                                     contentDescription = if (tokenVisible) {
                                                         stringResource(Res.string.lampcord_login_token_hide)
                                                     } else {
@@ -1082,7 +1083,7 @@ private fun QrContent(
     onRetry: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.size(200.dp),
+        modifier = Modifier.size(240.dp),
         shape = MaterialTheme.shapes.large,
         color = Color.White,
         tonalElevation = 2.dp
@@ -1095,7 +1096,7 @@ private fun QrContent(
                             .withErrorCorrectionLevel(ErrorCorrectionLevel.MEDIUM)
                             .build(state.url)
                     }
-                    Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+                    Canvas(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                         drawLocalQrCode(qrCode)
                     }
                 }

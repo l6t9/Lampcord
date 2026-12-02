@@ -118,7 +118,7 @@ fun <T> ExpressiveSelectionMenu(
                         leadingIcon = leadingIcon,
                         selectedLeadingIcon = {
                             Icon(
-                                imageVector = Icons.Filled.Check,
+                                imageVector = Icons.Filled.Check(),
                                 contentDescription = null,
                                 modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                             )
@@ -173,7 +173,7 @@ fun <T> SettingsSelectRow(
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    imageVector = Icons.Rounded.KeyboardArrowDown(),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.rotate(if (expanded) 180f else 0f),
@@ -216,12 +216,11 @@ fun <T> selectSettingsItem(
     var anchorOffset by remember { mutableStateOf(IntOffset.Zero) }
 
     return Material3SettingsItem(
-        icon = icon,
+        icon = icon?.let { { it } },
         title = { Text(title) },
         description = description?.let { text -> { Text(text) } },
         enabled = enabled,
         modifier = modifier,
-        showChevron = false,
         onClick = { expanded = true },
         trailingContent = {
             Box(Modifier.trackPressPosition { anchorOffset = it }) {
@@ -244,7 +243,7 @@ fun <T> selectSettingsItem(
                         modifier = Modifier.widthIn(max = 128.dp),
                     )
                     Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        imageVector = Icons.Rounded.KeyboardArrowDown(),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier

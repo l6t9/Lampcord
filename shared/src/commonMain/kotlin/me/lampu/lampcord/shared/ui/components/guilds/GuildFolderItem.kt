@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
@@ -113,7 +114,7 @@ fun PreviewIcon(guild: Guild) {
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        shape = CircleShape,
+        shape = RoundedCornerShape(6.67.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         shadowElevation = 0.dp,
         tonalElevation = 0.dp
@@ -144,6 +145,7 @@ fun GuildFolderItem(
     navigationStore: NavigationStore = koinInject(),
     guildStore: GuildStore = koinInject(),
     settingsStore: SettingsStore = koinInject(),
+    userGuildSettingsStore: me.lampu.lampcord.shared.state.UserGuildSettingsStore = koinInject(),
     gatewayManager: GatewayManager = koinInject()
     , arrangeMode: Boolean = false
     , onArrangeMode: () -> Unit = {}
@@ -156,7 +158,13 @@ fun GuildFolderItem(
 ) {
     val canArrange = getPlatformName() == "android"
     var contextMenuRequest by remember { mutableStateOf(0) }
-    var expanded by remember { mutableStateOf(false) }
+    val folderKey = remember(folder) {
+        folder.id?.jsonPrimitive?.contentOrNull
+            ?: folder.guild_ids.mapNotNull { it.jsonPrimitive.contentOrNull }.joinToString("|")
+    }
+    var expanded by remember(folderKey) {
+        mutableStateOf(Settings.shared.isGuildFolderOpen(folderKey))
+    }
     var showFolderSettings by remember { mutableStateOf(false) }
     val folderColor = folder.color?.let { Color(it.toLong() or 0xFF000000L) } ?: MaterialTheme.colorScheme.primary
 
@@ -164,15 +172,17 @@ fun GuildFolderItem(
     val isAnyChildSelected = guildIds.any { id -> id == navigationStore.selectedGuild?.id }
     val reduceMotion = Settings.shared.reduceMotion
 
-    val isUnread = guildIds.any { guildStore.guildUnreadState(it).value }
+    val isUnread = guildIds.any { id ->
+        !userGuildSettingsStore.isGuildMuted(id) && guildStore.guildUnreadState(id).value
+    }
     val mentionCount = guildIds.sumOf { guildStore.guildMentionCountState(it).value }
 
     val contextMenuItems = remember(folder, guildIds) {
         listOf(
-            ContextMenuItem("Mark as Read", Icons.Filled.Check, onClick = {
+            ContextMenuItem("Mark as Read", { Icons.Filled.Check() }, onClick = {
                 guildStore.markFolderAsRead(folder)
             }, group = "Primary"),
-            ContextMenuItem("Folder Settings", Icons.Filled.Settings, onClick = {
+            ContextMenuItem("Folder Settings", { Icons.Filled.Settings() }, onClick = {
                 showFolderSettings = true
             }, group = "Primary")
         )
@@ -215,9 +225,8 @@ fun GuildFolderItem(
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .width(4.dp)
-                        .height(if (isAnyChildSelected) 38.dp else 8.dp)
-                        .clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
+                        .size(width = 8.dp, height = if (isAnyChildSelected) 40.dp else 8.dp)
+                        .clip(RoundedCornerShape(4.dp))
                         .background(MaterialTheme.colorScheme.onSurface)
                 )
             }
@@ -289,6 +298,7 @@ fun GuildFolderItem(
                                     indication = null,
                                     onClick = {
                                         expanded = !expanded
+                                        Settings.shared.setGuildFolderOpen(folderKey, expanded)
                                         haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                                     }
                                 ),
@@ -302,7 +312,7 @@ fun GuildFolderItem(
                             )
                             if (expanded) {
                                 Icon(
-                                    imageVector = Icons.Filled.FolderOpen,
+                                    imageVector = Icons.Filled.FolderOpen(),
                                     contentDescription = folder.name ?: "Folder",
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(28.dp)

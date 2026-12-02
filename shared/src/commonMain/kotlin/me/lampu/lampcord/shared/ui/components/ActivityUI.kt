@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -170,7 +171,7 @@ fun HangActivity(activity: Activity, modifier: Modifier = Modifier, compact: Boo
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(
-            imageVector = Icons.Filled.Groups,
+            imageVector = Icons.Filled.Groups(),
             contentDescription = null,
             modifier = Modifier.size(if (compact) 14.dp else 20.dp),
             tint = contentColor.copy(alpha = 0.7f)
@@ -254,7 +255,7 @@ fun MusicActivity(activity: Activity, modifier: Modifier = Modifier, compact: Bo
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.MusicNote2,
+                imageVector = Icons.Filled.MusicNote2(),
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = contentColor.copy(alpha = 0.7f)
@@ -300,7 +301,7 @@ fun MusicActivity(activity: Activity, modifier: Modifier = Modifier, compact: Bo
                                 .background(contentColor.copy(alpha = 0.1f), RoundedCornerShape(8.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Filled.Album, null, tint = contentColor.copy(alpha = 0.5f))
+                            Icon(Icons.Filled.Album(), null, tint = contentColor.copy(alpha = 0.5f))
                         }
                     }
 
@@ -470,11 +471,11 @@ fun DefaultActivity(activity: Activity, modifier: Modifier = Modifier, compact: 
         ) {
             Icon(
                 imageVector = when (activity.type) {
-                    1 -> Icons.Filled.Videocam
-                    3 -> Icons.Filled.PlayArrow
-                    5 -> Icons.Filled.Star
-                    Activity.TYPE_HANG -> Icons.Filled.Groups
-                    else -> Icons.Filled.SportsEsports
+                    1 -> Icons.Filled.Videocam()
+                    3 -> Icons.Filled.PlayArrow()
+                    5 -> Icons.Filled.Star()
+                    Activity.TYPE_HANG -> Icons.Filled.Groups()
+                    else -> Icons.Filled.SportsEsports()
                 },
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
@@ -535,11 +536,11 @@ fun DefaultActivity(activity: Activity, modifier: Modifier = Modifier, compact: 
                         ) {
                             Icon(
                                 imageVector = when (activity.type) {
-                                    1 -> Icons.Filled.Radio
-                                    3 -> Icons.Filled.PlayArrow
-                                    5 -> Icons.Filled.Star
-                                    Activity.TYPE_HANG -> Icons.Filled.Groups
-                                    else -> Icons.Filled.SportsEsports
+                                    1 -> Icons.Filled.Radio()
+                                    3 -> Icons.Filled.PlayArrow()
+                                    5 -> Icons.Filled.Star()
+                                    Activity.TYPE_HANG -> Icons.Filled.Groups()
+                                    else -> Icons.Filled.SportsEsports()
                                 },
                                 contentDescription = null,
                                 tint = contentColor.copy(alpha = 0.5f)

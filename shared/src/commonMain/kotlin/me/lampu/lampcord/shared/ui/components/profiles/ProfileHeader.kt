@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -166,7 +167,7 @@ fun ProfileHeader(
                         shape = CircleShape
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Edit,
+                            imageVector = Icons.Filled.Edit(),
                             contentDescription = "Edit Avatar",
                             modifier = Modifier.padding(8.dp).size(20.dp),
                             tint = Color.White
@@ -309,7 +310,7 @@ fun ProfileHeader(
                 ),
                 contentPadding = PaddingValues(horizontal = 12.dp)
             ) {
-                Icon(Icons.Filled.Edit, null, modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.Edit(), null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Edit Profile", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
             }
@@ -334,7 +335,7 @@ fun ProfileHeader(
                         contentPadding = PaddingValues(horizontal = 12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Chat,
+                            imageVector = Icons.Filled.Chat(),
                             contentDescription = "Message",
                             modifier = Modifier.size(16.dp)
                         )
@@ -368,7 +369,7 @@ fun ProfileHeader(
                                 contentPadding = PaddingValues(horizontal = 12.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.PersonAdd,
+                                    imageVector = Icons.Filled.PersonAdd(),
                                     contentDescription = "Add Friend",
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -387,7 +388,7 @@ fun ProfileHeader(
                                     relationshipStore.addFriend(user.id)
                                     menuState.dismiss()
                                 },
-                                leadingIcon = { Icon(Icons.Filled.PersonAdd, null) }
+                                leadingIcon = { Icon(Icons.Filled.PersonAdd(), null) }
                             )
                         }
                     )
@@ -410,7 +411,7 @@ fun ProfileHeader(
                                 contentPadding = PaddingValues(horizontal = 12.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Chat,
+                                    imageVector = Icons.Filled.Chat(),
                                     contentDescription = "Message",
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -430,7 +431,7 @@ fun ProfileHeader(
                                     onDismiss?.invoke()
                                     menuState.dismiss()
                                 },
-                                leadingIcon = { Icon(Icons.Filled.Chat, null) }
+                                leadingIcon = { Icon(Icons.Filled.Chat(), null) }
                             )
                         }
                     )

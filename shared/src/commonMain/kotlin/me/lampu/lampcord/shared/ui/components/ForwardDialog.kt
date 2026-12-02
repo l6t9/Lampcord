@@ -27,7 +27,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -183,7 +183,7 @@ private fun ForwardContent(
                 title = { Text("Forward To", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Default.Close(), contentDescription = "Close")
                     }
                 }
             )
@@ -223,7 +223,7 @@ private fun ForwardContent(
                             enabled = selectedIds.isNotEmpty()
                         ) {
                             Icon(
-                                Icons.AutoMirrored.Filled.Send,
+                                Icons.AutoMirrored.Filled.Send(),
                                 contentDescription = "Send",
                                 tint = if (selectedIds.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -245,7 +245,7 @@ private fun ForwardContent(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 placeholder = { Text("Search") },
-                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                leadingIcon = { Icon(Icons.Filled.Search(), null) },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -320,11 +320,11 @@ private fun ForwardSelectableRow(
                 Icon(
                     imageVector = when (result) {
                         is FinderResult.Channel -> when (result.channel.type) {
-                            2, 13 -> Icons.Filled.VolumeUp
-                            5 -> Icons.Filled.Campaign
-                            else -> Icons.Filled.Tag
+                            2, 13 -> Icons.Filled.VolumeUp()
+                            5 -> Icons.Filled.Campaign()
+                            else -> Icons.Filled.Tag()
                         }
-                        else -> Icons.Filled.Tag
+                        else -> Icons.Filled.Tag()
                     },
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),

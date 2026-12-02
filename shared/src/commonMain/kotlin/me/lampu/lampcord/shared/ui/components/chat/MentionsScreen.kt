@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,7 +58,7 @@ fun MentionsScreen(
                 title = { Text(stringResource(Res.string.mentions)) },
                 navigationIcon = {
                     IconButton(onClick = { navigationStore.isMentionsSelected = false }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack(), contentDescription = stringResource(Res.string.back))
                     }
                 },
                 windowInsets = TopAppBarDefaults.windowInsets,

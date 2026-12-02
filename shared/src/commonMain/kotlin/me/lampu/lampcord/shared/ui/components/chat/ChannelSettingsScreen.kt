@@ -40,7 +40,7 @@ fun ChannelSettingsScreen(
             ) {
                 if (channel.type == 4 || channel.type == 2 || channel.type == 13) {
                     SettingsLayout {
-                        SettingsSection(title = "Channel Details", icon = Icons.Filled.Info) {
+                        SettingsSection(title = "Channel Details", icon = { Icons.Filled.Info() }) {
                             Text(
                                 text = "Use the server settings to edit this channel type.",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -58,7 +58,7 @@ fun ChannelSettingsScreen(
                     ChannelEditor(channel, channelApi, onDone = onDismiss)
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     SettingsLayout {
-                        SettingsSection(title = "Notifications", icon = Icons.Filled.Notifications) {
+                        SettingsSection(title = "Notifications", icon = { Icons.Filled.Notifications() }) {
                             TextButton(onClick = {
                                 val guildId = channel.guild_id ?: "@me"
                                 setClipboardText("https://discord.com/channels/$guildId/${channel.id}")

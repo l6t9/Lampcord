@@ -8,6 +8,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +42,7 @@ fun MuteServerDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.VolumeOff,
+                imageVector = Icons.AutoMirrored.Filled.VolumeOff(),
                 contentDescription = null,
                 modifier = Modifier.size(32.dp),
                 tint = MaterialTheme.colorScheme.primary

@@ -26,7 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.input.pointer.*
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import me.lampu.lampcord.shared.ui.icons.Icons
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -211,14 +211,14 @@ fun DiscordMarkdownText(
                     )
 
                     value == DiscordLinkResolver.FILE_ICON -> Icon(
-                        Icons.Filled.Description,
+                        Icons.Filled.Description(),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxSize()
                     )
 
                     else -> Icon(
-                        Icons.Rounded.ChatBubble,
+                        Icons.Rounded.ChatBubble(),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxSize()

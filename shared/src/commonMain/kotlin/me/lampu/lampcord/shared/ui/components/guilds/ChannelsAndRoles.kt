@@ -6,6 +6,7 @@ import me.lampu.lampcord.shared.generated.resources.save
 import org.jetbrains.compose.resources.stringResource
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -13,11 +14,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,17 +58,41 @@ fun ChannelsAndRoles(
     val onboarding by remember(guild?.id) {
         derivedStateOf { guild?.let { navigationStore.selectedGuildOnboarding } }
     }
+    LaunchedEffect(guild?.id) {
+        val g = guild ?: return@LaunchedEffect
+        if (navigationStore.selectedGuildOnboarding == null) {
+            navigationStore.selectedGuildOnboarding = withContext(Dispatchers.IO) {
+                runCatching { channelApi.getGuildOnboarding(g.id) }.getOrNull()
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        PrimaryTabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.primary,
-            divider = {}
+        // Profile-style pill tabs: one rounded track, the selected tab grows
+        // into a filled primary pill with icon + label.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(40.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(40.dp))
+                .height(48.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Customize") })
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Browse Channels") })
-            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text(stringResource(Res.string.roles)) })
+            ChannelsRolesPillTab(
+                selected = selectedTab == 0,
+                onClick = { selectedTab = 0 },
+                icon = { Icons.Rounded.Tune() },
+                label = "Customize",
+                modifier = Modifier.weight(1f).fillMaxHeight()
+            )
+            ChannelsRolesPillTab(
+                selected = selectedTab == 1,
+                onClick = { selectedTab = 1 },
+                icon = { Icons.Rounded.List() },
+                label = "All Channels",
+                modifier = Modifier.weight(1f).fillMaxHeight()
+            )
         }
 
         Box(modifier = Modifier.weight(1f)) {
@@ -80,8 +108,6 @@ fun ChannelsAndRoles(
                 )
 
                 1 -> BrowseChannelsTab(guildId = guild?.id, channelApi = channelApi)
-
-                2 -> RolesTab(guild = guild)
             }
         }
     }
@@ -94,8 +120,24 @@ private fun CustomizeTab(
     onSave: suspend (Set<String>) -> Boolean
 ) {
     val prompts = onboarding?.prompts.orEmpty()
-    var selected by remember(onboarding) {
-        mutableStateOf(prompts.flatMap { it.options.map { o -> o.id } }.toMutableSet())
+    val userStore: UserStore = koinInject()
+    val currentUser = userStore.currentUser.collectAsState().value
+    val member = remember(guild?.id, currentUser) {
+        if (guild?.id != null && currentUser != null) userStore.getMember(guild.id, currentUser.id) else null
+    }
+    val guildStore: GuildStore = koinInject()
+    // Discord stores onboarding choices as role grants / channel visibility; derive
+    // the current selection from the member instead of assuming everything is on.
+    var selected by remember(onboarding, member) {
+        mutableStateOf(
+            prompts.flatMap { it.options }.filter { option ->
+                val memberRoles = member?.roles.orEmpty()
+                val rolesApply = option.role_ids.isEmpty() || option.role_ids.all { it in memberRoles }
+                val channelsApply = option.channel_ids.isEmpty() ||
+                    option.channel_ids.any { cid -> guild?.id?.let { guildStore.isChannelOptedIn(it, cid) } == true }
+                (option.role_ids.isNotEmpty() || option.channel_ids.isNotEmpty()) && rolesApply && channelsApply
+            }.map { it.id }.toMutableSet()
+        )
     }
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
@@ -277,20 +319,29 @@ private fun AsyncEmojiImage(id: String, size: Int) {
 private fun BrowseChannelsTab(
     guildId: String?,
     channelApi: ChannelApi = koinInject(),
-    guildStore: GuildStore = koinInject()
+    guildStore: GuildStore = koinInject(),
+    navigationStore: NavigationStore = koinInject()
 ) {
-    val scope = rememberCoroutineScope()
-    var channels by remember(guildId) { mutableStateOf<List<Channel>>(emptyList()) }
-    var loaded by remember(guildId) { mutableStateOf(false) }
-
-    LaunchedEffect(guildId) {
-        val id = guildId ?: return@LaunchedEffect
-        val fetched = withContext(Dispatchers.IO) {
-            runCatching { channelApi.getGuildChannels(id) }.getOrDefault(emptyList())
-        }
-        channels = fetched
-        loaded = true
+    val onboarding = navigationStore.selectedGuildOnboarding
+    val prompts = onboarding?.prompts.orEmpty()
+    val channelOptions = prompts.flatMap { it.options }
+        .filter { it.channel_ids.isNotEmpty() }
+        .associateBy { it.channel_ids.first() }
+    var selectedOptions by remember(guildId, prompts) {
+        mutableStateOf(
+            channelOptions.values
+                .filter { option -> option.channel_ids.all { guildId != null && guildStore.isChannelOptedIn(guildId, it) } }
+                .map { it.id }
+                .toSet()
+        )
     }
+    val scope = rememberCoroutineScope()
+    // Reflect the live guild channel list (same source the sidebar uses).
+    val channels by remember(guildId) {
+        if (guildId == null) kotlinx.coroutines.flow.MutableStateFlow(emptyList<Channel>())
+        else guildStore.channelsForGuild(guildId)
+    }.collectAsState()
+    val loaded = channels.isNotEmpty()
 
     if (!loaded) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -338,14 +389,35 @@ private fun BrowseChannelsTab(
         items(rows, key = { it.id }) { row ->
             when (row) {
                 is Row.Header -> ChannelGroupHeader(row.title)
-                is Row.ChannelRow -> BrowseChannelItem(
-                    channel = row.channel,
-                    initiallyOptedIn = guildId?.let { guildStore.isChannelOptedIn(it, row.channel.id) } ?: true,
-                    onOptInChange = { wanted ->
-                        val id = guildId
-                        if (id != null) guildStore.setChannelOptIn(id, row.channel.id, wanted)
-                    }
-                )
+                is Row.ChannelRow -> {
+                    val option = channelOptions[row.channel.id]
+                    BrowseChannelItem(
+                        channel = row.channel,
+                        initiallyOptedIn = if (option != null) option.id in selectedOptions else true,
+                        onOptInChange = { wanted ->
+                            val id = guildId
+                            if (id != null) {
+                                val updated = if (wanted) selectedOptions + option!!.id
+                                else selectedOptions - option!!.id
+                                selectedOptions = updated
+                                // Discord applies channel-browser selections through
+                                // the onboarding responses API.
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            channelApi.saveOnboardingResponses(
+                                                guildId = id,
+                                                optionIds = updated,
+                                                prompts = prompts,
+                                                initial = false
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    )
+                }
             }
         }
     }
@@ -395,9 +467,9 @@ private fun BrowseChannelItem(
         ) {
             Icon(
                 imageVector = when (channel.type) {
-                    in VOICE_TYPES -> Icons.AutoMirrored.Filled.VolumeUp
-                    in FORUM_TYPES -> Icons.Rounded.Forum
-                    else -> Icons.Filled.Tag
+                    in VOICE_TYPES -> Icons.AutoMirrored.Filled.VolumeUp()
+                    in FORUM_TYPES -> Icons.Rounded.Forum()
+                    else -> Icons.Filled.Tag()
                 },
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
@@ -468,7 +540,7 @@ private fun RoleRow(role: me.lampu.lampcord.shared.model.Role, navigationStore: 
             Spacer(Modifier.width(12.dp))
             Text(role.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                Icons.AutoMirrored.Filled.KeyboardArrowRight(),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -477,3 +549,62 @@ private fun RoleRow(role: me.lampu.lampcord.shared.model.Role, navigationStore: 
 }
 
 private fun String.managesRoles(): Boolean = toLongOrNull()?.let { (it and (1L shl 28)) != 0L } == true
+
+@Composable
+private fun ChannelsRolesPillTab(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = if (me.lampu.lampcord.shared.settings.Settings.shared.reduceMotion) {
+            androidx.compose.animation.core.snap()
+        } else {
+            androidx.compose.animation.core.tween(durationMillis = 200)
+        },
+        label = "ChannelsRolesTabIndicator"
+    )
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(40.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    alpha = progress
+                    scaleX = 0.32f + 0.68f * progress
+                }
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(40.dp))
+        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                icon(),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = contentColor
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = contentColor,
+                maxLines = 1
+            )
+        }
+    }
+}

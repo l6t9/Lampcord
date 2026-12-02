@@ -36,7 +36,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -248,15 +249,15 @@ fun ServerBottomSheet(
                         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
                     ) {
                         val actions = mutableListOf(
-                            Triple(Icons.Rounded.RocketLaunch, "${guild.premium_subscription_count ?: 0} Boosts") { /* TODO */ },
-                            Triple(Icons.Rounded.Notifications, "Notifications") { /* TODO */ },
-                            Triple(Icons.Filled.PersonAdd, "Invite") {
+                            Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Rounded.RocketLaunch() }, "${guild.premium_subscription_count ?: 0} Boosts") { /* TODO */ },
+                            Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Rounded.Notifications() }, "Notifications") { /* TODO */ },
+                            Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Filled.PersonAdd() }, "Invite") {
                                 if (inviteChannel != null) showInviteDialog = true
                             }
                         )
 
                         if (canManageGuild) {
-                            actions.add(Triple(Icons.Rounded.Settings, "Settings") {
+                            actions.add(Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Rounded.Settings() }, "Settings") {
                                 navigationStore.isServerSettingsVisible = true
                                 onDismiss()
                             })
@@ -292,7 +293,7 @@ fun ServerBottomSheet(
                                             verticalArrangement = Arrangement.Center
                                         ) {
                                             Icon(
-                                                imageVector = icon,
+                                                imageVector = icon(),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp)
                                             )
@@ -316,7 +317,7 @@ fun ServerBottomSheet(
                                             onClick()
                                             menuState.dismiss()
                                         },
-                                        leadingIcon = { Icon(icon, null, modifier = Modifier.size(18.dp)) }
+                                        leadingIcon = { Icon(icon(), null, modifier = Modifier.size(18.dp)) }
                                     )
                                 }
                             )

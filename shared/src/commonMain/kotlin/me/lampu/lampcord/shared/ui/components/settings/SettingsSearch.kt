@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +30,6 @@ enum class SettingsSearchDestination {
     VoiceVideo,
     Notifications,
     Advanced,
-    Theming,
     Logout
 }
 
@@ -40,7 +40,7 @@ data class SettingsSearchEntry(
     val screen: String,
     val section: String? = null,
     val keywords: String = "",
-    val icon: ImageVector = Icons.Rounded.Settings,
+    val icon: @Composable () -> ImageVector = { Icons.Rounded.Settings() },
     val toneName: String = "neutral",
     val destination: SettingsSearchDestination,
 ) {
@@ -78,7 +78,7 @@ fun SettingsSearchField(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.Search(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) {
@@ -95,7 +95,7 @@ fun SettingsSearchField(
             }
             if (query.isNotEmpty()) {
                 IconButton(onClick = onClear) {
-                    Icon(Icons.Default.Close, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Default.Close(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -171,7 +171,14 @@ private fun SettingsSearchResultRow(
     horizontalPadding: Dp,
     onClick: () -> Unit,
 ) {
-    val shape = connectedSettingsShape(isFirst, isLast)
+    val cornerRadius = 20.dp
+    val reducedRadius = 5.dp
+    val shape = RoundedCornerShape(
+        topStart = if (isFirst) cornerRadius else reducedRadius,
+        topEnd = if (isFirst) cornerRadius else reducedRadius,
+        bottomStart = if (isLast) cornerRadius else reducedRadius,
+        bottomEnd = if (isLast) cornerRadius else reducedRadius,
+    )
     
     val path = listOfNotNull(entry.screen, entry.section).distinct().joinToString(" / ")
 
@@ -186,7 +193,7 @@ private fun SettingsSearchResultRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = entry.icon,
+                imageVector = entry.icon(),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp),

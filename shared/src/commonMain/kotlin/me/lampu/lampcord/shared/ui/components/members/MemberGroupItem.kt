@@ -50,21 +50,22 @@ fun MemberGroupItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .padding(top = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (role != null && (role.icon != null || role.unicode_emoji != null)) {
-                RoleIcon(role, size = 16.dp)
-                Spacer(Modifier.width(8.dp))
+                RoleIcon(role, size = 14.dp)
+                Spacer(Modifier.width(6.dp))
             }
             Text(
                 text = "$roleName — $displayCount",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp
+                maxLines = 1
             )
         }
     }

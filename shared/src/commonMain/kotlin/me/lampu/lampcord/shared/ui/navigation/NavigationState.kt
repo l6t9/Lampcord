@@ -67,10 +67,10 @@ internal val navigationSavedStateConfiguration =
                     subclass(Screen.ChatSettings::class, Screen.ChatSettings.serializer())
                     subclass(Screen.NotificationsSettings::class, Screen.NotificationsSettings.serializer())
                     subclass(Screen.AdvancedSettings::class, Screen.AdvancedSettings.serializer())
+                    subclass(Screen.Theming::class, Screen.Theming.serializer())
                     subclass(Screen.AdditionalSettings::class, Screen.AdditionalSettings.serializer())
                     subclass(Screen.UpdatesSettings::class, Screen.UpdatesSettings.serializer())
                     subclass(Screen.AboutSettings::class, Screen.AboutSettings.serializer())
-                    subclass(Screen.Theme::class, Screen.Theme.serializer())
                     subclass(Screen.NavigationSettings::class, Screen.NavigationSettings.serializer())
                     subclass(Screen.ThemeEditor::class, Screen.ThemeEditor.serializer())
                 }

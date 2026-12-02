@@ -23,7 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -112,16 +112,16 @@ private fun ChannelRow(channel: Channel, onClick: () -> Unit) {
         ) {
             Icon(
                 imageVector = when (channel.type) {
-                    4 -> Icons.Rounded.Folder
-                    2, 13 -> Icons.AutoMirrored.Rounded.VolumeUp
-                    else -> Icons.Rounded.Tag
+                    4 -> Icons.Rounded.Folder()
+                    2, 13 -> Icons.AutoMirrored.Rounded.VolumeUp()
+                    else -> Icons.Rounded.Tag()
                 },
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(channel.name ?: "unnamed", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            Icon(Icons.Rounded.ChevronRight, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+            Icon(Icons.Rounded.ChevronRight(), null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
         }
     }
 }
@@ -216,7 +216,7 @@ fun ChannelEditor(channel: Channel, channelApi: ChannelApi, onDone: () -> Unit, 
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Delete(), null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.delete_channel))
             }

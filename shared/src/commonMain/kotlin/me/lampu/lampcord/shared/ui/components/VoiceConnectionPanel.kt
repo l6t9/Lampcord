@@ -8,6 +8,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,25 +36,25 @@ fun VoiceConnectionPanel(voiceStore: VoiceStore = koinInject(), userStore: UserS
                 Text(status, style = MaterialTheme.typography.labelSmall, maxLines = 2)
             }
             IconButton(onClick = { showVerification = true }, enabled = secure) {
-                Icon(Icons.Filled.Lock, "Verify DAVE encryption", tint = if (secure) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Filled.Lock(), "Verify DAVE encryption", tint = if (secure) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = voiceStore::toggleVoiceMute) {
-                Icon(if (voiceStore.selfMuted) Icons.Filled.MicOff else Icons.Filled.Mic, if (voiceStore.selfMuted) "Unmute microphone" else "Mute microphone")
+                Icon(if (voiceStore.selfMuted) Icons.Filled.MicOff() else Icons.Filled.Mic(), if (voiceStore.selfMuted) "Unmute microphone" else "Mute microphone")
             }
             IconButton(onClick = voiceStore::toggleVoiceDeaf) {
-                Icon(if (voiceStore.selfDeafened) Icons.Filled.HeadsetOff else Icons.Filled.Headphones, if (voiceStore.selfDeafened) "Undeafen" else "Deafen")
+                Icon(if (voiceStore.selfDeafened) Icons.Filled.HeadsetOff() else Icons.Filled.Headphones(), if (voiceStore.selfDeafened) "Undeafen" else "Deafen")
             }
             IconButton(onClick = { showScreenshareDialog = true }) {
-                Icon(Icons.Filled.ScreenShare, "Share your screen")
+                Icon(Icons.Filled.ScreenShare(), "Share your screen")
             }
             if (getPlatformName() == "android") {
                 IconButton(onClick = voiceStore::toggleSpeaker) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeUp, if (voiceStore.speakerEnabled) "Use headset or earpiece" else "Use speaker",
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp(), if (voiceStore.speakerEnabled) "Use headset or earpiece" else "Use speaker",
                         tint = if (voiceStore.speakerEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             IconButton(onClick = { voiceStore.disconnectFromVoice() }) {
-                Icon(Icons.AutoMirrored.Filled.Logout, "End call", tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.AutoMirrored.Filled.Logout(), "End call", tint = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -77,7 +78,7 @@ fun VoiceCallButton(channel: Channel, voiceStore: VoiceStore = koinInject()) {
     LaunchedEffect(channel.id) { voiceStore.requestCall(channel) }
     if ((channel.type == 1 || channel.type == 3) && voiceStore.activeChannel?.id != channel.id) {
         IconButton(onClick = { join(channel, channel.id !in voiceStore.calls) }) {
-            Icon(Icons.Filled.Call, if (channel.id in voiceStore.calls) "Join call" else "Start voice call")
+            Icon(Icons.Filled.Call(), if (channel.id in voiceStore.calls) "Join call" else "Start voice call")
         }
     }
 }

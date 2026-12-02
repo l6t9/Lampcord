@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -111,12 +112,12 @@ fun FriendsList(
                     title = { Text(stringResource(Res.string.friends)) },
                     navigationIcon = {
                         IconButton(onClick = { navigationStore.isFriendsSelected = false }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack(), contentDescription = stringResource(Res.string.back))
                         }
                     },
                     actions = {
                         IconButton(onClick = { showAddFriend = true }) {
-                            Icon(Icons.Filled.PersonAdd, "Add Friend")
+                            Icon(Icons.Filled.PersonAdd(), "Add Friend")
                         }
                     },
                     windowInsets = TopAppBarDefaults.windowInsets,
@@ -168,7 +169,7 @@ fun FriendsList(
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            imageVector = Icons.Filled.Person,
+                            imageVector = Icons.Filled.Person(),
                             contentDescription = null,
                             modifier = Modifier.size(64.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
@@ -284,7 +285,7 @@ fun FriendItem(
                 else -> {
                     Row {
                         IconButton(onClick = { navigationStore.openDm(user.id) }) {
-                            Icon(Icons.Filled.Chat, "Message", modifier = Modifier.size(20.dp))
+                            Icon(Icons.Filled.Chat(), "Message", modifier = Modifier.size(20.dp))
                         }
                         val errorColor = MaterialTheme.colorScheme.error
 
@@ -293,13 +294,13 @@ fun FriendItem(
                             openRequest = menuRequest,
                             items = remember(user.id, errorColor) {
                                 listOf(
-                                    ContextMenuItem("Remove Friend", Icons.Filled.PersonRemove, onClick = { relationshipStore.removeFriend(user.id) }, group = "Primary"),
-                                    ContextMenuItem("Block", Icons.Filled.Block, onClick = { relationshipStore.blockUser(user.id) }, color = errorColor, group = "Destructive")
+                                    ContextMenuItem("Remove Friend", { Icons.Filled.PersonRemove() }, onClick = { relationshipStore.removeFriend(user.id) }, group = "Primary"),
+                                    ContextMenuItem("Block", { Icons.Filled.Block() }, onClick = { relationshipStore.blockUser(user.id) }, color = errorColor, group = "Destructive")
                                 )
                             }
                         ) {
                             IconButton(onClick = { menuRequest++ }) {
-                                Icon(Icons.Filled.MoreVert, "More", modifier = Modifier.size(20.dp))
+                                Icon(Icons.Filled.MoreVert(), "More", modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -321,7 +322,7 @@ private fun AddFriendPage(onBack: () -> Unit) {
                 title = { Text(stringResource(Res.string.add_friend)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack(), contentDescription = stringResource(Res.string.back))
                     }
                 }
             )

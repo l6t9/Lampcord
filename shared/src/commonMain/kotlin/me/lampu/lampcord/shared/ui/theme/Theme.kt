@@ -7,6 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.PaletteStyle
 import com.materialkolor.ktx.animateColorScheme
+import com.materialkolor.ktx.toColor
+import com.materialkolor.ktx.toHct
+import com.materialkolor.toColorScheme
 import me.lampu.lampcord.shared.settings.ThemePaletteStyle
 import me.lampu.lampcord.shared.settings.FontOption
 import me.lampu.lampcord.shared.settings.Settings
@@ -22,6 +25,7 @@ fun LampcordTheme(
     useDynamicColor: Boolean = true,
     paletteStyle: ThemePaletteStyle = Settings.shared.themePaletteStyle,
     useMaterialYou: Boolean = Settings.shared.materialYou,
+    themeVariant: me.lampu.lampcord.shared.settings.DiscordThemeVariant = Settings.shared.discordThemeVariant,
     appFont: FontOption = Settings.shared.appFont,
     fontScale: Float = Settings.shared.fontScale,
     customFontPath: String = Settings.shared.customFontPath,
@@ -30,14 +34,14 @@ fun LampcordTheme(
 ) {
     val dynamicSeed = rememberDynamicSeedColor()
     val finalSeedColor = remember(seedColor, dynamicSeed, useMaterialYou) {
-        if (useMaterialYou && dynamicSeed != null) {
-            dynamicSeed
-        } else {
-            seedColor ?: dynamicSeed ?: ColorLightPrimary
+        when {
+            useMaterialYou && dynamicSeed != null -> dynamicSeed
+            seedColor != null -> seedColor
+            else -> RequiemColors.Brand
         }
     }
 
-    val materialPaletteStyle = when(paletteStyle) {
+    val materialPaletteStyle = when (paletteStyle) {
         ThemePaletteStyle.TONAL_SPOT -> PaletteStyle.TonalSpot
         ThemePaletteStyle.VIBRANT -> PaletteStyle.Vibrant
         ThemePaletteStyle.EXPRESSIVE -> PaletteStyle.Expressive
@@ -52,14 +56,18 @@ fun LampcordTheme(
         seedColor = finalSeedColor,
         isDark = useDarkTheme,
         paletteStyle = materialPaletteStyle,
-        useMaterialYou = useMaterialYou && useDynamicColor
+        useMaterialYou = useMaterialYou
     )
 
-    val colorScheme = remember(baseColorScheme, pureBlack, useDarkTheme, themeStore.activeThemes, Settings.shared.transparencyMode) {
+    val variantScheme = remember(baseColorScheme, themeVariant) {
+        baseColorScheme.themeVariant(themeVariant)
+    }
+
+    val colorScheme = remember(variantScheme, pureBlack, useDarkTheme, themeStore.activeThemes, Settings.shared.transparencyMode) {
         var scheme = if (useDarkTheme && pureBlack) {
-            baseColorScheme.pureBlack()
+            variantScheme.pureBlack()
         } else {
-            baseColorScheme
+            variantScheme
         }
 
         if (themeStore.activeThemes.isNotEmpty()) {
@@ -150,3 +158,44 @@ fun ColorScheme.pureBlack() = copy(
     surfaceContainerHighest = Color.Black,
     surfaceVariant = Color.Black,
 )
+
+/**
+ * Theme variants are the same actual Material 3 Expressive scheme with only
+ * their neutral surface tones shifted: Light and Dark are the generated light
+ * and dark schemes as-is, Ash lifts the dark surface ladder, Onyx deepens it.
+ * No Discord/Requiem surface tokens are blended in, so every role keeps its
+ * Material meaning (background = chat, surfaceContainer = header/input, ...).
+ */
+private fun ColorScheme.themeVariant(
+    variant: me.lampu.lampcord.shared.settings.DiscordThemeVariant,
+): ColorScheme = when (variant) {
+    me.lampu.lampcord.shared.settings.DiscordThemeVariant.LIGHT -> this
+    me.lampu.lampcord.shared.settings.DiscordThemeVariant.DARK -> this
+    // Ash: a lighter dark surface ladder.
+    me.lampu.lampcord.shared.settings.DiscordThemeVariant.ASH -> shiftSurfaceTones(7.0)
+    // Onyx: a deeper dark ladder, still a real M3 scheme (never flat black).
+    me.lampu.lampcord.shared.settings.DiscordThemeVariant.ONYX -> shiftSurfaceTones(-3.0)
+}
+
+/** Shifts the neutral surface roles by [delta] HCT tones, keeping hue/chroma. */
+private fun ColorScheme.shiftSurfaceTones(delta: Double): ColorScheme {
+    fun shift(c: Color): Color {
+        val hct = c.toHct()
+        // Keep the darkest ladder a real Material tone (never pure black) and
+        // preserve the order: rail/status stay one tone below the chat.
+        return hct.withTone((hct.tone + delta).coerceIn(2.0, 100.0)).toColor()
+    }
+    return copy(
+        background = shift(background),
+        surface = shift(surface),
+        surfaceVariant = shift(surfaceVariant),
+        surfaceContainerLowest = shift(surfaceContainerLowest),
+        surfaceContainerLow = shift(surfaceContainerLow),
+        surfaceContainer = shift(surfaceContainer),
+        surfaceContainerHigh = shift(surfaceContainerHigh),
+        surfaceContainerHighest = shift(surfaceContainerHighest),
+        surfaceDim = shift(surfaceDim),
+        surfaceBright = shift(surfaceBright),
+        inverseSurface = shift(inverseSurface),
+    )
+}

@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,7 +86,7 @@ actual fun ContextMenu(
     if (showSheet) {
         DiscordBottomSheet(
             onDismissRequest = { showSheet = false },
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             dragHandle = null
         ) {
             Column(
@@ -158,7 +159,7 @@ actual fun ContextMenu(
                             ) {
                                 ListItem(
                                     headlineContent = { Text(item.label, color = item.color ?: Color.Unspecified, style = MaterialTheme.typography.bodyLarge) },
-                                    leadingContent = item.icon?.let { { Icon(it, null, modifier = Modifier.size(22.dp), tint = item.color ?: MaterialTheme.colorScheme.onSurfaceVariant) } },
+                                    leadingContent = item.icon?.let { { Icon(it(), null, modifier = Modifier.size(22.dp), tint = item.color ?: MaterialTheme.colorScheme.onSurfaceVariant) } },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                                 )
                             }

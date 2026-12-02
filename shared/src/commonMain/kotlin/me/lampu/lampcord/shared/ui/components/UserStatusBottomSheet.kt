@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,7 +110,7 @@ fun UserStatusBottomSheet(
                         }
                         
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Rounded.Close, null)
+                            Icon(Icons.Rounded.Close(), null)
                         }
                     }
                 }
@@ -152,7 +153,7 @@ fun UserStatusBottomSheet(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
                 StatusMenuItem(
-                    icon = { Icon(Icons.Rounded.EmojiEmotions, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    icon = { Icon(Icons.Rounded.EmojiEmotions(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     label = "Set Custom Status",
                     onClick = {
                         onSetCustomStatus()
@@ -161,7 +162,7 @@ fun UserStatusBottomSheet(
                 )
 
                 StatusMenuItem(
-                    icon = { Icon(Icons.Rounded.Groups, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    icon = { Icon(Icons.Rounded.Groups(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     label = "Switch Account",
                     onClick = { showAccountSwitcher = true },
                     trailingContent = if (accounts.size > 1) {
@@ -185,7 +186,7 @@ fun UserStatusBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = { showAccountSwitcher = false }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, null)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack(), null)
                     }
                     Text(
                         text = "Switch Account",
@@ -227,7 +228,7 @@ fun UserStatusBottomSheet(
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(16.dp),
                     ) {
-                        Icon(Icons.Filled.Add, null, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Filled.Add(), null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(12.dp))
                         Text("Add Account")
                     }
@@ -284,7 +285,7 @@ fun AccountSwitcherItem(
             
             if (isSelected) {
                 Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
+                    imageVector = Icons.Rounded.CheckCircle(),
                     contentDescription = "Selected",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)

@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -91,7 +91,9 @@ fun GuildIcon(
 
     val isMuted = remember(guild.id, guildSettings) { userGuildSettingsStore.isGuildMuted(guild.id) }
     
-    val isUnread = guildStore.guildUnreadState(guild.id).value
+    // Muted servers never show the unread pill, matching Discord/TSX.
+    val rawUnread by guildStore.guildUnreadState(guild.id)
+    val isUnread = rawUnread && !isMuted
     val mentionCount = guildStore.guildMentionCountState(guild.id).value
 
     var showMuteDialog by remember { mutableStateOf(false) }
@@ -100,25 +102,25 @@ fun GuildIcon(
     val errorColor = MaterialTheme.colorScheme.error
     val contextMenuItems = remember(guild, isSelected, settingsStore.userSettings, isMuted, errorColor) {
         val items = mutableListOf(
-            ContextMenuItem(if (isMuted) "Unmute Server" else "Mute Server", if (isMuted) Icons.Filled.Notifications else Icons.AutoMirrored.Filled.VolumeOff, onClick = {
+            ContextMenuItem(if (isMuted) "Unmute Server" else "Mute Server", { if (isMuted) Icons.Filled.Notifications() else Icons.AutoMirrored.Filled.VolumeOff() }, onClick = {
                 if (isMuted) {
                     guildStore.unmuteGuild(guild.id)
                 } else {
                     showMuteDialog = true
                 }
             }, group = "Primary"),
-            ContextMenuItem("Mark as Read", Icons.Filled.Check, onClick = { guildStore.markGuildAsRead(guild.id) }, group = "Primary"),
-            ContextMenuItem("Edit Profile", Icons.Filled.AccountCircle, onClick = {
+            ContextMenuItem("Mark as Read", { Icons.Filled.Check() }, onClick = { guildStore.markGuildAsRead(guild.id) }, group = "Primary"),
+            ContextMenuItem("Edit Profile", { Icons.Filled.AccountCircle() }, onClick = {
                 navigationStore.navigateToSettings("PROFILES")
             }, group = "Primary")
         )
         if (!isSelected) {
-            items.add(ContextMenuItem("Leave Server", Icons.Filled.Logout, onClick = {
+            items.add(ContextMenuItem("Leave Server", { Icons.Filled.Logout() }, onClick = {
                 showLeaveDialog = true
             }, color = errorColor, group = "Destructive"))
         }
         if (settingsStore.userSettings?.developer_mode == true) {
-            items.add(ContextMenuItem("Copy ID", Icons.Filled.Dns, onClick = { setClipboardText(guild.id) }, group = "Developer"))
+            items.add(ContextMenuItem("Copy ID", { Icons.Filled.Dns() }, onClick = { setClipboardText(guild.id) }, group = "Developer"))
         }
         items
     }

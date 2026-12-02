@@ -162,12 +162,16 @@ fun rememberCustomKeyboardHeight(focused: Boolean): Dp {
     val density = LocalDensity.current
     val systemKeyboardHeight = systemKeyboardHeightPx(density)
     val persistedDp = CustomKeyboardHeightStore.heightPx?.let { with(density) { it.toDp().value } } ?: 0f
+    val windowHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+    // A fresh install has not learned the IME height yet; size the picker like
+    // a system keyboard instead of the small 253dp minimum until it does.
+    val defaultHeightDp = (windowHeightDp * 0.42f).coerceIn(300.dp, 480.dp)
     var rememberedPx by remember {
         mutableFloatStateOf(
             if (persistedDp > 0f) {
                 with(density) { persistedDp.dp.toPx() }
             } else {
-                CustomKeyboardHeightStore.heightPx ?: with(density) { CustomKeyboardHeight.toPx() }
+                CustomKeyboardHeightStore.heightPx ?: with(density) { defaultHeightDp.toPx() }
             }
         )
     }
@@ -333,6 +337,15 @@ fun DraggableKeyboardSheet(
             Box(
                 modifier = Modifier
                     .weight(1f)
+                    // Collapsed: swiping anywhere expands the sheet before the
+                    // list scrolls; expanded: the list scrolls normally.
+                    .then(
+                        if (state.expanded) {
+                            Modifier
+                        } else {
+                            Modifier.keyboardSheetDrag(state, travelPx, scope)
+                        }
+                    )
             ) {
                 content(state.expanded)
             }

@@ -43,6 +43,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -58,6 +59,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -174,7 +176,7 @@ fun MessageItem(
     val member = message.member ?: memberState?.value
 
     LaunchedEffect(authorId, guildId) {
-        if (authorId != null && guildId != null && message.member == null) {
+        if (!me.lampu.lampcord.shared.state.RustCoreMode.enabled && authorId != null && guildId != null && message.member == null) {
             val existing = userStore.getMember(guildId, authorId)
             if (existing == null) {
                 try {
@@ -207,7 +209,7 @@ fun MessageItem(
     val contextMenuItems = remember(message, currentUser, userSettings, priorMessage, currentMember, canAddReaction, cAuthor) {
         if (message.isPending) {
             return@remember listOf(
-                ContextMenuItem("Delete", Icons.Default.Delete, onClick = { messageStore.deletePendingMessage(message) }, group = "Destructive")
+                ContextMenuItem("Delete", { Icons.Default.Delete() }, onClick = { messageStore.deletePendingMessage(message) }, group = "Destructive")
             )
         }
 
@@ -217,29 +219,29 @@ fun MessageItem(
         val items = mutableListOf<ContextMenuItem>()
 
         if (message.isEphemeral) {
-            items.add(ContextMenuItem("Dismiss", Icons.Default.Delete, onClick = {
+            items.add(ContextMenuItem("Dismiss", { Icons.Default.Delete() }, onClick = {
                 scope.launch { messageStore.dismissEphemeral(message) }
             }, group = "Destructive"))
         }
 
         if (isMe) {
-            items.add(ContextMenuItem("Edit Message", Icons.Filled.Edit, onClick = { messageStore.editingMessage = message }, group = "Primary"))
+            items.add(ContextMenuItem("Edit Message", { Icons.Filled.Edit() }, onClick = { messageStore.editingMessage = message }, group = "Primary"))
         }
 
-        items.add(ContextMenuItem("Reply", Icons.Rounded.Reply, onClick = { messageStore.replyingTo = message }, group = "Primary"))
-        items.add(ContextMenuItem("Forward", Icons.Filled.Forward, onClick = { navigationStore.forwardingMessage = message }, group = "Primary"))
+        items.add(ContextMenuItem("Reply", { Icons.Rounded.Reply() }, onClick = { messageStore.replyingTo = message }, group = "Primary"))
+        items.add(ContextMenuItem("Forward", { Icons.Filled.Forward() }, onClick = { navigationStore.forwardingMessage = message }, group = "Primary"))
 
         cAuthor?.let { a ->
-            items.add(ContextMenuItem("Profile", Icons.Filled.AccountCircle, onClick = {
+            items.add(ContextMenuItem("Profile", { Icons.Filled.AccountCircle() }, onClick = {
                 profileStore.showProfile(a.id, guildId)
             }, group = "Primary"))
         }
 
         if (canManageThreads) {
-            items.add(ContextMenuItem("Create Thread", Icons.Filled.Tag, onClick = { showCreateThreadDialog = true }, group = "Primary"))
+            items.add(ContextMenuItem("Create Thread", { Icons.Filled.Tag() }, onClick = { showCreateThreadDialog = true }, group = "Primary"))
         }
 
-        items.add(ContextMenuItem("Mark Unread", Icons.Filled.VisibilityOff, onClick = {
+        items.add(ContextMenuItem("Mark Unread", { Icons.Filled.VisibilityOff() }, onClick = {
             val targetId = priorMessage?.id ?: message.id
             scope.launch {
                 channelApi.ackMessage(message.channel_id, targetId)
@@ -248,13 +250,13 @@ fun MessageItem(
         }, group = "Secondary"))
 
         if (canManageMessages) {
-            items.add(ContextMenuItem(if (message.pinned) "Unpin Message" else "Pin Message", Icons.Filled.PushPin, onClick = {
+            items.add(ContextMenuItem(if (message.pinned) "Unpin Message" else "Pin Message", { Icons.Filled.PushPin() }, onClick = {
                 if (message.pinned) messageStore.unpinMessage(message) else messageStore.pinMessage(message)
             }, group = "Secondary"))
         }
 
-        items.add(ContextMenuItem("Copy Text", Icons.Filled.ContentCopy, onClick = { setClipboardText(message.previewText) }, group = "Content"))
-        items.add(ContextMenuItem("Copy Link", Icons.Filled.Link, onClick = {
+        items.add(ContextMenuItem("Copy Text", { Icons.Filled.ContentCopy() }, onClick = { setClipboardText(message.previewText) }, group = "Content"))
+        items.add(ContextMenuItem("Copy Link", { Icons.Filled.Link() }, onClick = {
             val guildId = message.guild_id ?: navigationStore.selectedGuild?.id ?: "@me"
             val channelId = message.channel_id
             val messageId = message.id
@@ -262,7 +264,7 @@ fun MessageItem(
         }, group = "Content"))
 
         if (message.attachments.isNotEmpty()) {
-            items.add(ContextMenuItem("Save Files", Icons.Filled.Download, onClick = {
+            items.add(ContextMenuItem("Save Files", { Icons.Filled.Download() }, onClick = {
                 scope.launch {
                     message.attachments.forEach { attachment ->
                         val url = attachment.url.ifBlank { attachment.proxy_url }
@@ -274,12 +276,12 @@ fun MessageItem(
         }
 
         if (isMe || canManageMessages) {
-            items.add(ContextMenuItem("Delete Message", Icons.Filled.Delete, color = Color.Red, onClick = { showDeleteDialog = true }, group = "Destructive"))
+            items.add(ContextMenuItem("Delete Message", { Icons.Filled.Delete() }, color = Color.Red, onClick = { showDeleteDialog = true }, group = "Destructive"))
         }
 
         if (userSettings?.developer_mode == true) {
-            items.add(ContextMenuItem("Copy Message ID", Icons.Filled.Dns, onClick = { setClipboardText(message.id) }, group = "Developer"))
-            items.add(ContextMenuItem("Copy Author ID", Icons.Filled.Dns, onClick = { setClipboardText(message.author?.id ?: "") }, group = "Developer"))
+            items.add(ContextMenuItem("Copy Message ID", { Icons.Filled.Dns() }, onClick = { setClipboardText(message.id) }, group = "Developer"))
+            items.add(ContextMenuItem("Copy Author ID", { Icons.Filled.Dns() }, onClick = { setClipboardText(message.author?.id ?: "") }, group = "Developer"))
         }
 
         items
@@ -444,7 +446,7 @@ fun MessageItem(
         val swipeProgress = (-offsetX.value / swipeThresholdPx).coerceIn(0f, 1f)
         if (swipeProgress > 0f) {
             Icon(
-                imageVector = Icons.Rounded.Reply,
+                imageVector = Icons.Rounded.Reply(),
                 contentDescription = stringResource(Res.string.message_action_reply),
                 tint = if (swipeProgress >= 1f) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -466,7 +468,6 @@ fun MessageItem(
                 isHighlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                 isMentioned -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
                 message.isDeleted -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
-                isPressed -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
                 isHovered || showReactionPicker -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.12f)
                 message.sendError != null -> MaterialTheme.colorScheme.error.copy(alpha = 0.1f)
                 else -> Color.Transparent
@@ -497,21 +498,21 @@ fun MessageItem(
             }
 
             val topPadding = if (useBubbles) {
-                if (isInline) 1.5.dp else 6.dp
+                if (isInline) 1.dp else 4.dp
             } else {
                 when (spacingMode) {
-                    me.lampu.lampcord.shared.settings.MessageSpacingMode.COMPACT -> 0.dp
-                    me.lampu.lampcord.shared.settings.MessageSpacingMode.DEFAULT -> if (isInline) 0.dp else 6.dp
-                    me.lampu.lampcord.shared.settings.MessageSpacingMode.SPACIOUS -> if (isInline) 2.dp else 10.dp
+                    me.lampu.lampcord.shared.settings.MessageSpacingMode.COMPACT -> if (isInline) 1.dp else 2.dp
+                    me.lampu.lampcord.shared.settings.MessageSpacingMode.DEFAULT -> if (isInline) 1.dp else 12.dp
+                    me.lampu.lampcord.shared.settings.MessageSpacingMode.SPACIOUS -> if (isInline) 2.dp else 16.dp
                 }
             }
             val bottomPadding = if (useBubbles) {
-                if (hasNextSameUser) 1.5.dp else 6.dp
+                if (hasNextSameUser) 1.dp else 4.dp
             } else {
                 when (spacingMode) {
-                    me.lampu.lampcord.shared.settings.MessageSpacingMode.COMPACT -> 0.dp
-                    me.lampu.lampcord.shared.settings.MessageSpacingMode.DEFAULT -> if (hasNextSameUser) 0.dp else 6.dp
-                    me.lampu.lampcord.shared.settings.MessageSpacingMode.SPACIOUS -> if (hasNextSameUser) 2.dp else 10.dp
+                    me.lampu.lampcord.shared.settings.MessageSpacingMode.COMPACT -> if (hasNextSameUser) 1.dp else 2.dp
+                    me.lampu.lampcord.shared.settings.MessageSpacingMode.DEFAULT -> if (hasNextSameUser) 1.dp else 8.dp
+                    me.lampu.lampcord.shared.settings.MessageSpacingMode.SPACIOUS -> if (hasNextSameUser) 2.dp else 12.dp
                 }
             }
 
@@ -520,7 +521,7 @@ fun MessageItem(
                 enabled = !isPreview,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, end = 8.dp, top = topPadding, bottom = bottomPadding),
+                    .padding(start = 12.dp, end = 12.dp, top = topPadding, bottom = bottomPadding),
                 header = if (settingsStore.showContextMenuMessage) {
                     {
                         Column(modifier = Modifier.padding(horizontal = 4.dp)) {
@@ -573,7 +574,7 @@ fun MessageItem(
                                     .size(48.dp)
                                     .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
                             ) {
-                                Icon(Icons.Filled.AddReaction, null, modifier = Modifier.size(24.dp))
+                                Icon(Icons.Filled.AddReaction(), null, modifier = Modifier.size(24.dp))
                             }
                         }
                     }
@@ -624,8 +625,8 @@ fun MessageItem(
                                 style = cMember?.display_name_styles ?: cAuthor.display_name_styles,
                                 baseStyle = if (useBubbles) MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                 else MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp
                                 ),
                                 color = displayColor,
                                 roleGradient = roleGradient,
@@ -659,9 +660,8 @@ fun MessageItem(
                             Spacer(Modifier.width(8.dp))
                             MessageTimestamp(
                                 timestamp = message.timestamp,
-                                style = if (useBubbles) MaterialTheme.typography.labelSmall
-                                else MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (useBubbles) 0.7f else 0.5f)
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                             )
 
                             if (message.isDeleted) {
@@ -697,7 +697,7 @@ fun MessageItem(
                                     content = message.content,
                                     style = if (useBubbles) MaterialTheme.typography.bodyMedium
                                     else MaterialTheme.typography.bodyLarge.copy(
-                                        fontSize = 15.sp * settingsStore.chatboxFontSize,
+                                        fontSize = 16.sp * settingsStore.chatboxFontSize,
                                         lineHeight = 20.sp * settingsStore.chatboxFontSize
                                     ),
                                     color = if (message.isDeleted) MaterialTheme.colorScheme.error else if (useBubbles) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onBackground
@@ -712,7 +712,7 @@ fun MessageItem(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
-                                Icons.Rounded.Error,
+                                Icons.Rounded.Error(),
                                 null,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(14.dp)
@@ -805,13 +805,13 @@ fun MessageItem(
 
                                 Box(
                                     modifier = Modifier
-                                        .size(20.dp)
-                                        .padding(top = 2.dp)
+                                        .size(16.dp)
+                                        .padding(top = 3.dp)
                                         .onGloballyPositioned { avatarPosition = it.positionInRoot() }
                                 ) {
                                     UserAvatar(
                                         user = cAuthor,
-                                        size = 20.dp,
+                                        size = 16.dp,
                                         guildId = guildId,
                                         memberAvatar = cMember?.avatar,
                                         decorationData = cMember?.avatar_decoration_data,
@@ -908,7 +908,7 @@ fun MessageItem(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(Icons.Rounded.Error, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(14.dp))
+                                        Icon(Icons.Rounded.Error(), null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(14.dp))
                                         Text(text = message.sendError, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                                         Text(text = stringResource(Res.string.retry), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickableCursor { messageStore.retryMessage(message) })
                                         Text(text = stringResource(Res.string.delete), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.clickableCursor { messageStore.deletePendingMessage(message) })
@@ -976,7 +976,7 @@ fun MessageItem(
                                 Spacer(modifier = Modifier.width(40.dp))
                             }
 
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
 
                             val bubbleColor = when {
                                 isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
@@ -1021,7 +1021,7 @@ fun MessageItem(
                                 Spacer(modifier = Modifier.width(40.dp))
                             }
 
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
 
                             Column {
                                 MessageMainContent()
@@ -1033,24 +1033,20 @@ fun MessageItem(
         }
 
         val isMe = message.author?.id == currentUser?.id
-        val showActions = isHovered || showReactionPicker || showMessageContextMenu
+        val isMobile = getPlatformName() == "android" || getPlatformName() == "ios"
+        val showActions = !isMobile && (isHovered || showReactionPicker || showMessageContextMenu)
         if (showActions) {
-            val actions = remember(message, isMe) {
-                val list = mutableListOf(
-                    Triple(Icons.Filled.AddReaction, "Add Reaction") { showReactionPicker = true },
-                    Triple(Icons.Rounded.Reply, "Reply") { messageStore.replyingTo = message },
-                    Triple(Icons.Filled.Forward, "Forward") {
-                        navigationStore.forwardingMessage = message
-                    }
-                )
-                if (isMe) {
-                    list.add(Triple(Icons.Filled.Edit, "Edit") {
-                        messageStore.editingMessage = message
-                    })
+            val actions = buildList {
+                if (canAddReaction) {
+                    add(Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Filled.AddReaction() }, "Add Reaction") { showReactionPicker = true })
                 }
-                list.add(Triple(Icons.Filled.Tag, "Create Thread") { showCreateThreadDialog = true })
-                list.add(Triple(Icons.Filled.MoreHoriz, "More") { showMessageContextMenu = true })
-                list
+                add(Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Rounded.Reply() }, "Reply") { messageStore.replyingTo = message })
+                add(Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Filled.Forward() }, "Forward") { navigationStore.forwardingMessage = message })
+                if (isMe) {
+                    add(Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Filled.Edit() }, "Edit") { messageStore.editingMessage = message })
+                }
+                add(Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Filled.Tag() }, "Create Thread") { showCreateThreadDialog = true })
+                add(Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Filled.MoreHoriz() }, "More") { showMessageContextMenu = true })
             }
 
             Box(
@@ -1093,7 +1089,7 @@ fun MessageItem(
                                         contentPadding = PaddingValues(0.dp),
                                         modifier = Modifier.fillMaxSize()
                                     ) {
-                                        Icon(icon, label, modifier = Modifier.size(18.dp))
+                                        Icon(icon(), label, modifier = Modifier.size(18.dp))
                                     }
 
                                     if (label == "More") {
@@ -1113,7 +1109,7 @@ fun MessageItem(
                                                             showMessageContextMenu = false
                                                         },
                                                         leadingIcon = item.icon?.let { itemIcon ->
-                                                            { Icon(itemIcon, null, tint = item.color ?: MaterialTheme.colorScheme.onSurfaceVariant) }
+                                                            { Icon(itemIcon(), null, tint = item.color ?: MaterialTheme.colorScheme.onSurfaceVariant) }
                                                         }
                                                     )
                                                 }
@@ -1128,7 +1124,7 @@ fun MessageItem(
                                     modifier = Modifier.handCursor(),
                                     text = { Text(label) },
                                     onClick = { onClick() },
-                                    leadingIcon = { Icon(icon, null) }
+                                    leadingIcon = { Icon(icon(), null) }
                                 )
                             }
                         )

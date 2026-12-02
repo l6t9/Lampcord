@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,7 +51,7 @@ fun SettingsLayout(
 @Composable
 fun SettingsSection(
     title: String,
-    icon: ImageVector,
+    icon: @Composable () -> ImageVector,
     actions: @Composable (RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -64,7 +65,7 @@ fun SettingsSection(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = icon,
+                    imageVector = icon(),
                     contentDescription = null,
                     modifier = Modifier.size(if (isCompact) 20.dp else 24.dp),
                     tint = MaterialTheme.colorScheme.onSurface
@@ -108,29 +109,14 @@ fun <T> SettingsButtonGroup(
     options: List<T>,
     selectedOption: T,
     onOptionSelected: (T) -> Unit,
-    iconProvider: ((T, Boolean) -> ImageVector?)? = null,
+    iconProvider: (@Composable (T, Boolean) -> ImageVector?)? = null,
     labelProvider: (T) -> String,
     minimumItemWidth: Dp = 85.dp
 ) {
     BoxWithConstraints {
         val isCompact = maxWidth < 600.dp
 
-        if (isCompact || maxWidth / options.size < minimumItemWidth) {
-            val selectIcon: (@Composable (T, Boolean) -> Unit)? = iconProvider?.let { provider ->
-                { option, selected ->
-                    provider(option, selected)?.let { vector ->
-                        Icon(vector, contentDescription = null, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-            SettingsSelectRow(
-                options = options,
-                selectedOption = selectedOption,
-                onOptionSelected = onOptionSelected,
-                optionLabel = labelProvider,
-                optionIcon = selectIcon,
-            )
-        } else {
+        if (maxWidth / options.size >= minimumItemWidth) {
             ButtonGroup(
                 modifier = Modifier
                     .then(if (isCompact) Modifier.fillMaxWidth() else Modifier)
@@ -222,6 +208,44 @@ fun <T> SettingsButtonGroup(
                     )
                 }
             }
+        } else {
+
+            var expanded by remember { mutableStateOf(false) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box {
+                    OutlinedButton(
+                        shape = MaterialTheme.shapes.small,
+                        onClick = { expanded = !expanded }
+                    ) {
+                        Text(labelProvider(selectedOption))
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.Default.KeyboardArrowDown(), contentDescription = "Select an option")
+                    }
+
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = {
+                            expanded = false
+
+                        },
+                    ) {
+                        options.forEachIndexed { index, option ->
+                            DropdownMenuItem(
+                                modifier = Modifier.handCursor(),
+                                text = { Text(labelProvider(option)) },
+                                onClick = {
+                                    onOptionSelected(option)
+                                    expanded = false
+
+                                }
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -238,18 +262,10 @@ internal fun <T> SettingsButtonGroupCustomIcon(
     BoxWithConstraints {
         val isCompact = maxWidth < 600.dp
 
-        if (isCompact) {
-            SettingsSelectRow(
-                options = options,
-                selectedOption = selectedOption,
-                onOptionSelected = onOptionSelected,
-                optionLabel = labelProvider,
-                optionIcon = iconProvider,
-            )
-        } else {
-            ButtonGroup(
-                modifier = Modifier
-                    .height(44.dp),
+        ButtonGroup(
+            modifier = Modifier
+                .then(if (isCompact) Modifier.fillMaxWidth() else Modifier)
+                .height(44.dp),
             overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
         ) {
@@ -326,7 +342,6 @@ internal fun <T> SettingsButtonGroupCustomIcon(
                 )
             }
         }
-        }
     }
 }
 
@@ -336,26 +351,16 @@ fun <T> SettingsLargeButtonGroup(
     options: List<T>,
     selectedOption: T,
     onOptionSelected: (T) -> Unit,
-    iconProvider: (T, Boolean) -> ImageVector,
+    iconProvider: @Composable (T, Boolean) -> ImageVector,
     labelProvider: (T) -> String
 ) {
     BoxWithConstraints {
         val isCompact = maxWidth < 600.dp
 
-        if (isCompact) {
-            SettingsSelectRow(
-                options = options,
-                selectedOption = selectedOption,
-                onOptionSelected = onOptionSelected,
-                optionLabel = labelProvider,
-                optionIcon = { option, selected ->
-                    Icon(iconProvider(option, selected), contentDescription = null, modifier = Modifier.size(24.dp))
-                },
-            )
-        } else {
-            ButtonGroup(
-                modifier = Modifier
-                    .width(260.dp),
+        ButtonGroup(
+            modifier = Modifier
+                .height(110.dp)
+                .then(if (isCompact) Modifier.fillMaxWidth() else Modifier.width(260.dp)),
             overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
         ) {
@@ -418,7 +423,6 @@ fun <T> SettingsLargeButtonGroup(
                     }
                 )
             }
-        }
         }
     }
 }

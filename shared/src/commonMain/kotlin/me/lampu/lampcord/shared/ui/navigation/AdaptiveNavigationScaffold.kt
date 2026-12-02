@@ -29,7 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationItemIconPosition
@@ -70,8 +70,8 @@ private val WideNavigationRailExpandedWidth = 240.dp
 class AdaptiveNavigationItem<T>(
     val key: T,
     val label: String,
-    val icon: ImageVector,
-    val selectedIcon: ImageVector = icon,
+    val icon: @Composable () -> ImageVector,
+    val selectedIcon: @Composable () -> ImageVector = icon,
     val visible: Boolean = true,
 )
 
@@ -269,7 +269,7 @@ fun <T> AdaptiveNavigationScaffold(
                         contentKey = { it },
                     ) { isSelected ->
                         Icon(
-                            imageVector = if (isSelected) item.selectedIcon else item.icon,
+                            imageVector = if (isSelected) item.selectedIcon() else item.icon(),
                             contentDescription = item.label,
                         )
                     }
@@ -395,7 +395,7 @@ private fun <T> DesktopWideNavigationScaffold(
                                         modifier = Modifier.size(48.dp),
                                     ) {
                                         Icon(
-                                            Icons.Filled.Menu,
+                                            Icons.Filled.Menu(),
                                             contentDescription = "Expand Sidebar",
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(24.dp),
@@ -435,7 +435,7 @@ private fun <T> DesktopWideNavigationScaffold(
                                     onClick = { onSelect(item.key) },
                                     icon = {
                                         Icon(
-                                            imageVector = if (selected) item.selectedIcon else item.icon,
+                                            imageVector = if (selected) item.selectedIcon() else item.icon(),
                                             contentDescription = item.label,
                                         )
                                     },
@@ -544,7 +544,7 @@ private fun <T> SlimNavigationBarContent(
                 onClick = { onSelect(item.key) },
                 icon = {
                     Icon(
-                        imageVector = if (selected) item.selectedIcon else item.icon,
+                        imageVector = if (selected) item.selectedIcon() else item.icon(),
                         contentDescription = item.label,
                     )
                 },
@@ -582,7 +582,7 @@ private fun <T> EditingSidebarNavItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            item.icon,
+            item.icon(),
             contentDescription = item.label,
             tint = if (item.visible) colorScheme.onSurface else colorScheme.onSurface.copy(alpha = 0.3f),
             modifier = Modifier.size(24.dp),

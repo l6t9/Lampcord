@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -60,15 +60,13 @@ fun ReactionsView(
     message: Message,
     messageStore: MessageStore = koinInject()
 ) {
-    val reactions = message.reactions ?: return
-    if (reactions.isEmpty()) return
-    
+    val reactions = message.reactions.orEmpty()
     var showReactionUsers by remember { mutableStateOf<MessageReaction?>(null) }
     var showAddReactionPicker by remember { mutableStateOf(false) }
 
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         androidx.compose.foundation.layout.FlowRow(
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = if (reactions.isEmpty()) 0.dp else 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -77,7 +75,7 @@ fun ReactionsView(
                 
                 Surface(
                     modifier = Modifier
-                        .height(28.dp)
+                        .height(32.dp)
                         .clip(RoundedCornerShape(8.dp)),
                     shape = RoundedCornerShape(8.dp),
                     color = if (isMe) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -93,7 +91,7 @@ fun ReactionsView(
                                     showReactionUsers = reaction
                                 }
                             )
-                            .padding(horizontal = 8.dp),
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -136,22 +134,7 @@ fun ReactionsView(
                 }
             }
 
-            Surface(
-                onClick = { showAddReactionPicker = true },
-                modifier = Modifier
-                    .size(width = 36.dp, height = 28.dp),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.AddReaction,
-                        contentDescription = stringResource(Res.string.add_reaction),
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+
         }
     }
 

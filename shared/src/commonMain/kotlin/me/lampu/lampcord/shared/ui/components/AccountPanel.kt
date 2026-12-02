@@ -36,7 +36,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -179,8 +179,8 @@ fun AccountPanel(
 
             val muteLabel = if (isMuted) "Unmute" else stringResource(Res.string.mute)
             val deafenLabel = if (isDeafened) "Undeafen" else stringResource(Res.string.deafen)
-            val muteIcon = if (isMuted) Icons.Filled.MicOff else Icons.Rounded.Mic
-            val deafenIcon = if (isDeafened) Icons.Filled.HeadsetOff else Icons.Rounded.Headphones
+            val muteIcon = if (isMuted) Icons.Filled.MicOff() else Icons.Rounded.Mic()
+            val deafenIcon = if (isDeafened) Icons.Filled.HeadsetOff() else Icons.Rounded.Headphones()
             val settingsLabel = stringResource(Res.string.settings)
 
             Row(
@@ -265,7 +265,7 @@ fun AccountPanel(
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
                                 Icon(
-                                    Icons.Rounded.ExpandMore,
+                                    Icons.Rounded.ExpandMore(),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
@@ -278,7 +278,7 @@ fun AccountPanel(
                     AccountVoiceToggle(muteIcon, muteLabel, active = isMuted, leading = true, onClick = voiceStore::toggleVoiceMute)
                     AccountVoiceToggle(deafenIcon, deafenLabel, active = isDeafened, leading = false, onClick = voiceStore::toggleVoiceDeaf)
                 }
-                AccountPanelButton(Icons.Rounded.Settings, settingsLabel) {
+                AccountPanelButton(Icons.Rounded.Settings(), settingsLabel) {
                     navigationStore.isSettingsVisible = true
                 }
             }
@@ -295,7 +295,7 @@ fun AccountPanel(
                         showStatusMenu = false
                         profileStore.showProfile(user.id, navigationStore.selectedGuild?.id, panelPosition)
                     },
-                    leadingIcon = { Icon(Icons.Rounded.Person, null) }
+                    leadingIcon = { Icon(Icons.Rounded.Person(), null) }
                 )
                 
                 DropdownMenuItem(
@@ -305,7 +305,7 @@ fun AccountPanel(
                         showStatusMenu = false
                         showCustomStatusDialog = true
                     },
-                    leadingIcon = { Icon(Icons.Rounded.Edit, null) }
+                    leadingIcon = { Icon(Icons.Rounded.Edit(), null) }
                 )
 
                 DropdownMenuItem(
@@ -315,7 +315,7 @@ fun AccountPanel(
                         showStatusMenu = false
                         showAccountPicker = true
                     },
-                    leadingIcon = { Icon(Icons.Rounded.Groups, null) }
+                    leadingIcon = { Icon(Icons.Rounded.Groups(), null) }
                 )
 
                 DropdownMenuItem(
@@ -325,7 +325,7 @@ fun AccountPanel(
                         showStatusMenu = false
                         navigationStore.isSettingsVisible = true
                     },
-                    leadingIcon = { Icon(Icons.Rounded.Settings, null) }
+                    leadingIcon = { Icon(Icons.Rounded.Settings(), null) }
                 )
                 
                 HorizontalDivider()
@@ -433,7 +433,7 @@ fun CustomStatusDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                Icons.Filled.Edit,
+                Icons.Filled.Edit(),
                 contentDescription = null,
                 modifier = Modifier.size(32.dp),
                 tint = MaterialTheme.colorScheme.primary

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,7 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
@@ -71,6 +72,8 @@ import me.lampu.lampcord.shared.state.VoiceStore
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.ui.components.chat.MessageItem
 import me.lampu.lampcord.shared.ui.icons.Icons
+import me.lampu.lampcord.shared.ui.theme.RequiemColors
+import me.lampu.lampcord.shared.utils.getPlatformName
 import org.koin.compose.koinInject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.minutes
@@ -244,6 +247,7 @@ fun ChatArea(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -266,7 +270,7 @@ fun ChatArea(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = if (themeBackgroundUrl.isNotEmpty()) themeBackgroundAlpha else 0.6f))
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = if (themeBackgroundUrl.isNotEmpty()) themeBackgroundAlpha else 0.6f))
             )
         }
 
@@ -284,12 +288,14 @@ fun ChatArea(
             } else messages
         }
 
+        val bottomInset = bottomContentPadding
+
         LazyColumn(
             state = scrollState,
             modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = bottomContentPadding),
-            reverseLayout = true
+                .fillMaxSize(),
+            reverseLayout = true,
+            contentPadding = PaddingValues(bottom = bottomInset)
         ) {
             itemsIndexed(
                 items = filteredMessages,
@@ -363,8 +369,8 @@ fun ChatArea(
                     ) {
                         Icon(
                             imageVector = when(navigationStore.selectedChannel?.type ?: 0) {
-                                1, 3 -> Icons.Rounded.AlternateEmail
-                                else -> Icons.Filled.Tag
+                                1, 3 -> Icons.Rounded.AlternateEmail()
+                                else -> Icons.Filled.Tag()
                             },
                             contentDescription = "",
                             modifier = Modifier
@@ -399,7 +405,7 @@ fun ChatArea(
                             onClick = { navigationStore.selectedChannel?.let { joinVoice(it, false) } },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.VolumeUp, null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp(), null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(Res.string.join_voice))
                         }
@@ -407,15 +413,14 @@ fun ChatArea(
                 }
             }
         }
-        VerticalScrollbar(
-            state = scrollState,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .padding(bottom = bottomContentPadding),
-            isVisible = isHovered || isMobile,
-            reverseLayout = true
-        )
+        if (!isMobile) {
+            VerticalScrollbar(
+                state = scrollState,
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                isVisible = isHovered,
+                reverseLayout = true
+            )
+        }
         if (unreadMessagesCount > 0 && isScrolledFromBottom) {
             Surface(
                 modifier = Modifier
@@ -437,7 +442,7 @@ fun ChatArea(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.ArrowDownward,
+                        imageVector = Icons.Filled.ArrowDownward(),
                         contentDescription = null,
                         modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.onPrimary
@@ -470,9 +475,17 @@ fun ChatArea(
                 },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = bottomContentPadding + 16.dp, end = 16.dp)
+                    .padding(end = 16.dp, bottom = bottomInset + 8.dp),
+                shape = RoundedCornerShape(16.dp),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
-                Icon(Icons.Filled.ArrowDownward, null)
+                me.lampu.lampcord.shared.ui.icons.PackIcon(
+                    assetName = "ArrowDownwardIcon",
+                    fallback = Icons.Filled.ArrowDownward(),
+                    contentDescription = "Jump to bottom",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             }
         }
     }
@@ -494,21 +507,20 @@ fun DateSeparator(timestamp: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 16.dp, horizontal = 16.dp),
+            .padding(vertical = 20.dp, horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
         Text(
             text = dateText,
-            modifier = Modifier.padding(horizontal = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
             ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
         )
-        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
     }
 }
 
@@ -517,19 +529,26 @@ fun UnreadSeparator() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp, horizontal = 16.dp),
+            .padding(vertical = 16.dp, horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-        Text(
-            text = "New Messages",
-            modifier = Modifier.padding(horizontal = 8.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-            ),
-            color = MaterialTheme.colorScheme.error
-        )
-        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error.copy(alpha = 0.75f))
+        Surface(
+            color = MaterialTheme.colorScheme.error,
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp)
+        ) {
+            Text(
+                text = "NEW",
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp
+                ),
+                color = MaterialTheme.colorScheme.onError
+            )
+        }
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error.copy(alpha = 0.75f))
     }
 }

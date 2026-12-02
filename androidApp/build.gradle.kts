@@ -8,6 +8,10 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// The old lampcord-ffi crate is gone. The Requiem core bridge is not wired up yet,
+// so mobile stays on the Kotlin gateway until the new FFI lands.
+val rustCoreEnabled = false
+
 android {
     namespace = "me.lampu.lampcord"
     compileSdk = 37
@@ -42,6 +46,8 @@ android {
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("boolean", "RUST_CORE", rustCoreEnabled.toString())
 
         ndk { abiFilters += (providers.gradleProperty("voiceAbis").orNull ?: "armeabi-v7a,arm64-v8a,x86,x86_64").split(",") }
         externalNativeBuild {
@@ -102,6 +108,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     sourceSets["main"].assets.directories.add(rootProject.layout.projectDirectory.dir("shared/src/commonMain/resources").asFile.path)

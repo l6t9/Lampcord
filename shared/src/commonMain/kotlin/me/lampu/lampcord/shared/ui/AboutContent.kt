@@ -24,7 +24,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -133,9 +133,9 @@ fun AboutContent(
         }
 
         val links = listOf(
-            Triple("Discord", "https://discord.gg/uHXJJzxSD8", Icons.Brand.Discord),
-            Triple("GitHub Repository", "https://github.com/l6t9/lampcord", Icons.Brand.Github),
-            Triple("License", "https://github.com/l6t9/lampcord/blob/main/LICENSE", Icons.Filled.Info)
+            Triple("Discord", "https://discord.gg/uHXJJzxSD8", Icons.Brand.Discord()),
+            Triple("GitHub Repository", "https://github.com/l6t9/lampcord", Icons.Brand.Github()),
+            Triple("License", "https://github.com/l6t9/lampcord/blob/main/LICENSE", Icons.Filled.Info())
         )
 
         AboutSection(
@@ -182,7 +182,7 @@ private fun AppHeaderCard(version: String) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Brand.Discord,
+                    Icons.Brand.Discord(),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(40.dp)
@@ -258,7 +258,7 @@ private fun LeadDeveloperCard(
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             ) {
-                Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.Favorite(), contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(text.supportDevelopment, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
             }
@@ -291,13 +291,13 @@ private fun DeveloperSocials(
                     ),
                     modifier = Modifier.weight(1f).height(48.dp),
                 ) {
-                    Icon(Icons.Rounded.Language, contentDescription = text.openWebsite)
+                    Icon(Icons.Rounded.Language(), contentDescription = text.openWebsite)
                 }
             },
             menuContent = { menuState ->
                 DropdownMenuItem(
                     modifier = Modifier.handCursor(),
-                    leadingIcon = { Icon(Icons.Rounded.Language, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Rounded.Language(), contentDescription = null) },
                     text = { Text(text.openWebsite) },
                     enabled = contributor.websiteUrl != null,
                     onClick = {
@@ -318,13 +318,13 @@ private fun DeveloperSocials(
                     ),
                     modifier = Modifier.weight(1f).height(48.dp),
                 ) {
-                    Icon(Icons.Brand.Github, contentDescription = text.openGithubProfile)
+                    Icon(Icons.Brand.Github(), contentDescription = text.openGithubProfile)
                 }
             },
             menuContent = { menuState ->
                 DropdownMenuItem(
                     modifier = Modifier.handCursor(),
-                    leadingIcon = { Icon(Icons.Brand.Github, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Brand.Github(), contentDescription = null) },
                     text = { Text(text.openGithubProfile) },
                     enabled = contributor.githubUrl != null,
                     onClick = {
@@ -409,7 +409,7 @@ private fun ContributorsSection(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Filled.Favorite,
+                                    Icons.Filled.Favorite(),
                                     contentDescription = "Sponsor",
                                     modifier = Modifier.size(20.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,

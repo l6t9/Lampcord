@@ -39,7 +39,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -356,7 +356,7 @@ private fun MediaPickerContent(
                                                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Filled.Check,
+                                                imageVector = Icons.Filled.Check(),
                                                 contentDescription = "Selected",
                                                 tint = Color.White,
                                                 modifier = Modifier
@@ -432,16 +432,16 @@ private fun MediaPickerContent(
                 2 -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Rounded.Devices, null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                            Icon(Icons.Rounded.Devices(), null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                             Spacer(Modifier.height(24.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 Button(onClick = {  }) {
-                                    Icon(Icons.Filled.PhotoCamera, null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Filled.PhotoCamera(), null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text("Take Photo")
                                 }
                                 Button(onClick = {  }) {
-                                    Icon(Icons.Filled.VideoCall, null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Filled.VideoCall(), null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text("Record Video")
                                 }
@@ -506,7 +506,7 @@ private fun MediaPickerContent(
                                 )
                                 if (pollAnswers.size > 2) {
                                     IconButton(onClick = { pollAnswers.removeAt(index) }) {
-                                        Icon(Icons.Filled.Close, null)
+                                        Icon(Icons.Filled.Close(), null)
                                     }
                                 }
                             }
@@ -514,7 +514,7 @@ private fun MediaPickerContent(
                         if (pollAnswers.size < 10) {
                             item {
                                 TextButton(onClick = { pollAnswers.add("") }) {
-                                    Icon(Icons.Filled.Add, null)
+                                    Icon(Icons.Filled.Add(), null)
                                     Spacer(Modifier.width(8.dp))
                                     Text("Add Choice")
                                 }
@@ -581,37 +581,37 @@ private fun MediaPickerTabs(
             FloatingToolbarDefaults.StandardFloatingActionButton(
                 onClick = onSystemPickerClick
             ) {
-                Icon(Icons.Filled.OpenInNew, "System File Picker")
+                Icon(Icons.Filled.OpenInNew(), "System File Picker")
             }
         },
         colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
         content = {
             PickerTabItem(
-                icon = Icons.Rounded.Image,
+                icon = Icons.Rounded.Image(),
                 label = "Images",
                 isSelected = selectedTab == 0,
                 onClick = { onTabSelected(0) }
             )
             PickerTabItem(
-                icon = Icons.Filled.Description,
+                icon = Icons.Filled.Description(),
                 label = "Files",
                 isSelected = selectedTab == 1,
                 onClick = { onTabSelected(1) }
             )
             PickerTabItem(
-                icon = Icons.Rounded.Devices,
+                icon = Icons.Rounded.Devices(),
                 label = "Camera",
                 isSelected = selectedTab == 2,
                 onClick = { onTabSelected(2) }
             )
             PickerTabItem(
-                icon = Icons.Filled.Tag,
+                icon = Icons.Filled.Tag(),
                 label = "Thread",
                 isSelected = selectedTab == 3,
                 onClick = { onTabSelected(3) }
             )
             PickerTabItem(
-                icon = Icons.Filled.BarChart,
+                icon = Icons.Filled.BarChart(),
                 label = "Poll",
                 isSelected = selectedTab == 4,
                 onClick = { onTabSelected(4) }
@@ -638,14 +638,12 @@ private fun FileItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val fileIcon = remember(file.name) {
-        when {
-            file.name.endsWith(".apk", true) -> Icons.Filled.Android
-            file.name.endsWith(".txt", true) -> Icons.Filled.Description
-            file.name.endsWith(".pdf", true) -> Icons.Filled.PictureAsPdf
-            file.name.endsWith(".zip", true) || file.name.endsWith(".rar", true) -> Icons.Filled.FolderZip
-            else -> Icons.Filled.Description
-        }
+    val fileIcon = when {
+        file.name.endsWith(".apk", true) -> Icons.Filled.Android()
+        file.name.endsWith(".txt", true) -> Icons.Filled.Description()
+        file.name.endsWith(".pdf", true) -> Icons.Filled.PictureAsPdf()
+        file.name.endsWith(".zip", true) || file.name.endsWith(".rar", true) -> Icons.Filled.FolderZip()
+        else -> Icons.Filled.Description()
     }
 
     Surface(
@@ -690,7 +688,7 @@ private fun FileItem(
 
             if (isSelected) {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    imageVector = Icons.Filled.Check(),
                     contentDescription = "Selected",
                     tint = MaterialTheme.colorScheme.primary
                 )

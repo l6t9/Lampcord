@@ -120,6 +120,5 @@ class CommandStore(
         availableCommands.clear()
         availableApplications.clear()
         resetSubCommand()
-        activeOptionName = null
     }
 }

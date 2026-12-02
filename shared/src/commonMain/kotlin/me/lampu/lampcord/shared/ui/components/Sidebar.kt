@@ -1,12 +1,21 @@
 package me.lampu.lampcord.shared.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -15,14 +24,23 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,7 +51,9 @@ import me.lampu.lampcord.shared.state.GuildStore
 import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.ui.components.guilds.GuildChannelList
 import me.lampu.lampcord.shared.ui.components.guilds.GuildRail
+import me.lampu.lampcord.shared.ui.components.guilds.JoinServerDialog
 import me.lampu.lampcord.shared.ui.icons.Icons
+import me.lampu.lampcord.shared.ui.theme.RequiemColors
 import me.lampu.lampcord.shared.utils.getPlatformName
 import org.koin.compose.koinInject
 
@@ -42,9 +62,51 @@ fun Sidebar(
     navigationStore: NavigationStore = koinInject(),
     voiceStore: VoiceStore = koinInject(),
     userStore: UserStore = koinInject(),
+    settingsStore: SettingsStore = koinInject(),
     modifier: Modifier = Modifier,
     showAccountPanel: Boolean = getPlatformName() != "android" && getPlatformName() != "ios"
 ) {
+
+    var showJoinDialog by remember { mutableStateOf(false) }
+    var showFabActions by remember { mutableStateOf(true) }
+    val fabNestedScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput) {
+                    when {
+                        available.y < -1f -> showFabActions = false
+                        available.y > 1f -> showFabActions = true
+                    }
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                // Overscrolling upwards means the list is at the top again.
+                if (source == NestedScrollSource.UserInput && available.y > 0f) {
+                    showFabActions = true
+                }
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(navigationStore.selectedGuild?.id, navigationStore.isFavoritesSelected) {
+        showFabActions = true
+    }
+    val guildStore: GuildStore = koinInject()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+
+    if (showJoinDialog) {
+        JoinServerDialog(
+            onDismiss = { showJoinDialog = false },
+            onJoined = { joined ->
+                guildStore.joinCompleted(joined)
+                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                showJoinDialog = false
+            }
+        )
+    }
 
     Column(
         modifier = modifier.fillMaxHeight(),
@@ -56,29 +118,67 @@ fun Sidebar(
         ) {
             Surface(
                 modifier = Modifier.fillMaxHeight().width(72.dp),
-                color = Color.Transparent,
+                color = MaterialTheme.colorScheme.background,
                 tonalElevation = 0.dp
             ) {
-                GuildRail()
+                Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                    GuildRail()
+                }
             }
 
-            Surface(
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.background)
             ) {
-                when {
-                    navigationStore.isFavoritesSelected && me.lampu.lampcord.shared.settings.Settings.shared.favoritesServerEnabled -> {
-                        FavoritesChannelList()
-                    }
-                    navigationStore.selectedGuild != null -> {
-                        GuildChannelList()
-                    }
-                    else -> {
-                        DMList()
+                Surface(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                    shape = RoundedCornerShape(topStart = 24.dp),
+                    color = if (isSystemInDarkTheme()) {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    tonalElevation = 0.dp
+                ) {
+                    Box(Modifier.fillMaxSize().nestedScroll(fabNestedScroll)) {
+                        when {
+                            navigationStore.isFavoritesSelected && me.lampu.lampcord.shared.settings.Settings.shared.favoritesServerEnabled -> {
+                                FavoritesChannelList()
+                            }
+                            navigationStore.selectedGuild != null -> {
+                                GuildChannelList()
+                            }
+                            else -> {
+                                DMList()
+                            }
+                        }
+
+                        // Metrolist-style floating actions: a small secondary FAB
+                        // above the main one, bottom-end of the channel list.
+                        val fabBottom = when {
+                            showAccountPanel -> 16.dp
+                            settingsStore.useYouBar -> 88.dp
+                            // M3E navigation bar is 80dp tall plus the nav inset
+                            // (added by navigationBarsPadding below).
+                            else -> 96.dp
+                        }
+                        val showGuildActions = navigationStore.selectedGuild != null ||
+                            navigationStore.isFavoritesSelected
+                        ChannelListFabActions(
+                            visible = showFabActions && showGuildActions,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .navigationBarsPadding()
+                                .padding(end = 16.dp, bottom = fabBottom),
+                            onDiscover = {
+                                uriHandler.openUri("https://discord.com/guild-discovery")
+                            },
+                            onAddServer = { showJoinDialog = true }
+                        )
                     }
                 }
             }
@@ -149,7 +249,7 @@ fun SidebarVoicePanel(
                     modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.CallEnd, "Disconnect", modifier = Modifier.size(20.dp))
+                        Icon(Icons.Filled.CallEnd(), "Disconnect", modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -159,10 +259,10 @@ fun SidebarVoicePanel(
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 // Sending camera and screen video is not implemented yet; only receiving is.
-                VoicePanelButton(Icons.Filled.Videocam, "Turn on camera", position = GroupPosition.First, enabled = false) {}
-                VoicePanelButton(Icons.Filled.ScreenShare, "Share your screen", position = GroupPosition.Middle, enabled = false) {}
+                VoicePanelButton(Icons.Filled.Videocam(), "Turn on camera", position = GroupPosition.First, enabled = false) {}
+                VoicePanelButton(Icons.Filled.ScreenShare(), "Share your screen", position = GroupPosition.Middle, enabled = false) {}
                 VoicePanelButton(
-                    Icons.Filled.GraphicEq,
+                    Icons.Filled.GraphicEq(),
                     if (settingsStore.noiseCancellation) "Turn off noise suppression" else "Turn on noise suppression",
                     position = GroupPosition.Last,
                     checked = settingsStore.noiseCancellation
@@ -205,6 +305,51 @@ private fun RowScope.VoicePanelButton(
                 modifier = Modifier.size(18.dp),
                 tint = if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f)
             )
+        }
+    }
+}
+
+@Composable
+private fun ChannelListFabActions(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    onDiscover: () -> Unit,
+    onAddServer: () -> Unit
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn() + slideInVertically { it / 2 },
+        exit = fadeOut() + slideOutVertically { it / 2 },
+        modifier = modifier
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.End
+        ) {
+            SmallFloatingActionButton(
+                onClick = onDiscover,
+                shape = RoundedCornerShape(8.dp),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                me.lampu.lampcord.shared.ui.icons.PackIcon(
+                    assetName = "CompassIcon",
+                    fallback = me.lampu.lampcord.shared.ui.icons.IconsDiscord.Compass(),
+                    contentDescription = "Discover",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            FloatingActionButton(
+                onClick = onAddServer,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                me.lampu.lampcord.shared.ui.icons.PackIcon(
+                    assetName = "PlusLargeIcon",
+                    fallback = Icons.Rounded.Add(),
+                    contentDescription = "Add a Server",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
         }
     }
 }

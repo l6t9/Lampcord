@@ -29,6 +29,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -632,12 +633,24 @@ fun ChatInputBar(
                     minimumInsetPx = with(density) { 16.dp.toPx() }
                 )
                 val inputBottomPadding = with(density) { bottomInsetPx.toDp() }
+                val imeBottom = with(density) { WindowInsets.ime.getBottom(density).toDp() }
+                val navBottomDp = with(density) { navigationBottom.toDp() }
+                // Floating composer: nothing but the navigation-bar inset when
+                // idle; rides on top of the system keyboard or custom picker.
+                val mobileFloatingBottom = if (customPickerVisible) {
+                    keyboardSheetMinHeight
+                } else if (imeBottom > 0.dp) {
+                    imeBottom
+                } else {
+                    navBottomDp
+                }
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Surface(
                         color = Color.Transparent,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = inputBottomPadding)
+                            .padding(horizontal = if (isMobileView) 4.dp else 0.dp)
+                            .padding(bottom = if (isMobileView) mobileFloatingBottom else inputBottomPadding)
                     ) {
                         Column {
                         TypingIndicator()
@@ -687,7 +700,7 @@ fun ChatInputBar(
                                                 onClick = { messageStore.pendingFiles.removeAt(index) },
                                                 modifier = Modifier.align(Alignment.TopEnd).size(24.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape)
                                             ) {
-                                                Icon(Icons.Filled.Close, null, modifier = Modifier.size(16.dp), tint = Color.White)
+                                                Icon(Icons.Filled.Close(), null, modifier = Modifier.size(16.dp), tint = Color.White)
                                             }
                                         }
                                     }
@@ -725,18 +738,17 @@ fun ChatInputBar(
                             val uploadVisible = !settings.chatboxHideUploadButton && messageStore.editingMessage == null && canSend
                             val voiceVisible = !settings.chatboxHideVoiceButton &&
                                 messageStore.editingMessage == null &&
-                                showCollapsibleItems &&
                                 canSend &&
                                 getPlatformName() == "android"
 
-                            val composerActionSize = if (isMobileView) 40.dp else buttonSize
-                            val composerAttachSize = if (isMobileView) 44.dp else buttonSize
-                            val composerSendSize = if (isMobileView) 40.dp else buttonSize
-                            val composerIconSize = if (isMobileView) 24.dp else iconSize
-                            val composerAttachIconSize = if (isMobileView) 28.dp else iconSize
-                            val composerMinHeight = if (isMobileView) 60.dp else 48.dp * chatboxFontSize
+                            val composerActionSize = if (isMobileView) 32.dp else buttonSize
+                            val composerAttachSize = if (isMobileView) 32.dp else buttonSize
+                            val composerSendSize = if (isMobileView) 32.dp else buttonSize
+                            val composerIconSize = if (isMobileView) 20.dp else iconSize
+                            val composerAttachIconSize = if (isMobileView) 20.dp else iconSize
+                            val composerMinHeight = if (isMobileView) 54.dp else 48.dp * chatboxFontSize
                             val composerHorizontalPadding = if (isMobileView) 12.dp else 4.dp
-                            val composerVerticalPadding = if (isMobileView) 8.dp else 0.dp
+                            val composerVerticalPadding = if (isMobileView) 10.dp else 0.dp
                             val composerGap = if (isMobileView) 8.dp else 4.dp
                             val composerBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(
                                 alpha = if (isSystemInDarkTheme()) 0.04f else 0.2f
@@ -797,15 +809,15 @@ fun ChatInputBar(
                                 bottomEnd = composerRadius
                             )
                             val composerSurfaceColor = if (hasFrostedBackdrop) {
-                                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f)
+                                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.86f)
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                MaterialTheme.colorScheme.surfaceContainer
                             }
                             Surface(
                                 shape = RoundedCornerShape(composerRadius),
                                 border = BorderStroke(1.dp, composerBorderColor),
                                 color = composerSurfaceColor,
-                                shadowElevation = if (isMobileView) 8.dp else 0.dp,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier
                                     .weight(1f)
                                     .animateContentSize(
@@ -903,7 +915,7 @@ fun ChatInputBar(
                                                     },
                                                     modifier = Modifier.size(24.dp)
                                                 ) {
-                                                    Icon(Icons.Filled.Cancel, null, modifier = Modifier.size(16.dp))
+                                                    Icon(Icons.Filled.Close(), null, modifier = Modifier.size(16.dp))
                                                 }
                                             }
                                         }
@@ -954,9 +966,11 @@ fun ChatInputBar(
                                                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Add,
+                                                me.lampu.lampcord.shared.ui.icons.PackIcon(
+                                                    assetName = "PlusLargeIcon",
+                                                    fallback = Icons.Filled.Add(),
                                                     contentDescription = stringResource(Res.string.add),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.size(composerAttachIconSize)
                                                 )
                                             }
@@ -1132,7 +1146,7 @@ fun ChatInputBar(
                                                 modifier = Modifier.size(composerActionSize)
                                             ) {
                                                 Icon(
-                                                    imageVector = if (silentTypingEnabled) Icons.Filled.KeyboardOff else Icons.Filled.Keyboard,
+                                                    imageVector = if (silentTypingEnabled) Icons.Filled.KeyboardOff() else Icons.Filled.Keyboard(),
                                                     contentDescription = if (silentTypingEnabled) "Silent typing enabled" else "Silent typing disabled",
                                                     modifier = Modifier.size(composerIconSize),
                                                     tint = if (silentTypingEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1163,8 +1177,9 @@ fun ChatInputBar(
                                                 },
                                                 modifier = Modifier.size(composerActionSize)
                                             ) {
-                                                Icon(
-                                                    imageVector = if (showKeyboardIcon) Icons.Filled.Keyboard else Icons.Filled.SentimentSatisfied,
+                                                me.lampu.lampcord.shared.ui.icons.PackIcon(
+                                                    assetName = if (showKeyboardIcon) "KeyboardIcon" else "EmojiSlightlySmilingFaceIcon",
+                                                    fallback = if (showKeyboardIcon) Icons.Filled.Keyboard() else Icons.Filled.SentimentSatisfied(),
                                                     contentDescription = if (showKeyboardIcon) "Switch to keyboard" else "Emojis",
                                                     modifier = Modifier.size(composerIconSize),
                                                     tint = if (navigationStore.isEmojiPickerVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1191,17 +1206,29 @@ fun ChatInputBar(
                                             voiceVisible -> ComposerTrailingAction.VOICE
                                             else -> null
                                         }
+                                        // TSX send slot: expands with the bounce spring
+                                        // (mass .5, damping 13, stiffness 400).
                                         val trailingWidth by animateDpAsState(
                                             targetValue = when (trailingAction) {
                                                 ComposerTrailingAction.SEND -> composerSendSize
                                                 ComposerTrailingAction.VOICE -> composerActionSize
                                                 null -> 0.dp
                                             },
-                                            animationSpec = if (reduceMotion) snap() else tween(
-                                                durationMillis = 100,
-                                                easing = ComposerEasing
-                                            ),
+                                            animationSpec = if (reduceMotion) snap() else
+                                                androidx.compose.animation.core.spring(
+                                                    dampingRatio = 0.46f,
+                                                    stiffness = 400f
+                                                ),
                                             label = "ComposerTrailingWidth"
+                                        )
+                                        val sendScale by androidx.compose.animation.core.animateFloatAsState(
+                                            targetValue = if (trailingAction == ComposerTrailingAction.SEND) 1f else 0f,
+                                            animationSpec = if (reduceMotion) snap() else
+                                                androidx.compose.animation.core.spring(
+                                                    dampingRatio = 0.46f,
+                                                    stiffness = 400f
+                                                ),
+                                            label = "ComposerSendScale"
                                         )
                                         if (trailingAction != null) {
                                             Box(
@@ -1210,49 +1237,40 @@ fun ChatInputBar(
                                                     .height(composerSendSize),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                AnimatedContent(
-                                                    targetState = trailingAction,
-                                                    transitionSpec = {
-                                                        if (reduceMotion) {
-                                                            (EnterTransition.None togetherWith ExitTransition.None)
-                                                                .using(SizeTransform(clip = false))
-                                                        } else {
-                                                            (
-                                                                composerEnterTransition(
-                                                                    reduceMotion = false,
-                                                                    delayMillis = if (targetState == ComposerTrailingAction.VOICE) 50 else 0
-                                                                ) togetherWith composerExitTransition(false)
-                                                                ).using(SizeTransform(clip = false))
-                                                        }
-                                                    },
-                                                    label = "ComposerTrailingAction"
-                                                ) { action ->
-                                                    when (action) {
-                                                        ComposerTrailingAction.SEND -> FilledIconButton(
-                                                            onClick = ::onSendClick,
-                                                            enabled = canSend &&
-                                                                textFieldState.text.length <= maxMessageLength &&
-                                                                (commandStore.activeCommand == null || commandStore.isCommandValid()),
-                                                            colors = IconButtonDefaults.filledIconButtonColors(
-                                                                containerColor = MaterialTheme.colorScheme.primary,
-                                                                contentColor = MaterialTheme.colorScheme.onPrimary
-                                                            ),
-                                                            modifier = Modifier.size(composerSendSize)
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Rounded.Send,
-                                                                contentDescription = stringResource(Res.string.send),
-                                                                modifier = Modifier.size(composerIconSize)
-                                                            )
-                                                        }
-
-                                                        ComposerTrailingAction.VOICE -> VoiceMessageRecorder(
-                                                            enabled = true,
-                                                            buttonSize = composerActionSize,
-                                                            iconSize = composerIconSize,
-                                                            onRecordingReady = { messageStore.pendingFiles.add(it) }
+                                                when (trailingAction) {
+                                                    ComposerTrailingAction.SEND -> FilledIconButton(
+                                                        onClick = ::onSendClick,
+                                                        enabled = canSend &&
+                                                            textFieldState.text.length <= maxMessageLength &&
+                                                            (commandStore.activeCommand == null || commandStore.isCommandValid()),
+                                                        colors = IconButtonDefaults.filledIconButtonColors(
+                                                            containerColor = MaterialTheme.colorScheme.primary,
+                                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                                        ),
+                                                        modifier = Modifier
+                                                            .size(composerSendSize)
+                                                            .graphicsLayer {
+                                                                scaleX = sendScale
+                                                                scaleY = sendScale
+                                                                alpha = sendScale
+                                                            },
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) {
+                                                        me.lampu.lampcord.shared.ui.icons.PackIcon(
+                                                            assetName = "SendMessageIcon",
+                                                            fallback = Icons.Rounded.Send(),
+                                                            contentDescription = stringResource(Res.string.send),
+                                                            tint = MaterialTheme.colorScheme.onPrimary,
+                                                            modifier = Modifier.size(composerIconSize)
                                                         )
                                                     }
+
+                                                    ComposerTrailingAction.VOICE -> VoiceMessageRecorder(
+                                                        enabled = true,
+                                                        buttonSize = composerActionSize,
+                                                        iconSize = composerIconSize,
+                                                        onRecordingReady = { messageStore.pendingFiles.add(it) }
+                                                    )
                                                 }
                                             }
                                         }
@@ -1294,12 +1312,12 @@ fun ChatInputBar(
             textFieldState
         ) {
             if (isMobileView && canSend && !isDesktopTarget && navigationStore.isCustomKeyboardPickerVisible) {
-                customKeyboardPortal.content = { _: Boolean ->
+                customKeyboardPortal.content = { expanded: Boolean ->
                     if (navigationStore.isEmojiPickerVisible) {
                         EmojiPicker(
                             modifier = Modifier.fillMaxWidth(),
                             fillAvailableHeight = true,
-                            scrollEnabled = true,
+                            scrollEnabled = expanded,
                             onSwitchToKeyboard = ::switchToSystemKeyboard,
                             onSearchFocused = {
                                 expressionSheetState.expand()
@@ -1313,7 +1331,7 @@ fun ChatInputBar(
                     } else {
                         MediaPicker(
                             onDismiss = { navigationStore.closeCustomKeyboardPicker() },
-                            sheetExpanded = true
+                            sheetExpanded = expanded
                         )
                     }
                 }

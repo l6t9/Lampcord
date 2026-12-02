@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -98,7 +98,7 @@ fun AccountPicker(
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
-                Icon(Icons.Filled.Add, null, modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.Add(), null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(12.dp))
                 Text("Add Account", style = MaterialTheme.typography.labelLarge)
             }

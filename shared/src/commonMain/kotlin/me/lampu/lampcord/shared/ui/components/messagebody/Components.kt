@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -225,7 +226,7 @@ private fun ComponentButton(component: MessageComponent) {
                 }
             }
             component.label?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
-            if (isLink) { Icon(Icons.AutoMirrored.Filled.OpenInNew, null, modifier = Modifier.size(14.dp)) }
+            if (isLink) { Icon(Icons.AutoMirrored.Filled.OpenInNew(), null, modifier = Modifier.size(14.dp)) }
         }
     }
 }
@@ -248,7 +249,7 @@ fun SelectMenuView(component: MessageComponent) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Icon(imageVector = Icons.Filled.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(imageVector = Icons.Filled.ExpandMore(), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

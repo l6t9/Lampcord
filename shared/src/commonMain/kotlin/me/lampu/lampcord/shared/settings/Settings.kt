@@ -11,13 +11,16 @@ class Settings(private val settings: KmpSettings) {
     var discordToken by preference("discord_token", "")
     var installationId by preference("installation_id", "")
     var savedAccountsJson by preference("saved_accounts", "[]")
+    var rustCoreSecrets by preference("rust_core_secrets", "")
     var language by preference("language", me.lampu.lampcord.shared.i18n.LANGUAGE_SYSTEM)
     var pureBlack by preferenceBoolean("pure_black", false)
     var themeMode by preferenceEnum("theme_mode", ThemeMode.AUTO)
+    var discordThemeVariant by preferenceEnum("discord_theme_variant", DiscordThemeVariant.DARK)
     var themePaletteStyle by preferenceEnum("theme_palette_style", ThemePaletteStyle.TONAL_SPOT)
     var appFont by preferenceEnum("app_font", FontOption.SYSTEM)
-    var accentColor by preference("accent_color", "#6750A4")
+    var accentColor by preference("accent_color", "#5865F2")
     var materialYou by preferenceBoolean("material_you", true)
+    var iconPack by preferenceEnum("icon_pack", IconPack.MATERIAL)
     var showHiddenChannels by preferenceBoolean("show_hidden_channels", false)
     var syncAppearance by preferenceBoolean("sync_appearance", true)
     var fontScale by preferenceFloat("font_scale", 1.0f)
@@ -27,14 +30,14 @@ class Settings(private val settings: KmpSettings) {
     var activeThemeJson by preference("active_theme_json", "")
     var installedThemesJson by preference("installed_themes_json", "[]")
     var searchHistoryJson by preference("search_history", "[]")
+    var openGuildFolders by preference("open_guild_folders", "")
     var tapTap by preferenceEnum("taptap_action", TapTapAction.REPLY_OR_EDIT)
     var tapTapEmoji by preference("taptap_emoji", "")
 
     var chatGestures by preferenceEnum("chat_gestures", ChatGestures.SWIPE_TO_MEMBERS)
     var swipeToReplyEnabled by preferenceBoolean("swipe_to_reply_enabled", false)
     var animateStickers by preferenceEnum("animate_stickers", StickerAnimation.ALWAYS)
-    var panelAnimation by preferenceEnum("panel_animation", PanelAnimation.MINIMAL)
-    var panelType by preferenceEnum("panel_type", PanelType.CENTER)
+    var panelType by preferenceEnum("panel_type", PanelType.OVERLAPPING)
     var reduceMotion by preferenceBoolean("reduce_motion", false)
     var marqueeText by preferenceBoolean("marquee_text", false)
 
@@ -53,7 +56,7 @@ class Settings(private val settings: KmpSettings) {
     var chatboxHeight by preferenceInt("chatbox_height", 40)
     var chatboxHideUploadButton by preferenceBoolean("chatbox_hide_upload_button", false)
     var chatboxHideEmojiButton by preferenceBoolean("chatbox_hide_emoji_button", false)
-    var chatboxHideVoiceButton by preferenceBoolean("chatbox_hide_voice_button", true)
+    var chatboxHideVoiceButton by preferenceBoolean("chatbox_hide_voice_button", false)
     var mobileShowChannelListButton by preferenceBoolean("mobile_show_channel_list_button", true)
     var mobileShowMemberListButton by preferenceBoolean("mobile_show_member_list_button", true)
     var chatboxFontSize by preferenceFloat("chatbox_font_size", 1.0f)
@@ -102,11 +105,12 @@ class Settings(private val settings: KmpSettings) {
     var userBg by preferenceBoolean("user_bg", false)
     var userPfp by preferenceBoolean("user_pfp", false)
     var checkForUpdates by preferenceBoolean("check_for_updates", true)
+    var lastAnnouncedUpdateVersion by preference("last_announced_update_version", "")
     var updateNotifications by preferenceBoolean("update_notifications", true)
     var hideNavLabels by preferenceBoolean("hide_nav_labels", false)
-    var showChatSearch by preferenceBoolean("show_chat_search", false)
+    var showChatSearch by preferenceBoolean("show_chat_search", true)
     var showChatPins by preferenceBoolean("show_chat_pins", false)
-    var showCallButton by preferenceBoolean("show_call_button", true)
+    var showCallButton by preferenceBoolean("show_call_button", false)
     var showNavHome by preferenceBoolean("show_nav_home", true)
     var showNavDm by preferenceBoolean("show_nav_dm", false)
     var showNavFriends by preferenceBoolean("show_nav_friends", true)
@@ -126,11 +130,37 @@ class Settings(private val settings: KmpSettings) {
     var voiceInputVolume by preferenceFloat("voice_input_volume", 1.0f)
     var voiceOutputVolume by preferenceFloat("voice_output_volume", 1.0f)
     var httpProxyUrl by preference("http_proxy_url", "")
+    var requiemThemeMigrated by preferenceBoolean("requiem_theme_migrated", false)
+    var discordThemeMigrated by preferenceBoolean("discord_theme_migrated", false)
 
     init {
         if (!settings.hasKey("swipe_to_reply_enabled")) {
             swipeToReplyEnabled = chatGestures == ChatGestures.SWIPE_TO_REPLY
         }
+        if (!requiemThemeMigrated) {
+            requiemThemeMigrated = true
+        }
+        if (!discordThemeMigrated) {
+            // Migrate from old M3E/Requiem-default setup to Discord-variant system.
+            if (settings.hasKey("theme_palette_style") || !settings.hasKey("discord_theme_variant")) {
+                discordThemeVariant = when {
+                    pureBlack -> DiscordThemeVariant.ONYX
+                    themeMode == ThemeMode.LIGHT -> DiscordThemeVariant.LIGHT
+                    else -> DiscordThemeVariant.DARK
+                }
+            }
+            discordThemeMigrated = true
+        }
+    }
+
+    fun isGuildFolderOpen(key: String): Boolean =
+        openGuildFolders.split(';').any { it == key }
+
+    fun setGuildFolderOpen(key: String, open: Boolean) {
+        if (key.isBlank()) return
+        val folders = openGuildFolders.split(';').filter { it.isNotEmpty() }.toMutableSet()
+        if (open) folders.add(key) else folders.remove(key)
+        openGuildFolders = folders.joinToString(";")
     }
 
     fun getLastChannel(guildId: String): String? {

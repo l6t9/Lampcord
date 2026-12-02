@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -65,7 +65,7 @@ fun FolderSettingsDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Filled.FolderOpen,
+                imageVector = Icons.Filled.FolderOpen(),
                 contentDescription = null,
                 modifier = Modifier.size(32.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -111,7 +111,7 @@ fun FolderSettingsDialog(
                     ) {
                         if (selectedColor == null) {
                             Icon(
-                                imageVector = Icons.Filled.Close,
+                                imageVector = Icons.Filled.Close(),
                                 contentDescription = "No color",
                                 modifier = Modifier.padding(6.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -128,7 +128,7 @@ fun FolderSettingsDialog(
                         ) {
                             if (selectedColor == color) {
                                 Icon(
-                                    imageVector = Icons.Filled.Check,
+                                    imageVector = Icons.Filled.Check(),
                                     contentDescription = null,
                                     modifier = Modifier.padding(6.dp),
                                     tint = Color.White

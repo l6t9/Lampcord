@@ -18,6 +18,9 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -36,7 +39,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -71,16 +74,16 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.SessionManager
 import me.lampu.lampcord.shared.state.UserStore
 import me.lampu.lampcord.shared.settings.Settings
-import me.lampu.lampcord.shared.ui.animation.PhoenixPageTransitions
 import me.lampu.lampcord.shared.ui.components.settings.Material3SettingsGroup
 import me.lampu.lampcord.shared.ui.components.settings.Material3SettingsItem
-import me.lampu.lampcord.shared.ui.components.settings.connectedSettingsShape
+import me.lampu.lampcord.shared.ui.components.settings.navigationSettingsItem
 import me.lampu.lampcord.shared.ui.components.settings.SettingsSearchDestination
 import me.lampu.lampcord.shared.ui.components.settings.SettingsSearchEntry
 import me.lampu.lampcord.shared.ui.components.settings.SettingsOverlayFrame
@@ -92,6 +95,8 @@ import me.lampu.lampcord.shared.ui.settings.AccountSettingsContent
 import me.lampu.lampcord.shared.ui.settings.AdditionalSettingsContent
 import me.lampu.lampcord.shared.ui.settings.AdvancedSettingsContent
 import me.lampu.lampcord.shared.ui.settings.AppearanceSettingsContent
+import me.lampu.lampcord.shared.ui.settings.ThemeSettingsContent
+import me.lampu.lampcord.shared.ui.settings.ThemeSettingsPanel
 import me.lampu.lampcord.shared.ui.settings.ChatSettingsContent
 import me.lampu.lampcord.shared.ui.settings.ConnectionsSettingsContent
 import me.lampu.lampcord.shared.ui.settings.DevicesSettingsContent
@@ -100,7 +105,6 @@ import me.lampu.lampcord.shared.ui.settings.NotificationsSettingsContent
 import me.lampu.lampcord.shared.ui.settings.PrivacySettingsContent
 import me.lampu.lampcord.shared.ui.settings.ProfileSettingsContent
 import me.lampu.lampcord.shared.ui.settings.ThemeEditorScreen
-import me.lampu.lampcord.shared.ui.settings.ThemeSettingsContent
 import me.lampu.lampcord.shared.ui.settings.UpdatesContent
 import me.lampu.lampcord.shared.ui.settings.VoiceSettingsContent
 import me.lampu.lampcord.shared.ui.settings.DebugLogScreen
@@ -117,30 +121,23 @@ import me.lampu.lampcord.shared.generated.resources.user_settings_confirm_logout
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-enum class SettingsSection(val title: String, val icon: ImageVector, val selectedIcon: ImageVector) {
-    ACCOUNT("Account", Icons.Rounded.AccountCircle, Icons.Filled.AccountCircle),
-    PROFILES("Profiles", Icons.Rounded.Person, Icons.Filled.Person),
-    PRIVACY("Privacy & Safety", Icons.Rounded.Security, Icons.Filled.Security),
-    CONNECTIONS("Connections", Icons.Rounded.Link, Icons.Filled.Link),
-    DEVICES("Devices", Icons.Rounded.Tv, Icons.Filled.Tv),
-    APPEARANCE("Appearance", Icons.Rounded.Palette, Icons.Filled.Palette),
-    ACCESSIBILITY("Accessibility", Icons.Rounded.Accessibility, Icons.Filled.Accessibility),
-    LANGUAGE("Language", Icons.Rounded.Language, Icons.Filled.Language),
-    VOICE_VIDEO("Voice & Video", Icons.Rounded.Mic, Icons.Filled.Mic),
-    CHAT("Chat", Icons.Rounded.Forum, Icons.Filled.Forum),
-    NOTIFICATIONS("Notifications", Icons.Rounded.Notifications, Icons.Filled.Notifications),
-    ADVANCED("Advanced", Icons.Rounded.Tune, Icons.Filled.Tune),
-    ADDITIONAL("Additional", Icons.Rounded.AutoAwesome, Icons.Filled.AutoAwesome),
-    UPDATES("Updates", Icons.Rounded.Refresh, Icons.Filled.Refresh),
-    ABOUT("About", Icons.Rounded.Info, Icons.Filled.Info),
+enum class SettingsSection(val title: String, val icon: @Composable () -> ImageVector, val selectedIcon: @Composable () -> ImageVector) {
+    ACCOUNT("Account", { Icons.Rounded.AccountCircle() }, { Icons.Filled.AccountCircle() }),
+    PROFILES("Profiles", { Icons.Rounded.Person() }, { Icons.Filled.Person() }),
+    PRIVACY("Privacy & Safety", { Icons.Rounded.Security() }, { Icons.Filled.Security() }),
+    CONNECTIONS("Connections", { Icons.Rounded.Link() }, { Icons.Filled.Link() }),
+    DEVICES("Devices", { Icons.Rounded.Tv() }, { Icons.Filled.Tv() }),
+    APPEARANCE("Appearance", { Icons.Rounded.Palette() }, { Icons.Filled.Palette() }),
+    ACCESSIBILITY("Accessibility", { Icons.Rounded.Accessibility() }, { Icons.Filled.Accessibility() }),
+    LANGUAGE("Language", { Icons.Rounded.Language() }, { Icons.Filled.Language() }),
+    VOICE_VIDEO("Voice & Video", { Icons.Rounded.Mic() }, { Icons.Filled.Mic() }),
+    CHAT("Chat", { Icons.Rounded.Forum() }, { Icons.Filled.Forum() }),
+    NOTIFICATIONS("Notifications", { Icons.Rounded.Notifications() }, { Icons.Filled.Notifications() }),
+    ADVANCED("Advanced", { Icons.Rounded.Tune() }, { Icons.Filled.Tune() }),
+    ADDITIONAL("Additional", { Icons.Rounded.AutoAwesome() }, { Icons.Filled.AutoAwesome() }),
+    UPDATES("Updates", { Icons.Rounded.Refresh() }, { Icons.Filled.Refresh() }),
+    ABOUT("About", { Icons.Rounded.Info() }, { Icons.Filled.Info() }),
 }
-
-private fun settingsPageRank(page: String): Int =
-    when (page) {
-        "editor" -> 100
-        "theme", "logs" -> 50
-        else -> SettingsSection.entries.firstOrNull { it.name == page }?.ordinal ?: 0
-    }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -170,7 +167,8 @@ fun SettingsScreen(
     val reduceMotion = Settings.shared.reduceMotion
 
     var selectedCategory by remember { mutableStateOf<SettingsSection?>(null) }
-    var showThemer by remember { mutableStateOf(false) }
+
+    var showTheme by remember { mutableStateOf(false) }
     var editingThemeJson by remember { mutableStateOf<String?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showLogoutConfirmation by remember { mutableStateOf(false) }
@@ -183,7 +181,7 @@ fun SettingsScreen(
         searchQuery = ""
         selectedCategory = null
         showDebugLogs = false
-        showThemer = false
+        showTheme = false
         editingThemeJson = null
         onDismiss()
     }
@@ -193,7 +191,7 @@ fun SettingsScreen(
             when {
                 showDebugLogs -> showDebugLogs = false
                 editingThemeJson != null -> editingThemeJson = null
-                showThemer -> showThemer = false
+                showTheme -> showTheme = false
                 searchQuery.isNotEmpty() -> searchQuery = ""
                 selectedCategory != null -> selectedCategory = null
                 else -> dismissSettings()
@@ -208,7 +206,7 @@ fun SettingsScreen(
             onDismissRequest = { showLogoutConfirmation = false },
             icon = {
                 Icon(
-                    Icons.Filled.Logout,
+                    Icons.Filled.Logout(),
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
                     tint = MaterialTheme.colorScheme.error
@@ -304,7 +302,7 @@ fun SettingsScreen(
             if (isCompact) {
                 onNavigateToTheming()
             } else {
-                showThemer = true
+                showTheme = true
             }
         }
 
@@ -336,25 +334,29 @@ fun SettingsScreen(
                 SettingsSearchDestination.VoiceVideo -> onNavigateToVoice()
                 SettingsSearchDestination.Notifications -> onNavigateToNotifications()
                 SettingsSearchDestination.Advanced -> onNavigateToAdvanced()
-                SettingsSearchDestination.Theming -> finalOnNavigateToTheming()
                 SettingsSearchDestination.Logout -> showLogoutConfirmation = true
             }
         }
 
         if (isCompact) {
+            val quickSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+            val quickEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+
             AnimatedContent(
                 targetState = showDebugLogs,
                 modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
                 transitionSpec = {
-                    val transition =
-                        if (reduceMotion) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else if (targetState) {
-                            PhoenixPageTransitions.pushEnter() togetherWith PhoenixPageTransitions.pushExit()
-                        } else {
-                            PhoenixPageTransitions.popEnter() togetherWith PhoenixPageTransitions.popExit()
-                        }
-                    transition.using(SizeTransform(clip = false) { _, _ -> tween(0) })
+                    if (reduceMotion) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else if (targetState) {
+                        (fadeIn(quickEffectsSpec) + slideInHorizontally(quickSpatialSpec) { it / 8 }).togetherWith(
+                            fadeOut(quickEffectsSpec) + slideOutHorizontally(quickSpatialSpec) { -it / 8 }
+                        )
+                    } else {
+                        (fadeIn(quickEffectsSpec) + slideInHorizontally(quickSpatialSpec) { -it / 8 }).togetherWith(
+                            fadeOut(quickEffectsSpec) + slideOutHorizontally(quickSpatialSpec) { it / 8 }
+                        )
+                    }.using(SizeTransform(clip = false) { _, _ -> tween(0) })
                 },
                 label = "SettingsTransition"
             ) { showLogs ->
@@ -364,25 +366,25 @@ fun SettingsScreen(
                     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
                     Scaffold(
                         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        containerColor = MaterialTheme.colorScheme.background,
                         contentWindowInsets = WindowInsets(0),
                         topBar = {
                             LargeTopAppBar(
                                 title = { Text(stringResource(Res.string.settings)) },
                                 navigationIcon = {
                                     IconButton(onClick = dismissSettings) {
-                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.back))
+                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack(), contentDescription = stringResource(Res.string.back))
                                     }
                                 },
                                 colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    containerColor = MaterialTheme.colorScheme.background,
                                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                                 ),
                                 windowInsets = TopAppBarDefaults.windowInsets,
                                 actions = {
                                     Box {
                                         IconButton(onClick = { showOptionsMenu = true }) {
-                                            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(Res.string.more_options))
+                                            Icon(Icons.Rounded.MoreVert(), contentDescription = stringResource(Res.string.more_options))
                                         }
                                         androidx.compose.material3.DropdownMenu(
                                             expanded = showOptionsMenu,
@@ -394,7 +396,7 @@ fun SettingsScreen(
                                                     showOptionsMenu = false
                                                     me.lampu.lampcord.shared.utils.restartApp()
                                                 },
-                                                leadingIcon = { Icon(Icons.Rounded.Refresh, null) }
+                                                leadingIcon = { Icon(Icons.Rounded.Refresh(), null) }
                                             )
                                             androidx.compose.material3.DropdownMenuItem(
                                                 text = { Text("View Debug Logs") },
@@ -402,7 +404,7 @@ fun SettingsScreen(
                                                     showOptionsMenu = false
                                                     showDebugLogs = true
                                                 },
-                                                leadingIcon = { Icon(Icons.Rounded.Info, null) }
+                                                leadingIcon = { Icon(Icons.Rounded.Info(), null) }
                                             )
                                             androidx.compose.material3.DropdownMenuItem(
                                                 text = { Text(stringResource(Res.string.logout)) },
@@ -410,7 +412,7 @@ fun SettingsScreen(
                                                     showOptionsMenu = false
                                                     showLogoutConfirmation = true
                                                 },
-                                                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Logout, null) }
+                                                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Logout(), null) }
                                             )
                                         }
                                     }
@@ -441,31 +443,31 @@ fun SettingsScreen(
                                     Material3SettingsGroup(
                                         title = stringResource(Res.string.user_settings),
                                         items = listOf(
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.AccountCircle else Icons.Filled.AccountCircle,
-                                                title = { Text(stringResource(Res.string.account)) },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.AccountCircle() else Icons.Filled.AccountCircle() },
+                                                title = stringResource(Res.string.account),
                                                 onClick = onNavigateToAccount
                                             ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Security else Icons.Filled.Security,
-                                                title = { Text(stringResource(Res.string.privacy_and_safety)) },
-                                                onClick = onNavigateToPrivacy
-                                            ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Person else Icons.Filled.Person,
-                                                title = { Text("Profiles") },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Person() else Icons.Filled.Person() },
+                                                title = "Profiles",
                                                 onClick = onNavigateToProfiles
                                             ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Tv else Icons.Filled.Tv,
-                                                title = { Text("Devices") },
-                                                onClick = onNavigateToDevices
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Security() else Icons.Filled.Security() },
+                                                title = stringResource(Res.string.privacy_and_safety),
+                                                onClick = onNavigateToPrivacy
                                             ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Link else Icons.Filled.Link,
-                                                title = { Text(stringResource(Res.string.connections)) },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Link() else Icons.Filled.Link() },
+                                                title = stringResource(Res.string.connections),
                                                 onClick = onNavigateToConnections
                                             ),
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Tv() else Icons.Filled.Tv() },
+                                                title = "Devices",
+                                                onClick = onNavigateToDevices
+                                            )
                                         )
                                     )
                                 }
@@ -474,44 +476,44 @@ fun SettingsScreen(
                                     Material3SettingsGroup(
                                         title = stringResource(Res.string.app_settings),
                                         items = listOf(
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Mic else Icons.Filled.Mic,
-                                                title = { Text(stringResource(Res.string.voice_and_video)) },
-                                                onClick = onNavigateToVoice
-                                            ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Palette else Icons.Filled.Palette,
-                                                title = { Text(stringResource(Res.string.appearance)) },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Palette() else Icons.Filled.Palette() },
+                                                title = stringResource(Res.string.appearance),
                                                 onClick = onNavigateToAppearance
                                             ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Accessibility else Icons.Filled.Accessibility,
-                                                title = { Text(stringResource(Res.string.accessibility)) },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Accessibility() else Icons.Filled.Accessibility() },
+                                                title = stringResource(Res.string.accessibility),
                                                 onClick = onNavigateToAccessibility
                                             ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Language else Icons.Filled.Language,
-                                                title = { Text(stringResource(Res.string.language)) },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Language() else Icons.Filled.Language() },
+                                                title = stringResource(Res.string.language),
                                                 onClick = onNavigateToLanguage
                                             ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Forum else Icons.Filled.Forum,
-                                                title = { Text(stringResource(Res.string.guild_template_name_category_chat)) },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Mic() else Icons.Filled.Mic() },
+                                                title = stringResource(Res.string.voice_and_video),
+                                                onClick = onNavigateToVoice
+                                            ),
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Forum() else Icons.Filled.Forum() },
+                                                title = stringResource(Res.string.guild_template_name_category_chat),
                                                 onClick = onNavigateToChat
                                             ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Notifications else Icons.Filled.Notifications,
-                                                title = { Text(stringResource(Res.string.notifications)) },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Notifications() else Icons.Filled.Notifications() },
+                                                title = stringResource(Res.string.notifications),
                                                 onClick = onNavigateToNotifications
                                             ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Tune else Icons.Filled.Tune,
-                                                title = { Text(stringResource(Res.string.lampcord_settings_advanced)) },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Tune() else Icons.Filled.Tune() },
+                                                title = stringResource(Res.string.lampcord_settings_advanced),
                                                 onClick = onNavigateToAdvanced
                                             ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.AutoAwesome else Icons.Filled.AutoAwesome,
-                                                title = { Text("Additional") },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.AutoAwesome() else Icons.Filled.AutoAwesome() },
+                                                title = "Additional",
                                                 onClick = onNavigateToAdditional
                                             )
                                         )
@@ -520,29 +522,16 @@ fun SettingsScreen(
 
                                 item {
                                     Material3SettingsGroup(
-                                        title = "Support",
+                                        title = "About",
                                         items = listOf(
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Info else Icons.Filled.Info,
-                                                title = { Text("Upload Debug Logs") },
-                                                onClick = { showDebugLogs = true }
-                                            ),
-                                        )
-                                    )
-                                }
-
-                                item {
-                                    Material3SettingsGroup(
-                                        title = "What's New",
-                                        items = listOf(
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Refresh else Icons.Filled.Refresh,
-                                                title = { Text("Updates") },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Refresh() else Icons.Filled.Refresh() },
+                                                title = "Updates",
                                                 onClick = onNavigateToUpdates
                                             ),
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.Rounded.Info else Icons.Filled.Info,
-                                                title = { Text("About") },
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Info() else Icons.Filled.Info() },
+                                                title = "About",
                                                 onClick = onNavigateToAbout
                                             )
                                         )
@@ -552,11 +541,10 @@ fun SettingsScreen(
                                 item {
                                     Material3SettingsGroup(
                                         items = listOf(
-                                            Material3SettingsItem(
-                                                if (useRounded) Icons.AutoMirrored.Rounded.Logout else Icons.AutoMirrored.Filled.Logout,
-                                                title = { Text(stringResource(Res.string.logout), color = MaterialTheme.colorScheme.error) },
-                                                iconTint = MaterialTheme.colorScheme.error,
-                                                showChevron = false,
+                                            navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.AutoMirrored.Rounded.Logout() else Icons.AutoMirrored.Filled.Logout() },
+                                                title = stringResource(Res.string.logout),
+                                                destructive = true,
                                                 onClick = {
                                                     showLogoutConfirmation = true
                                                 }
@@ -581,7 +569,7 @@ fun SettingsScreen(
             SettingsOverlayFrame(onDismiss = onDismiss) {
                     SettingsDesktopOverlay(
                         selectedCategory = selectedCategory,
-                        showThemer = showThemer,
+                        showTheme = showTheme,
                         editingThemeJson = editingThemeJson,
                         showDebugLogs = showDebugLogs,
                         searchQuery = searchQuery,
@@ -595,7 +583,7 @@ fun SettingsScreen(
                                 openSearchEntry(entry)
                             }
                         },
-                        onShowThemerChanged = { showThemer = it },
+                        onShowThemeChanged = { showTheme = it },
                         onEditingThemeJsonChanged = { editingThemeJson = it },
                         onShowDebugLogsChanged = { showDebugLogs = it },
                         onNavigateToTheming = finalOnNavigateToTheming,
@@ -603,7 +591,6 @@ fun SettingsScreen(
                         onDismiss = onDismiss,
                         onCategorySelected = { selectedCategory = it },
                         onLogoutConfirmationChanged = { showLogoutConfirmation = it },
-                        finalOnNavigateToTheming = finalOnNavigateToTheming,
                         finalOnNavigateToNavigation = finalOnNavigateToNavigation
                     )
             }
@@ -614,7 +601,7 @@ fun SettingsScreen(
 @Composable
 fun SettingsDesktopOverlay(
     selectedCategory: SettingsSection?,
-    showThemer: Boolean,
+    showTheme: Boolean,
     editingThemeJson: String?,
     showDebugLogs: Boolean,
     searchQuery: String,
@@ -622,7 +609,7 @@ fun SettingsDesktopOverlay(
     onSearchQueryChange: (String) -> Unit,
     onClearSearch: () -> Unit,
     onSearchEntryClick: (SettingsSearchEntry) -> Unit,
-    onShowThemerChanged: (Boolean) -> Unit,
+    onShowThemeChanged: (Boolean) -> Unit,
     onEditingThemeJsonChanged: (String?) -> Unit,
     onShowDebugLogsChanged: (Boolean) -> Unit,
     onNavigateToTheming: () -> Unit = {},
@@ -630,7 +617,6 @@ fun SettingsDesktopOverlay(
     onDismiss: () -> Unit,
     onCategorySelected: (SettingsSection) -> Unit,
     onLogoutConfirmationChanged: (Boolean) -> Unit,
-    finalOnNavigateToTheming: () -> Unit = {},
     finalOnNavigateToNavigation: () -> Unit = {}
 ) {
     val activeCategory = selectedCategory ?: SettingsSection.ACCOUNT
@@ -640,7 +626,7 @@ fun SettingsDesktopOverlay(
     Row(modifier = Modifier.fillMaxSize()) {
         SettingsDesktopNavigationPane(
             selectedCategory = activeCategory,
-            showThemer = showThemer,
+            showTheme = showTheme,
             editingThemeJson = editingThemeJson,
             showDebugLogs = showDebugLogs,
             searchQuery = searchQuery,
@@ -649,7 +635,7 @@ fun SettingsDesktopOverlay(
             onClearSearch = onClearSearch,
             onSearchEntryClick = onSearchEntryClick,
             onCategorySelected = onCategorySelected,
-            onShowThemerChanged = onShowThemerChanged,
+            onShowThemeChanged = onShowThemeChanged,
             onEditingThemeJsonChanged = onEditingThemeJsonChanged,
             onShowDebugLogsChanged = onShowDebugLogsChanged,
             onLogoutConfirmationChanged = onLogoutConfirmationChanged,
@@ -671,7 +657,7 @@ fun SettingsDesktopOverlay(
             ) {
                 val title = when {
                     editingThemeJson != null -> "Theme Editor"
-                    showThemer -> "Theme"
+                    showTheme -> "Theme"
                     showDebugLogs -> "Debug Logs"
                     else -> activeCategory.title
                 }
@@ -697,19 +683,19 @@ fun SettingsDesktopOverlay(
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, "Close", modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Close(), "Close", modifier = Modifier.size(20.dp))
                 }
             }
 
             Surface(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
+                color = MaterialTheme.colorScheme.surfaceContainer
             ) {
-                val navigationState = remember(editingThemeJson, showThemer, showDebugLogs, activeCategory) {
+                val navigationState = remember(editingThemeJson, showTheme, showDebugLogs, activeCategory) {
                     when {
                         editingThemeJson != null -> "editor" to editingThemeJson
-                        showThemer -> "theme" to null
+                        showTheme -> "theme" to null
                         showDebugLogs -> "logs" to null
                         else -> activeCategory.name to null
                     }
@@ -720,10 +706,10 @@ fun SettingsDesktopOverlay(
                     transitionSpec = {
                         if (reduceMotion) {
                             EnterTransition.None togetherWith ExitTransition.None
-                        } else if (settingsPageRank(targetState.first) >= settingsPageRank(initialState.first)) {
-                            PhoenixPageTransitions.pushEnter() togetherWith PhoenixPageTransitions.pushExit()
                         } else {
-                            PhoenixPageTransitions.popEnter() togetherWith PhoenixPageTransitions.popExit()
+                            (fadeIn(animationSpec = tween(300)) + slideInVertically(animationSpec = tween(300)) { 20 }).togetherWith(
+                                fadeOut(animationSpec = tween(200))
+                            )
                         }
                     },
                     modifier = Modifier.fillMaxSize(),
@@ -732,7 +718,7 @@ fun SettingsDesktopOverlay(
                     if (target == "editor") {
                         ThemeEditorScreen(themeJson = data!!, onBack = { onEditingThemeJsonChanged(null) })
                     } else if (target == "theme") {
-                        ThemeSettingsContent(onNavigateToEditor = { onEditingThemeJsonChanged(it) })
+                        ThemeSettingsPanel(onNavigateToEditor = { onEditingThemeJsonChanged(it) })
                     } else if (target == "logs") {
                         DebugLogScreen(onBack = { onShowDebugLogsChanged(false) })
                     } else {
@@ -758,7 +744,7 @@ fun SettingsDesktopOverlay(
                                 SettingsSection.CONNECTIONS -> ConnectionsSettingsContent()
                                 SettingsSection.DEVICES -> DevicesSettingsContent()
                                 SettingsSection.APPEARANCE -> AppearanceSettingsContent(
-                                    onNavigateToTheming = finalOnNavigateToTheming,
+                                    onNavigateToTheming = onNavigateToTheming,
                                     onNavigateToNavigation = finalOnNavigateToNavigation
                                 )
                                 SettingsSection.ACCESSIBILITY -> AccessibilitySettingsContent()
@@ -785,7 +771,7 @@ fun SettingsDesktopOverlay(
 @Composable
 private fun SettingsDesktopNavigationPane(
     selectedCategory: SettingsSection,
-    showThemer: Boolean,
+    showTheme: Boolean,
     editingThemeJson: String?,
     showDebugLogs: Boolean,
     searchQuery: String,
@@ -794,7 +780,7 @@ private fun SettingsDesktopNavigationPane(
     onClearSearch: () -> Unit,
     onSearchEntryClick: (SettingsSearchEntry) -> Unit,
     onCategorySelected: (SettingsSection) -> Unit,
-    onShowThemerChanged: (Boolean) -> Unit,
+    onShowThemeChanged: (Boolean) -> Unit,
     onEditingThemeJsonChanged: (String?) -> Unit,
     onShowDebugLogsChanged: (Boolean) -> Unit,
     onLogoutConfirmationChanged: (Boolean) -> Unit,
@@ -808,7 +794,7 @@ private fun SettingsDesktopNavigationPane(
         )
         Spacer(Modifier.height(16.dp))
         if (searchQuery.isBlank()) {
-            val active = !showThemer && editingThemeJson == null && !showDebugLogs
+            val active = !showTheme && editingThemeJson == null && !showDebugLogs
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -828,13 +814,13 @@ private fun SettingsDesktopNavigationPane(
                         DesktopSettingsNavItem(
                             title = section.title,
                             subtitle = section.subtitle(),
-                            icon = if (selected) section.selectedIcon else section.icon,
+                            icon = { if (selected) section.selectedIcon() else section.icon() },
                             selected = selected,
                             first = index == 0,
                             last = index == group.sections.lastIndex,
                             onClick = {
                                 onCategorySelected(section)
-                                onShowThemerChanged(false)
+                                onShowThemeChanged(false)
                                 onEditingThemeJsonChanged(null)
                                 onShowDebugLogsChanged(false)
                             }
@@ -846,7 +832,7 @@ private fun SettingsDesktopNavigationPane(
                     DesktopSettingsNavItem(
                         title = stringResource(Res.string.logout),
                         subtitle = "Sign out of your account",
-                        icon = Icons.AutoMirrored.Filled.Logout,
+                        icon = { Icons.AutoMirrored.Filled.Logout() },
                         selected = false,
                         first = true,
                         last = true,
@@ -872,7 +858,7 @@ private fun SettingsDesktopNavigationPane(
 private fun DesktopSettingsNavItem(
     title: String,
     subtitle: String,
-    icon: ImageVector,
+    icon: @Composable () -> ImageVector,
     selected: Boolean,
     first: Boolean,
     last: Boolean,
@@ -895,7 +881,7 @@ private fun DesktopSettingsNavItem(
     ) {
         Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = icon,
+                imageVector = icon(),
                 contentDescription = null,
                 tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp)
@@ -922,6 +908,13 @@ private fun DesktopSettingsNavItem(
     }
 }
 
+private fun connectedSettingsShape(first: Boolean, last: Boolean) = RoundedCornerShape(
+    topStart = if (first) 20.dp else 5.dp,
+    topEnd = if (first) 20.dp else 5.dp,
+    bottomStart = if (last) 20.dp else 5.dp,
+    bottomEnd = if (last) 20.dp else 5.dp
+)
+
 private fun SettingsSection.subtitle(): String = when (this) {
     SettingsSection.ACCOUNT -> "Manage your account details and security"
     SettingsSection.PROFILES -> "Customize your appearance across servers"
@@ -936,7 +929,7 @@ private fun SettingsSection.subtitle(): String = when (this) {
     SettingsSection.NOTIFICATIONS -> "Control how you're notified"
     SettingsSection.ADVANCED -> "Developer settings and experimental features"
     SettingsSection.ADDITIONAL -> "Profile enhancements, emoji tweaks, logger and text replacement"
-    SettingsSection.UPDATES -> "Check for updates and read release notes"
+    SettingsSection.UPDATES -> "Check for updates and read the changelog"
     SettingsSection.ABOUT -> "App information and credits"
 }
 
@@ -974,32 +967,24 @@ private val desktopSettingsGroups = listOf(
 
 @Composable
 fun rememberSettingsSearchEntries(): List<SettingsSearchEntry> {
-    val platform = me.lampu.lampcord.shared.utils.getPlatformName()
-    val useRounded = platform == "android"
-    
-    fun getIcon(rounded: ImageVector, filled: ImageVector): ImageVector {
-        return if (useRounded) rounded else filled
-    }
-
     return buildList {
-        add(SettingsSearchEntry("root-account", "Account", "Manage your account details and security", "Account", "User Settings", "password email phone", getIcon(Icons.Rounded.AccountCircle, Icons.Filled.AccountCircle), "blue", SettingsSearchDestination.Account))
-        add(SettingsSearchEntry("root-profiles", "Profiles", "Customize your appearance across servers", "Profiles", "User Settings", "avatar banner bio", getIcon(Icons.Rounded.Person, Icons.Filled.Person), "rose", SettingsSearchDestination.Profiles))
-        add(SettingsSearchEntry("root-connections", "Connections", "Connect your accounts from other platforms", "Connections", "User Settings", "spotify steam twitch github", getIcon(Icons.Rounded.Link, Icons.Filled.Link), "cyan", SettingsSearchDestination.Connections))
-        add(SettingsSearchEntry("root-devices", "Devices", "Manage your active sessions", "Devices", "User Settings", "login session security", getIcon(Icons.Rounded.Tv, Icons.Filled.Tv), "gold", SettingsSearchDestination.Devices))
-        add(SettingsSearchEntry("root-appearance", "Appearance", "Theme, colors, and message display", "Appearance", "App Settings", "dark mode light amoled color nitro compact", getIcon(Icons.Rounded.Palette, Icons.Filled.Palette), "orange", SettingsSearchDestination.Appearance))
-        add(SettingsSearchEntry("root-accessibility", "Accessibility", "Visual and interactive adjustments", "Accessibility", "App Settings", "font size saturation reduce motion", getIcon(Icons.Rounded.Accessibility, Icons.Filled.Accessibility), "green", SettingsSearchDestination.Accessibility))
-        add(SettingsSearchEntry("root-language", "Language", "Select your preferred language", "Language", "App Settings", "language locale translation region", getIcon(Icons.Rounded.Language, Icons.Filled.Language), "blue", SettingsSearchDestination.Language))
-        add(SettingsSearchEntry("root-voice", "Voice & Video", "Input, output, and camera settings", "Voice & Video", "App Settings", "microphone camera noise suppression", getIcon(Icons.Rounded.Mic, Icons.Filled.Mic), "rose", SettingsSearchDestination.VoiceVideo))
-        add(SettingsSearchEntry("root-chat", "Chat", "Control how you interact with chat and media", "Chat", "App Settings", "gestures tap swipe message display", getIcon(Icons.Rounded.Forum, Icons.Filled.Forum), "rose", SettingsSearchDestination.Advanced))
-        add(SettingsSearchEntry("root-notifications", "Notifications", "Control how you're notified", "Notifications", "App Settings", "push mentions sounds", getIcon(Icons.Rounded.Notifications, Icons.Filled.Notifications), "rose", SettingsSearchDestination.Notifications))
-        add(SettingsSearchEntry("root-about", "About", "App information and credits", "About", "App Settings", "version info credits developer", getIcon(Icons.Rounded.Info, Icons.Filled.Info), "neutral", SettingsSearchDestination.Advanced))
-        add(SettingsSearchEntry("root-themer", "Theme", "Theme mode, wallpaper, and custom themes", "Theme", "App Settings", "theming colors custom aliucord", getIcon(Icons.Rounded.Palette, Icons.Filled.Palette), "orange", SettingsSearchDestination.Theming))
-        add(SettingsSearchEntry("root-logout", "Log Out", "Sign out of your account", "Logout", "Account", "sign out exit", getIcon(Icons.AutoMirrored.Rounded.Logout, Icons.AutoMirrored.Filled.Logout), "neutral", SettingsSearchDestination.Logout))
-        
-        add(SettingsSearchEntry("appearance-theme", "Theme Mode", "Auto, Light, Dark, or AMOLED", "Appearance", "Theme", "dark light amoled", getIcon(Icons.Rounded.Palette, Icons.Filled.Palette), "orange", SettingsSearchDestination.Appearance))
-        add(SettingsSearchEntry("appearance-compact", "Compact Messages", "Denser layout for chat", "Appearance", "Display", "compact message denser", getIcon(Icons.Rounded.Palette, Icons.Filled.Palette), "orange", SettingsSearchDestination.Appearance))
-        add(SettingsSearchEntry("appearance-bubbles", "Chat Bubbles", "Display messages inside rounded chat bubbles", "Appearance", "Display", "chat bubbles message layout theme", getIcon(Icons.Rounded.Palette, Icons.Filled.Palette), "orange", SettingsSearchDestination.Appearance))
-        add(SettingsSearchEntry("root-additional", "Additional", "Profile enhancements, emoji tweaks, logger and text replacement", "Additional", "App Settings", "3y3 userbg userpfp nitro emoji realmojis message logger silent typing text replacement favorites server pinned channels", getIcon(Icons.Rounded.AutoAwesome, Icons.Filled.AutoAwesome), "neutral", SettingsSearchDestination.Advanced))
-        add(SettingsSearchEntry("advanced-dev", "Developer Mode", "Exposes ID copying and debug tools", "Advanced", "Developer Settings", "id debug", getIcon(Icons.Rounded.Tune, Icons.Filled.Tune), "neutral", SettingsSearchDestination.Advanced))
+        add(SettingsSearchEntry("root-account", "Account", "Manage your account details and security", "Account", "User Settings", "password email phone", { Icons.Rounded.AccountCircle() }, "blue", SettingsSearchDestination.Account))
+        add(SettingsSearchEntry("root-profiles", "Profiles", "Customize your appearance across servers", "Profiles", "User Settings", "avatar banner bio", { Icons.Rounded.Person() }, "rose", SettingsSearchDestination.Profiles))
+        add(SettingsSearchEntry("root-connections", "Connections", "Connect your accounts from other platforms", "Connections", "User Settings", "spotify steam twitch github", { Icons.Rounded.Link() }, "cyan", SettingsSearchDestination.Connections))
+        add(SettingsSearchEntry("root-devices", "Devices", "Manage your active sessions", "Devices", "User Settings", "login session security", { Icons.Rounded.Tv() }, "gold", SettingsSearchDestination.Devices))
+        add(SettingsSearchEntry("root-appearance", "Appearance", "Theme, colors, and message display", "Appearance", "App Settings", "dark mode light amoled color nitro compact", { Icons.Rounded.Palette() }, "orange", SettingsSearchDestination.Appearance))
+        add(SettingsSearchEntry("root-accessibility", "Accessibility", "Visual and interactive adjustments", "Accessibility", "App Settings", "font size saturation reduce motion", { Icons.Rounded.Accessibility() }, "green", SettingsSearchDestination.Accessibility))
+        add(SettingsSearchEntry("root-language", "Language", "Select your preferred language", "Language", "App Settings", "language locale translation region", { Icons.Rounded.Language() }, "blue", SettingsSearchDestination.Language))
+        add(SettingsSearchEntry("root-voice", "Voice & Video", "Input, output, and camera settings", "Voice & Video", "App Settings", "microphone camera noise suppression", { Icons.Rounded.Mic() }, "rose", SettingsSearchDestination.VoiceVideo))
+        add(SettingsSearchEntry("root-chat", "Chat", "Control how you interact with chat and media", "Chat", "App Settings", "gestures tap swipe message display", { Icons.Rounded.Forum() }, "rose", SettingsSearchDestination.Advanced))
+        add(SettingsSearchEntry("root-notifications", "Notifications", "Control how you're notified", "Notifications", "App Settings", "push mentions sounds", { Icons.Rounded.Notifications() }, "rose", SettingsSearchDestination.Notifications))
+        add(SettingsSearchEntry("root-about", "About", "App information and credits", "About", "App Settings", "version info credits developer", { Icons.Rounded.Info() }, "neutral", SettingsSearchDestination.Advanced))
+        add(SettingsSearchEntry("root-logout", "Log Out", "Sign out of your account", "Logout", "Account", "sign out exit", { Icons.AutoMirrored.Rounded.Logout() }, "neutral", SettingsSearchDestination.Logout))
+        add(SettingsSearchEntry("appearance-theme", "Theme Mode", "Auto, Light, Dark, or AMOLED", "Appearance", "Theme", "dark light amoled", { Icons.Rounded.Palette() }, "orange", SettingsSearchDestination.Appearance))
+        add(SettingsSearchEntry("appearance-pure-black", "Pure Black", "Use pure black backgrounds in dark mode", "Appearance", "Theme", "amoled", { Icons.Rounded.Palette() }, "orange", SettingsSearchDestination.Appearance))
+        add(SettingsSearchEntry("appearance-compact", "Compact Messages", "Denser layout for chat", "Appearance", "Display", "compact message denser", { Icons.Rounded.Palette() }, "orange", SettingsSearchDestination.Appearance))
+        add(SettingsSearchEntry("appearance-bubbles", "Chat Bubbles", "Display messages inside rounded chat bubbles", "Appearance", "Display", "chat bubbles message layout theme", { Icons.Rounded.Palette() }, "orange", SettingsSearchDestination.Appearance))
+        add(SettingsSearchEntry("root-additional", "Additional", "Profile enhancements, emoji tweaks, logger and text replacement", "Additional", "App Settings", "3y3 userbg userpfp nitro emoji realmojis message logger silent typing text replacement favorites server pinned channels", { Icons.Rounded.AutoAwesome() }, "neutral", SettingsSearchDestination.Advanced))
+        add(SettingsSearchEntry("advanced-dev", "Developer Mode", "Exposes ID copying and debug tools", "Advanced", "Developer Settings", "id debug", { Icons.Rounded.Tune() }, "neutral", SettingsSearchDestination.Advanced))
     }
 }

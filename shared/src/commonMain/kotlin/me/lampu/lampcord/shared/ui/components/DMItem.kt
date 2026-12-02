@@ -1,13 +1,16 @@
 package me.lampu.lampcord.shared.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -15,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +52,9 @@ fun DMItem(
     val readState by remember(channel.id) {
         readStateStore.readStates.map { it[channel.id] }.distinctUntilChanged()
     }.collectAsState(initial = readStateStore.readStates.value[channel.id])
+    val unread by remember(channel, readState) {
+        androidx.compose.runtime.derivedStateOf { readStateStore.isUnread(channel) }
+    }
     
     val isGroupDm = channel.type == 3
     val currentUser = LocalCurrentUser.current
@@ -107,26 +114,26 @@ fun DMItem(
     val errorColor = MaterialTheme.colorScheme.error
     val contextMenuItems = remember(channel, isGroupDm, userSettings, isMuted, recipient, errorColor) {
         val items = mutableListOf<ContextMenuItem>()
-        items.add(ContextMenuItem(if (isMuted) "Unmute" else "Mute", if (isMuted) Icons.Filled.Notifications else Icons.AutoMirrored.Filled.VolumeOff, onClick = {
+        items.add(ContextMenuItem(if (isMuted) "Unmute" else "Mute", { if (isMuted) Icons.Filled.Notifications() else Icons.AutoMirrored.Filled.VolumeOff() }, onClick = {
             guildStore.toggleMuteChannel("@me", channel.id)
         }, group = "Primary"))
-        items.add(ContextMenuItem("Mark as Read", Icons.Filled.Check, onClick = {
+        items.add(ContextMenuItem("Mark as Read", { Icons.Filled.Check() }, onClick = {
             scope.launch {
                 readStateStore.mostRecentMessageId(channel)?.let { readStateStore.ackMessage(channel.id, it) }
             }
         }, group = "Primary"))
-        items.add(ContextMenuItem("Pinned Messages", Icons.Filled.PushPin, onClick = {
+        items.add(ContextMenuItem("Pinned Messages", { Icons.Filled.PushPin() }, onClick = {
             navigationStore.isPinsVisible = true
         }, group = "Primary"))
         if (!isGroupDm && recipient != null) {
-            items.add(ContextMenuItem("Profile", Icons.Filled.AccountCircle, onClick = { profileStore.showProfile(recipient.id) }, group = "Primary"))
+            items.add(ContextMenuItem("Profile", { Icons.Filled.AccountCircle() }, onClick = { profileStore.showProfile(recipient.id) }, group = "Primary"))
         }
-        items.add(ContextMenuItem(if (isGroupDm) "Leave Group" else "Close DM", Icons.Filled.Close, onClick = {
+        items.add(ContextMenuItem(if (isGroupDm) "Leave Group" else "Close DM", { Icons.Filled.Close() }, onClick = {
             navigationStore.closeDm(channel.id)
         }, color = errorColor, group = "Destructive"))
 
         if (userSettings?.developer_mode == true) {
-            items.add(ContextMenuItem("Copy ID", Icons.Filled.Dns, onClick = { setClipboardText(channel.id) }, group = "Developer"))
+            items.add(ContextMenuItem("Copy ID", { Icons.Filled.Dns() }, onClick = { setClipboardText(channel.id) }, group = "Developer"))
         }
 
         items
@@ -135,9 +142,9 @@ fun DMItem(
     val nameplate = recipient?.collectibles?.nameplate
 
     val itemHeight = when (settingsStore.messageSpacingMode) {
-        me.lampu.lampcord.shared.settings.MessageSpacingMode.COMPACT -> 38.dp
-        me.lampu.lampcord.shared.settings.MessageSpacingMode.DEFAULT -> 48.dp
-        me.lampu.lampcord.shared.settings.MessageSpacingMode.SPACIOUS -> 56.dp
+        me.lampu.lampcord.shared.settings.MessageSpacingMode.COMPACT -> 44.dp
+        me.lampu.lampcord.shared.settings.MessageSpacingMode.DEFAULT -> 53.dp
+        me.lampu.lampcord.shared.settings.MessageSpacingMode.SPACIOUS -> 60.dp
     }
 
     val haptic = LocalHapticFeedback.current
@@ -170,10 +177,12 @@ fun DMItem(
                 navigationStore.selectChannel(channel, explicitlySelected = true)
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
             },
-            color = if (isSelected) 
-                MaterialTheme.colorScheme.surfaceVariant 
-            else Color.Transparent,
-            shape = MaterialTheme.shapes.small
+            color = when {
+                isSelected -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                isHovered -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                else -> Color.Transparent
+            },
+            shape = RoundedCornerShape(12.dp)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 if (nameplate != null && (isHovered || isSelected)) {
@@ -188,10 +197,28 @@ fun DMItem(
                     )
                 }
 
+                val showUnread = unread && !isSelected
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp).fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val nameColor = when {
+                        isSelected -> MaterialTheme.colorScheme.onSurface
+                        showUnread -> MaterialTheme.colorScheme.onSurface
+                        isHovered -> MaterialTheme.colorScheme.onSurface
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    val showUnreadDot = unread && !isSelected && mentionCount == 0 && !isMuted
+                    if (showUnreadDot) {
+                        // TSX MessagesItemChannelBase: 8x8 unread dot, far left.
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurface)
+                        )
+                    }
                     Box(modifier = Modifier.size(32.dp)) {
                         if (isGroupDm) {
                             if (avatarUrl != null) {
@@ -210,7 +237,7 @@ fun DMItem(
                                 ) {
                                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Groups,
+                                            imageVector = Icons.Rounded.Groups(),
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.size(20.dp)
@@ -228,17 +255,19 @@ fun DMItem(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    val showUnread = unread && !isSelected
                     UsernameView(
                         name = name,
                         style = if (!isGroupDm) recipient?.display_name_styles else null,
-                        baseStyle = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        baseStyle = if (showUnread) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                        else MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = nameColor,
                         maxLines = 1,
-                        overflow = TextOverflow.Clip,
+                        overflow = TextOverflow.Ellipsis,
                         ignoreEffects = !isHovered,
                         ignoreColors = !isHovered,
-                        modifier = Modifier
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (!isGroupDm) {
                         recipient?.primary_guild?.let {
@@ -251,7 +280,7 @@ fun DMItem(
                     }
 
                     if (mentionCount > 0) {
-                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
                         Surface(
                             color = MaterialTheme.colorScheme.error,
                             shape = CircleShape,
@@ -259,7 +288,7 @@ fun DMItem(
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
                                 Text(
-                                    text = mentionCount.toString(),
+                                    text = if (mentionCount > 99) "99+" else mentionCount.toString(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onError,
                                     fontWeight = FontWeight.Bold,

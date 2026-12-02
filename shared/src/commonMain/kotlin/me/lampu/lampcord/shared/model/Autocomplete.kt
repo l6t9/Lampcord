@@ -1,5 +1,6 @@
 package me.lampu.lampcord.shared.model
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -8,7 +9,7 @@ data class AutocompleteItem(
     val title: String,
     val subtitle: String? = null,
     val icon: String? = null,
-    val iconType: ImageVector? = null,
+    val iconType: (@Composable () -> ImageVector)? = null,
     val replacement: String,
     val searchReplacement: String? = null,
     val isCommand: Boolean = false,

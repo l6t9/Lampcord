@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -37,6 +38,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -294,119 +296,118 @@ fun EmojiPicker(
         Row(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.weight(1f)) {
                 if (!emojisOnly) {
-                    SecondaryTabRow(
-                        selectedTabIndex = selectedTab,
-                        containerColor = Color.Transparent,
-                        contentColor = MaterialTheme.colorScheme.primary,
-                        divider = {},
+                    // Profile-style pill tabs: one rounded track, the selected
+                    // tab grows into a filled primary pill with icon + label.
+                    val tabLabels = listOf(
+                        stringResource(Res.string.emoji),
+                        stringResource(Res.string.expression_picker_gif),
+                        stringResource(Res.string.expression_picker_sticker)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp)
+                            .clip(RoundedCornerShape(40.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(40.dp))
+                            .height(48.dp),
+                        horizontalArrangement = Arrangement.Start,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Tab(
+                        ExpressionTab(
                             selected = selectedTab == 0,
                             onClick = { selectedTab = 0 },
-                            selectedContentColor = MaterialTheme.colorScheme.primary,
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        ) {
-                            Box(Modifier.padding(12.dp)) {
-                                Text(stringResource(Res.string.emoji), style = MaterialTheme.typography.labelLarge, fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal)
-                            }
-                        }
-                        Tab(
+                            icon = { Icons.Rounded.EmojiEmotions() },
+                            label = tabLabels[0],
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                        ExpressionTab(
                             selected = selectedTab == 1,
                             onClick = { selectedTab = 1 },
-                            selectedContentColor = MaterialTheme.colorScheme.primary,
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        ) {
-                            Box(Modifier.padding(12.dp)) {
-                                Text(stringResource(Res.string.expression_picker_gif), style = MaterialTheme.typography.labelLarge, fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal)
-                            }
-                        }
-                        Tab(
+                            icon = { Icons.Rounded.Gif() },
+                            label = tabLabels[1],
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                        ExpressionTab(
                             selected = selectedTab == 2,
                             onClick = { selectedTab = 2 },
-                            selectedContentColor = MaterialTheme.colorScheme.primary,
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            icon = { me.lampu.lampcord.shared.ui.icons.IconsDiscord.Sticker() },
+                            label = tabLabels[2],
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
+                }
+
+                // Material 3 Expressive search field, matching the search screen.
+                val searchTextStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    shape = SearchBarDefaults.inputFieldShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .clickable { searchFocusRequester.requestFocus() }
+                            .padding(start = 16.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Filled.Search(),
+                            null,
+                            modifier = Modifier.size(24.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .wrapContentHeight(Alignment.CenterVertically)
                         ) {
-                            Box(Modifier.padding(12.dp)) {
-                                Text(stringResource(Res.string.expression_picker_sticker), style = MaterialTheme.typography.labelLarge, fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Normal)
+                            if (searchQuery.isEmpty()) {
+                                Text(
+                                    when (selectedTab) {
+                                        0 -> "Find the perfect emoji"
+                                        1 -> "Search GIFs (Klipy)"
+                                        else -> "Search stickers"
+                                    },
+                                    style = searchTextStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            BasicTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(searchFocusRequester)
+                                    .onFocusChanged { if (it.isFocused) onSearchFocused?.invoke() },
+                                singleLine = true,
+                                maxLines = 1,
+                                textStyle = searchTextStyle,
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary)
+                            )
+                        }
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(
+                                    Icons.Filled.Close(),
+                                    "Clear search",
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
                 }
 
-                // Phoenix's SearchBar is a 40dp "md" input: 8dp radius, 1dp
-                // outline, 12dp horizontal/8dp vertical padding, leading
-                // magnifier and a clear button only. There is no keyboard button.
-                val searchShape = RoundedCornerShape(8.dp)
-                val searchTextStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                BasicTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 1.dp)
-                        .height(40.dp)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow, searchShape)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, searchShape)
-                        .focusRequester(searchFocusRequester)
-                        .onFocusChanged { if (it.isFocused) onSearchFocused?.invoke() },
-                    singleLine = true,
-                    maxLines = 1,
-                    textStyle = searchTextStyle,
-                    decorationBox = { innerTextField ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Filled.Search,
-                                null,
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .wrapContentHeight(Alignment.CenterVertically)
-                            ) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        when (selectedTab) {
-                                            0 -> "Find the perfect emoji"
-                                            1 -> "Search GIFs (Klipy)"
-                                            else -> "Search stickers"
-                                        },
-                                        style = searchTextStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                    )
-                                }
-                                innerTextField()
-                            }
-                            if (searchQuery.isNotEmpty()) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .clickable { searchQuery = "" },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Filled.Close,
-                                        "Clear search",
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                )
-
-                Box(modifier = Modifier.weight(1f).padding(16.dp)) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     AnimatedContent(
                         targetState = selectedTab,
                         transitionSpec = {
@@ -424,8 +425,7 @@ fun EmojiPicker(
                                 EmojiGrid(
                                     groups = filteredGroups,
                                     state = gridState,
-                                    userScrollEnabled = scrollEnabled,
-                                    emojiStore = emojiStore,
+                                        emojiStore = emojiStore,
                                     navigationStore = navigationStore,
                                     coroutineScope = coroutineScope,
                                     onCloneRequested = { url ->
@@ -467,7 +467,6 @@ fun EmojiPicker(
                                 query = searchQuery,
                                 onQueryChange = { searchQuery = it },
                                 mediaApi = mediaApi,
-                                userScrollEnabled = scrollEnabled,
                                 onGifSelected = { gif ->
 
                                     messageStore.sendMessageDraft(
@@ -482,7 +481,6 @@ fun EmojiPicker(
                             2 -> StickerPicker(
                                 query = searchQuery,
                                 mediaApi = mediaApi,
-                                userScrollEnabled = scrollEnabled,
                                 onStickerSelected = { sticker ->
                                     val replacement = me.lampu.lampcord.shared.utils.FreeNitroEmojis.getStickerReplacement(
                                         sticker,
@@ -507,6 +505,65 @@ fun EmojiPicker(
 
     if (showCloneModal && cloneImageUrl != null) {
         CloneToServerModal(imageUrl = cloneImageUrl!!, defaultName = "emoji", onDismiss = { showCloneModal = false })
+    }
+}
+
+@Composable
+private fun ExpressionTab(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = if (Settings.shared.reduceMotion) {
+            androidx.compose.animation.core.snap()
+        } else {
+            androidx.compose.animation.core.tween(durationMillis = 200)
+        },
+        label = "ExpressionTabIndicator"
+    )
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(40.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    alpha = progress
+                    scaleX = 0.32f + 0.68f * progress
+                }
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(40.dp))
+        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                icon(),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = contentColor
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = contentColor,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -537,7 +594,7 @@ fun EmojiGrid(
             state = state,
             userScrollEnabled = userScrollEnabled,
             modifier = modifier,
-            contentPadding = PaddingValues(4.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -549,7 +606,7 @@ fun EmojiGrid(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp, start = 4.dp)
+                            modifier = Modifier.padding(top = 6.dp, bottom = 4.dp, start = 4.dp)
                         )
                     }
                     items(group.emojis) { emoji ->
@@ -568,17 +625,17 @@ fun EmojiGrid(
                         val menuItems = mutableListOf<ContextMenuItem>()
                         if (url != null) {
                             val u = url
-                            menuItems.add(ContextMenuItem("Copy Link", Icons.Filled.Link, onClick = {
+                            menuItems.add(ContextMenuItem("Copy Link", { Icons.Filled.Link() }, onClick = {
                                 setClipboardText(u)
                                 showToast("Copied to clipboard")
                             }))
-                            menuItems.add(ContextMenuItem("View Image", Icons.Filled.OpenInNew, onClick = {
+                            menuItems.add(ContextMenuItem("View Image", { Icons.Filled.OpenInNew() }, onClick = {
                                 val img = EmbedImage(url = u, proxy_url = u)
                                 navigationStore.openAttachmentViewer(listOf(img))
                             }))
                         }
 
-                        menuItems.add(ContextMenuItem("Copy Emoji Code", Icons.Filled.ContentCopy, onClick = {
+                        menuItems.add(ContextMenuItem("Copy Emoji Code", { Icons.Filled.ContentCopy() }, onClick = {
                             val code = if (emoji.id != null) "<${if (emoji.animated == true) "a" else ""}:${emoji.name}:${emoji.id}>" else ":${emoji.name}:"
                             setClipboardText(code)
                             showToast("Copied to clipboard")
@@ -586,10 +643,10 @@ fun EmojiGrid(
 
                         if (url != null) {
                             val u = url
-                            menuItems.add(ContextMenuItem("Save Image", Icons.Filled.Download, onClick = {
+                            menuItems.add(ContextMenuItem("Save Image", { Icons.Filled.Download() }, onClick = {
                                 uriHandler.openUri(u)
                             }))
-                            menuItems.add(ContextMenuItem("Clone to other server", Icons.Filled.Upload, onClick = {
+                            menuItems.add(ContextMenuItem("Clone to other server", { Icons.Filled.Upload() }, onClick = {
                                 onCloneRequested(url)
                             }))
                         }
@@ -597,7 +654,7 @@ fun EmojiGrid(
                         menuItems.add(
                             ContextMenuItem(
                                 if (isFav) "Remove from Favorites" else "Add to Favorites",
-                                if (isFav) Icons.Filled.Favorite else Icons.Rounded.FavoriteBorder,
+                                if (isFav) ({ Icons.Filled.Favorite() }) else ({ Icons.Rounded.FavoriteBorder() }),
                                 onClick = { onToggleFavorite(key) }
                             )
                         )
@@ -691,16 +748,16 @@ private fun EmojiServerBar(
                         } else {
                             Icon(
                                 imageVector = when (group.id) {
-                                    "frequent" -> Icons.Filled.History
-                                    "standard_people" -> Icons.Filled.SentimentSatisfied
-                                    "standard_nature" -> Icons.Filled.EmojiNature
-                                    "standard_food" -> Icons.Filled.EmojiFoodBeverage
-                                    "standard_activity" -> Icons.Filled.SportsEsports
-                                    "standard_travel" -> Icons.Filled.EmojiTransportation
-                                    "standard_objects" -> Icons.Filled.EmojiObjects
-                                    "standard_symbols" -> Icons.Filled.EmojiSymbols
-                                    "standard_flags" -> Icons.Filled.Flag
-                                    else -> Icons.Filled.Group
+                                    "frequent" -> Icons.Filled.History()
+                                    "standard_people" -> Icons.Filled.SentimentSatisfied()
+                                    "standard_nature" -> Icons.Filled.EmojiNature()
+                                    "standard_food" -> Icons.Filled.EmojiFoodBeverage()
+                                    "standard_activity" -> Icons.Filled.SportsEsports()
+                                    "standard_travel" -> Icons.Filled.EmojiTransportation()
+                                    "standard_objects" -> Icons.Filled.EmojiObjects()
+                                    "standard_symbols" -> Icons.Filled.EmojiSymbols()
+                                    "standard_flags" -> Icons.Filled.Flag()
+                                    else -> Icons.Filled.Group()
                                 },
                                 contentDescription = group.guildName,
                                 modifier = Modifier.size(20.dp),

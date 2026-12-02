@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -188,7 +189,7 @@ fun ProfileBanner(
                     shape = CircleShape
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Edit,
+                        imageVector = Icons.Filled.Edit(),
                         contentDescription = "Edit Banner",
                         modifier = Modifier.padding(8.dp).size(24.dp),
                         tint = Color.White
@@ -247,7 +248,7 @@ fun ProfileBanner(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Filled.MoreHoriz,
+                        imageVector = Icons.Filled.MoreHoriz(),
                         contentDescription = "More options",
                         modifier = Modifier.size(20.dp)
                     )
@@ -267,7 +268,7 @@ fun ProfileBanner(
                                 relationshipStore.removeFriend(user.id)
                                 menuExpanded = false
                             },
-                            leadingIcon = { Icon(Icons.Filled.PersonRemove, null) }
+                            leadingIcon = { Icon(Icons.Filled.PersonRemove(), null) }
                         )
                         DropdownMenuItem(
                             modifier = Modifier.handCursor(),
@@ -276,7 +277,7 @@ fun ProfileBanner(
                                 showNicknameDialog = true
                                 menuExpanded = false
                             },
-                            leadingIcon = { Icon(Icons.Filled.Edit, null) }
+                            leadingIcon = { Icon(Icons.Filled.Edit(), null) }
                         )
                     } else if (!isBlocked) {
                         DropdownMenuItem(
@@ -286,7 +287,7 @@ fun ProfileBanner(
                                 relationshipStore.addFriend(user.id)
                                 menuExpanded = false
                             },
-                            leadingIcon = { Icon(Icons.Filled.PersonAdd, null) }
+                            leadingIcon = { Icon(Icons.Filled.PersonAdd(), null) }
                         )
                     }
 
@@ -299,7 +300,7 @@ fun ProfileBanner(
                             relationshipStore.blockUser(user.id)
                             menuExpanded = false
                         },
-                        leadingIcon = { Icon(Icons.Filled.Block, null, tint = MaterialTheme.colorScheme.error) }
+                        leadingIcon = { Icon(Icons.Filled.Block(), null, tint = MaterialTheme.colorScheme.error) }
                     )
                 }
 
@@ -310,7 +311,7 @@ fun ProfileBanner(
                         me.lampu.lampcord.shared.utils.setClipboardText(user.id)
                         menuExpanded = false
                     },
-                    leadingIcon = { Icon(Icons.Filled.ContentCopy, null) }
+                    leadingIcon = { Icon(Icons.Filled.ContentCopy(), null) }
                 )
             }
         }
