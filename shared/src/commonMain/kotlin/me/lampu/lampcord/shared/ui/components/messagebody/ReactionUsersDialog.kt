@@ -88,6 +88,7 @@ fun ReactionUsersDialog(
     initialEmoji: MessageReaction,
     onDismiss: () -> Unit,
     onToggleReaction: (MessageReaction) -> Unit = {},
+    onAddReaction: () -> Unit = {},
     messageApi: MessageApi = koinInject(),
     navigationStore: NavigationStore = koinInject(),
     profileStore: ProfileStore = koinInject()
@@ -112,6 +113,7 @@ fun ReactionUsersDialog(
                 navigationStore = navigationStore,
                 profileStore = profileStore,
                 onToggleReaction = onToggleReaction,
+                onAddReaction = onAddReaction,
                 onDismiss = onDismiss
             )
         }
@@ -134,6 +136,7 @@ fun ReactionUsersDialog(
                     navigationStore = navigationStore,
                     profileStore = profileStore,
                     onToggleReaction = onToggleReaction,
+                    onAddReaction = onAddReaction,
                     onDismiss = onDismiss
                 )
             }
@@ -152,6 +155,7 @@ private fun ReactionUsersContent(
     navigationStore: NavigationStore,
     profileStore: ProfileStore,
     onToggleReaction: (MessageReaction) -> Unit,
+    onAddReaction: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -160,7 +164,7 @@ private fun ReactionUsersContent(
     Column(modifier = Modifier.fillMaxWidth()) {
         ReactionSheetHeader(
             reaction = selectedReaction,
-            onToggleReaction = onToggleReaction
+            onAddReaction = onAddReaction
         )
 
         if (reactions.size > 1) {
@@ -234,7 +238,7 @@ private fun ReactionUsersContent(
 @Composable
 private fun ReactionSheetHeader(
     reaction: MessageReaction?,
-    onToggleReaction: (MessageReaction) -> Unit
+    onAddReaction: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
@@ -266,24 +270,19 @@ private fun ReactionSheetHeader(
                 )
             }
         }
-        if (reaction != null) {
-            FilledTonalIconToggleButton(
-                checked = reaction.me,
-                onCheckedChange = { onToggleReaction(reaction) },
-                modifier = Modifier.size(44.dp).handCursor(),
-                colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.AddReaction(),
-                    contentDescription = if (reaction.me) "Remove your reaction" else "Add reaction",
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+        FilledTonalIconButton(
+            onClick = onAddReaction,
+            modifier = Modifier.size(44.dp).handCursor(),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        ) {
+            Icon(
+                imageVector = Icons.Filled.AddReaction(),
+                contentDescription = "Add reaction",
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }

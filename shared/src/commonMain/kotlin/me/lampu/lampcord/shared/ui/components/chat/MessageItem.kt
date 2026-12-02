@@ -779,7 +779,7 @@ fun MessageItem(
                     }
 
                     if (userSettings?.render_reactions != false) {
-                        ReactionsView(message)
+                        ReactionsView(message, onAddReaction = { showReactionPicker = true })
                     }
                 }
 
@@ -957,7 +957,7 @@ fun MessageItem(
                                 }
 
                                 if (userSettings?.render_reactions != false) {
-                                    ReactionsView(message)
+                                    ReactionsView(message, onAddReaction = { showReactionPicker = true })
                                 }
                             }
                         }

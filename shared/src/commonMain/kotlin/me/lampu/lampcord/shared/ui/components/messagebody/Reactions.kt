@@ -80,7 +80,8 @@ private val isDesktopPlatform: Boolean
 fun ReactionsView(
     message: Message,
     messageStore: MessageStore = koinInject(),
-    messageApi: MessageApi = koinInject()
+    messageApi: MessageApi = koinInject(),
+    onAddReaction: (() -> Unit)? = null
 ) {
     val reactions = message.reactions.orEmpty()
     var showReactionUsers by remember { mutableStateOf<MessageReaction?>(null) }
@@ -218,6 +219,10 @@ fun ReactionsView(
             reactions = reactions,
             initialEmoji = showReactionUsers!!,
             onToggleReaction = { messageStore.toggleReaction(message, it.emoji) },
+            onAddReaction = {
+                showReactionUsers = null
+                if (onAddReaction != null) onAddReaction() else showAddReactionPicker = true
+            },
             onDismiss = { showReactionUsers = null }
         )
     }
