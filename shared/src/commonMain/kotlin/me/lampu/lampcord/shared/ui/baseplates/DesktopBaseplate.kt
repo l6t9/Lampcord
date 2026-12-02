@@ -59,7 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -104,6 +104,7 @@ import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.getPlatformName
 import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
+import me.lampu.lampcord.shared.ui.kit.resizeCursor
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -199,6 +200,7 @@ fun DesktopBaseplate(
                     else -> 312.dp
                 }
                 var sidebarWidth by remember { mutableStateOf(defaultSidebarWidth) }
+                var sidebarHandleHovered by remember { mutableStateOf(false) }
                 Sidebar(
                     modifier = Modifier.width(sidebarWidth),
                     showAccountPanel = true
@@ -207,7 +209,17 @@ fun DesktopBaseplate(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(12.dp)
-                        .pointerHoverIcon(PointerIcon.Hand)
+                        .resizeCursor()
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                when (awaitPointerEvent().type) {
+                                    PointerEventType.Enter -> sidebarHandleHovered = true
+                                    PointerEventType.Exit -> sidebarHandleHovered = false
+                                }
+                            }
+                        }
+                    }
                         .pointerInput(Unit) {
                             detectTapGestures(onDoubleTap = { sidebarWidth = defaultSidebarWidth })
                         }
@@ -220,7 +232,17 @@ fun DesktopBaseplate(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    VerticalDragHandle()
+                    if (!isDesktopSystem) {
+                        VerticalDragHandle()
+                    } else {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = sidebarHandleHovered,
+                            enter = fadeIn(),
+                            exit = fadeOut()
+                        ) {
+                            VerticalDragHandle()
+                        }
+                    }
                 }
 
                 Column(
@@ -306,6 +328,7 @@ fun DesktopBaseplate(
                     else -> 240.dp
                 }
                 var memberListWidth by remember { mutableStateOf(defaultMemberListWidth) }
+                var memberHandleHovered by remember { mutableStateOf(false) }
 
                 AnimatedVisibility(
                     visible = navigationStore.isThreadPanelVisible,
@@ -333,7 +356,17 @@ fun DesktopBaseplate(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .width(12.dp)
-                                .pointerHoverIcon(PointerIcon.Hand)
+                                .resizeCursor()
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        when (awaitPointerEvent().type) {
+                                            PointerEventType.Enter -> memberHandleHovered = true
+                                            PointerEventType.Exit -> memberHandleHovered = false
+                                        }
+                                    }
+                                }
+                            }
                                 .pointerInput(Unit) {
                                     detectTapGestures(onDoubleTap = { memberListWidth = defaultMemberListWidth })
                                 }
@@ -346,7 +379,17 @@ fun DesktopBaseplate(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            VerticalDragHandle()
+                            if (!isDesktopSystem) {
+                                VerticalDragHandle()
+                            } else {
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = memberHandleHovered,
+                                    enter = fadeIn(),
+                                    exit = fadeOut()
+                                ) {
+                                    VerticalDragHandle()
+                                }
+                            }
                         }
                         Box(
                             modifier = Modifier

@@ -135,7 +135,7 @@ fun AccountPanel(
     }
 
     val topCorner by animateDpAsState(
-        targetValue = if (joinedAbove) 4.dp else 20.dp,
+        targetValue = if (joinedAbove) 4.dp else 16.dp,
         animationSpec = if (Settings.shared.reduceMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "accountPanelTopCorner"
     )
@@ -147,8 +147,8 @@ fun AccountPanel(
         shape = RoundedCornerShape(
             topStart = topCorner,
             topEnd = topCorner,
-            bottomStart = 20.dp,
-            bottomEnd = 20.dp
+            bottomStart = 16.dp,
+            bottomEnd = 16.dp
         ),
         color = MaterialTheme.colorScheme.surfaceContainerHighest
     ) {
