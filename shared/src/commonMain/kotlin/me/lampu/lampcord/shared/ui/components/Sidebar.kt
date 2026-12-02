@@ -24,8 +24,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,9 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,31 +64,6 @@ fun Sidebar(
 
     val isDesktop = getPlatformName() != "android" && getPlatformName() != "ios"
     var showJoinDialog by remember { mutableStateOf(false) }
-    var showFabActions by remember { mutableStateOf(true) }
-    val fabNestedScroll = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput) {
-                    when {
-                        available.y < -1f -> showFabActions = false
-                        available.y > 1f -> showFabActions = true
-                    }
-                }
-                return Offset.Zero
-            }
-
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                // Overscrolling upwards means the list is at the top again.
-                if (source == NestedScrollSource.UserInput && available.y > 0f) {
-                    showFabActions = true
-                }
-                return Offset.Zero
-            }
-        }
-    }
-    LaunchedEffect(navigationStore.selectedGuild?.id, navigationStore.isFavoritesSelected) {
-        showFabActions = true
-    }
     val guildStore: GuildStore = koinInject()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
@@ -144,7 +114,7 @@ fun Sidebar(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     tonalElevation = 0.dp
                 ) {
-                    Box(Modifier.fillMaxSize().nestedScroll(fabNestedScroll)) {
+                    Box(Modifier.fillMaxSize()) {
                         when {
                             navigationStore.isFavoritesSelected && me.lampu.lampcord.shared.settings.Settings.shared.favoritesServerEnabled -> {
                                 FavoritesChannelList()
@@ -157,30 +127,6 @@ fun Sidebar(
                             }
                         }
 
-                        // Metrolist-style floating actions: a small secondary FAB
-                        // above the main one, bottom-end of the channel list.
-                        val fabBottom = when {
-                            showAccountPanel -> 16.dp
-                            settingsStore.useYouBar -> 88.dp
-                            // M3E navigation bar is 80dp tall plus the nav inset
-                            // (added by navigationBarsPadding below).
-                            else -> 96.dp
-                        }
-                        val isMobilePlatform = getPlatformName() == "android" || getPlatformName() == "ios"
-                        val showGuildActions = isMobilePlatform && (
-                            navigationStore.selectedGuild != null || navigationStore.isFavoritesSelected
-                        )
-                        ChannelListFabActions(
-                            visible = showFabActions && showGuildActions,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .navigationBarsPadding()
-                                .padding(end = 16.dp, bottom = fabBottom),
-                            onDiscover = {
-                                uriHandler.openUri("https://discord.com/guild-discovery")
-                            },
-                            onAddServer = { showJoinDialog = true }
-                        )
                     }
                 }
             }
@@ -307,51 +253,6 @@ private fun RowScope.VoicePanelButton(
                 modifier = Modifier.size(18.dp),
                 tint = if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f)
             )
-        }
-    }
-}
-
-@Composable
-private fun ChannelListFabActions(
-    visible: Boolean,
-    modifier: Modifier = Modifier,
-    onDiscover: () -> Unit,
-    onAddServer: () -> Unit
-) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn() + slideInVertically { it / 2 },
-        exit = fadeOut() + slideOutVertically { it / 2 },
-        modifier = modifier
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.End
-        ) {
-            SmallFloatingActionButton(
-                onClick = onDiscover,
-                shape = RoundedCornerShape(8.dp),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                me.lampu.lampcord.shared.ui.icons.PackIcon(
-                    assetName = "CompassIcon",
-                    fallback = me.lampu.lampcord.shared.ui.icons.IconsDiscord.Compass(),
-                    contentDescription = "Discover",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-            FloatingActionButton(
-                onClick = onAddServer,
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                me.lampu.lampcord.shared.ui.icons.PackIcon(
-                    assetName = "PlusLargeIcon",
-                    fallback = Icons.Rounded.Add(),
-                    contentDescription = "Add a Server",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
         }
     }
 }

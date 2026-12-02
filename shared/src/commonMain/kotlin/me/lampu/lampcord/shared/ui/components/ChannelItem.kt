@@ -295,10 +295,7 @@ fun ChannelItem(
                             }
                         ),
                     color = when {
-                        // Discord's selected row is a neutral lighter grey
-                        // (MOBILE_CHANNEL_ITEM_BACKGROUND_SELECTED ~12% white),
-                        // not the accent tint.
-                        isSelected -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        isSelected -> MaterialTheme.colorScheme.secondaryContainer
                         isHovered -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
                         else -> Color.Transparent
                     },
@@ -311,7 +308,7 @@ fun ChannelItem(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val contentColor = when {
-                            isSelected -> MaterialTheme.colorScheme.onSurface
+                            isSelected -> MaterialTheme.colorScheme.onSecondaryContainer
                             isUnread && !isMuted && canView -> MaterialTheme.colorScheme.onSurface
                             isHovered -> MaterialTheme.colorScheme.onSurface
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
