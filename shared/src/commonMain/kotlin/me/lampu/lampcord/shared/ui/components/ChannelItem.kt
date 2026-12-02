@@ -274,7 +274,7 @@ fun ChannelItem(
                         .fillMaxWidth()
                         .height(itemHeight)
                         .padding(horizontal = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(50))
                         .combinedClickableCursor(
                             interactionSource = interactionSource,
                             indication = indication,
@@ -302,7 +302,7 @@ fun ChannelItem(
                         isHovered -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
                         else -> Color.Transparent
                     },
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(50),
                 ) {
                     Row(
                         modifier = Modifier

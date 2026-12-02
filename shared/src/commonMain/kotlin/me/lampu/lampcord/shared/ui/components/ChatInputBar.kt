@@ -724,8 +724,8 @@ fun ChatInputBar(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
-                                    start = 16.dp,
-                                    end = 16.dp,
+                                    start = if (isMobileView) 16.dp else 8.dp,
+                                    end = if (isMobileView) 16.dp else 8.dp,
                                     top = 2.dp,
                                     bottom = 8.dp
                                 ),
@@ -801,20 +801,25 @@ fun ChatInputBar(
                             }
 
                             val hasComposerHeader = messageStore.replyingTo != null || messageStore.editingMessage != null
-                            val composerRadius = if (isMobileView) 16.dp else maxOf(settings.chatboxBorderRadius.dp, 16.dp)
-                            val composerShape = RoundedCornerShape(
-                                topStart = if (hasComposerHeader) 0.dp else composerRadius,
-                                topEnd = if (hasComposerHeader) 0.dp else composerRadius,
-                                bottomStart = composerRadius,
-                                bottomEnd = composerRadius
-                            )
+                            val composerShape = if (isMobileView) {
+                                RoundedCornerShape(16.dp)
+                            } else {
+                                // Desktop composer is a pill; only the attached
+                                // reply/edit header keeps flat top corners.
+                                RoundedCornerShape(
+                                    topStartPercent = if (hasComposerHeader) 0 else 50,
+                                    topEndPercent = if (hasComposerHeader) 0 else 50,
+                                    bottomStartPercent = 50,
+                                    bottomEndPercent = 50
+                                )
+                            }
                             val composerSurfaceColor = if (hasFrostedBackdrop) {
                                 MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.86f)
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainer
                             }
                             Surface(
-                                shape = RoundedCornerShape(composerRadius),
+                                shape = composerShape,
                                 border = BorderStroke(1.dp, composerBorderColor),
                                 color = composerSurfaceColor,
                                 shadowElevation = if (isMobileView) 0.dp else 6.dp,

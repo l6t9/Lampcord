@@ -182,7 +182,7 @@ fun DMItem(
                 isHovered -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
                 else -> Color.Transparent
             },
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(50)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 if (nameplate != null && (isHovered || isSelected)) {
