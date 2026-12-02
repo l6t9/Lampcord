@@ -82,8 +82,6 @@ fun MemberHeader(
             .padding(
                 top = when {
                     isDesktop -> 12.dp
-                    // 8dp + the 48dp button row puts the icons' centre at 32dp,
-                    // matching the chat header's TopAppBar centring exactly.
                     overlapping -> 8.dp
                     else -> 16.dp
                 },

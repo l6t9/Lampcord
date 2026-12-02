@@ -114,9 +114,6 @@ fun ProfileBanner(
         modifier = Modifier
             .fillMaxWidth()
             .height(bannerHeight)
-            // Banners get the same rounded bottom corners everywhere that the
-            // full profile banner has, so the banner reads as a rounded card
-            // instead of a strip that ends squarely against the profile body.
             .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
             .then(if (topShape != null) Modifier.clip(topShape) else Modifier)
     ) {

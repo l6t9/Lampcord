@@ -753,9 +753,6 @@ fun ChatInputBar(
                             val composerBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(
                                 alpha = if (isSystemInDarkTheme()) 0.04f else 0.2f
                             )
-                            // On desktop the toggle controls visibility outright: off means no
-                            // send button at all (Enter still sends). Mobile keeps the original
-                            // behavior of revealing it while composing.
                             val showSend = if (isDesktopTarget) {
                                 settingsStore.chatboxShowSendButton
                             } else {
@@ -808,10 +805,6 @@ fun ChatInputBar(
                             }
 
                             val hasComposerHeader = messageStore.replyingTo != null || messageStore.editingMessage != null
-                            // Only the bare composer is a pill. With a reply/edit header
-                            // attached all four corners use the same 16dp radius as the
-                            // account panel and other cards, so the two rows read as one
-                            // rounded box instead of a pill on top of a rectangle.
                             val composerShape = if (hasComposerHeader) {
                                 RoundedCornerShape(16.dp)
                             } else {

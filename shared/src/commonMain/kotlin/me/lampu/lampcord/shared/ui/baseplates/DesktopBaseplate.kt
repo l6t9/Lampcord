@@ -195,8 +195,6 @@ fun DesktopBaseplate(
                 horizontalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 val density = LocalDensity.current
-                // Discord's default is a 240dp channel list next to a 72dp guild
-                // rail, so every desktop width starts at 312dp total.
                 val defaultSidebarWidth = 312.dp
                 var sidebarWidth by remember { mutableStateOf(defaultSidebarWidth) }
                 var sidebarHandleHovered by remember { mutableStateOf(false) }

@@ -48,12 +48,6 @@ internal fun groupContextMenuItems(items: List<ContextMenuItem>): List<Pair<Stri
     return groups.entries.map { it.key to it.value.toList() }
 }
 
-/**
- * Copies the group's outer corner radii onto the first/last item shapes, so
- * the item cards fill the group's rounded outer corners exactly. Without this
- * the default item shape (smaller outer radius) lets the group surface peek
- * through at the corners, which reads as "less rounded until hovered".
- */
 internal fun matchMenuGroupCorners(item: Shape, group: Shape, index: Int, count: Int): Shape {
     val itemShape = item as? CornerBasedShape ?: return item
     val groupShape = group as? CornerBasedShape ?: return item
@@ -97,9 +91,6 @@ internal fun ContextMenuDropdownContent(
         }
 
         groups.forEachIndexed { groupIndex, (_, groupItems) ->
-            // Keep the connected corners in the resting state too: the default
-            // inactive shape is less rounded, so the group would visually
-            // shrink after a hover instead of staying consistent.
             val groupShapes = MenuDefaults.groupShape(groupIndex, groups.size)
             DropdownMenuGroup(
                 shapes = groupShapes.copy(inactiveShape = groupShapes.shape),
