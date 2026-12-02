@@ -28,6 +28,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1343,6 +1344,7 @@ private fun MainBaseplateContent(
                 topBar = {
                     if (activeChannel != null || navigationStore.isChannelsAndRolesVisible) {
                         val canOpenMemberListAction = settingsStore.mobileShowMemberListButton &&
+                                me.lampu.lampcord.shared.utils.getPlatformName() !in listOf("android", "ios") &&
                                 activeChannel != null &&
                                 !navigationStore.isChannelsAndRolesVisible &&
                                 activeChannel.type != 15
@@ -1550,16 +1552,22 @@ private fun BoxScope.ChannelListYouBar(
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = youBarBottomMargin)
         ) {
+        val youBarInteractionSource = remember { MutableInteractionSource() }
+        val youBarPressed by youBarInteractionSource.collectIsPressedAsState()
+        val youBarScale by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (youBarPressed) 0.97f else 1f,
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+            label = "youBarScale"
+        )
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(
-                topStart = 28.dp,
-                bottomStart = 28.dp,
-                topEnd = 16.dp,
-                bottomEnd = 16.dp
-            ),
+                .height(56.dp)
+                .graphicsLayer {
+                    scaleX = youBarScale
+                    scaleY = youBarScale
+                },
+            shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 0.dp,
             shadowElevation = 8.dp
@@ -1588,6 +1596,8 @@ private fun BoxScope.ChannelListYouBar(
                     .weight(1f)
                     .clip(MaterialTheme.shapes.large)
                     .combinedClickable(
+                        interactionSource = youBarInteractionSource,
+                        indication = null,
                         onClick = { navigator.navigate(Screen.You) },
                         onLongClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)

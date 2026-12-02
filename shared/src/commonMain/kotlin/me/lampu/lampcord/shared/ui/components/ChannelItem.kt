@@ -365,7 +365,7 @@ fun ChannelItem(
                                 tint = contentColor.copy(alpha = iconAlpha),
                                 modifier = Modifier.matchParentSize(),
                                 badgeSize = 9.dp,
-                                badgeBackground = MaterialTheme.colorScheme.surfaceContainerLow
+                                badgeBackground = MaterialTheme.colorScheme.background
                             )
                         }
                         

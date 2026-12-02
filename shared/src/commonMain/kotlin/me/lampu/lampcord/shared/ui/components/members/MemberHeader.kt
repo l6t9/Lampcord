@@ -289,7 +289,7 @@ fun MemberHeader(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(me.lampu.lampcord.shared.ui.icons.packIconSize(22.dp)),
                             badgeSize = 10.dp,
-                            badgeBackground = MaterialTheme.colorScheme.surfaceContainerHighest
+                            badgeBackground = if (overlapping || isDesktop) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface
                         )
                     }
                     Spacer(Modifier.width(12.dp))
