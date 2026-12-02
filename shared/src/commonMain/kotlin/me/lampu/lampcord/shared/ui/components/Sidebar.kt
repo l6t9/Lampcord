@@ -122,7 +122,10 @@ fun Sidebar(
                 tonalElevation = 0.dp
             ) {
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                    GuildRail()
+                    GuildRail(
+                        onAddServer = { showJoinDialog = true },
+                        onDiscover = { uriHandler.openUri("https://discord.com/guild-discovery") }
+                    )
                 }
             }
 
@@ -166,8 +169,10 @@ fun Sidebar(
                             // (added by navigationBarsPadding below).
                             else -> 96.dp
                         }
-                        val showGuildActions = navigationStore.selectedGuild != null ||
-                            navigationStore.isFavoritesSelected
+                        val isMobilePlatform = getPlatformName() == "android" || getPlatformName() == "ios"
+                        val showGuildActions = isMobilePlatform && (
+                            navigationStore.selectedGuild != null || navigationStore.isFavoritesSelected
+                        )
                         ChannelListFabActions(
                             visible = showFabActions && showGuildActions,
                             modifier = Modifier

@@ -2,6 +2,7 @@ package me.lampu.lampcord.shared.ui.components.guilds
 
 import me.lampu.lampcord.shared.generated.resources.Res
 import me.lampu.lampcord.shared.generated.resources.home
+import me.lampu.lampcord.shared.generated.resources.join_server_button_cta
 import me.lampu.lampcord.shared.generated.resources.messages
 import org.jetbrains.compose.resources.stringResource
 
@@ -93,7 +94,9 @@ fun GuildRail(
     gatewayManager: GatewayManager = koinInject(),
     readStateStore: ReadStateStore = koinInject(),
     relationshipStore: RelationshipStore = koinInject(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAddServer: (() -> Unit)? = null,
+    onDiscover: (() -> Unit)? = null
 ) {
     val railScrollState = rememberLazyListState()
     val guilds by guildStore.guilds.collectAsState()
@@ -358,6 +361,50 @@ fun GuildRail(
             }
         }
 
+        if (getPlatformName() != "android" && getPlatformName() != "ios") {
+            item(key = "rail-add-server") {
+                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    RegularGuildItem(
+                        isSelected = false,
+                        isMonogram = true,
+                        onClick = { onAddServer?.invoke() },
+                        selectedColor = MaterialTheme.colorScheme.primary,
+                        unselectedColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
+                        monogramUnselectedColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        me.lampu.lampcord.shared.ui.icons.PackIcon(
+                            assetName = "PlusLargeIcon",
+                            fallback = me.lampu.lampcord.shared.ui.icons.IconsDiscord.PlusCircle(),
+                            contentDescription = stringResource(Res.string.join_server_button_cta),
+                            tint = androidx.compose.material3.LocalContentColor.current,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            }
+            item(key = "rail-discover") {
+                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    RegularGuildItem(
+                        isSelected = false,
+                        isMonogram = true,
+                        onClick = { onDiscover?.invoke() },
+                        selectedColor = MaterialTheme.colorScheme.primary,
+                        unselectedColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
+                        monogramUnselectedColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        me.lampu.lampcord.shared.ui.icons.PackIcon(
+                            assetName = "CompassIcon",
+                            fallback = me.lampu.lampcord.shared.ui.icons.IconsDiscord.Compass(),
+                            contentDescription = "Discover",
+                            tint = androidx.compose.material3.LocalContentColor.current,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

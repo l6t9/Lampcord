@@ -650,7 +650,7 @@ fun ChatInputBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = if (isMobileView) 4.dp else 0.dp)
-                            .padding(bottom = if (isMobileView) mobileFloatingBottom else inputBottomPadding)
+                            .padding(bottom = if (isMobileView) mobileFloatingBottom else minOf(inputBottomPadding, 8.dp))
                     ) {
                         Column {
                         TypingIndicator()

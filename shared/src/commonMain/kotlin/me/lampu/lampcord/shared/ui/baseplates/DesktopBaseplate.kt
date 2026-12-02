@@ -28,24 +28,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import me.lampu.lampcord.shared.ui.icons.Icon
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.ProfileStore
 import me.lampu.lampcord.shared.state.VoiceStore
+import me.lampu.lampcord.shared.model.Channel
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.ui.SettingsScreen
 import me.lampu.lampcord.shared.ui.components.AttachmentViewer
@@ -85,17 +96,68 @@ fun DesktopBaseplate(
     val selectedThread = navigationStore.selectedThread
     val activeChannel = selectedThread ?: selectedChannel
 
-    Box(
+    data class DesktopLocation(
+        val channel: Channel?,
+        val friends: Boolean,
+        val roles: Boolean
+    )
+    val history = remember { mutableStateListOf<DesktopLocation>() }
+    var historyIndex by remember { mutableIntStateOf(-1) }
+    val location = DesktopLocation(
+        activeChannel,
+        navigationStore.isFriendsSelected,
+        navigationStore.isChannelsAndRolesVisible
+    )
+    LaunchedEffect(location) {
+        if (historyIndex >= 0 && history.getOrNull(historyIndex) == location) return@LaunchedEffect
+        while (history.size > historyIndex + 1) history.removeAt(history.lastIndex)
+        history.add(location)
+        historyIndex = history.lastIndex
+    }
+    fun restoreLocation(target: DesktopLocation) {
+        navigationStore.isChannelsAndRolesVisible = target.roles
+        navigationStore.isFriendsSelected = target.friends
+        navigationStore.selectedThread = null
+        navigationStore.selectedChannel = target.channel
+    }
+    val canGoBack = historyIndex > 0
+    val canGoForward = historyIndex >= 0 && historyIndex < history.lastIndex
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .background(MaterialTheme.colorScheme.background)
     ) {
+        val title = when {
+            navigationStore.isChannelsAndRolesVisible -> "Channels & Roles"
+            navigationStore.isFriendsSelected -> "Friends"
+            activeChannel != null && activeChannel.guild_id != null && activeChannel.name != null -> "#${activeChannel.name}"
+            activeChannel != null -> activeChannel.name ?: "Direct Messages"
+            else -> "Lampcord"
+        }
+        DesktopTopBar(
+            title = title,
+            canGoBack = canGoBack,
+            canGoForward = canGoForward,
+            onBack = {
+                if (canGoBack) {
+                    historyIndex -= 1
+                    restoreLocation(history[historyIndex])
+                }
+            },
+            onForward = {
+                if (canGoForward) {
+                    historyIndex += 1
+                    restoreLocation(history[historyIndex])
+                }
+            }
+        )
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .systemBarsPadding()
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .weight(1f)
+                .systemBarsPadding(),
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             val sidebarWidth = when (widthBreakpoint) {
                 WindowWidthBreakpoint.MEDIUM -> 240.dp
@@ -109,15 +171,11 @@ fun DesktopBaseplate(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.background),
                 verticalArrangement = Arrangement.Top
             ) {
-                Surface(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.background,
-                    tonalElevation = 0.dp
-                ) {
+                Box(modifier = Modifier.weight(1f)) {
                     val quickSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
                     val quickEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                     val reduceMotion = Settings.shared.reduceMotion
@@ -191,11 +249,11 @@ fun DesktopBaseplate(
                 enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
                 exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut()
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxHeight().width(340.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    tonalElevation = 0.dp
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(340.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
                 ) {
                     ThreadPanel()
                 }
@@ -210,11 +268,11 @@ fun DesktopBaseplate(
                     WindowWidthBreakpoint.EXTRA_LARGE -> 300.dp
                     else -> 240.dp
                 }
-                Surface(
-                    modifier = Modifier.fillMaxHeight().width(endPanelWidth),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    tonalElevation = 0.dp
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(endPanelWidth)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
                 ) {
                     MemberList()
                 }
@@ -246,13 +304,12 @@ fun DesktopBaseplate(
                         .fillMaxHeight()
                         .width(320.dp)
                         .align(Alignment.CenterEnd)
-                        .padding(8.dp)
                         .clickableCursor(enabled = false) {}
                         .animateEnterExit(
                             enter = slideInHorizontally { it },
                             exit = slideOutHorizontally { it }
                         ),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(0.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     tonalElevation = 0.dp
                 ) {
@@ -303,6 +360,76 @@ fun DesktopBaseplate(
         if (navigationStore.isSearchVisible) {
             SearchScreen(onDismiss = { navigationStore.isSearchVisible = false })
         }
+    }
+}
+
+@Composable
+private fun DesktopTopBar(
+    title: String,
+    canGoBack: Boolean,
+    canGoForward: Boolean,
+    onBack: () -> Unit,
+    onForward: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.width(80.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            )
+            FilledTonalIconButton(
+                onClick = onBack,
+                enabled = canGoBack,
+                modifier = Modifier.size(32.dp),
+                shape = RoundedCornerShape(8.dp),
+                colors = colors
+            ) {
+                me.lampu.lampcord.shared.ui.icons.PackIcon(
+                    assetName = "ArrowLargeLeftIcon",
+                    fallback = Icons.AutoMirrored.Filled.ArrowBack(),
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            FilledTonalIconButton(
+                onClick = onForward,
+                enabled = canGoForward,
+                modifier = Modifier.size(32.dp),
+                shape = RoundedCornerShape(8.dp),
+                colors = colors
+            ) {
+                me.lampu.lampcord.shared.ui.icons.PackIcon(
+                    assetName = "ArrowSmallRightIcon",
+                    fallback = Icons.AutoMirrored.Filled.ArrowForward(),
+                    contentDescription = "Forward",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.width(80.dp))
     }
 }
 
