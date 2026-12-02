@@ -224,11 +224,7 @@ fun GuildChannelList(
                 stickyHeader(key = "guild-header") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                color = if (isSystemInDarkTheme()) {
-                    MaterialTheme.colorScheme.surfaceContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shadowElevation = 0.dp,
                 tonalElevation = 0.dp,
                 shape = RoundedCornerShape(0.dp)

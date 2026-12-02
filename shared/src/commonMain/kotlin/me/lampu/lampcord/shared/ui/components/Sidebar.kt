@@ -141,7 +141,7 @@ fun Sidebar(
                         .fillMaxSize()
                         .statusBarsPadding(),
                     shape = if (isDesktop) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
-                    color = MaterialTheme.colorScheme.background,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     tonalElevation = 0.dp
                 ) {
                     Box(Modifier.fillMaxSize().nestedScroll(fabNestedScroll)) {
