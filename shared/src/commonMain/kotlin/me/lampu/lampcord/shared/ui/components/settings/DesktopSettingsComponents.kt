@@ -17,8 +17,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.kit.handCursor
@@ -103,7 +105,7 @@ fun SettingsSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun <T> SettingsButtonGroup(
     options: List<T>,
@@ -111,141 +113,100 @@ fun <T> SettingsButtonGroup(
     onOptionSelected: (T) -> Unit,
     iconProvider: (@Composable (T, Boolean) -> ImageVector?)? = null,
     labelProvider: (T) -> String,
-    minimumItemWidth: Dp = 85.dp
+    minimumItemWidth: Dp = 85.dp,
+    title: String? = null,
+    description: String? = null,
 ) {
-    BoxWithConstraints {
-        val isCompact = maxWidth < 600.dp
+    var expanded by remember { mutableStateOf(false) }
+    var anchorOffset by remember { mutableStateOf(IntOffset.Zero) }
 
-        if (maxWidth / options.size >= minimumItemWidth) {
-            ButtonGroup(
-                modifier = Modifier
-                    .then(if (isCompact) Modifier.fillMaxWidth() else Modifier)
-                    .height(44.dp),
-                overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (title != null) 56.dp else 48.dp)
+                .trackPressPosition { anchorOffset = it }
+                .clickable { expanded = true }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (title != null) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    description?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = if (title == null) Modifier.weight(1f) else Modifier,
             ) {
-                options.forEachIndexed { index, option ->
-                    val isSelected = option == selectedOption
-                    customItem(
-                        buttonGroupContent = {
-                            val shapes = when {
-                                options.size == 1 -> ButtonDefaults.shapes()
-                                index == 0 -> ButtonDefaults.shapes(
-                                    shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                                    pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape
-                                )
-
-                                index == options.lastIndex -> ButtonDefaults.shapes(
-                                    shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                                    pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
-                                )
-
-                                else -> ButtonDefaults.shapes(
-                                    shape = MaterialTheme.shapes.small,
-                                    pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape
-                                )
-                            }
-
-                            val icon = iconProvider?.invoke(option, isSelected)
-
-                            Button(
-                                onClick = { onOptionSelected(option) },
-                                shapes = shapes,
-                                colors = if (isSelected) {
-                                    ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
-                                            alpha = 0.9f
-                                        ),
-                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                } else {
-                                    ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
-                                            alpha = 0.25f
-                                        ),
-                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                },
-                                contentPadding = PaddingValues(horizontal = if (isCompact) 8.dp else 16.dp),
-                                modifier = Modifier
-                                    .then(if (isCompact) Modifier.weight(1f) else Modifier)
-                                    .fillMaxHeight()
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        if (icon != null) {
-                                            Icon(icon, null, modifier = Modifier.size(18.dp))
-                                        }
-                                        Text(
-                                            labelProvider(option),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                        menuContent = { menuState ->
-                            DropdownMenuItem(
-                                modifier = Modifier.handCursor(),
-                                text = { Text(labelProvider(option)) },
-                                leadingIcon = iconProvider?.invoke(option, isSelected)
-                                    ?.let { { Icon(it, null) } },
-                                onClick = {
-                                    onOptionSelected(option)
-                                    menuState.dismiss()
-                                }
-                            )
-                        }
+                if (title == null) {
+                    val selectedIcon = iconProvider?.invoke(selectedOption, true)
+                    if (selectedIcon != null) {
+                        Icon(selectedIcon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    }
+                    Text(
+                        text = labelProvider(selectedOption),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    val selectedIcon = iconProvider?.invoke(selectedOption, true)
+                    if (selectedIcon != null) {
+                        Icon(selectedIcon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    }
+                    Text(
+                        text = labelProvider(selectedOption),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 160.dp),
                     )
                 }
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown(),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
             }
-        } else {
-
-            var expanded by remember { mutableStateOf(false) }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box {
-                    OutlinedButton(
-                        shape = MaterialTheme.shapes.small,
-                        onClick = { expanded = !expanded }
-                    ) {
-                        Text(labelProvider(selectedOption))
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.KeyboardArrowDown(), contentDescription = "Select an option")
+        }
+        Box(Modifier.fillMaxWidth().trackPressPosition { anchorOffset = it }) {
+            ExpressiveSelectionMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                options = options,
+                selectedOption = selectedOption,
+                onOptionSelected = {
+                    onOptionSelected(it)
+                    expanded = false
+                },
+                optionLabel = labelProvider,
+                optionIcon = iconProvider?.let { provider ->
+                    { option, selected ->
+                        provider(option, selected)?.let { Icon(it, null) }
                     }
-
-                    DropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = {
-                            expanded = false
-
-                        },
-                    ) {
-                        options.forEachIndexed { index, option ->
-                            DropdownMenuItem(
-                                modifier = Modifier.handCursor(),
-                                text = { Text(labelProvider(option)) },
-                                onClick = {
-                                    onOptionSelected(option)
-                                    expanded = false
-
-                                }
-                            )
-                        }
-                    }
-                }
-            }
+                },
+                anchorOffset = anchorOffset,
+            )
         }
     }
 }

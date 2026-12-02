@@ -184,55 +184,47 @@ private fun ServerOverviewContent(
         val allChannels by guildStore.allGuildChannels.collectAsState()
         
         Material3SettingsGroup(title = "Channel Settings") {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("AFK Channel", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    val voiceChannels = allChannels.values.filter { it.guild_id == guild.id && it.type == 2 }
-                    SettingsButtonGroup(
-                        options = listOf(null) + voiceChannels.map { it.id },
-                        selectedOption = draftAfkChannelId,
-                        onOptionSelected = onAfkChannelChange,
-                        labelProvider = { id -> if (id == null) "No AFK Channel" else voiceChannels.find { it.id == id }?.name ?: "Unknown" }
-                    )
-                }
-                
+            val voiceChannels = allChannels.values.filter { it.guild_id == guild.id && it.type == 2 }
+            val textChannels = allChannels.values.filter { it.guild_id == guild.id && it.type == 0 }
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SettingsButtonGroup(
+                    title = "AFK Channel",
+                    options = listOf(null) + voiceChannels.map { it.id },
+                    selectedOption = draftAfkChannelId,
+                    onOptionSelected = onAfkChannelChange,
+                    labelProvider = { id -> if (id == null) "No AFK Channel" else voiceChannels.find { it.id == id }?.name ?: "Unknown" }
+                )
                 if (draftAfkChannelId != null) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("AFK Timeout", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        SettingsButtonGroup(
-                            options = listOf(60, 300, 900, 1800, 3600),
-                            selectedOption = draftAfkTimeout,
-                            onOptionSelected = onAfkTimeoutChange,
-                            labelProvider = {
-                                when (it) {
-                                    60 -> "1 minute"
-                                    300 -> "5 minutes"
-                                    900 -> "15 minutes"
-                                    1800 -> "30 minutes"
-                                    else -> "1 hour"
-                                }
-                            }
-                        )
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(Res.string.form_label_system_channel), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    val textChannels = allChannels.values.filter { it.guild_id == guild.id && it.type == 0 }
                     SettingsButtonGroup(
-                        options = listOf(null) + textChannels.map { it.id },
-                        selectedOption = draftSystemChannelId,
-                        onOptionSelected = onSystemChannelChange,
-                        labelProvider = { id -> if (id == null) "No System Channel" else textChannels.find { it.id == id }?.name ?: "Unknown" }
+                        title = "AFK Timeout",
+                        options = listOf(60, 300, 900, 1800, 3600),
+                        selectedOption = draftAfkTimeout,
+                        onOptionSelected = onAfkTimeoutChange,
+                        labelProvider = {
+                            when (it) {
+                                60 -> "1 minute"
+                                300 -> "5 minutes"
+                                900 -> "15 minutes"
+                                1800 -> "30 minutes"
+                                else -> "1 hour"
+                            }
+                        }
                     )
                 }
+                SettingsButtonGroup(
+                    title = stringResource(Res.string.form_label_system_channel),
+                    options = listOf(null) + textChannels.map { it.id },
+                    selectedOption = draftSystemChannelId,
+                    onOptionSelected = onSystemChannelChange,
+                    labelProvider = { id -> if (id == null) "No System Channel" else textChannels.find { it.id == id }?.name ?: "Unknown" }
+                )
             }
         }
 
         Material3SettingsGroup(title = "Notification Settings") {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("Default Notification Level", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
                 SettingsButtonGroup(
+                    title = "Default Notification Level",
                     options = listOf(0, 1),
                     selectedOption = draftDefaultNotifications,
                     onOptionSelected = onDefaultNotificationsChange,
@@ -242,55 +234,50 @@ private fun ServerOverviewContent(
         }
 
         Material3SettingsGroup(title = "Safety Setup") {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(Res.string.form_label_verification_level), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    SettingsButtonGroup(
-                        options = listOf(0, 1, 2, 3, 4),
-                        selectedOption = draftVerificationLevel,
-                        onOptionSelected = onVerificationLevelChange,
-                        iconProvider = { level: Int, isSelected ->
-                            when (level) {
-                                0 -> if (isSelected) Icons.Filled.Block() else Icons.Rounded.Block()
-                                1 -> if (isSelected) Icons.Filled.ChevronRight() else Icons.Rounded.ChevronRight()
-                                2 -> if (isSelected) Icons.Filled.BarChart() else Icons.Rounded.BarChart()
-                                else -> if (isSelected) Icons.Filled.Security() else Icons.Rounded.Security()
-                            }
-                        },
-                        labelProvider = {
-                            when (it) {
-                                0 -> "None"
-                                1 -> "Low"
-                                2 -> "Medium"
-                                3 -> "High"
-                                else -> "Highest"
-                            }
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SettingsButtonGroup(
+                    title = stringResource(Res.string.form_label_verification_level),
+                    options = listOf(0, 1, 2, 3, 4),
+                    selectedOption = draftVerificationLevel,
+                    onOptionSelected = onVerificationLevelChange,
+                    iconProvider = { level: Int, isSelected ->
+                        when (level) {
+                            0 -> if (isSelected) Icons.Filled.Block() else Icons.Rounded.Block()
+                            1 -> if (isSelected) Icons.Filled.ChevronRight() else Icons.Rounded.ChevronRight()
+                            2 -> if (isSelected) Icons.Filled.BarChart() else Icons.Rounded.BarChart()
+                            else -> if (isSelected) Icons.Filled.Security() else Icons.Rounded.Security()
                         }
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Explicit Content Filter", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    SettingsButtonGroup(
-                        options = listOf(0, 1, 2),
-                        selectedOption = draftExplicitContentFilter,
-                        onOptionSelected = onExplicitContentFilterChange,
-                        iconProvider = { filter: Int, isSelected ->
-                            when (filter) {
-                                0 -> if (isSelected) Icons.Filled.Block() else Icons.Rounded.Block()
-                                1 -> if (isSelected) Icons.Filled.Person() else Icons.Rounded.Person()
-                                else -> if (isSelected) Icons.Filled.Groups() else Icons.Rounded.Groups()
-                            }
-                        },
-                        labelProvider = {
-                            when (it) {
-                                0 -> "Don't scan"
-                                1 -> "Members"
-                                else -> "Everyone"
-                            }
+                    },
+                    labelProvider = {
+                        when (it) {
+                            0 -> "None"
+                            1 -> "Low"
+                            2 -> "Medium"
+                            3 -> "High"
+                            else -> "Highest"
                         }
-                    )
-                }
+                    }
+                )
+                SettingsButtonGroup(
+                    title = "Explicit Content Filter",
+                    options = listOf(0, 1, 2),
+                    selectedOption = draftExplicitContentFilter,
+                    onOptionSelected = onExplicitContentFilterChange,
+                    iconProvider = { filter: Int, isSelected ->
+                        when (filter) {
+                            0 -> if (isSelected) Icons.Filled.Block() else Icons.Rounded.Block()
+                            1 -> if (isSelected) Icons.Filled.Person() else Icons.Rounded.Person()
+                            else -> if (isSelected) Icons.Filled.Groups() else Icons.Rounded.Groups()
+                        }
+                    },
+                    labelProvider = {
+                        when (it) {
+                            0 -> "Don't scan"
+                            1 -> "Members"
+                            else -> "Everyone"
+                        }
+                    }
+                )
             }
         }
         

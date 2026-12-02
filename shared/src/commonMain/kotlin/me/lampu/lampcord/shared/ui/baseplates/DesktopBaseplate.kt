@@ -621,7 +621,7 @@ private fun DesktopTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp)
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

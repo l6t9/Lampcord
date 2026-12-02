@@ -78,6 +78,7 @@ import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.shape.CircleShape
@@ -1689,7 +1690,7 @@ private fun BoxScope.ChannelListYouBar(
                                 checked = selected,
                                 onCheckedChange = { onClick() },
                                 shapes = shapes,
-                                colors = ToggleButtonDefaults.tonalToggleButtonColors(),
+                                colors = FilledTonalToggleButtonDefaults.colors(),
                                 contentPadding = PaddingValues(0.dp),
                                 modifier = Modifier.fillMaxSize().widthIn(min = 40.dp)
                             ) {

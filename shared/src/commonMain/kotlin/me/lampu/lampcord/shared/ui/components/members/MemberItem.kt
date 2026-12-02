@@ -271,9 +271,6 @@ fun MemberItem(
                         val activities = presence?.activities ?: emptyList()
                         val customStatus = activities.find { it.type == 4 }
                         val otherActivity = activities.find { it.type != 4 }
-                        val displayName = member.nick ?: displayUser.global_name ?: displayUser.username ?: "Unknown User"
-                        val username = displayUser.username
-                        val showUsername = !username.isNullOrBlank() && displayName != username && customStatus == null && otherActivity == null
 
                         if (customStatus != null) {
                             val statusText = listOfNotNull(
@@ -290,14 +287,6 @@ fun MemberItem(
                             )
                         } else if (otherActivity != null) {
                             UserActivity(otherActivity, compact = true, modifier = Modifier.alpha(0.75f))
-                        } else if (showUsername) {
-                            androidx.compose.material3.Text(
-                                text = username!!,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
                     }
                 }

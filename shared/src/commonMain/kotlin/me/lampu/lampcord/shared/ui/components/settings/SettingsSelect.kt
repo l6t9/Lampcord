@@ -52,7 +52,7 @@ import me.lampu.lampcord.shared.ui.icons.Icons
  * the actual tap instead of a narrow trailing button. This is the Android
  * settings-select behaviour used by Metrolist.
  */
-private fun Modifier.trackPressPosition(onPress: (IntOffset) -> Unit): Modifier =
+internal fun Modifier.trackPressPosition(onPress: (IntOffset) -> Unit): Modifier =
     pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -94,13 +94,14 @@ fun <T> ExpressiveSelectionMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest,
         ) {
+            val menuGroupShapes = MenuDefaults.groupShape(0, 1)
+            val groupShape = RoundedCornerShape(16.dp)
             DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(0, 1),
+                shapes = menuGroupShapes.copy(shape = groupShape, inactiveShape = groupShape),
                 modifier = Modifier
                     .heightIn(max = 480.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
-                val groupShape = MenuDefaults.groupShape(0, 1).shape
                 options.forEachIndexed { index, option ->
                     val shapes = MenuDefaults.itemShape(index, options.size)
                     val matchedShape = matchMenuGroupCorners(
@@ -119,21 +120,18 @@ fun <T> ExpressiveSelectionMenu(
                     }
 
                     DropdownMenuItem(
-                        selected = selected,
                         onClick = onClick,
                         text = { Text(optionLabel(option)) },
-                        shapes = shapes.copy(
-                            shape = matchedShape,
-                            selectedShape = matchedShape
-                        ),
-                        leadingIcon = leadingIcon,
-                        selectedLeadingIcon = {
-                            Icon(
-                                imageVector = Icons.Filled.Check(),
-                                contentDescription = null,
-                                modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                            )
-                        },
+                        shape = matchedShape,
+                        leadingIcon = if (selected) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Filled.Check(),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                                )
+                            }
+                        } else leadingIcon,
                     )
                 }
             }

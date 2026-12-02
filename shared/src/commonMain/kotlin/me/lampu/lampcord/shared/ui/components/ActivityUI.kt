@@ -206,7 +206,7 @@ fun HangActivity(activity: Activity, modifier: Modifier = Modifier, compact: Boo
             text = if (compact) description else "Hanging out in $description",
             style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium,
             color = contentColor,
-            maxLines = if (compact) 2 else Int.MAX_VALUE,
+            maxLines = if (compact) 1 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis
         )
     }

@@ -32,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -282,14 +283,16 @@ private fun DeveloperSocials(
     ) {
         customItem(
             buttonGroupContent = {
+                val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 FilledTonalButton(
                     onClick = { contributor.websiteUrl?.let(onOpenUrl) },
                     enabled = contributor.websiteUrl != null,
+                    interactionSource = interactionSource,
                     shapes = ButtonDefaults.shapes(
                         shape = ButtonGroupDefaults.connectedLeadingButtonShape,
                         pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape,
                     ),
-                    modifier = Modifier.weight(1f).height(48.dp),
+                    modifier = Modifier.weight(1f).height(48.dp).animateWidth(interactionSource),
                 ) {
                     Icon(Icons.Rounded.Language(), contentDescription = text.openWebsite)
                 }
@@ -309,14 +312,16 @@ private fun DeveloperSocials(
         )
         customItem(
             buttonGroupContent = {
+                val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 FilledTonalButton(
                     onClick = { contributor.githubUrl?.let(onOpenUrl) },
                     enabled = contributor.githubUrl != null,
+                    interactionSource = interactionSource,
                     shapes = ButtonDefaults.shapes(
                         shape = ButtonGroupDefaults.connectedTrailingButtonShape,
                         pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape,
                     ),
-                    modifier = Modifier.weight(1f).height(48.dp),
+                    modifier = Modifier.weight(1f).height(48.dp).animateWidth(interactionSource),
                 ) {
                     Icon(Icons.Brand.Github(), contentDescription = text.openGithubProfile)
                 }

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package me.lampu.lampcord.shared.ui.components
 
 import me.lampu.lampcord.shared.generated.resources.Res
@@ -732,8 +732,9 @@ private fun AccountVoiceSplitToggle(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
             )
             val deviceGroupShapes = MenuDefaults.groupShape(0, 2)
+            val deviceGroupShape = RoundedCornerShape(16.dp)
             DropdownMenuGroup(
-                shapes = deviceGroupShapes.copy(inactiveShape = deviceGroupShapes.shape),
+                shapes = deviceGroupShapes.copy(shape = deviceGroupShape, inactiveShape = deviceGroupShape),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 devices.forEachIndexed { index, device ->
@@ -741,12 +742,12 @@ private fun AccountVoiceSplitToggle(
                         modifier = Modifier.handCursor(),
                         shape = matchMenuGroupCorners(
                             MenuDefaults.itemShape(index, devices.size).shape,
-                            deviceGroupShapes.shape,
+                            deviceGroupShape,
                             index,
                             devices.size
                         ),
                         text = { Text(device.name, style = MaterialTheme.typography.bodyLarge) },
-                        trailingIcon = if (device.id == selectedDevice) {
+                        trailingContent = if (device.id == selectedDevice) {
                             { Icon(Icons.Filled.Check(), null, modifier = Modifier.size(18.dp)) }
                         } else null,
                         onClick = {
@@ -769,15 +770,16 @@ private fun AccountVoiceSplitToggle(
                 )
             }
             val settingsGroupShapes = MenuDefaults.groupShape(1, 2)
+            val settingsGroupShape = RoundedCornerShape(16.dp)
             DropdownMenuGroup(
-                shapes = settingsGroupShapes.copy(inactiveShape = settingsGroupShapes.shape),
+                shapes = settingsGroupShapes.copy(shape = settingsGroupShape, inactiveShape = settingsGroupShape),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 DropdownMenuItem(
                     modifier = Modifier.handCursor(),
                     shape = matchMenuGroupCorners(
                         MenuDefaults.itemShape(0, 1).shape,
-                        settingsGroupShapes.shape,
+                        settingsGroupShape,
                         0,
                         1
                     ),

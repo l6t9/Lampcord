@@ -400,7 +400,10 @@ class ChannelApi(private val rest: RestClient) {
             val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages/$messageId/ack") {
                 standardHeaders(rest)
                 contentType(ContentType.Application.Json)
-                setBody(buildJsonObject { put("token", JsonNull) })
+                setBody(buildJsonObject {
+                    put("manual", true)
+                    put("mention_count", 0)
+                })
             }
             response.status.isSuccess()
         } catch (e: Exception) {
@@ -422,6 +425,7 @@ class ChannelApi(private val rest: RestClient) {
                             add(buildJsonObject {
                                 put("channel_id", channelId)
                                 put("message_id", messageId)
+                                put("read_state_type", 0)
                             })
                         }
                     })

@@ -1,22 +1,31 @@
 package me.lampu.lampcord.shared.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,15 +36,21 @@ fun VideoSlider(
     bufferedFraction: Float,
     modifier: Modifier = Modifier,
 ) {
+    val safeValue = value.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    val sliderState = rememberSliderState(value = safeValue)
+    LaunchedEffect(safeValue) {
+        sliderState.value = safeValue
+    }
+
     Slider(
-        value = value,
+        state = sliderState,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         modifier = modifier.height(32.dp),
         thumb = { Spacer(Modifier.size(0.dp)) },
-        track = { sliderState ->
+        track = { state ->
             PlayerSliderTrack(
-                sliderState = sliderState,
+                sliderState = state,
                 bufferedFraction = bufferedFraction,
                 trackHeight = 16.dp,
                 colors = SliderDefaults.colors(
@@ -62,7 +77,7 @@ fun PlayerSliderTrack(
     val activeTrackColor = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
     val inactiveTickColor = if (enabled) colors.inactiveTickColor else colors.disabledInactiveTickColor
     val activeTickColor = if (enabled) colors.activeTickColor else colors.disabledActiveTickColor
-    val valueRange = sliderState.valueRange
+    val valueRange = sliderState.trackRange
     val hasValidRange =
         valueRange.start.isFinite() &&
             valueRange.endInclusive.isFinite() &&
@@ -145,7 +160,7 @@ private fun DrawScope.drawTrack(
         val sliderEnd = if (isRtl) 0f else trackWidth
         drawCircle(
             color = if (outsideFraction) inactiveTickColor else activeTickColor,
-            center = Offset(lerp(Offset(sliderStart, center.y), Offset(sliderEnd, center.y), tick).x, center.y),
+            center = Offset(lerp(sliderStart, sliderEnd, tick), center.y),
             radius = tickSize / 2f,
         )
     }

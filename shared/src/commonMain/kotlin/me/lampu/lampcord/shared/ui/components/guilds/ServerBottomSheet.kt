@@ -9,6 +9,7 @@ import me.lampu.lampcord.shared.api.CdnUrls
 import org.jetbrains.compose.resources.stringResource
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -251,7 +252,7 @@ fun ServerBottomSheet(
                         val actions = mutableListOf(
                             Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Rounded.RocketLaunch() }, "${guild.premium_subscription_count ?: 0} Boosts") { /* TODO */ },
                             Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Rounded.Notifications() }, "Notifications") { /* TODO */ },
-                            Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Filled.PersonAdd() }, "Invite") {
+                            Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Rounded.PersonAdd() }, "Invite") {
                                 if (inviteChannel != null) showInviteDialog = true
                             }
                         )
@@ -276,16 +277,21 @@ fun ServerBottomSheet(
                                             shape = ButtonGroupDefaults.connectedTrailingButtonShape,
                                             pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
                                         )
-                                        else -> ButtonDefaults.shapes(
-                                            shape = MaterialTheme.shapes.small,
-                                            pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape
-                                        )
+                                        else -> {
+                                            val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                            ButtonDefaults.shapes(
+                                                shape = middleShapes.shape,
+                                                pressedShape = middleShapes.pressedShape
+                                            )
+                                        }
                                     }
 
+                                    val interactionSource = remember { MutableInteractionSource() }
                                     FilledTonalButton(
                                         onClick = onClick,
                                         shapes = shapes,
-                                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                                        interactionSource = interactionSource,
+                                        modifier = Modifier.weight(1f).fillMaxHeight().animateWidth(interactionSource),
                                         contentPadding = PaddingValues(0.dp)
                                     ) {
                                         Column(

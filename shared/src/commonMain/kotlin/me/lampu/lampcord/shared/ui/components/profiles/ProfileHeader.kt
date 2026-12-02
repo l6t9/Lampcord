@@ -355,9 +355,11 @@ fun ProfileHeader(
                 ) {
                     customItem(
                         buttonGroupContent = {
+                            val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                             FilledTonalButton(
                                 onClick = { relationshipStore.addFriend(user.id) },
-                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                interactionSource = interactionSource,
+                                modifier = Modifier.weight(1f).fillMaxHeight().animateWidth(interactionSource),
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = theme.buttonColor,
                                     contentColor = theme.buttonTextColor
@@ -394,12 +396,14 @@ fun ProfileHeader(
                     )
                     customItem(
                         buttonGroupContent = {
+                            val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                             FilledTonalButton(
                                 onClick = {
                                     navigationStore.openDm(user.id)
                                     onDismiss?.invoke()
                                 },
-                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                interactionSource = interactionSource,
+                                modifier = Modifier.weight(1f).fillMaxHeight().animateWidth(interactionSource),
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = theme.buttonColor,
                                     contentColor = theme.buttonTextColor

@@ -119,7 +119,7 @@ fun Sidebar(
         ) {
             Surface(
                 modifier = Modifier.fillMaxHeight().width(72.dp),
-                color = MaterialTheme.colorScheme.background,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 tonalElevation = 0.dp
             ) {
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -134,18 +134,14 @@ fun Sidebar(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
             ) {
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding(),
-                    shape = if (isDesktop) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = 24.dp),
-                    color = if (isSystemInDarkTheme()) {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    },
+                    shape = if (isDesktop) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
+                    color = MaterialTheme.colorScheme.background,
                     tonalElevation = 0.dp
                 ) {
                     Box(Modifier.fillMaxSize().nestedScroll(fabNestedScroll)) {

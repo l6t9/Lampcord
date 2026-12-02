@@ -283,12 +283,14 @@ fun GuildChannelList(
                             ) {
                                 customItem(
                                     buttonGroupContent = {
+                                        val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                         FilledTonalButton(
                                             onClick = {
                                                 navigationStore.searchScopeToChannel = false
                                                 navigationStore.isSearchVisible = true
                                             },
-                                            modifier = Modifier.width(44.dp).height(40.dp),
+                                            interactionSource = interactionSource,
+                                            modifier = Modifier.width(44.dp).height(40.dp).animateWidth(interactionSource),
                                             shapes = ButtonDefaults.shapes(
                                                 shape = if (canInvite) {
                                                     ButtonGroupDefaults.connectedLeadingButtonShape
@@ -325,9 +327,11 @@ fun GuildChannelList(
                                 if (canInvite) {
                                     customItem(
                                         buttonGroupContent = {
+                                            val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                             FilledTonalButton(
                                                 onClick = { showInviteDialog = true },
-                                                modifier = Modifier.width(44.dp).height(40.dp),
+                                                interactionSource = interactionSource,
+                                                modifier = Modifier.width(44.dp).height(40.dp).animateWidth(interactionSource),
                                                 shapes = ButtonDefaults.shapes(
                                                     shape = ButtonGroupDefaults.connectedTrailingButtonShape,
                                                     pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
@@ -335,7 +339,7 @@ fun GuildChannelList(
                                                 contentPadding = PaddingValues(0.dp)
                                             ) {
                                                 Icon(
-                                                    imageVector = Icons.Filled.PersonAdd(),
+                                                    imageVector = Icons.Rounded.PersonAdd(),
                                                     contentDescription = "Invite",
                                                     modifier = Modifier.size(18.dp)
                                                 )
@@ -344,7 +348,7 @@ fun GuildChannelList(
                                         menuContent = { menuState ->
                                             DropdownMenuItem(
                                                 text = { Text("Invite") },
-                                                leadingIcon = { Icon(Icons.Filled.PersonAdd(), null) },
+                                                leadingIcon = { Icon(Icons.Rounded.PersonAdd(), null) },
                                                 onClick = {
                                                     showInviteDialog = true
                                                     menuState.dismiss()

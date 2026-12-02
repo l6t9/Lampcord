@@ -91,6 +91,7 @@ class ReadStateStore(
     }
 
     fun handleMessageAck(ack: MessageAcknowledge) {
+        rememberAck(ack.channel_id, ack.message_id)
         _readStates.update { current ->
             val existing = current[ack.channel_id]
 
@@ -110,6 +111,7 @@ class ReadStateStore(
 
         // Own messages mark the channel read.
         if (currentUserId != null && message.author?.id == currentUserId) {
+            rememberAck(message.channel_id, message.id)
             _readStates.update { current ->
                 current + (message.channel_id to current[message.channel_id].withAck(message.id, 0).copy(id = message.channel_id))
             }

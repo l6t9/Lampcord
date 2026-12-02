@@ -1094,7 +1094,7 @@ fun MessageItem(
                                         checked = false,
                                         onCheckedChange = { onClick() },
                                         shapes = shapes,
-                                        colors = ToggleButtonDefaults.tonalToggleButtonColors(),
+                                        colors = FilledTonalToggleButtonDefaults.colors(),
                                         contentPadding = PaddingValues(0.dp),
                                         modifier = Modifier.fillMaxSize()
                                     ) {
