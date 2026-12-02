@@ -25,5 +25,6 @@ data class ContextMenuItem(
     val icon: (@Composable () -> ImageVector)? = null,
     val color: Color? = null,
     val onClick: () -> Unit,
-    val group: String? = null
+    val group: String? = null,
+    val description: String? = null
 )

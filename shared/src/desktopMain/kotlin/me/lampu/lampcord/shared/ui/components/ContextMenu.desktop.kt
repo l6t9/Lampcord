@@ -1,7 +1,7 @@
 package me.lampu.lampcord.shared.ui.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withTimeoutOrNull
 import me.lampu.lampcord.shared.ui.kit.handCursor
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 actual fun ContextMenu(
     items: List<ContextMenuItem>,
@@ -79,46 +80,19 @@ actual fun ContextMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             offset = offset,
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 8.dp,
+            tonalElevation = 0.dp,
+            modifier = Modifier
+                .widthIn(min = 220.dp, max = 380.dp)
         ) {
-            val groups = linkedMapOf<String?, MutableList<ContextMenuItem>>()
-            items.forEach { it ->
-                val key = it.group
-                if (!groups.containsKey(key)) groups[key] = mutableListOf()
-                groups[key]!!.add(it)
-            }
-
-            groups.entries.forEachIndexed { gIdx, entry ->
-                val groupItems = entry.value
-
-                groupItems.forEach { item ->
-                    DropdownMenuItem(
-                        modifier = Modifier.handCursor(),
-                        text = {
-                            Text(
-                                text = item.label,
-                                color = item.color ?: MaterialTheme.colorScheme.onSurface
-                            )
-                        },
-                        onClick = {
-                            item.onClick()
-                            expanded = false
-                        },
-                        leadingIcon = item.icon?.let {
-                            {
-                                Icon(
-                                    imageVector = it(),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = item.color ?: MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    )
-                }
-
-                if (gIdx < groups.size - 1) HorizontalDivider()
-            }
+            ContextMenuDropdownContent(
+                items = items,
+                header = header,
+                reactions = reactions,
+                onDismiss = { expanded = false }
+            )
         }
     }
 }

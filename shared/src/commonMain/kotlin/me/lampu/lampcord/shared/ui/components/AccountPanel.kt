@@ -35,10 +35,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.HorizontalDivider
 import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import me.lampu.lampcord.shared.settings.Settings
@@ -641,37 +643,40 @@ private fun AccountVoiceSplitToggle(
         DropdownMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
-            modifier = Modifier.width(240.dp)
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 0.dp,
+            modifier = Modifier.width(280.dp)
         ) {
-            DropdownMenuItem(
-                enabled = false,
-                text = {
-                    Text(
-                        deviceTitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                onClick = {}
+            Text(
+                deviceTitle,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
             )
-            devices.forEach { device ->
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Text(device.name) },
-                    trailingIcon = if (device.id == selectedDevice) {
-                        { Icon(Icons.Filled.Check(), null, modifier = Modifier.size(18.dp)) }
-                    } else null,
-                    onClick = {
-                        onSelectDevice(device.id)
-                        menuOpen = false
-                    }
-                )
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(0, 2),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
+                devices.forEachIndexed { index, device ->
+                    DropdownMenuItem(
+                        modifier = Modifier.handCursor(),
+                        shape = MenuDefaults.itemShape(index, devices.size).shape,
+                        text = { Text(device.name, style = MaterialTheme.typography.bodyLarge) },
+                        trailingIcon = if (device.id == selectedDevice) {
+                            { Icon(Icons.Filled.Check(), null, modifier = Modifier.size(18.dp)) }
+                        } else null,
+                        onClick = {
+                            onSelectDevice(device.id)
+                            menuOpen = false
+                        }
+                    )
+                }
             }
-            HorizontalDivider()
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
                 Text(
                     "$volumeTitle ${(volume * 100f).toInt()}%",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Slider(
@@ -680,16 +685,21 @@ private fun AccountVoiceSplitToggle(
                     valueRange = 0f..1f
                 )
             }
-            HorizontalDivider()
-            DropdownMenuItem(
-                modifier = Modifier.handCursor(),
-                text = { Text("Voice Settings") },
-                leadingIcon = { Icon(Icons.Rounded.Settings(), null) },
-                onClick = {
-                    menuOpen = false
-                    onOpenVoiceSettings()
-                }
-            )
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(1, 2),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
+                DropdownMenuItem(
+                    modifier = Modifier.handCursor(),
+                    shape = MenuDefaults.itemShape(0, 1).shape,
+                    text = { Text("Voice Settings", style = MaterialTheme.typography.bodyLarge) },
+                    leadingIcon = { Icon(Icons.Rounded.Settings(), null) },
+                    onClick = {
+                        menuOpen = false
+                        onOpenVoiceSettings()
+                    }
+                )
+            }
         }
     }
 }
