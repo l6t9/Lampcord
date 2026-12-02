@@ -164,33 +164,27 @@ fun ChatSettingsContent(
         Material3SettingsGroup(
             title = "Gestures",
             items = buildList {
-                add(Material3SettingsItem(
-                    title = { Text("TapTap Action") },
-                    description = {
-                        Column(modifier = Modifier.padding(top = 8.dp)) {
-                            SettingsButtonGroup(
-                                options = TapTapAction.entries.toList(),
-                                selectedOption = Settings.shared.tapTap,
-                                onOptionSelected = { Settings.shared.tapTap = it },
-                                iconProvider = { gesture: TapTapAction, isSelected ->
-                                    when (gesture) {
-                                        TapTapAction.REPLY_OR_EDIT -> if (isSelected) Icons.Filled.Reply() else Icons.Rounded.Reply()
-                                        TapTapAction.EMOJI_PICKER -> if (isSelected) Icons.Filled.AddReaction() else Icons.Rounded.AddReaction()
-                                        TapTapAction.DELETE_MESSAGE -> if (isSelected) Icons.Filled.Delete() else Icons.Rounded.Delete()
-                                        TapTapAction.DISABLED -> if (isSelected) Icons.Filled.Close() else Icons.Rounded.Close()
-                                    }
-                                },
-                                labelProvider = {
-                                    when (it) {
-                                        TapTapAction.REPLY_OR_EDIT -> "Reply/Edit"
-                                        TapTapAction.EMOJI_PICKER -> "React"
-                                        TapTapAction.DELETE_MESSAGE -> "Delete"
-                                        TapTapAction.DISABLED -> "Disabled"
-                                    }
-                                }
-                            )
+                add(choiceSettingsItem(
+                    title = "TapTap Action",
+                    selected = Settings.shared.tapTap,
+                    options = TapTapAction.entries.toList(),
+                    label = {
+                        when (it) {
+                            TapTapAction.REPLY_OR_EDIT -> "Reply/Edit"
+                            TapTapAction.EMOJI_PICKER -> "React"
+                            TapTapAction.DELETE_MESSAGE -> "Delete"
+                            TapTapAction.DISABLED -> "Disabled"
                         }
-                    }
+                    },
+                    icon = { gesture, isSelected ->
+                        when (gesture) {
+                            TapTapAction.REPLY_OR_EDIT -> if (isSelected) Icons.Filled.Reply() else Icons.Rounded.Reply()
+                            TapTapAction.EMOJI_PICKER -> if (isSelected) Icons.Filled.AddReaction() else Icons.Rounded.AddReaction()
+                            TapTapAction.DELETE_MESSAGE -> if (isSelected) Icons.Filled.Delete() else Icons.Rounded.Delete()
+                            TapTapAction.DISABLED -> if (isSelected) Icons.Filled.Close() else Icons.Rounded.Close()
+                        }
+                    },
+                    onSelected = { Settings.shared.tapTap = it }
                 ))
                 add(switchSettingsItem(
                     title = "Swipe to Reply",
@@ -259,31 +253,25 @@ fun ChatSettingsContent(
                     checked = userSettings?.animate_emoji ?: true,
                     onCheckedChange = { settingsStore.updateUserSettings(UserSettings.Partial(animate_emoji = it)) }
                 ))
-                add(Material3SettingsItem(
-                    title = { Text("Animate Stickers") },
-                    description = {
-                        Column(modifier = Modifier.padding(top = 8.dp)) {
-                            SettingsButtonGroup(
-                                options = listOf(0, 1, 2),
-                                selectedOption = userSettings?.animate_stickers ?: 0,
-                                onOptionSelected = { settingsStore.updateUserSettings(UserSettings.Partial(animate_stickers = it)) },
-                                iconProvider = { level: Int, isSelected ->
-                                    when (level) {
-                                        0 -> if (isSelected) Icons.Filled.PlayArrow() else Icons.Rounded.PlayArrow()
-                                        1 -> if (isSelected) Icons.Filled.AddReaction() else Icons.Rounded.AddReaction()
-                                        else -> if (isSelected) Icons.Filled.Pause() else Icons.Rounded.Pause()
-                                    }
-                                },
-                                labelProvider = {
-                                    when (it) {
-                                        0 -> "Always"
-                                        1 -> "On interaction"
-                                        else -> "Never"
-                                    }
-                                }
-                            )
+                add(choiceSettingsItem(
+                    title = "Animate Stickers",
+                    selected = userSettings?.animate_stickers ?: 0,
+                    options = listOf(0, 1, 2),
+                    label = {
+                        when (it) {
+                            0 -> "Always"
+                            1 -> "On interaction"
+                            else -> "Never"
                         }
-                    }
+                    },
+                    icon = { level, isSelected ->
+                        when (level) {
+                            0 -> if (isSelected) Icons.Filled.PlayArrow() else Icons.Rounded.PlayArrow()
+                            1 -> if (isSelected) Icons.Filled.AddReaction() else Icons.Rounded.AddReaction()
+                            else -> if (isSelected) Icons.Filled.Pause() else Icons.Rounded.Pause()
+                        }
+                    },
+                    onSelected = { settingsStore.updateUserSettings(UserSettings.Partial(animate_stickers = it)) }
                 ))
             }
         )
