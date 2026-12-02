@@ -74,7 +74,10 @@ fun MemberHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (overlapping) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface)
+            .background(
+                if (overlapping || isDesktop) MaterialTheme.colorScheme.surfaceContainerLow
+                else MaterialTheme.colorScheme.surface
+            )
             .statusBarsPadding()
             .padding(
                 top = if (overlapping) 4.dp else 16.dp,
@@ -143,7 +146,7 @@ fun MemberHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
                     .height(40.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)

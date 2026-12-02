@@ -67,6 +67,7 @@ fun Sidebar(
     showAccountPanel: Boolean = getPlatformName() != "android" && getPlatformName() != "ios"
 ) {
 
+    val isDesktop = getPlatformName() != "android" && getPlatformName() != "ios"
     var showJoinDialog by remember { mutableStateOf(false) }
     var showFabActions by remember { mutableStateOf(true) }
     val fabNestedScroll = remember {
@@ -139,7 +140,7 @@ fun Sidebar(
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding(),
-                    shape = RoundedCornerShape(topStart = 24.dp),
+                    shape = if (isDesktop) RoundedCornerShape(12.dp) else RoundedCornerShape(topStart = 24.dp),
                     color = if (isSystemInDarkTheme()) {
                         MaterialTheme.colorScheme.surfaceContainer
                     } else {

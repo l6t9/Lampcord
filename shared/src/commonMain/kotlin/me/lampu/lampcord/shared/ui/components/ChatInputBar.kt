@@ -724,8 +724,8 @@ fun ChatInputBar(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
-                                    start = if (isMobileView) 16.dp else 8.dp,
-                                    end = if (isMobileView) 16.dp else 8.dp,
+                                    start = 16.dp,
+                                    end = 16.dp,
                                     top = 2.dp,
                                     bottom = 8.dp
                                 ),
@@ -801,7 +801,7 @@ fun ChatInputBar(
                             }
 
                             val hasComposerHeader = messageStore.replyingTo != null || messageStore.editingMessage != null
-                            val composerRadius = if (isMobileView) 16.dp else settings.chatboxBorderRadius.dp
+                            val composerRadius = if (isMobileView) 16.dp else maxOf(settings.chatboxBorderRadius.dp, 16.dp)
                             val composerShape = RoundedCornerShape(
                                 topStart = if (hasComposerHeader) 0.dp else composerRadius,
                                 topEnd = if (hasComposerHeader) 0.dp else composerRadius,
@@ -817,7 +817,7 @@ fun ChatInputBar(
                                 shape = RoundedCornerShape(composerRadius),
                                 border = BorderStroke(1.dp, composerBorderColor),
                                 color = composerSurfaceColor,
-                                shadowElevation = 0.dp,
+                                shadowElevation = if (isMobileView) 0.dp else 6.dp,
                                 modifier = Modifier
                                     .weight(1f)
                                     .animateContentSize(

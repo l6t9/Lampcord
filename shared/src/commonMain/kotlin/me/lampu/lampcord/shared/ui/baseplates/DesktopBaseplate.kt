@@ -203,6 +203,7 @@ fun DesktopBaseplate(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.background),
                 verticalArrangement = Arrangement.Top
             ) {
@@ -295,6 +296,7 @@ fun DesktopBaseplate(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(340.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                 ) {
                     ThreadPanel()
@@ -330,6 +332,7 @@ fun DesktopBaseplate(
                         modifier = Modifier
                             .fillMaxHeight()
                             .width(memberListWidth)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainer)
                     ) {
                         MemberList()
