@@ -101,7 +101,9 @@
     <string name="lampcord_settings_check_for_updates">Check for Updates</string>
     <string name="lampcord_settings_check_for_updates_desc">Look for a newer build when Lampcord opens.</string>
     <string name="lampcord_settings_check_now">Check for updates</string>
+    <string name="lampcord_settings_check_releases_summary">Check GitHub for a newer Lampcord release</string>
     <string name="lampcord_settings_checking">Checking for updates</string>
+    <string name="lampcord_settings_changelogs">Changelogs</string>
     <string name="lampcord_settings_clear">Clear</string>
     <string name="lampcord_settings_clear_cache">Clear Cache</string>
     <string name="lampcord_settings_clear_cache_desc">Delete all locally cached images and messages.</string>
@@ -110,7 +112,9 @@
     <string name="lampcord_settings_content_filter_edge">I live on the edge</string>
     <string name="lampcord_settings_content_filter_off_help">Don't scan any direct messages.</string>
     <string name="lampcord_settings_data_management">Data Management</string>
+    <string name="lampcord_settings_date">Date</string>
     <string name="lampcord_settings_debug_logs">Debug Logs</string>
+    <string name="lampcord_settings_download_progress_fmt">Downloading %1$d%%</string>
     <string name="lampcord_settings_detection">Detection</string>
     <string name="lampcord_settings_developer_mode_desc">Exposes ID copying and other advanced debug tools.</string>
     <string name="lampcord_settings_developer_settings">Developer Settings</string>
@@ -119,6 +123,7 @@
     <string name="lampcord_settings_enable_notifications">Enable Notifications</string>
     <string name="lampcord_settings_enable_notifications_desc">Show notifications in your system tray when Lampcord is in the background.</string>
     <string name="lampcord_settings_friend_requests">Friend Requests</string>
+    <string name="lampcord_settings_general">General</string>
     <string name="lampcord_settings_hide_blocked_messages">Hide Blocked Messages</string>
     <string name="lampcord_settings_hide_blocked_messages_desc">Completely remove messages from blocked users.</string>
     <string name="lampcord_settings_hide_nav_labels">Hide Navigation Labels</string>
@@ -126,6 +131,7 @@
     <string name="lampcord_settings_incoming_call_sound">Incoming Call Sound</string>
     <string name="lampcord_settings_incoming_call_sound_desc">Play a sound when you are being called.</string>
     <string name="lampcord_settings_install_restart">Install and restart</string>
+    <string name="lampcord_settings_last_check">Last successful update check</string>
     <string name="lampcord_settings_message_sound">Message Sound</string>
     <string name="lampcord_settings_message_sound_desc">Play a sound when you receive a message.</string>
     <string name="lampcord_settings_motion">Motion</string>
@@ -142,6 +148,8 @@
     <string name="lampcord_settings_password_auth">Password and Authentication</string>
     <string name="lampcord_settings_ready_fmt">%1$s is ready to install</string>
     <string name="lampcord_settings_reduced_motion_desc">Reduces interface motion and prevents GIFs, animated emojis, stickers, and avatars from playing automatically.</string>
+    <string name="lampcord_settings_release_notes_title_fmt">What's new in Lampcord %1$s</string>
+    <string name="lampcord_settings_release_overview">Release notes and installation options</string>
     <string name="lampcord_settings_refresh">Refresh</string>
     <string name="lampcord_settings_reset_app_state">Reset App State</string>
     <string name="lampcord_settings_reset_app_state_desc">Restore all settings to their default values.</string>
@@ -158,9 +166,12 @@
     <string name="lampcord_settings_two_fa_disabled">Two-Factor Authentication: Disabled</string>
     <string name="lampcord_settings_two_fa_enabled">Two-Factor Authentication: Enabled</string>
     <string name="lampcord_settings_up_to_date">Lampcord is up to date</string>
+    <string name="lampcord_settings_update_error">Couldn't check for updates</string>
     <string name="lampcord_settings_update_notifications">Update Notifications</string>
     <string name="lampcord_settings_update_notifications_desc">Tell me when an update is ready to install.</string>
+    <string name="lampcord_settings_update_size">Update size</string>
     <string name="lampcord_settings_version_fmt">Version %1$s</string>
+    <string name="lampcord_settings_version_label">Version</string>
     <string name="lampcord_settings_view_changelog">View changelog</string>
     <string name="lampcord_settings_visual">Visual</string>
     <string name="lampcord_settings_wayland_scaling">Enable Wayland Scaling Fix</string>

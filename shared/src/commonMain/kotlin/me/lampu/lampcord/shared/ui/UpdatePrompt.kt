@@ -59,6 +59,7 @@ fun UpdatePrompt(
     if (currentUpdateTarget() != UpdateTarget.ANDROID) return
 
     val state by updateManager.state.collectAsState()
+    val downloadProgress by updateManager.downloadProgress.collectAsState()
     val scope = rememberCoroutineScope()
     var dismissed by rememberSaveable { mutableStateOf(false) }
     var installNote by remember { mutableStateOf<String?>(null) }
@@ -125,12 +126,15 @@ fun UpdatePrompt(
             version = "",
             notes = "",
             primaryLabel = null,
-            secondaryLabel = null,
+            secondaryLabel = "Cancel",
             busyLabel = (state as? UpdateState.Downloading)?.version,
-            progress = 0f,
+            progress = downloadProgress,
             footnote = null,
             onPrimary = {},
-            onSecondary = { dismissed = true },
+            onSecondary = {
+                updateManager.cancelDownload()
+                dismissed = true
+            },
         )
     }
 }
@@ -175,16 +179,21 @@ private fun UpdateSheet(
                 )
             }
             when {
-                progress != null -> {
-                    busyLabel?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 8.dp),
+                busyLabel != null -> {
+                    Text(
+                        busyLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    if (progress != null) {
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth(),
                         )
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
 
                 notes.isNotBlank() -> Text(notes, style = MaterialTheme.typography.bodyMedium)

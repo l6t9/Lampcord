@@ -107,6 +107,7 @@ class Settings(private val settings: KmpSettings) {
     var userPfp by preferenceBoolean("user_pfp", false)
     var checkForUpdates by preferenceBoolean("check_for_updates", true)
     var lastAnnouncedUpdateVersion by preference("last_announced_update_version", "")
+    var lastUpdateCheckTimestamp by preferenceLong("last_update_check_timestamp", 0L)
     var updateNotifications by preferenceBoolean("update_notifications", true)
     var hideNavLabels by preferenceBoolean("hide_nav_labels", false)
     var showChatSearch by preferenceBoolean("show_chat_search", true)
@@ -244,6 +245,18 @@ class Settings(private val settings: KmpSettings) {
             override fun getValue(thisRef: Any?, property: KProperty<*>): Int = state.value
 
             override fun setValue(thisRef: Any?, property: KProperty<*>, value: Int) {
+                state.value = value
+                settings[key] = value
+            }
+        }
+
+    private fun preferenceLong(key: String, defaultValue: Long): ReadWriteProperty<Any?, Long> =
+        object : ReadWriteProperty<Any?, Long> {
+            private val state = mutableStateOf(settings.getLong(key, defaultValue))
+
+            override fun getValue(thisRef: Any?, property: KProperty<*>): Long = state.value
+
+            override fun setValue(thisRef: Any?, property: KProperty<*>, value: Long) {
                 state.value = value
                 settings[key] = value
             }

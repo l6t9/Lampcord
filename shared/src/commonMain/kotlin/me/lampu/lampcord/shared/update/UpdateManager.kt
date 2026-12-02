@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import me.lampu.lampcord.shared.api.httpClientEngine
+import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.utils.getCurrentTimeMillis
 
 private const val API_BASE = "https://api.github.com/repos/l6t9/Lampcord"
@@ -29,7 +30,10 @@ sealed interface UpdateState {
         val version: String,
         val changelog: String,
     ) : UpdateState
-    data class Downloading(val version: String) : UpdateState
+    data class Downloading(
+        val version: String,
+        val release: GitHubRelease? = null,
+    ) : UpdateState
     data class ReadyToInstall(
         val release: GitHubRelease,
         val version: String,
@@ -48,6 +52,9 @@ class UpdateManager(
 ) {
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    private val mutableReleases = MutableStateFlow<List<GitHubRelease>>(emptyList())
+    private val mutableDownloadProgress = MutableStateFlow<Float?>(null)
+    private val cancelRequested = MutableStateFlow(false)
 
     private val downloadClientDelegate = lazy {
         HttpClient(httpClientEngine()) {
@@ -63,6 +70,8 @@ class UpdateManager(
     private val downloadClient: HttpClient by downloadClientDelegate
 
     val state: StateFlow<UpdateState> = mutableState.asStateFlow()
+    val releases: StateFlow<List<GitHubRelease>> = mutableReleases.asStateFlow()
+    val downloadProgress: StateFlow<Float?> = mutableDownloadProgress.asStateFlow()
 
     suspend fun check(channel: UpdateChannel, force: Boolean = false): UpdateState = mutex.withLock {
         val target = target ?: return@withLock UpdateState.UpToDate(now()).also { mutableState.value = it }
@@ -77,14 +86,22 @@ class UpdateManager(
         }
 
         mutableState.value = UpdateState.Checking
-        val release = runCatching { fetchRelease(channel) }.getOrNull()
+        val feed = runCatching { fetchReleaseFeed() }.getOrNull()
+        val releases = feed.orEmpty()
+            .filter { !it.draft }
+            .sortedByDescending { SemanticVersion.parse(it.version) ?: SemanticVersion(0, 0, 0, emptyList()) }
+        mutableReleases.value = releases.filter { it.prerelease == channel.isPrerelease }
+        val release = when (channel) {
+            UpdateChannel.STABLE ->
+                releases.firstOrNull { !it.prerelease && SemanticVersion.parse(it.version) != null }
+                    ?: runCatching { fetchLatestStable() }.getOrNull()
+
+            UpdateChannel.NIGHTLY -> releases.latestNightlyFor(target)
+        }
         if (release == null) {
             return@withLock fail("Could not reach the release feed", null)
         }
-        val matchesChannel = if (channel.isPrerelease) release.prerelease else !release.prerelease
-        if (!matchesChannel) {
-            return@withLock UpdateState.UpToDate(now()).also { mutableState.value = it }
-        }
+        Settings.shared.lastUpdateCheckTimestamp = now()
 
         val asset = release.bestAsset(target)
         if (asset == null) {
@@ -116,11 +133,14 @@ class UpdateManager(
         }
 
         return@withLock try {
-            mutableState.value = UpdateState.Downloading(release.version)
+            cancelRequested.value = false
+            mutableDownloadProgress.value = 0f
+            mutableState.value = UpdateState.Downloading(release.version, release)
             val channel = downloadClient.get(asset.downloadUrl) {
                 header("User-Agent", "Lampcord/${currentVersion()}")
             }.bodyAsChannel()
 
+            var lastPercent = -1
             when (
                 val outcome = storeDownload(
                     version = release.version,
@@ -128,12 +148,30 @@ class UpdateManager(
                     expectedSize = asset.size,
                     advertisedDigest = asset.digest,
                     source = channel,
+                    onProgress = { written ->
+                        if (asset.size > 0) {
+                            val percent = ((written * 100) / asset.size).toInt().coerceIn(0, 100)
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                mutableDownloadProgress.value = percent / 100f
+                            }
+                        }
+                    },
+                    shouldCancel = { cancelRequested.value },
                 )
             ) {
-                is StoreOutcome.Stored ->
+                is StoreOutcome.Stored -> {
+                    mutableDownloadProgress.value = 1f
                     UpdateState.ReadyToInstall(release, available.version, outcome.path).also {
                         mutableState.value = it
                     }
+                }
+
+                StoreOutcome.Cancelled -> {
+                    mutableDownloadProgress.value = null
+                    cancelRequested.value = false
+                    available.also { mutableState.value = it }
+                }
 
                 StoreOutcome.SizeMismatch -> fail("The download did not match the advertised size", release)
                 StoreOutcome.DigestMismatch -> fail("The download failed its checksum", release)
@@ -144,7 +182,13 @@ class UpdateManager(
         }
     }
 
+    fun cancelDownload() {
+        cancelRequested.value = true
+    }
+
     fun reset() {
+        cancelRequested.value = false
+        mutableDownloadProgress.value = null
         mutableState.value = UpdateState.Idle
     }
 
@@ -154,21 +198,12 @@ class UpdateManager(
         }
     }
 
-    private suspend fun fetchRelease(channel: UpdateChannel): GitHubRelease? =
-        when (channel) {
-            UpdateChannel.STABLE -> fetchLatestStable()
-            UpdateChannel.NIGHTLY -> fetchLatestNightly()
-        }
+    private suspend fun fetchReleaseFeed(): List<GitHubRelease> =
+        json.decodeFromString<List<GitHubRelease>>(get("$API_BASE/releases?per_page=30"))
 
     private suspend fun fetchLatestStable(): GitHubRelease? {
         val release = json.decodeFromString<GitHubRelease>(get("$API_BASE/releases/latest"))
         return release.takeIf { !it.draft }
-    }
-
-    private suspend fun fetchLatestNightly(): GitHubRelease? {
-        val target = target ?: return null
-        val releases = json.decodeFromString<List<GitHubRelease>>(get("$API_BASE/releases?per_page=100"))
-        return releases.latestNightlyFor(target)
     }
 
     private suspend fun get(url: String): String =
@@ -179,5 +214,8 @@ class UpdateManager(
         }.bodyAsText()
 
     private fun fail(reason: String, release: GitHubRelease?): UpdateState =
-        UpdateState.Failed(reason, release).also { mutableState.value = it }
+        UpdateState.Failed(reason, release).also {
+            mutableDownloadProgress.value = null
+            mutableState.value = it
+        }
 }

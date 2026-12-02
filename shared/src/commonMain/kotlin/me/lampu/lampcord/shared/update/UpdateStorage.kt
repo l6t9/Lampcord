@@ -13,6 +13,7 @@ sealed interface StoreOutcome {
     data class Stored(val path: String) : StoreOutcome
     data object SizeMismatch : StoreOutcome
     data object DigestMismatch : StoreOutcome
+    data object Cancelled : StoreOutcome
     data class Failed(val reason: String) : StoreOutcome
 }
 
@@ -41,6 +42,8 @@ internal suspend fun storeDownload(
     expectedSize: Long,
     advertisedDigest: String?,
     source: ByteReadChannel,
+    onProgress: (Long) -> Unit = {},
+    shouldCancel: () -> Boolean = { false },
 ): StoreOutcome {
     val expectedDigest = normalizeDigest(advertisedDigest) ?: return StoreOutcome.DigestMismatch
 
@@ -52,6 +55,10 @@ internal suspend fun storeDownload(
 
     return try {
         while (true) {
+            if (shouldCancel()) {
+                sink.abort()
+                return StoreOutcome.Cancelled
+            }
             val read = source.readAvailable(chunk, 0, chunk.size)
             if (read < 0) break
             if (read == 0) {
@@ -61,6 +68,7 @@ internal suspend fun storeDownload(
             written += read
             sink.write(chunk, 0, read)
             digest.write(chunk, 0, read)
+            onProgress(written)
         }
 
         digest.flush()
