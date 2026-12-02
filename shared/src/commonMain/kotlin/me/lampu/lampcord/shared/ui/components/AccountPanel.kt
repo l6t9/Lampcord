@@ -39,6 +39,7 @@ import androidx.compose.material3.HorizontalDivider
 import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.api.CdnUrls
@@ -48,6 +49,7 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +74,9 @@ import me.lampu.lampcord.shared.state.UserStore
 import me.lampu.lampcord.shared.state.VoiceStore
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.getPlatformName
+import me.lampu.lampcord.shared.voice.VoiceDevice
+import me.lampu.lampcord.shared.voice.listVoiceInputDevices
+import me.lampu.lampcord.shared.voice.listVoiceOutputDevices
 import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.ui.kit.handCursor
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
@@ -181,6 +186,14 @@ fun AccountPanel(
             val deafenLabel = if (isDeafened) "Undeafen" else stringResource(Res.string.deafen)
             val muteIcon = if (isMuted) Icons.Filled.MicOff() else Icons.Rounded.Mic()
             val deafenIcon = if (isDeafened) Icons.Filled.HeadsetOff() else Icons.Rounded.Headphones()
+            val inputDevices = remember {
+                listVoiceInputDevices().ifEmpty { listOf(VoiceDevice("", "System default")) }
+            }
+            val outputDevices = remember {
+                listVoiceOutputDevices().ifEmpty { listOf(VoiceDevice("", "System default")) }
+            }
+            var inputVolume by remember { mutableFloatStateOf(Settings.shared.voiceInputVolume) }
+            var outputVolume by remember { mutableFloatStateOf(Settings.shared.voiceOutputVolume) }
             val settingsLabel = stringResource(Res.string.settings)
 
             Row(
@@ -275,8 +288,42 @@ fun AccountPanel(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    AccountVoiceToggle(muteIcon, muteLabel, active = isMuted, leading = true, onClick = voiceStore::toggleVoiceMute)
-                    AccountVoiceToggle(deafenIcon, deafenLabel, active = isDeafened, leading = false, onClick = voiceStore::toggleVoiceDeaf)
+                    AccountVoiceSplitToggle(
+                        icon = muteIcon,
+                        label = muteLabel,
+                        active = isMuted,
+                        leading = true,
+                        onClick = voiceStore::toggleVoiceMute,
+                        deviceTitle = "Input Device",
+                        volumeTitle = "Input Volume",
+                        devices = inputDevices,
+                        selectedDevice = Settings.shared.voiceInputDevice,
+                        onSelectDevice = { Settings.shared.voiceInputDevice = it },
+                        volume = inputVolume,
+                        onVolumeChange = {
+                            inputVolume = it
+                            Settings.shared.voiceInputVolume = it
+                        },
+                        onOpenVoiceSettings = { navigationStore.navigateToSettings("VOICE_VIDEO") }
+                    )
+                    AccountVoiceSplitToggle(
+                        icon = deafenIcon,
+                        label = deafenLabel,
+                        active = isDeafened,
+                        leading = false,
+                        onClick = voiceStore::toggleVoiceDeaf,
+                        deviceTitle = "Output Device",
+                        volumeTitle = "Output Volume",
+                        devices = outputDevices,
+                        selectedDevice = Settings.shared.voiceOutputDevice,
+                        onSelectDevice = { Settings.shared.voiceOutputDevice = it },
+                        volume = outputVolume,
+                        onVolumeChange = {
+                            outputVolume = it
+                            Settings.shared.voiceOutputVolume = it
+                        },
+                        onOpenVoiceSettings = { navigationStore.navigateToSettings("VOICE_VIDEO") }
+                    )
                 }
                 AccountPanelButton(Icons.Rounded.Settings(), settingsLabel) {
                     navigationStore.isSettingsVisible = true
@@ -532,6 +579,127 @@ private fun AccountPanelButton(
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AccountVoiceSplitToggle(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean,
+    leading: Boolean,
+    onClick: () -> Unit,
+    deviceTitle: String,
+    volumeTitle: String,
+    devices: List<VoiceDevice>,
+    selectedDevice: String,
+    onSelectDevice: (String) -> Unit,
+    volume: Float,
+    onVolumeChange: (Float) -> Unit,
+    onOpenVoiceSettings: () -> Unit
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val outer = 20.dp
+    val inner by animateDpAsState(
+        targetValue = if (active) outer else 8.dp,
+        animationSpec = if (Settings.shared.reduceMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "voiceSplitCorner"
+    )
+    val mainShape = if (leading) {
+        RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner)
+    } else {
+        RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = outer, bottomEnd = outer)
+    }
+    val chevronShape = if (leading) {
+        RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = outer, bottomEnd = outer)
+    } else {
+        RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = 8.dp, bottomEnd = 8.dp)
+    }
+    val container = if (active) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
+    val content = if (active) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+
+    Box {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Surface(
+                onClick = onClick,
+                shape = mainShape,
+                color = container,
+                contentColor = content,
+                modifier = Modifier.size(width = 40.dp, height = 40.dp).handCursor()
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, label, modifier = Modifier.size(20.dp))
+                }
+            }
+            Surface(
+                onClick = { menuOpen = true },
+                shape = chevronShape,
+                color = container,
+                contentColor = content,
+                modifier = Modifier.size(width = 20.dp, height = 40.dp).handCursor()
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Rounded.KeyboardArrowDown(),
+                        contentDescription = "$deviceTitle options",
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+        DropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+            modifier = Modifier.width(240.dp)
+        ) {
+            DropdownMenuItem(
+                enabled = false,
+                text = {
+                    Text(
+                        deviceTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                onClick = {}
+            )
+            devices.forEach { device ->
+                DropdownMenuItem(
+                    modifier = Modifier.handCursor(),
+                    text = { Text(device.name) },
+                    trailingIcon = if (device.id == selectedDevice) {
+                        { Icon(Icons.Filled.Check(), null, modifier = Modifier.size(18.dp)) }
+                    } else null,
+                    onClick = {
+                        onSelectDevice(device.id)
+                        menuOpen = false
+                    }
+                )
+            }
+            HorizontalDivider()
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(
+                    "$volumeTitle ${(volume * 100f).toInt()}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Slider(
+                    value = volume,
+                    onValueChange = onVolumeChange,
+                    valueRange = 0f..1f
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                modifier = Modifier.handCursor(),
+                text = { Text("Voice Settings") },
+                leadingIcon = { Icon(Icons.Rounded.Settings(), null) },
+                onClick = {
+                    menuOpen = false
+                    onOpenVoiceSettings()
+                }
+            )
+        }
+    }
+}
+
 @Composable
 private fun AccountVoiceToggle(
     icon: androidx.compose.ui.graphics.vector.ImageVector,

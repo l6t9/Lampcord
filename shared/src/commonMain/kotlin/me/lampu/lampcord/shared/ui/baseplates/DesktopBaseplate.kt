@@ -229,7 +229,13 @@ fun DesktopBaseplate(
                         if (activeChannel != null && target == activeChannel.id) {
                             val isVoice = activeChannel.type == 2 || activeChannel.type == 13
                             Column(modifier = Modifier.fillMaxSize()) {
-                                ChannelHeader(activeChannel, navigationStore, isCompactMemberList = widthBreakpoint == WindowWidthBreakpoint.MEDIUM)
+                                ChannelHeader(
+                                    activeChannel,
+                                    navigationStore,
+                                    isCompactMemberList = widthBreakpoint == WindowWidthBreakpoint.MEDIUM,
+                                    showMemberListToggle = true,
+                                    isMemberListVisible = navigationStore.isProfilePanelVisible
+                                )
                                 DmCallStage(activeChannel)
 
                                 Box(modifier = Modifier.weight(1f)) {
@@ -274,6 +280,11 @@ fun DesktopBaseplate(
                                 (activeChannel.guild_id != null || activeChannel.type == 1 || activeChannel.type == 3) &&
                                 widthBreakpoint >= WindowWidthBreakpoint.EXPANDED &&
                                 navigationStore.isProfilePanelVisible
+            val defaultMemberListWidth = when (widthBreakpoint) {
+                WindowWidthBreakpoint.EXTRA_LARGE -> 300.dp
+                else -> 240.dp
+            }
+            var memberListWidth by remember { mutableStateOf(defaultMemberListWidth) }
 
             AnimatedVisibility(
                 visible = navigationStore.isThreadPanelVisible,
@@ -295,17 +306,34 @@ fun DesktopBaseplate(
                 enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
                 exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut()
             ) {
-                val endPanelWidth = when (widthBreakpoint) {
-                    WindowWidthBreakpoint.EXTRA_LARGE -> 300.dp
-                    else -> 240.dp
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(endPanelWidth)
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                ) {
-                    MemberList()
+                Row(modifier = Modifier.fillMaxHeight()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .width(12.dp)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .pointerInput(Unit) {
+                                detectTapGestures(onDoubleTap = { memberListWidth = defaultMemberListWidth })
+                            }
+                            .draggable(
+                                orientation = Orientation.Horizontal,
+                                state = rememberDraggableState { deltaPx ->
+                                    val deltaDp = with(density) { deltaPx.toDp() }
+                                    memberListWidth = (memberListWidth - deltaDp).coerceIn(200.dp, 460.dp)
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        VerticalDragHandle()
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .width(memberListWidth)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                    ) {
+                        MemberList()
+                    }
                 }
             }
         }

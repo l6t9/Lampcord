@@ -242,6 +242,8 @@ fun ChannelHeader(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            } else if (isDesktop) {
+                Spacer(Modifier.width(8.dp))
             } else Box(Modifier.padding(start = 16.dp)) {
                 if (isChannelsAndRoles) {
                     Icon(
@@ -352,6 +354,16 @@ fun ChannelHeader(
                             if (voiceStore.isVoiceChatTextVisible) "Hide chat" else "Show chat",
                             modifier = Modifier.size(22.dp),
                             tint = if (voiceStore.isVoiceChatTextVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (showMemberListToggle) {
+                    IconButton(onClick = { navigationStore.isProfilePanelVisible = !navigationStore.isProfilePanelVisible }) {
+                        Icon(
+                            Icons.Rounded.Groups(),
+                            if (isMemberListVisible) "Hide member list" else "Show member list",
+                            modifier = Modifier.size(22.dp),
+                            tint = if (isMemberListVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
