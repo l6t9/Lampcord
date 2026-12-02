@@ -41,23 +41,24 @@ fun isUnicodeEmoji(str: String): Boolean {
 }
 
 fun Emoji.getDisplayUrl(): String? {
-    if (url != null) return url
+    if (!url.isNullOrBlank()) return url
     if (id != null) {
-
         return customEmojiCdnUrl(id, animated == true && !Settings.shared.reduceMotion)
     }
     val nameStr = name ?: return null
     val unicode = EmojiIndex.getCharForName(nameStr) ?: nameStr
     if (isUnicodeEmoji(unicode)) {
-        return unicode.toTwemojiUrl().ifEmpty { null }
+        return unicode.toUnicodeEmojiUrl().ifEmpty { null }
     }
     return null
 }
 
 internal const val TWEMOJI_CDN_BASE_URL = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.3/assets/72x72"
 
-fun String.toTwemojiUrl(): String {
-    val codepoints = mutableListOf<String>()
+fun String.toUnicodeEmojiUrl(pack: me.lampu.lampcord.shared.settings.EmojiPack = me.lampu.lampcord.shared.settings.Settings.shared.emojiPack): String {
+    if (pack == me.lampu.lampcord.shared.settings.EmojiPack.SYSTEM) return ""
+    val twemojiCodepoints = mutableListOf<String>()
+    val rawCodepoints = mutableListOf<String>()
     val hasJoiner = contains('\u200D')
     var i = 0
     while (i < length) {
@@ -66,22 +67,33 @@ fun String.toTwemojiUrl(): String {
             val c2 = this[i + 1]
             if (c2.isLowSurrogate()) {
                 val codepoint = (c1.code - 0xD800 shl 10) + (c2.code - 0xDC00) + 0x10000
-                codepoints.add(codepoint.toString(16).lowercase())
+                val hex = codepoint.toString(16).lowercase()
+                rawCodepoints.add(hex)
+                twemojiCodepoints.add(hex)
                 i += 2
                 continue
             }
         }
-        if (c1.code == 0xFE0F && !hasJoiner) {
-            i++
-            continue
+        val hex = c1.code.toString(16).lowercase()
+        rawCodepoints.add(hex)
+        if (c1.code != 0xFE0F || hasJoiner) {
+            twemojiCodepoints.add(hex)
         }
-        codepoints.add(c1.code.toString(16).lowercase())
         i++
     }
-    if (codepoints.isEmpty()) return ""
-    val codepointStr = codepoints.joinToString("-").replace(
+    if (twemojiCodepoints.isEmpty()) return ""
+    val twemojiStr = twemojiCodepoints.joinToString("-").replace(
         "1f441-fe0f-200d-1f5e8-fe0f",
         "1f441-200d-1f5e8"
     )
-    return "$TWEMOJI_CDN_BASE_URL/$codepointStr.png"
+    val notoStr = rawCodepoints.joinToString("_")
+    return when (pack) {
+        me.lampu.lampcord.shared.settings.EmojiPack.SYSTEM -> ""
+        me.lampu.lampcord.shared.settings.EmojiPack.TWEMOJI -> "$TWEMOJI_CDN_BASE_URL/$twemojiStr.png"
+        me.lampu.lampcord.shared.settings.EmojiPack.NOTO_COLOR -> "https://cdn.jsdelivr.net/gh/googlefonts/noto-emoji@main/png/72/emoji_u$notoStr.png"
+        me.lampu.lampcord.shared.settings.EmojiPack.BLOBMOJI -> "https://cdn.jsdelivr.net/gh/C1710/blobmoji@main/png/72/emoji_u$notoStr.png"
+    }
 }
+
+@Deprecated("Use toUnicodeEmojiUrl", ReplaceWith("toUnicodeEmojiUrl()"))
+fun String.toTwemojiUrl(): String = toUnicodeEmojiUrl()

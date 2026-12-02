@@ -45,6 +45,13 @@ enum class FontOption {
     CUSTOM,
 }
 
+enum class EmojiPack(val label: String) {
+    SYSTEM("System"),
+    TWEMOJI("Twemoji"),
+    NOTO_COLOR("Noto Color"),
+    BLOBMOJI("Blobmoji"),
+}
+
 enum class TapTapAction {
     REPLY_OR_EDIT,
     EMOJI_PICKER,

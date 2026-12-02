@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.lampu.lampcord.shared.settings.EmojiPack
 import me.lampu.lampcord.shared.settings.FontOption
 import me.lampu.lampcord.shared.settings.IconPack
 import me.lampu.lampcord.shared.state.SettingsStore
@@ -228,6 +229,19 @@ fun AppearanceSettingsContent(
                     )
                 )
             }
+        )
+
+        Material3SettingsGroup(
+            title = "Emoji",
+            items = listOf(
+                choiceSettingsItem(
+                    title = "Emoji pack",
+                    selected = settingsStore.emojiPack,
+                    options = EmojiPack.entries.toList(),
+                    label = { it.label },
+                    onSelected = { settingsStore.emojiPack = it }
+                )
+            )
         )
     }
 }

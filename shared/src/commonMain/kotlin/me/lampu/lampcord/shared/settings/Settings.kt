@@ -18,6 +18,7 @@ class Settings(private val settings: KmpSettings) {
     var discordThemeVariant by preferenceEnum("discord_theme_variant", DiscordThemeVariant.DARK)
     var themePaletteStyle by preferenceEnum("theme_palette_style", ThemePaletteStyle.TONAL_SPOT)
     var appFont by preferenceEnum("app_font", FontOption.SYSTEM)
+    var emojiPack by preferenceEnum("emoji_pack", EmojiPack.SYSTEM)
     var accentColor by preference("accent_color", "#5865F2")
     var materialYou by preferenceBoolean("material_you", true)
     var iconPack by preferenceEnum("icon_pack", IconPack.MATERIAL)

@@ -32,7 +32,7 @@ import me.lampu.lampcord.shared.model.Channel
 import me.lampu.lampcord.shared.model.ForumTag
 import me.lampu.lampcord.shared.model.customEmojiCdnUrl
 import me.lampu.lampcord.shared.model.getDisplayUrl
-import me.lampu.lampcord.shared.model.toTwemojiUrl
+import me.lampu.lampcord.shared.model.toUnicodeEmojiUrl
 import me.lampu.lampcord.shared.state.GuildStore
 import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.UserStore
@@ -245,12 +245,12 @@ fun ForumPostList(
 
 @Composable
 fun TagEmoji(emojiId: String?, emojiName: String?, size: androidx.compose.ui.unit.Dp = 18.dp) {
+    val unicode = if (emojiId == null && emojiName != null) EmojiIndex.getCharForName(emojiName) ?: emojiName else null
     val emojiUrl = remember(emojiId, emojiName) {
         if (emojiId != null) {
             customEmojiCdnUrl(emojiId, animated = false, size = 64)
-        } else if (emojiName != null) {
-            val unicode = EmojiIndex.getCharForName(emojiName) ?: emojiName
-            unicode.toTwemojiUrl()
+        } else if (unicode != null) {
+            unicode.toUnicodeEmojiUrl().ifBlank { null }
         } else null
     }
 
@@ -261,6 +261,8 @@ fun TagEmoji(emojiId: String?, emojiName: String?, size: androidx.compose.ui.uni
             modifier = Modifier.size(size),
             showPlaceholder = false
         )
+    } else if (unicode != null) {
+        androidx.compose.material3.Text(text = unicode, fontSize = (size.value * 0.8f).sp)
     }
 }
 

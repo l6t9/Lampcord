@@ -65,7 +65,7 @@ import me.lampu.lampcord.shared.utils.showToast
 import me.lampu.lampcord.shared.model.EmbedImage
 import me.lampu.lampcord.shared.utils.getPlatformName
 import me.lampu.lampcord.shared.utils.EmojiIndex
-import me.lampu.lampcord.shared.model.toTwemojiUrl
+import me.lampu.lampcord.shared.model.toUnicodeEmojiUrl
 import org.koin.compose.koinInject
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import kotlinx.serialization.json.Json
@@ -131,7 +131,7 @@ fun EmojiPicker(
                 val emojiName = body.removeSurrounding(":")
                 val unicode = EmojiIndex.getCharForName(emojiName) ?: emojiName
                 if (isUnicodeEmoji(unicode)) {
-                    Emoji(name = unicode, url = unicode.toTwemojiUrl())
+                    Emoji(name = unicode, url = unicode.toUnicodeEmojiUrl())
                 } else null
             }
         }

@@ -31,7 +31,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import me.lampu.lampcord.shared.model.customEmojiCdnUrl
 import me.lampu.lampcord.shared.model.getDisplayUrl
 import me.lampu.lampcord.shared.model.resolvedButtons
-import me.lampu.lampcord.shared.model.toTwemojiUrl
+import me.lampu.lampcord.shared.model.toUnicodeEmojiUrl
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
 import me.lampu.lampcord.shared.ui.rememberLinkOpener
 

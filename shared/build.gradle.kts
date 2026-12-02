@@ -12,11 +12,6 @@ compose.resources {
     packageOfResClass = "me.lampu.lampcord.shared.generated.resources"
 }
 
-val unpackTwemoji = tasks.register<Sync>("unpackTwemoji") {
-    from(zipTree("src/commonMain/twemoji.zip"))
-    into(layout.buildDirectory.dir("generated/twemojiResources"))
-}
-
 val voiceDesktopDir = rootProject.layout.buildDirectory.dir("voice-desktop")
 val configureVoiceDesktop = tasks.register<Exec>("configureVoiceDesktop") {
     inputs.file(rootProject.file("native/voice/CMakeLists.txt"))
@@ -129,7 +124,6 @@ kotlin {
         getByName("desktopMain").resources.srcDir(packageVoiceDesktop)
 
         commonMain {
-            resources.srcDir(unpackTwemoji)
             kotlin.srcDir(files(generatedUpdateDir).builtBy(generateAppVersion))
         }
 

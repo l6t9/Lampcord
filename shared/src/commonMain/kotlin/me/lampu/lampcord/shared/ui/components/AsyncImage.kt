@@ -43,7 +43,6 @@ import coil3.size.Scale as CoilScale
 import coil3.size.Size as CoilSize
 import kotlin.io.encoding.ExperimentalEncodingApi
 import me.lampu.lampcord.shared.imaging.ALLOW_ANIMATION_KEY
-import me.lampu.lampcord.shared.model.TWEMOJI_CDN_BASE_URL
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.utils.ResourceLoader
 import me.lampu.lampcord.shared.utils.getPlatformName
@@ -62,31 +61,9 @@ sealed interface ImageLoadState {
 }
 
 private const val MAX_ANIMATED_DECODE = 512
-private const val MAX_TWEMOJI_CACHE_ENTRIES = 512
-
-private val twemojiBytes = LinkedHashMap<String, ByteArray?>()
-
-private fun cachedTwemojiBytes(name: String): ByteArray? {
-    if (twemojiBytes.containsKey(name)) return twemojiBytes[name]
-    val bytes = ResourceLoader.readBytes("twemoji/72x72/$name")
-    if (twemojiBytes.size >= MAX_TWEMOJI_CACHE_ENTRIES) {
-        twemojiBytes.keys.firstOrNull()?.let { twemojiBytes.remove(it) }
-    }
-    twemojiBytes[name] = bytes
-    return bytes
-}
 
 private fun Any?.toCoilData(): Any? = when (this) {
     is ByteArray -> this
-    is String -> {
-        if (startsWith("$TWEMOJI_CDN_BASE_URL/")) {
-            val name = substringAfterLast('/')
-            cachedTwemojiBytes(name) ?: this
-        } else {
-            this
-        }
-    }
-
     else -> this
 }
 

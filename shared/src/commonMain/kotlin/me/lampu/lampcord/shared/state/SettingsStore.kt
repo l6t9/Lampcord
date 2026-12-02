@@ -94,6 +94,14 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.appFont = value
         }
 
+    private var _emojiPack by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.emojiPack)
+    var emojiPack: me.lampu.lampcord.shared.settings.EmojiPack
+        get() = _emojiPack
+        set(value) {
+            _emojiPack = value
+            me.lampu.lampcord.shared.settings.Settings.shared.emojiPack = value
+        }
+
     private var _accentColor by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.accentColor)
     var accentColor: String
         get() = _accentColor

@@ -53,7 +53,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import kotlin.math.roundToInt
 import me.lampu.lampcord.shared.model.customEmojiCdnUrl
-import me.lampu.lampcord.shared.model.toTwemojiUrl
+import me.lampu.lampcord.shared.model.toUnicodeEmojiUrl
 import me.lampu.lampcord.shared.state.GuildStore
 import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.ProfileStore
@@ -165,7 +165,7 @@ fun DiscordMarkdownText(
         }
         annotatedString.getStringAnnotations("UNICODE_EMOJI", 0, annotatedString.length).forEach { annotation ->
             val emoji = annotation.item
-            val url = emoji.toTwemojiUrl()
+            val url = emoji.toUnicodeEmojiUrl()
             val key = "UNICODE_EMOJI:$emoji:${annotation.start}"
             map[key] = InlineTextContent(
                 Placeholder(emojiSize, emojiSize, PlaceholderVerticalAlign.Center)

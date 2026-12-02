@@ -1,7 +1,7 @@
 package me.lampu.lampcord.shared.utils
 
 import me.lampu.lampcord.shared.model.Emoji
-import me.lampu.lampcord.shared.model.toTwemojiUrl
+import me.lampu.lampcord.shared.model.toUnicodeEmojiUrl
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -38,7 +38,7 @@ object EmojiIndex {
                     val emoji = Emoji(
                         id = null,
                         name = entry.surrogates,
-                        url = entry.surrogates.toTwemojiUrl()
+                        url = entry.surrogates.toUnicodeEmojiUrl()
                     )
                     categoryEmojis.add(emoji)
                     emojiList.add(emoji)
@@ -64,7 +64,7 @@ object EmojiIndex {
 
     fun getNamesForChar(char: String): List<String>? = charToNames[char]
 
-    fun getTwemojiUrl(char: String): String = char.toTwemojiUrl()
+    fun getTwemojiUrl(char: String): String = char.toUnicodeEmojiUrl()
 
     fun findEmojiInString(content: String, startIndex: Int): Pair<String, Int>? {
         for (len in 10 downTo 1) {
