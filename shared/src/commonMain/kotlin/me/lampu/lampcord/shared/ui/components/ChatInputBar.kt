@@ -754,10 +754,16 @@ fun ChatInputBar(
                             val composerBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(
                                 alpha = if (isSystemInDarkTheme()) 0.04f else 0.2f
                             )
-                            val showSend = settingsStore.chatboxShowSendButton ||
+                            // On desktop the toggle controls visibility outright: off means no
+                            // send button at all (Enter still sends). Mobile keeps the original
+                            // behavior of revealing it while composing.
+                            val showSend = if (isDesktopTarget) {
+                                settingsStore.chatboxShowSendButton
+                            } else {
                                 textFieldState.text.isNotBlank() ||
-                                messageStore.pendingFiles.isNotEmpty() ||
-                                commandStore.activeCommand != null
+                                    messageStore.pendingFiles.isNotEmpty() ||
+                                    commandStore.activeCommand != null
+                            }
 
                             if (uploadVisible && getPlatformName() != "android") {
                                 FilePicker(

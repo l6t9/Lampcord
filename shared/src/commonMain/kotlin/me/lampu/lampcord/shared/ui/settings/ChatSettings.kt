@@ -139,7 +139,7 @@ fun ChatSettingsContent(
                 add(
                     switchSettingsItem(
                         title = "Show Send Button",
-                        description = "Keep the send button in the chat box at all times instead of only while typing.",
+                        description = "Show the send button in the chat box. When off, press Enter to send.",
                         checked = settingsStore.chatboxShowSendButton,
                         onCheckedChange = { settingsStore.chatboxShowSendButton = it }
                     )
