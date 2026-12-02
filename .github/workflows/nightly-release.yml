@@ -104,6 +104,27 @@ jobs:
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
+  macos:
+    needs: [version, stage]
+    uses: ./.github/workflows/reusable-desktop-macos.yml
+    permissions:
+      contents: write
+    with:
+      staging-release-tag: nightly
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+  ios:
+    needs: [version, stage]
+    uses: ./.github/workflows/reusable-ios-build.yml
+    permissions:
+      contents: write
+    with:
+      build-ipa: true
+      staging-release-tag: nightly
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
   notes:
     name: Write nightly notes
     needs: [version, stage]
@@ -149,7 +170,8 @@ jobs:
 
   publish:
     name: Publish nightly prerelease
-    needs: [version, notes, android, linux, windows]
+    needs: [version, notes, android, linux, windows, macos, ios]
+    if: always() && needs.stage.result == 'success' && needs.notes.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
