@@ -19,6 +19,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -802,14 +803,19 @@ fun ChatInputBar(
                             }
 
                             val hasComposerHeader = messageStore.replyingTo != null || messageStore.editingMessage != null
-                            // Both the desktop and mobile composer are pills; only the
-                            // attached reply/edit header keeps flat top corners.
-                            val composerShape = RoundedCornerShape(
-                                topStartPercent = if (hasComposerHeader) 0 else 50,
-                                topEndPercent = if (hasComposerHeader) 0 else 50,
-                                bottomStartPercent = 50,
-                                bottomEndPercent = 50
-                            )
+                            // The composer is a pill. With a reply/edit header attached the
+                            // top gets a matching rounded corner instead of going square, so
+                            // the header bar is rounded like the rest of the composer.
+                            val composerShape = if (hasComposerHeader) {
+                                RoundedCornerShape(
+                                    topStart = CornerSize(24.dp),
+                                    topEnd = CornerSize(24.dp),
+                                    bottomStart = CornerSize(50),
+                                    bottomEnd = CornerSize(50)
+                                )
+                            } else {
+                                RoundedCornerShape(percent = 50)
+                            }
                             val composerSurfaceColor = if (hasFrostedBackdrop) {
                                 MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.86f)
                             } else {
@@ -921,9 +927,6 @@ fun ChatInputBar(
                                                 }
                                             }
                                         }
-                                        HorizontalDivider(
-                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                                        )
                                     }
 
                                     Surface(
