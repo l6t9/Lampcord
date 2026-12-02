@@ -431,6 +431,7 @@ private fun MobileBaseplateContentRoot(
         currentRoute == Screen.LanguageSettings ||
         currentRoute == Screen.PrivacySettings ||
         currentRoute == Screen.ConnectionsSettings ||
+        currentRoute == Screen.QrScanSettings ||
         currentRoute == Screen.DevicesSettings ||
         currentRoute == Screen.VoiceSettings ||
         currentRoute == Screen.ChatSettings ||
@@ -624,6 +625,7 @@ private fun MobileBaseplateContentRoot(
                         onNavigateToProfiles = { navigator.navigate(Screen.ProfilesSettings) },
                         onNavigateToPrivacy = { navigator.navigate(Screen.PrivacySettings) },
                         onNavigateToConnections = { navigator.navigate(Screen.ConnectionsSettings) },
+                        onNavigateToQrScan = { navigator.navigate(Screen.QrScanSettings) },
                         onNavigateToDevices = { navigator.navigate(Screen.DevicesSettings) },
                         onNavigateToAppearance = { navigator.navigate(Screen.AppearanceSettings) },
                         onNavigateToAccessibility = { navigator.navigate(Screen.AccessibilitySettings) },
@@ -675,6 +677,9 @@ private fun MobileBaseplateContentRoot(
             }
             entry<Screen.ConnectionsSettings> {
                 ConnectionsSettings(onBack = { navigator.goBack() })
+            }
+            entry<Screen.QrScanSettings> {
+                me.lampu.lampcord.shared.ui.settings.QrScanSettings(onBack = { navigator.goBack() })
             }
             entry<Screen.DevicesSettings> {
                 DevicesSettings(onBack = { navigator.goBack() })

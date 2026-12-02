@@ -29,6 +29,8 @@ jna = "5.19.1"
 ffmpegPlatform = "8.1.2-1.5.14"
 securityCrypto = "1.1.0"
 qrcode = "4.5.0"
+camerax = "1.6.0"
+mlkitBarcode = "17.3.0"
 slf4j = "2.1.0-alpha1"
 navigation3 = "1.2.0"
 navigationEvent = "1.2.0"
@@ -102,6 +104,10 @@ coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" 
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
 coil-gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil" }
 coil-svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coil" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkitBarcode" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

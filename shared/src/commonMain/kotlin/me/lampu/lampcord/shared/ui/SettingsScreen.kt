@@ -147,6 +147,7 @@ fun SettingsScreen(
     onNavigateToProfiles: () -> Unit = {},
     onNavigateToPrivacy: () -> Unit = {},
     onNavigateToConnections: () -> Unit = {},
+    onNavigateToQrScan: () -> Unit = {},
     onNavigateToDevices: () -> Unit = {},
     onNavigateToAppearance: () -> Unit = {},
     onNavigateToAccessibility: () -> Unit = {},
@@ -437,38 +438,44 @@ fun SettingsScreen(
 
                             if (searchQuery.isBlank()) {
                                 val platform = me.lampu.lampcord.shared.utils.getPlatformName()
+                                val isMobile = platform == "android" || platform == "ios"
                                 val useRounded = platform == "android"
 
                                 item {
                                     Material3SettingsGroup(
                                         title = stringResource(Res.string.user_settings),
-                                        items = listOf(
-                                            navigationSettingsItem(
+                                        items = buildList {
+                                            add(navigationSettingsItem(
                                                 icon = { if (useRounded) Icons.Rounded.AccountCircle() else Icons.Filled.AccountCircle() },
                                                 title = stringResource(Res.string.account),
                                                 onClick = onNavigateToAccount
-                                            ),
-                                            navigationSettingsItem(
+                                            ))
+                                            add(navigationSettingsItem(
                                                 icon = { if (useRounded) Icons.Rounded.Person() else Icons.Filled.Person() },
                                                 title = "Profiles",
                                                 onClick = onNavigateToProfiles
-                                            ),
-                                            navigationSettingsItem(
+                                            ))
+                                            add(navigationSettingsItem(
                                                 icon = { if (useRounded) Icons.Rounded.Security() else Icons.Filled.Security() },
                                                 title = stringResource(Res.string.privacy_and_safety),
                                                 onClick = onNavigateToPrivacy
-                                            ),
-                                            navigationSettingsItem(
+                                            ))
+                                            add(navigationSettingsItem(
                                                 icon = { if (useRounded) Icons.Rounded.Link() else Icons.Filled.Link() },
                                                 title = stringResource(Res.string.connections),
                                                 onClick = onNavigateToConnections
-                                            ),
-                                            navigationSettingsItem(
+                                            ))
+                                            if (isMobile) add(navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.CropFree() else Icons.Filled.CropFree() },
+                                                title = "Scan QR Code",
+                                                onClick = onNavigateToQrScan
+                                            ))
+                                            add(navigationSettingsItem(
                                                 icon = { if (useRounded) Icons.Rounded.Tv() else Icons.Filled.Tv() },
                                                 title = "Devices",
                                                 onClick = onNavigateToDevices
-                                            )
-                                        )
+                                            ))
+                                        }
                                     )
                                 }
 

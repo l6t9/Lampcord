@@ -75,6 +75,9 @@ sealed class Screen : NavKey {
     data object ConnectionsSettings : Screen()
 
     @Serializable
+    data object QrScanSettings : Screen()
+
+    @Serializable
     data object DevicesSettings : Screen()
 
     @Serializable

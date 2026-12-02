@@ -299,6 +299,38 @@ class AuthApi(
         }
     }
 
+    suspend fun createRemoteAuthSession(fingerprint: String): Result<String> = runCatching {
+        val response = rest.httpClient.post("${rest.apiBase}/users/@me/remote-auth") {
+            standardHeaders(rest)
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("fingerprint", fingerprint) })
+        }
+        if (!response.status.isSuccess()) error("HTTP ${response.status.value}")
+        val body = response.body<JsonObject>()
+        body["handshake_token"]?.jsonPrimitive?.content ?: error("Missing handshake token")
+    }
+
+    suspend fun finishRemoteAuthSession(handshakeToken: String, temporaryToken: Boolean = false): Result<Unit> = runCatching {
+        val response = rest.httpClient.post("${rest.apiBase}/users/@me/remote-auth/finish") {
+            standardHeaders(rest)
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("handshake_token", handshakeToken)
+                put("temporary_token", temporaryToken)
+            })
+        }
+        if (!response.status.isSuccess()) error("HTTP ${response.status.value}")
+    }
+
+    suspend fun cancelRemoteAuthSession(handshakeToken: String): Result<Unit> = runCatching {
+        val response = rest.httpClient.post("${rest.apiBase}/users/@me/remote-auth/cancel") {
+            standardHeaders(rest)
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("handshake_token", handshakeToken) })
+        }
+        if (!response.status.isSuccess()) error("HTTP ${response.status.value}")
+    }
+
     suspend fun getGatewayUrl(): String? {
         return try {
             val response = rest.httpClient.get("${rest.apiBase}/gateway") {
