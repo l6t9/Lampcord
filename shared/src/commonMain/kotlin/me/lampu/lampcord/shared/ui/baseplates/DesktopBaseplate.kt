@@ -12,6 +12,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -268,24 +269,20 @@ fun DesktopBaseplate(
                                                 Row(Modifier.fillMaxSize()) {
                                                     VoiceArea(activeChannel, modifier = Modifier.weight(1f))
                                                     Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                                                    ChatArea(modifier = Modifier.width(400.dp))
+                                                    Box(modifier = Modifier.width(400.dp).fillMaxHeight()) {
+                                                        DesktopFloatingChat(activeChannel)
+                                                    }
                                                 }
                                             } else if (voiceStore.isVoiceChatTextVisible) {
-                                                ChatArea(modifier = Modifier.fillMaxSize())
+                                                DesktopFloatingChat(activeChannel)
                                             } else {
                                                 VoiceArea(activeChannel)
                                             }
                                         } else if (activeChannel.type == 15 && selectedThread == null) {
                                             ForumPostList()
                                         } else {
-                                            ChatArea(
-                                                modifier = Modifier.fillMaxSize()
-                                            )
+                                            DesktopFloatingChat(activeChannel)
                                         }
-                                    }
-
-                                    if (activeChannel.type != 15 && ((!isVoice) || voiceStore.isVoiceChatTextVisible)) {
-                                        ChatInputBar(activeChannel)
                                     }
                                 }
                             } else if (target == "roles") {
@@ -464,6 +461,50 @@ fun DesktopBaseplate(
     if (navigationStore.isSearchVisible) {
         SearchScreen(onDismiss = { navigationStore.isSearchVisible = false })
     }
+    }
+}
+
+/**
+ * Chat message list with the composer floating above it, the same way the
+ * mobile baseplate does it: the list reserves room for the composer and a
+ * scrim gradient fades messages out behind it.
+ */
+@Composable
+private fun DesktopFloatingChat(channel: Channel) {
+    val density = LocalDensity.current
+    var composerHeightPx by remember { mutableStateOf(0) }
+    val composerBottomPadding = with(density) { composerHeightPx.toDp() }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        ChatArea(
+            modifier = Modifier.fillMaxSize(),
+            bottomContentPadding = composerBottomPadding + 10.dp
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+        ) {
+            val scrimColor = MaterialTheme.colorScheme.background
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(composerBottomPadding)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to scrimColor.copy(alpha = 0f),
+                            0.55f to scrimColor.copy(alpha = 0.98f),
+                            1f to scrimColor
+                        )
+                    )
+            )
+            ChatInputBar(
+                channel = channel,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onHeightChanged = { height -> composerHeightPx = height }
+            )
+        }
     }
 }
 
