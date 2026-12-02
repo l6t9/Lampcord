@@ -3,9 +3,7 @@ package me.lampu.lampcord.shared.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,7 +11,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,9 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.lampu.lampcord.shared.state.BadgeStore
@@ -82,15 +77,43 @@ fun ConnectedBadgeStrip(
     if (badges.isEmpty()) return
 
     val openLink = rememberLinkOpener()
-    var expanded by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     val overflow = badges.size > visibleLimit
-    val visible = if (expanded || !overflow) badges else badges.take(visibleLimit)
-    val hiddenCount = badges.size - visibleLimit
-    val segmentCount = visible.size + if (overflow) 2 else 0
+    // The first limit-1 badges are plain segments. When there are more, the
+    // last visible badge becomes the main half of a split button and its
+    // chevron half lists the remaining badges, so no "+N" counter is needed.
+    val plainBadges = if (overflow) badges.take(visibleLimit - 1) else badges
+    val splitBadge = if (overflow) badges[visibleLimit - 1] else null
+    val extraBadges = if (overflow) badges.drop(visibleLimit) else emptyList()
+    val segmentCount = plainBadges.size + if (splitBadge != null) 2 else 0
 
     fun openBadge(badge: BadgeEntry) {
         badge.link?.let(openLink) ?: showToast(badge.label)
+    }
+
+    @Composable
+    fun BadgeSegment(badge: BadgeEntry, index: Int) {
+        ExpressiveTooltip(
+            anchorPosition = TooltipAnchorPosition.Above,
+            content = tooltipText(badge.label),
+            anchor = {
+                Surface(
+                    onClick = { openBadge(badge) },
+                    shape = badgeSegmentShape(index, segmentCount),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(32.dp).handCursor()
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        AsyncImage(
+                            model = badge.iconModel,
+                            contentDescription = badge.label,
+                            modifier = Modifier.size(badgeSize)
+                        )
+                    }
+                }
+            }
+        )
     }
 
     Row(
@@ -98,70 +121,25 @@ fun ConnectedBadgeStrip(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        visible.forEachIndexed { index, badge ->
-            ExpressiveTooltip(
-                anchorPosition = TooltipAnchorPosition.Above,
-                content = tooltipText(badge.label),
-                anchor = {
-                    Surface(
-                        onClick = { openBadge(badge) },
-                        shape = badgeSegmentShape(index, segmentCount),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(32.dp).handCursor()
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            AsyncImage(
-                                model = badge.iconModel,
-                                contentDescription = badge.label,
-                                modifier = Modifier.size(badgeSize)
-                            )
-                        }
-                    }
-                }
-            )
+        plainBadges.forEachIndexed { index, badge ->
+            BadgeSegment(badge, index)
         }
 
-        if (overflow) {
-            Surface(
-                onClick = { expanded = !expanded },
-                shape = badgeSegmentShape(segmentCount - 2, segmentCount),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.height(32.dp).handCursor()
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (expanded) {
-                        Icon(
-                            imageVector = Icons.Rounded.ExpandMore(),
-                            contentDescription = "Show fewer badges",
-                            modifier = Modifier.size(18.dp).rotate(180f)
-                        )
-                    } else {
-                        Text(
-                            text = "+$hiddenCount",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
+        if (splitBadge != null) {
+            BadgeSegment(splitBadge, segmentCount - 2)
             Box {
                 Surface(
                     onClick = { menuOpen = true },
                     shape = badgeSegmentShape(segmentCount - 1, segmentCount),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(width = 28.dp, height = 32.dp).handCursor()
+                    modifier = Modifier.size(width = 26.dp, height = 32.dp).handCursor()
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown(),
                             contentDescription = "More badges",
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -173,7 +151,7 @@ fun ConnectedBadgeStrip(
                     tonalElevation = 0.dp
                 ) {
                     ContextMenuDropdownContent(
-                        items = badges.drop(visibleLimit).map { badge ->
+                        items = extraBadges.map { badge ->
                             ContextMenuItem(
                                 label = badge.label,
                                 onClick = { openBadge(badge) }
