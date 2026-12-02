@@ -81,7 +81,7 @@ actual fun ContextMenu(
             onDismissRequest = { expanded = false },
             offset = offset,
             shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             shadowElevation = 8.dp,
             tonalElevation = 0.dp,
             modifier = Modifier

@@ -213,7 +213,7 @@ fun AccountPanel(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(MaterialTheme.shapes.large)
+                        .clip(RoundedCornerShape(16.dp))
                         .clickableCursor { showStatusMenu = true }
                         .padding(end = 8.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -721,7 +721,7 @@ private fun AccountVoiceSplitToggle(
             expanded = menuOpen && !isTouchPlatform,
             onDismissRequest = { menuOpen = false },
             shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             tonalElevation = 0.dp,
             modifier = Modifier.width(280.dp)
         ) {
@@ -731,8 +731,9 @@ private fun AccountVoiceSplitToggle(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
             )
+            val deviceGroupShapes = MenuDefaults.groupShape(0, 2)
             DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(0, 2),
+                shapes = deviceGroupShapes.copy(inactiveShape = deviceGroupShapes.shape),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 devices.forEachIndexed { index, device ->
@@ -762,8 +763,9 @@ private fun AccountVoiceSplitToggle(
                     valueRange = 0f..1f
                 )
             }
+            val settingsGroupShapes = MenuDefaults.groupShape(1, 2)
             DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(1, 2),
+                shapes = settingsGroupShapes.copy(inactiveShape = settingsGroupShapes.shape),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 DropdownMenuItem(

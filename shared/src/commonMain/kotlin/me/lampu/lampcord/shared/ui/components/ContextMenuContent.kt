@@ -78,9 +78,14 @@ internal fun ContextMenuDropdownContent(
         }
 
         groups.forEachIndexed { groupIndex, (_, groupItems) ->
+            // Keep the connected corners in the resting state too: the default
+            // inactive shape is less rounded, so the group would visually
+            // shrink after a hover instead of staying consistent.
+            val groupShapes = MenuDefaults.groupShape(groupIndex, groups.size)
             DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(groupIndex, groups.size),
+                shapes = groupShapes.copy(inactiveShape = groupShapes.shape),
                 modifier = Modifier.fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp
             ) {

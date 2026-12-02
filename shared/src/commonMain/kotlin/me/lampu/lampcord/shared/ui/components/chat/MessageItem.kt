@@ -1106,7 +1106,7 @@ fun MessageItem(
                                             expanded = showMessageContextMenu,
                                             onDismissRequest = { showMessageContextMenu = false },
                                             shape = RoundedCornerShape(28.dp),
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                             tonalElevation = 0.dp
                                         ) {
                                             ContextMenuDropdownContent(
