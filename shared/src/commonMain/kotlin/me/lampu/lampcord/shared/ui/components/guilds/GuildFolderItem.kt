@@ -77,66 +77,66 @@ fun FolderPreviewGrid(
         guilds.find { it.id == id }
     }.take(4)
 
-    val d = PreviewIconOffset
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        when (guildsInFolder.size) {
-            1 -> GridIcon(guildsInFolder[0], 0.dp, 0.dp)
-            2 -> {
-                GridIcon(guildsInFolder[0], -d, 0.dp)
-                GridIcon(guildsInFolder[1], d, 0.dp)
-            }
-            3 -> {
-                GridIcon(guildsInFolder[0], 0.dp, -d)
-                GridIcon(guildsInFolder[1], -d, d)
-                GridIcon(guildsInFolder[2], d, d)
-            }
-            4 -> {
-                GridIcon(guildsInFolder[0], -d, -d)
-                GridIcon(guildsInFolder[1], d, -d)
-                GridIcon(guildsInFolder[2], -d, d)
-                GridIcon(guildsInFolder[3], d, d)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (guildsInFolder.isEmpty()) {
+            Icon(
+                imageVector = Icons.Filled.Folder(),
+                contentDescription = folder.name ?: "Folder",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp)
+            )
+        } else {
+            val fanShape = MaterialShapes.Fan.toShape()
+            val size = 20.dp
+            val gap = 1.dp
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(gap)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    FanPreviewIcon(guildsInFolder.getOrNull(0), fanShape, 180f, size)
+                    FanPreviewIcon(guildsInFolder.getOrNull(1), fanShape, 270f, size)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    FanPreviewIcon(guildsInFolder.getOrNull(2), fanShape, 90f, size)
+                    FanPreviewIcon(guildsInFolder.getOrNull(3), fanShape, 0f, size)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun BoxScope.GridIcon(guild: Guild, x: Dp, y: Dp) {
-    Box(Modifier.align(Alignment.Center).offset(x = x, y = y).size(PreviewIconSize)) {
-        PreviewIcon(guild)
-    }
-}
-
-@Composable
-fun PreviewIcon(guild: Guild) {
-    val iconUrl = if (guild.icon != null) {
-        "https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=48"
-    } else null
-
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        shape = RoundedCornerShape(6.67.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp
+private fun FanPreviewIcon(
+    guild: Guild?,
+    shape: androidx.compose.ui.graphics.Shape,
+    rotation: Float,
+    size: Dp
+) {
+    val iconUrl = guild?.icon?.let { "https://cdn.discordapp.com/icons/${guild.id}/$it.png?size=48" }
+    Box(
+        modifier = Modifier
+            .size(size)
+            .graphicsLayer { rotationZ = rotation }
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
     ) {
         if (iconUrl != null) {
             AsyncImage(
                 model = iconUrl,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer { rotationZ = -rotation },
                 contentScale = ContentScale.Crop,
                 filterQuality = FilterQuality.Low
             )
-        } else {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = guild.name?.take(1) ?: "?",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        } else if (guild != null) {
+            Text(
+                text = guild.name?.take(1) ?: "?",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.graphicsLayer { rotationZ = -rotation }
+            )
         }
     }
 }
