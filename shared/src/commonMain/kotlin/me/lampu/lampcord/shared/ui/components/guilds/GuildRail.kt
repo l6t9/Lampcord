@@ -208,13 +208,23 @@ fun GuildRail(
                                 monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
                                 monogramUnselectedColor = MaterialTheme.colorScheme.onSurface
                             ) {
-                                me.lampu.lampcord.shared.ui.icons.PackIcon(
-                                    assetName = "ChatIcon",
-                                    fallback = Icons.Filled.Chat(),
-                                    contentDescription = stringResource(Res.string.messages),
-                                    tint = androidx.compose.material3.LocalContentColor.current,
-                                    modifier = Modifier.size(28.dp)
-                                )
+                                val platform = me.lampu.lampcord.shared.utils.getPlatformName()
+                                if (platform == "android" || platform == "ios") {
+                                    me.lampu.lampcord.shared.ui.icons.PackIcon(
+                                        assetName = "ChatIcon",
+                                        fallback = Icons.Filled.Chat(),
+                                        contentDescription = stringResource(Res.string.messages),
+                                        tint = androidx.compose.material3.LocalContentColor.current,
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Brand.Discord(),
+                                        contentDescription = stringResource(Res.string.messages),
+                                        tint = androidx.compose.material3.LocalContentColor.current,
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                }
                             }
 
                             if (pendingRequestCount > 0) {
