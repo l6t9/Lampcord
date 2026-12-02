@@ -6,6 +6,7 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,7 +82,7 @@ fun ExpressiveHoverTooltip(
         }
         if (isHovered) {
             Icon(
-                imageVector = Icons.Filled.Info,
+                imageVector = Icons.Filled.Info(),
                 contentDescription = "tooltip",
                 modifier = Modifier.align(Alignment.TopEnd),
                 tint = MaterialTheme.colorScheme.primary,

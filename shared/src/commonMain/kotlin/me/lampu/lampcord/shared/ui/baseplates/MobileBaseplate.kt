@@ -18,20 +18,27 @@ import org.jetbrains.compose.resources.stringResource
 import me.lampu.lampcord.shared.api.CdnUrls
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -45,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.entryProvider
 import kotlinx.coroutines.launch
@@ -66,7 +74,11 @@ import me.lampu.lampcord.shared.ui.components.members.MemberHeader
 import me.lampu.lampcord.shared.api.UserApi
 import me.lampu.lampcord.shared.model.UserProfile
 import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.shape.CircleShape
 import me.lampu.lampcord.shared.utils.PermissionHelper
@@ -88,10 +100,21 @@ import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
 import me.lampu.lampcord.shared.ui.theme.RequiemColors
+import me.lampu.lampcord.shared.ui.components.sheet.CustomKeyboardGeometry
+import me.lampu.lampcord.shared.ui.components.sheet.CustomKeyboardPortal
+import me.lampu.lampcord.shared.ui.components.sheet.DraggableKeyboardSheet
+import me.lampu.lampcord.shared.ui.components.sheet.KeyboardSheetPolicy
+import me.lampu.lampcord.shared.ui.components.sheet.LocalCustomKeyboardGeometry
+import me.lampu.lampcord.shared.ui.components.sheet.LocalCustomKeyboardPortal
+import me.lampu.lampcord.shared.ui.components.sheet.LocalCustomKeyboardSheetState
+import me.lampu.lampcord.shared.ui.components.sheet.rememberKeyboardSheetDetents
+import me.lampu.lampcord.shared.ui.components.sheet.rememberKeyboardSheetState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
 
 private data class BottomNavItem(val key: String, val screen: Screen)
@@ -105,6 +128,73 @@ fun MobileBaseplate(
     voiceStore: VoiceStore = koinInject(),
     onExitApp: () -> Unit = {}
 ) {
+    val sheetState = rememberKeyboardSheetState()
+    val sheetProgress by sheetState.progress
+    val portal = remember { CustomKeyboardPortal() }
+    val (minimum, maximum) = rememberKeyboardSheetDetents(navigationStore.isChatInputFocused)
+    val geometry = remember(minimum, maximum) { CustomKeyboardGeometry(minimum, maximum) }
+
+    CompositionLocalProvider(
+        LocalCustomKeyboardSheetState provides sheetState,
+        LocalCustomKeyboardPortal provides portal,
+        LocalCustomKeyboardGeometry provides geometry
+    ) {
+        MobileBaseplateContentRoot(
+            navigationStore = navigationStore,
+            profileStore = profileStore,
+            userStore = userStore,
+            voiceStore = voiceStore,
+            onExitApp = onExitApp,
+            onChatPanelSwipedAway = {
+                sheetState.collapse()
+                navigationStore.closeCustomKeyboardPicker()
+            }
+        )
+
+        if (navigationStore.isCustomKeyboardPickerVisible) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                if (sheetProgress > 0.01f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                MaterialTheme.colorScheme.scrim.copy(
+                                    alpha = KeyboardSheetPolicy.backdropAlpha(sheetProgress)
+                                )
+                            )
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { sheetState.collapse() }
+                    )
+                }
+                DraggableKeyboardSheet(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    state = sheetState,
+                    peekHeight = geometry.minimum,
+                    expandedHeight = geometry.maximum,
+                    onBackdropClick = { sheetState.collapse() }
+                ) { expanded ->
+                    portal.content?.invoke(expanded)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
+@Composable
+private fun MobileBaseplateContentRoot(
+    navigationStore: NavigationStore,
+    profileStore: ProfileStore,
+    userStore: UserStore,
+    voiceStore: VoiceStore,
+    onExitApp: () -> Unit,
+    onChatPanelSwipedAway: () -> Unit
+) {
     val presenceStore: PresenceStore = koinInject()
     val settingsStore: SettingsStore = koinInject()
     val sessionManager: SessionManager = koinInject()
@@ -116,6 +206,7 @@ fun MobileBaseplate(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     var showUserStatusSheet by remember { mutableStateOf(false) }
+    var suppressYouNavClick by remember { mutableStateOf(false) }
     var showCustomStatusDialog by remember { mutableStateOf(false) }
     var showAddAccountDialog by remember { mutableStateOf(false) }
 
@@ -202,6 +293,35 @@ fun MobileBaseplate(
         if (navigationStore.channelSettingsChannel != null) navigator.navigate(Screen.ChannelSettings)
         else if (navigationState.topLevelRoute == Screen.ChannelSettings) navigator.goBack()
     }
+    // Remember which panel was active when leaving Chat, and restore it when
+    // coming back (e.g. Search opened from the member list returns to it).
+    var panelBeforeRoute by remember { mutableStateOf<DiscordPanelValue?>(null) }
+    var previousRoute by remember { mutableStateOf(navigationState.topLevelRoute) }
+    LaunchedEffect(navigationState.topLevelRoute) {
+        val route = navigationState.topLevelRoute
+        if (previousRoute == Screen.Chat && route != Screen.Chat) {
+            panelBeforeRoute = panelState.currentValue
+        }
+        if (route == Screen.Chat && previousRoute != Screen.Chat) {
+            if (previousRoute == Screen.You) {
+                // Leaving You goes straight to the channel list, exactly like
+                // Discord's tab stack; the chat pane must not flash or slide.
+                lastPanelValue = DiscordPanelValue.Start
+                panelState.snapTo(DiscordPanelValue.Start)
+            } else {
+                panelBeforeRoute?.let { panelState.currentValue = it }
+            }
+            panelBeforeRoute = null
+        }
+        previousRoute = route
+    }
+
+    LaunchedEffect(navigationStore.requestGlobalSearch) {
+        if (navigationStore.requestGlobalSearch) {
+            navigationStore.requestGlobalSearch = false
+            navigator.navigate(Screen.GlobalSearch)
+        }
+    }
     LaunchedEffect(navigationStore.isSearchVisible) {
         if (navigationStore.isSearchVisible) navigator.navigate(Screen.Search)
         else if (navigationState.topLevelRoute == Screen.Search) navigator.goBack()
@@ -238,6 +358,10 @@ fun MobileBaseplate(
 
         if (route == Screen.Chat) {
             panelState.currentValue = lastPanelValue
+        } else if (route == Screen.You) {
+            // The You page has its own bottom spring; jumping the panel closed
+            // keeps the center content from sliding in horizontally with it.
+            panelState.snapClosed()
         } else {
             panelState.close()
         }
@@ -281,6 +405,11 @@ fun MobileBaseplate(
         }
         if (panelState.currentValue != DiscordPanelValue.Center) {
             keyboardController?.hide()
+        }
+        val chatPanelSwipedAway = navigationState.topLevelRoute != Screen.Chat ||
+            panelState.currentValue != DiscordPanelValue.Center
+        if (chatPanelSwipedAway && navigationStore.isCustomKeyboardPickerVisible) {
+            onChatPanelSwipedAway()
         }
     }
 
@@ -370,9 +499,33 @@ fun MobileBaseplate(
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxSize()) {
+                var youVisible by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { youVisible = true }
+                val youPageOffset by androidx.compose.animation.core.animateDpAsState(
+                    targetValue = if (youVisible) 0.dp else 80.dp,
+                    animationSpec = androidx.compose.animation.core.spring(
+                        dampingRatio = 0.47f,
+                        stiffness = 300f
+                    ),
+                    label = "YouPageOffset"
+                )
+                val youPageAlpha by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (youVisible) 1f else 0f,
+                    animationSpec = androidx.compose.animation.core.tween(150),
+                    label = "YouPageAlpha"
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .offset(y = youPageOffset)
+                        .alpha(youPageAlpha)
+                        .clipToBounds()
+                ) {
+                    // Twice the status-bar height of breathing room at the top.
+                    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     val contentLayout = Modifier
                         .fillMaxSize()
+                        .padding(top = statusBarTop * 2)
 
                     if (profile != null) {
                         ProfileCard(
@@ -416,17 +569,29 @@ fun MobileBaseplate(
                             toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                         )
                     ) {
-                        FilledTonalButton(onClick = { navigator.navigate(Screen.ProfilesSettings) }) {
-                            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                        FilledTonalButton(
+                            onClick = { navigator.navigate(Screen.ProfilesSettings) },
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            Icon(Icons.Rounded.Edit(), contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(Res.string.profile))
                         }
                         Spacer(Modifier.width(8.dp))
-                        FilledTonalButton(onClick = {
-                            settingsReturnRoute = Screen.You
-                            navigationStore.isSettingsVisible = true
-                        }) {
-                            Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                        FilledTonalButton(
+                            onClick = {
+                                settingsReturnRoute = Screen.You
+                                navigationStore.isSettingsVisible = true
+                            },
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            Icon(Icons.Rounded.Settings(), contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(Res.string.settings))
                         }
@@ -434,32 +599,27 @@ fun MobileBaseplate(
                 }
             }
             entry<Screen.Friends> {
-                val currentBottomPadding = (navBarHeight * navBarVisibleAmount).coerceAtLeast(0.dp)
-                Box(Modifier.fillMaxSize().padding(bottom = currentBottomPadding)) {
+                Box(Modifier.fillMaxSize()) {
                     FriendsList()
                 }
             }
             entry<Screen.Mentions> {
-                val currentBottomPadding = (navBarHeight * navBarVisibleAmount).coerceAtLeast(0.dp)
-                Box(Modifier.fillMaxSize().padding(bottom = currentBottomPadding)) {
+                Box(Modifier.fillMaxSize()) {
                     me.lampu.lampcord.shared.ui.components.chat.MentionsScreen()
                 }
             }
             entry<Screen.Search> {
-                val currentBottomPadding = (navBarHeight * navBarVisibleAmount).coerceAtLeast(0.dp)
-                Box(Modifier.fillMaxSize().padding(bottom = currentBottomPadding)) {
+                Box(Modifier.fillMaxSize()) {
                     SearchScreen(onDismiss = { navigationStore.isSearchVisible = false })
                 }
             }
             entry<Screen.GlobalSearch> {
-                val currentBottomPadding = (navBarHeight * navBarVisibleAmount).coerceAtLeast(0.dp)
-                Box(Modifier.fillMaxSize().padding(bottom = currentBottomPadding)) {
+                Box(Modifier.fillMaxSize()) {
                     GlobalSearchScreen(onDismiss = { navigator.goBack() })
                 }
             }
             entry<Screen.Settings> {
-                val currentBottomPadding = (navBarHeight * navBarVisibleAmount).coerceAtLeast(0.dp)
-                Box(Modifier.fillMaxSize().padding(bottom = currentBottomPadding)) {
+                Box(Modifier.fillMaxSize()) {
                     SettingsScreen(
                         onNavigateToAccount = { navigator.navigate(Screen.AccountSettings) },
                         onNavigateToProfiles = { navigator.navigate(Screen.ProfilesSettings) },
@@ -491,7 +651,19 @@ fun MobileBaseplate(
                 ProfilesSettings(onBack = { navigator.goBack() }, userStore = userStoreForProfiles)
             }
             entry<Screen.AppearanceSettings> {
-                AppearanceSettings(onNavigateToTheming = { navigator.navigate(Screen.Theming) }, onNavigateToNavigation = { navigator.navigate(Screen.NavigationSettings) }, onBack = { navigator.goBack() })
+                AppearanceSettings(
+                    onNavigateToTheming = { navigator.navigate(Screen.Theming) },
+                    onNavigateToNavigation = { navigator.navigate(Screen.NavigationSettings) },
+                    onBack = { navigator.goBack() }
+                )
+            }
+            entry<Screen.Theming> {
+                Box(Modifier.fillMaxSize()) {
+                    ThemeSettings(
+                        onNavigateToEditor = { navigator.navigate(Screen.ThemeEditor(it)) },
+                        onBack = { navigator.goBack() }
+                    )
+                }
             }
             entry<Screen.AccessibilitySettings> {
                 AccessibilitySettings(onBack = { navigator.goBack() })
@@ -553,28 +725,24 @@ fun MobileBaseplate(
                 }
             }
             entry<Screen.ServerSettings> {
-                val currentBottomPadding = (navBarHeight * navBarVisibleAmount).coerceAtLeast(0.dp)
-                Box(Modifier.fillMaxSize().padding(bottom = currentBottomPadding)) {
+                Box(Modifier.fillMaxSize()) {
                     ServerSettings(onDismiss = { navigationStore.isServerSettingsVisible = false })
                 }
             }
             entry<Screen.ChannelSettings> {
-                val currentBottomPadding = (navBarHeight * navBarVisibleAmount).coerceAtLeast(0.dp)
-                Box(Modifier.fillMaxSize().padding(bottom = currentBottomPadding)) {
+                Box(Modifier.fillMaxSize()) {
                     ChannelSettingsScreen(onDismiss = { navigationStore.closeChannelSettings() })
                 }
             }
             entry<Screen.Pins> {
-                val currentBottomPadding = (navBarHeight * navBarVisibleAmount).coerceAtLeast(0.dp)
-                Box(Modifier.fillMaxSize().padding(bottom = currentBottomPadding)) {
+                Box(Modifier.fillMaxSize()) {
                     PinnedMessagesScreen(onDismiss = { navigationStore.isPinsVisible = false })
                 }
             }
 
             entry<Screen.ChannelsAndRoles> {
-                val currentBottomPadding = (navBarHeight * navBarVisibleAmount).coerceAtLeast(0.dp)
                 val guild = navigationStore.selectedGuild
-                Box(Modifier.fillMaxSize().padding(bottom = currentBottomPadding)) {
+                Box(Modifier.fillMaxSize()) {
                     Scaffold(
                         topBar = {
                             TopAppBar(
@@ -586,7 +754,7 @@ fun MobileBaseplate(
                                 },
                                 navigationIcon = {
                                     IconButton(onClick = { navigationStore.isChannelsAndRolesVisible = false }) {
-                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                                        Icon(Icons.AutoMirrored.Filled.ArrowBack(), "Back")
                                     }
                                 }
                             )
@@ -598,11 +766,6 @@ fun MobileBaseplate(
                     }
                 }
             }
-            entry<Screen.Theming> {
-                Box(Modifier.fillMaxSize().padding(bottom = navBarHeight)) {
-                    ThemingSettings(onNavigateToEditor = { navigator.navigate(Screen.ThemeEditor(it)) }, onBack = { navigator.goBack() })
-                }
-            }
             entry<Screen.ThemeEditor> { screen: Screen.ThemeEditor ->
                 Box(Modifier.fillMaxSize()) {
                     ThemeEditorScreen(themeJson = screen.themeJson, onBack = { navigator.goBack() })
@@ -611,10 +774,16 @@ fun MobileBaseplate(
         }
     )
 
+    // Material role mapping for the mobile shell: chat uses the M3
+    // background, side panels use the container ladder.
     val lightPanelColor = MaterialTheme.colorScheme.surfaceContainer
-    val darkPanelColor = MaterialTheme.colorScheme.surfaceContainerLowest
-    val chatBackground = MaterialTheme.colorScheme.surface
-    val memberHeaderColor = MaterialTheme.colorScheme.surface
+    val darkPanelColor = if (isSystemInDarkTheme()) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLowest
+    }
+    val chatBackground = MaterialTheme.colorScheme.background
+    val memberHeaderColor = MaterialTheme.colorScheme.surfaceContainer
 
     val settingsContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
 
@@ -644,16 +813,37 @@ fun MobileBaseplate(
     ) {
         DiscordPanels(
             state = panelState,
+            // Panels fill the full screen height so each panel's own background
+            // determines the status-bar area; individual panels apply their own
+            // status-bar insets (Sidebar, ChannelHeader, MemberList, screens).
             modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
+                .fillMaxSize(),
             swipeToStartEnabled = isChat && !navigationStore.isBubble,
             swipeToEndEnabled = isChat && !navigationStore.isBubble && !Settings.shared.swipeToReplyEnabled,
             startPanel = {
                 if (isChat) {
-                    val currentBottomPadding = (navBarHeight * navBarVisibleAmount).coerceAtLeast(0.dp)
-                    Box(Modifier.fillMaxSize().padding(bottom = currentBottomPadding)) {
+                    // The You bar lives inside the channel list panel, so the
+                    // chat panel overlaps it instead of dismissing it, and it is
+                    // always present with no enter/exit animation.
+                    val privateChannels by guildStore.privateChannels.collectAsState()
+                    val readStates by readStateStore.readStates.collectAsState()
+                    val dmMentionCount = remember(privateChannels, readStates) {
+                        privateChannels.sumOf { readStates[it.id]?.mention_count ?: 0 }
+                    }
+                    Box(Modifier.fillMaxSize()) {
                         Sidebar()
+                        if (settingsStore.useYouBar) ChannelListYouBar(
+                            currentUser = currentUser,
+                            currentRoute = currentRoute,
+                            presenceStore = presenceStore,
+                            settingsStore = settingsStore,
+                            navigationStore = navigationStore,
+                            navigator = navigator,
+                            haptic = haptic,
+                            panelState = panelState,
+                            dmMentionCount = dmMentionCount,
+                            onLongPressProfile = { showUserStatusSheet = true }
+                        )
                     }
                 }
             },
@@ -675,31 +865,15 @@ fun MobileBaseplate(
                                 if (me.lampu.lampcord.shared.settings.Settings.shared.reduceMotion) {
                                     EnterTransition.None togetherWith ExitTransition.None
                                 } else {
-                                    val targetKey = targetState.contentKey
-                                    val initialKey = initialState.contentKey
-
-                                    val targetIndex = routeIndexMap[targetKey] ?: routeIndexMap[targetKey::class] ?: -1
-                                    val initialIndex = routeIndexMap[initialKey] ?: routeIndexMap[initialKey::class] ?: -1
-
-                                    val enterTransition =
-                                        if (targetIndex == -1 || targetIndex > initialIndex) {
-                                            slideInHorizontally(animationSpec = quickSpatialSpec) { it / 8 } +
-                                                fadeIn(quickEffectsSpec)
-                                        } else {
-                                            slideInHorizontally(animationSpec = quickSpatialSpec) { -it / 8 } +
-                                                fadeIn(quickEffectsSpec)
-                                        }
-
-                                    val exitTransition =
-                                        if (targetIndex == -1 || targetIndex > initialIndex) {
-                                            slideOutHorizontally(animationSpec = quickSpatialSpec) { -it / 8 } +
-                                                fadeOut(quickEffectsSpec)
-                                        } else {
-                                            slideOutHorizontally(animationSpec = quickSpatialSpec) { it / 8 } +
-                                                fadeOut(quickEffectsSpec)
-                                        }
-
-                                    enterTransition togetherWith exitTransition
+                                    val targetKey = targetState.contentKey.toString()
+                                    val initialKey = initialState.contentKey.toString()
+                                    if (targetKey.contains("You") || initialKey.contains("You")) {
+                                        // The You page animates itself (bottom spring);
+                                        // give the route no transition at all.
+                                        EnterTransition.None togetherWith ExitTransition.None
+                                    } else {
+                                        fadeIn(quickEffectsSpec) togetherWith fadeOut(quickEffectsSpec)
+                                    }
                                 }
                             },
                             contentKey = { it.contentKey },
@@ -725,16 +899,10 @@ fun MobileBaseplate(
             }
         )
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-        )
 
         val navItems = remember(
             settingsStore.navTabsOrderJson,
+
             settingsStore.showNavHome,
             settingsStore.showNavDm,
             settingsStore.showNavSearch,
@@ -765,421 +933,102 @@ fun MobileBaseplate(
             if (items.isEmpty()) listOf(BottomNavItem("easter", Screen.EasterEgg)) else items
         }
 
-        if (isTabRoute && navBarVisibleAmount > 0.001f) {
-            if (settingsStore.useYouBar) {
-                val privateChannels by guildStore.privateChannels.collectAsState()
-                val readStates by readStateStore.readStates.collectAsState()
-                val dmMentionCount = remember(privateChannels, readStates) {
-                    privateChannels.sumOf { readStates[it.id]?.mention_count ?: 0 }
-                }
-                var swipeTotal by remember { mutableFloatStateOf(0f) }
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .graphicsLayer {
-                            translationY = (1f - navBarVisibleAmount) * navBarHeight.toPx()
-                            alpha = navBarVisibleAmount
-                        }
-                        .pointerInput(navigationStore.selectedGuild?.id) {
-                            detectHorizontalDragGestures(
-                                onDragStart = { swipeTotal = 0f },
-                                onDragCancel = { swipeTotal = 0f },
-                                onDragEnd = {
-                                    val threshold = 72f
-                                    if (swipeTotal > threshold) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        navigationStore.selectHome()
-                                        navigator.navigate(Screen.Chat)
-                                    } else if (swipeTotal < -threshold) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        navigator.navigate(Screen.Chat)
-                                        if (panelState.currentValue != DiscordPanelValue.Start) {
-                                            panelState.openStart()
-                                        }
+        if (isTabRoute && navBarVisibleAmount > 0.001f && !settingsStore.useYouBar) {
+            NavigationBar(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        translationY = (1f - navBarVisibleAmount) * navBarHeight.toPx()
+                        alpha = navBarVisibleAmount
+                    },
+                containerColor = MaterialTheme.colorScheme.background,
+                tonalElevation = 0.dp,
+                windowInsets = WindowInsets.navigationBars
+            ) {
+                navItems.forEach { item ->
+                    val selected = when (item.key) {
+                        "home" -> currentRoute == Screen.Chat
+                        "dm" -> false
+                        "search" -> currentRoute == Screen.GlobalSearch
+                        "mentions" -> currentRoute == Screen.Mentions
+                        "you" -> currentRoute == Screen.You
+                        else -> false
+                    }
+                    NavigationBarItem(
+                        selected = selected,
+                        modifier = if (item.key == "you") {
+                            Modifier.pointerInput(Unit) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    suppressYouNavClick = false
+                                    // Wait for release, ignoring consumption by the
+                                    // NavigationBarItem's own clickable: a timeout
+                                    // means the finger is still down (long press).
+                                    val releasedInTime = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                        do {
+                                            val event = awaitPointerEvent(PointerEventPass.Final)
+                                        } while (event.changes.any { it.pressed })
+                                        true
                                     }
-                                    swipeTotal = 0f
-                                },
-                                onHorizontalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    swipeTotal += dragAmount
-                                }
-                            )
-                        },
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 3.dp,
-                    shadowElevation = 2.dp
-                ) {
-                    val nameplate = currentUser?.collectibles?.nameplate
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        if (nameplate != null) {
-                            val decoUrl = "https://cdn.discordapp.com/assets/collectibles/${nameplate.asset}img.png?passthrough=true"
-                            AsyncImage(
-                                model = decoUrl,
-                                contentDescription = null,
-                                modifier = Modifier.matchParentSize(),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                alpha = 0.4f
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 72.dp)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                        val user = currentUser
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(MaterialTheme.shapes.large)
-                                .combinedClickable(
-                                    onClick = { navigator.navigate(Screen.You) },
-                                    onLongClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (releasedInTime == null) {
                                         showUserStatusSheet = true
+                                        suppressYouNavClick = true
+                                        do {
+                                            val event = awaitPointerEvent(PointerEventPass.Final)
+                                        } while (event.changes.any { it.pressed })
                                     }
-                                )
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(modifier = Modifier.size(40.dp)) {
-                                AvatarWithDecoration(
-                                    avatarUrl = user?.avatar?.let { CdnUrls.getUserAvatarUrl(user.id, it, 128) },
-                                    decorationData = user?.avatar_decoration_data,
-                                    size = 40.dp,
-                                    status = presenceStore.getUserStatus(
-                                        user?.id ?: "",
-                                        user?.id,
-                                        settingsStore.userSettings?.status
-                                    )
-                                )
+                                }
                             }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = user?.global_name ?: user?.username ?: stringResource(Res.string.lampcord_settings_nav_you),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "@${user?.username ?: ""}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-
-                        val favoritesVisible = Settings.shared.favoritesServerEnabled
-                        val dmSelected = currentRoute == Screen.Chat &&
-                            navigationStore.selectedGuild == null &&
-                            !(navigationStore.isFavoritesSelected && favoritesVisible)
-                        val profileActions = buildList {
-                            if (settingsStore.showNavDm) add("dm")
-                            if (settingsStore.showNavSearch) add("search")
-                            add("mentions")
-                        }
-
-                        ButtonGroup(
-                            modifier = Modifier
-                                .height(40.dp)
-                                .animateContentSize(
-                                    animationSpec = if (Settings.shared.reduceMotion) snap() else spring(dampingRatio = 0.8f, stiffness = 500f)
-                                ),
-                            overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
-                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-                        ) {
-                            profileActions.forEachIndexed { index, action ->
-                                val isFirst = index == 0
-                                val isLast = index == profileActions.lastIndex
-                                customItem(
-                                    buttonGroupContent = {
-                                        val shapes = when {
-                                            profileActions.size == 1 -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                            isFirst -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                            isLast -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                        }
-                                        when (action) {
-                                            "dm" -> ToggleButton(
-                                                checked = dmSelected,
-                                                onCheckedChange = {
-                                                    navigationStore.isSettingsVisible = false
-                                                    navigationStore.isSearchVisible = false
-                                                    navigationStore.selectHome()
-                                                    navigator.navigate(Screen.Chat)
-                                                },
-                                                shapes = shapes,
-                                                colors = ToggleButtonDefaults.tonalToggleButtonColors(),
-                                                contentPadding = PaddingValues(0.dp),
-                                                modifier = Modifier.fillMaxSize().widthIn(min = 40.dp)
-                                            ) {
-                                                BadgedBox(
-                                                    badge = {
-                                                        if (dmMentionCount > 0) {
-                                                            Badge { Text(if (dmMentionCount > 99) "99+" else dmMentionCount.toString()) }
-                                                        }
-                                                    }
-                                                ) {
-                                                    Icon(
-                                                        imageVector = if (dmSelected) Icons.Filled.ChatBubble else Icons.Rounded.ChatBubble,
-                                                        contentDescription = stringResource(Res.string.messages),
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                }
-                                            }
-                                            "search" -> ToggleButton(
-                                                checked = currentRoute == Screen.GlobalSearch,
-                                                onCheckedChange = { navigator.navigate(Screen.GlobalSearch) },
-                                                shapes = shapes,
-                                                colors = ToggleButtonDefaults.tonalToggleButtonColors(),
-                                                contentPadding = PaddingValues(0.dp),
-                                                modifier = Modifier.fillMaxSize().widthIn(min = 40.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Search,
-                                                    contentDescription = stringResource(Res.string.search),
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            }
-                                            else -> ToggleButton(
-                                                checked = currentRoute == Screen.Mentions,
-                                                onCheckedChange = {
-                                                    navigationStore.isFriendsSelected = false
-                                                    navigationStore.isMentionsSelected = true
-                                                    navigator.navigate(Screen.Mentions)
-                                                },
-                                                shapes = shapes,
-                                                colors = ToggleButtonDefaults.tonalToggleButtonColors(),
-                                                contentPadding = PaddingValues(0.dp),
-                                                modifier = Modifier.fillMaxSize().widthIn(min = 40.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.AlternateEmail,
-                                                    contentDescription = stringResource(Res.string.mentions),
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            }
-                                        }
-                                    },
-                                    menuContent = {
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    when (action) {
-                                                        "dm" -> stringResource(Res.string.messages)
-                                                        "search" -> stringResource(Res.string.search)
-                                                        else -> stringResource(Res.string.mentions)
-                                                    }
-                                                )
-                                            },
-                                            onClick = {
-                                                when (action) {
-                                                    "dm" -> {
-                                                        navigationStore.selectHome()
-                                                        navigator.navigate(Screen.Chat)
-                                                    }
-                                                    "search" -> navigator.navigate(Screen.GlobalSearch)
-                                                    else -> navigator.navigate(Screen.Mentions)
-                                                }
-                                            },
-                                            leadingIcon = {
-                                                Icon(
-                                                    when (action) {
-                                                        "dm" -> Icons.Rounded.ChatBubble
-                                                        "search" -> Icons.Filled.Search
-                                                        else -> Icons.Rounded.AlternateEmail
-                                                    },
-                                                    null
-                                                )
-                                            }
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-                    }
-                }
-            } else {
-                NavigationBar(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            translationY = (1f - navBarVisibleAmount) * navBarHeight.toPx()
-                            alpha = navBarVisibleAmount
+                        } else {
+                            Modifier
                         },
-                    containerColor = RequiemColors.BackgroundLowest,
-                    tonalElevation = 0.dp,
-                    windowInsets = WindowInsets.navigationBars
-                ) {
-                    navItems.forEach { item ->
-                        when (item.key) {
-                            "home" -> {
-                                val favoritesVisible = Settings.shared.favoritesServerEnabled
-                                val dmSelected = currentRoute == Screen.Chat &&
-                                    navigationStore.selectedGuild == null &&
-                                    !(navigationStore.isFavoritesSelected && favoritesVisible)
-                                val homeSelected = currentRoute == Screen.Chat && (!settingsStore.showNavDm || !dmSelected)
-                                NavigationBarItem(
-                                    selected = homeSelected,
-                                    onClick = {
-                                        navigationStore.isFriendsSelected = false
-                                        navigationStore.isSettingsVisible = false
-                                        navigationStore.isSearchVisible = false
-                                        navigationStore.isMentionsSelected = false
-                                        if (currentRoute != Screen.Chat) {
-                                            if (lastPanelValue == DiscordPanelValue.Center) {
-                                                lastPanelValue = DiscordPanelValue.Start
-                                            }
-                                            panelState.currentValue = lastPanelValue
-                                        } else {
-                                            if (panelState.currentValue == DiscordPanelValue.Center) {
-                                                panelState.openStart()
-                                            } else {
-                                                panelState.close()
-                                            }
-                                        }
-                                        navigator.navigate(Screen.Chat)
-                                    },
-                                    icon = { Icon(if (homeSelected) Icons.Filled.Home else Icons.Rounded.Home, "Home") },
-                                    label = { Text(stringResource(Res.string.home)) },
-                                    alwaysShowLabel = !settingsStore.hideNavLabels
-                                )
-                            }
-                            "dm" -> {
-                                val favoritesVisible = Settings.shared.favoritesServerEnabled
-                                val dmSelected = currentRoute == Screen.Chat &&
-                                    navigationStore.selectedGuild == null &&
-                                    !(navigationStore.isFavoritesSelected && favoritesVisible)
-                                NavigationBarItem(
-                                    selected = dmSelected,
-                                    onClick = {
-                                        navigationStore.isSettingsVisible = false
-                                        navigationStore.isSearchVisible = false
-                                        navigationStore.selectHome()
-                                        if (currentRoute != Screen.Chat) {
-                                            if (lastPanelValue == DiscordPanelValue.Center) {
-                                                lastPanelValue = DiscordPanelValue.Start
-                                            }
-                                            panelState.currentValue = lastPanelValue
-                                        }
-                                        navigator.navigate(Screen.Chat)
-                                    },
-                                    icon = { Icon(if (dmSelected) Icons.Filled.ChatBubble else Icons.Rounded.ChatBubble, "Direct Messages") },
-                                    label = { Text(stringResource(Res.string.messages)) },
-                                    alwaysShowLabel = !settingsStore.hideNavLabels
-                                )
-                            }
-
-                            "search" -> {
-                                NavigationBarItem(
-                                    selected = currentRoute == Screen.GlobalSearch,
-                                    onClick = {
-                                        navigator.navigate(Screen.GlobalSearch)
-                                    },
-                                    icon = { Icon(Icons.Filled.Search, "Search") },
-                                    label = { Text(stringResource(Res.string.search)) },
-                                    alwaysShowLabel = !settingsStore.hideNavLabels
-                                )
-                            }
-                            "mentions" -> {
-                                NavigationBarItem(
-                                    selected = currentRoute == Screen.Mentions,
-                                    onClick = {
-                                        navigationStore.isFriendsSelected = false
-                                        navigationStore.isMentionsSelected = true
-                                        navigator.navigate(Screen.Mentions)
-                                    },
-                                    icon = { Icon(Icons.Rounded.AlternateEmail, "Mentions") },
-                                    label = { Text(stringResource(Res.string.mentions)) },
-                                    alwaysShowLabel = !settingsStore.hideNavLabels
-                                )
-                            }
-                            "you" -> {
-                                NavigationBarItem(
-                                    selected = currentRoute == Screen.You,
-                                    onClick = {
+                        onClick = {
+                            when (item.key) {
+                                "home", "dm" -> {
+                                    navigationStore.selectHome()
+                                    navigator.navigate(Screen.Chat)
+                                }
+                                "search" -> navigator.navigate(Screen.GlobalSearch)
+                                "mentions" -> navigator.navigate(Screen.Mentions)
+                                "you" -> {
+                                    if (suppressYouNavClick) {
+                                        suppressYouNavClick = false
+                                    } else {
                                         navigator.navigate(Screen.You)
-                                    },
-                                    modifier = Modifier.pointerInput(Unit) {
-                                        awaitPointerEventScope {
-                                            while (true) {
-                                                val down = awaitFirstDown(
-                                                    pass = PointerEventPass.Initial,
-                                                    requireUnconsumed = false
-                                                )
-                                                val timedOut = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                                                    while (true) {
-                                                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                                                        if (event.changes.none { it.pressed }) {
-                                                            return@withTimeoutOrNull false
-                                                        }
-                                                    }
-                                                    false
-                                                } ?: true
-
-                                                if (timedOut) {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    showUserStatusSheet = true
-                                                    down.consume()
-                                                    while (true) {
-                                                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                                                        event.changes.forEach { it.consume() }
-                                                        if (event.changes.all { !it.pressed }) break
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    },
-                                    icon = {
-                                        val user = currentUser
-                                        val avatarUrl = user?.avatar?.let { CdnUrls.getUserAvatarUrl(user.id, user.avatar, 64) }
-                                        if (avatarUrl != null) {
-                                            Box(modifier = Modifier.size(24.dp)) {
-                                                AvatarWithDecoration(
-                                                    avatarUrl = avatarUrl,
-                                                    decorationData = currentUser?.avatar_decoration_data,
-                                                    size = 24.dp,
-                                                    status = presenceStore.getUserStatus(
-                                                        currentUser?.id ?: "",
-                                                        currentUser?.id,
-                                                        settingsStore.userSettings?.status
-                                                    )
-                                                )
-                                            }
-                                        } else {
-                                            Icon(Icons.Rounded.AccountCircle, stringResource(Res.string.lampcord_settings_nav_you))
-                                        }
-                                    },
-                                    label = { Text(stringResource(Res.string.lampcord_settings_nav_you)) },
-                                    alwaysShowLabel = !settingsStore.hideNavLabels
-                                )
+                                    }
+                                }
                             }
-                            "easter" -> {
-                                NavigationBarItem(
-                                    selected = currentRoute == Screen.EasterEgg,
-                                    onClick = { navigator.navigate(Screen.EasterEgg) },
-                                    icon = { Icon(Icons.Filled.QuestionMark, null) },
-                                    label = { Text("?") },
-                                    alwaysShowLabel = !settingsStore.hideNavLabels
-                                )
-                            }
-                            else -> {}
-                        }
-                    }
+                        },
+                        icon = {
+                            me.lampu.lampcord.shared.ui.icons.PackIcon(
+                                assetName = when (item.key) {
+                                    "home" -> "HomeIcon"
+                                    "dm" -> "ChatIcon"
+                                    "search" -> "MagnifyingGlassIcon"
+                                    "mentions" -> "BellIcon"
+                                    else -> "UserIcon"
+                                },
+                                fallback = when (item.key) {
+                                    "home" -> if (selected) Icons.Filled.Home() else Icons.Rounded.Home()
+                                    "dm" -> if (selected) Icons.Filled.ChatBubble() else Icons.Rounded.ChatBubble()
+                                    "search" -> Icons.Filled.Search()
+                                    "mentions" -> Icons.Rounded.Notifications()
+                                    else -> Icons.Rounded.AccountCircle()
+                                },
+                                contentDescription = item.key,
+                                tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        },
+                        label = { Text(item.key.replaceFirstChar { it.uppercase() }) },
+                        alwaysShowLabel = !settingsStore.hideNavLabels
+                    )
                 }
             }
         }
+
 
         // One always-enabled root handler owns every back decision. Screens that
         // have their own transient back state register an interceptor so that
@@ -1467,7 +1316,7 @@ fun MobileBaseplate(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 12.dp)
+                .padding(bottom = 96.dp)
         )
     }
 }
@@ -1553,21 +1402,55 @@ private fun MainBaseplateContent(
                             if (isVoice && !voiceStore.isVoiceChatTextVisible) {
                                 VoiceArea(activeChannel)
                             } else {
+                                val density = LocalDensity.current
+                                var composerHeightPx by remember { mutableStateOf(0) }
+                                val composerBottomPadding = with(density) { composerHeightPx.toDp() }
                                 Column(
                                     modifier = Modifier
                                         .fillMaxSize()
                                 ) {
                                     DmCallStage(activeChannel)
                                     Box(modifier = Modifier.weight(1f)) {
-                                            if (activeChannel.type == 15 && navigationStore.selectedThread == null) {
-                                                ForumPostList()
-                                            } else {
-                                                ChatArea(modifier = Modifier.fillMaxSize())
-                                            }
+                                        if (activeChannel.type == 15 && navigationStore.selectedThread == null) {
+                                            ForumPostList()
+                                        } else {
+                                            ChatArea(
+                                                modifier = Modifier.fillMaxSize(),
+                                                bottomContentPadding = composerBottomPadding + 10.dp
+                                            )
                                         }
                                         if (!(activeChannel.type == 15 && navigationStore.selectedThread == null)) {
-                                            ChatInputBar(activeChannel)
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomCenter)
+                                                    .fillMaxWidth()
+                                            ) {
+                                                // TSX ChatInputScrimGradient: the scrim
+                                                // extends 56dp above the pill and is fully
+                                                // opaque at the bottom so messages can't show
+                                                // through around the composer.
+                                                val scrimColor = MaterialTheme.colorScheme.surface
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomCenter)
+                                                        .fillMaxWidth()
+                                                        .height(composerBottomPadding)
+                                                        .background(
+                                                            Brush.verticalGradient(
+                                                                0f to scrimColor.copy(alpha = 0f),
+                                                                0.55f to scrimColor.copy(alpha = 0.98f),
+                                                                1f to scrimColor
+                                                            )
+                                                        )
+                                                )
+                                                ChatInputBar(
+                                                    channel = activeChannel,
+                                                    modifier = Modifier.align(Alignment.BottomCenter),
+                                                    onHeightChanged = { height -> composerHeightPx = height }
+                                                )
+                                            }
                                         }
+                                    }
                                 }
                             }
                         } else if (target == "roles") {
@@ -1575,7 +1458,7 @@ private fun MainBaseplateContent(
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Rounded.Home, null, modifier = Modifier.size(80.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
+                                    Icon(Icons.Rounded.Home(), null, modifier = Modifier.size(80.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
                                     Spacer(Modifier.height(24.dp))
                                     Text("Select a channel to start chatting", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Spacer(Modifier.height(24.dp))
@@ -1589,5 +1472,303 @@ private fun MainBaseplateContent(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BoxScope.ChannelListYouBar(
+    currentUser: me.lampu.lampcord.shared.model.User?,
+    currentRoute: Screen,
+    presenceStore: PresenceStore,
+    settingsStore: SettingsStore,
+    navigationStore: NavigationStore,
+    navigator: Navigator,
+    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
+    panelState: DiscordPanelsState,
+    dmMentionCount: Int,
+    onLongPressProfile: () -> Unit
+) {
+    var swipeTotal by remember { mutableFloatStateOf(0f) }
+    // TSX YouBar: a floating 56dp pill (radius 16 visual refresh,
+    // 16dp side/bottom margins) over a gradient scrim
+    // (YouBarFloatingShade: transparent -> MOBILE_FLOATINGBAR_BACKGROUND_SCRIM).
+    val youBarBottomMargin = maxOf(16.dp, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    Box(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .pointerInput(navigationStore.selectedGuild?.id) {
+                detectHorizontalDragGestures(
+                    onDragStart = { swipeTotal = 0f },
+                    onDragCancel = { swipeTotal = 0f },
+                    onDragEnd = {
+                        val threshold = 72f
+                        if (swipeTotal > threshold) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            navigationStore.selectHome()
+                            navigator.navigate(Screen.Chat)
+                        } else if (swipeTotal < -threshold) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            navigator.navigate(Screen.Chat)
+                            if (panelState.currentValue != DiscordPanelValue.Start) {
+                                panelState.openStart()
+                            }
+                        }
+                        swipeTotal = 0f
+                    },
+                    onHorizontalDrag = { change, dragAmount ->
+                        change.consume()
+                        swipeTotal += dragAmount
+                    }
+                )
+            }
+    ) {
+        val shadeColor = MaterialTheme.colorScheme.surface
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to shadeColor.copy(alpha = 0f),
+                        0.45f to shadeColor.copy(alpha = 0.85f),
+                        1f to shadeColor
+                    )
+                )
+        )
+        val nameplate = currentUser?.collectibles?.nameplate
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = youBarBottomMargin)
+        ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(
+                topStart = 28.dp,
+                bottomStart = 28.dp,
+                topEnd = 16.dp,
+                bottomEnd = 16.dp
+            ),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 0.dp,
+            shadowElevation = 8.dp
+        ) {
+        Box(Modifier.fillMaxWidth()) {
+            if (nameplate != null) {
+                val decoUrl = "https://cdn.discordapp.com/assets/collectibles/${nameplate.asset}img.png?passthrough=true"
+                AsyncImage(
+                    model = decoUrl,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    alpha = 0.4f
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .padding(start = 72.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+            val user = currentUser
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(MaterialTheme.shapes.large)
+                    .combinedClickable(
+                        onClick = { navigator.navigate(Screen.You) },
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onLongPressProfile()
+                        }
+                    )
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        UsernameView(
+                            name = user?.global_name ?: user?.username ?: stringResource(Res.string.lampcord_settings_nav_you),
+                            style = user?.display_name_styles,
+                            baseStyle = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        user?.primary_guild?.let {
+                            Spacer(Modifier.width(4.dp))
+                            ClanTagView(
+                                it,
+                                clickable = false,
+                                containerColor = Color.White.copy(alpha = 0.12f)
+                            )
+                        }
+                        Spacer(Modifier.width(2.dp))
+                        Icon(
+                            imageVector = me.lampu.lampcord.shared.ui.icons.IconsDiscord.ChevronSmallDown(),
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    val rawStatus = presenceStore.getUserStatus(
+                        user?.id ?: "",
+                        user?.id,
+                        settingsStore.userSettings?.status
+                    )
+                    val customStatusText = settingsStore.userSettings?.custom_status?.text
+                    val statusLabel = customStatusText?.takeIf { it.isNotBlank() }
+                        ?: when (rawStatus) {
+                            "online" -> "Online"
+                            "idle" -> "Idle"
+                            "dnd" -> "Do Not Disturb"
+                            else -> "Offline"
+                        }
+                    Text(
+                        text = statusLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+            }
+
+            val favoritesVisible = Settings.shared.favoritesServerEnabled
+            val dmSelected = currentRoute == Screen.Chat &&
+                navigationStore.selectedGuild == null &&
+                !(navigationStore.isFavoritesSelected && favoritesVisible)
+            val profileActions = buildList {
+                if (settingsStore.showNavDm) add("dm")
+                if (settingsStore.showNavSearch) add("search")
+                add("mentions")
+            }
+
+            ButtonGroup(
+                modifier = Modifier
+                    .height(40.dp)
+                    .animateContentSize(
+                        animationSpec = if (Settings.shared.reduceMotion) snap() else spring(dampingRatio = 0.8f, stiffness = 500f)
+                    ),
+                overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+            ) {
+                profileActions.forEachIndexed { index, action ->
+                    val isFirst = index == 0
+                    val isLast = index == profileActions.lastIndex
+                    val onClick: () -> Unit = when (action) {
+                        "dm" -> ({
+                            navigationStore.isSettingsVisible = false
+                            navigationStore.isSearchVisible = false
+                            navigationStore.selectHome()
+                            navigator.navigate(Screen.Chat)
+                        })
+                        "search" -> ({ navigator.navigate(Screen.GlobalSearch) })
+                        else -> ({
+                            navigationStore.isFriendsSelected = false
+                            navigationStore.isMentionsSelected = true
+                            navigator.navigate(Screen.Mentions)
+                        })
+                    }
+                    customItem(
+                        buttonGroupContent = {
+                            val shapes = when {
+                                profileActions.size == 1 -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                isFirst -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                isLast -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            }
+                            val selected = when (action) {
+                                "dm" -> dmSelected
+                                "search" -> currentRoute == Screen.GlobalSearch
+                                else -> currentRoute == Screen.Mentions
+                            }
+                            ToggleButton(
+                                checked = selected,
+                                onCheckedChange = { onClick() },
+                                shapes = shapes,
+                                colors = ToggleButtonDefaults.tonalToggleButtonColors(),
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier.fillMaxSize().widthIn(min = 40.dp)
+                            ) {
+                                if (action == "dm") {
+                                    BadgedBox(
+                                        badge = {
+                                            if (dmMentionCount > 0) {
+                                                Badge { Text(if (dmMentionCount > 99) "99+" else dmMentionCount.toString()) }
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if (selected) Icons.Filled.ChatBubble() else Icons.Rounded.ChatBubble(),
+                                            contentDescription = stringResource(Res.string.messages),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = if (action == "search") Icons.Filled.Search() else Icons.Rounded.Notifications(),
+                                        contentDescription = if (action == "search") stringResource(Res.string.search) else stringResource(Res.string.mentions),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        },
+                        menuContent = { menuState ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        when (action) {
+                                            "dm" -> stringResource(Res.string.messages)
+                                            "search" -> stringResource(Res.string.search)
+                                            else -> stringResource(Res.string.mentions)
+                                        }
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = when (action) {
+                                            "dm" -> Icons.Rounded.ChatBubble()
+                                            "search" -> Icons.Filled.Search()
+                                            else -> Icons.Rounded.Notifications()
+                                        },
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    onClick()
+                                    menuState.dismiss()
+                                }
+                            )
+                        }
+                    )
+                }
+            }
+        }
+        }
+        }
+        // TSX YouBarAvatar: the avatar is larger than the pill and
+        // overflows it (no clipping) instead of sitting inside.
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = 0.dp, y = (-6).dp)
+                .size(64.dp)
+        ) {
+            AvatarWithDecoration(
+                avatarUrl = currentUser?.avatar?.let { CdnUrls.getUserAvatarUrl(currentUser!!.id, it, 128) },
+                decorationData = currentUser?.avatar_decoration_data,
+                size = 64.dp,
+                modifier = Modifier.requiredSize(64.dp),
+                status = presenceStore.getUserStatus(
+                    currentUser?.id ?: "",
+                    currentUser?.id,
+                    settingsStore.userSettings?.status
+                )
+            )
+        }
+    }
     }
 }

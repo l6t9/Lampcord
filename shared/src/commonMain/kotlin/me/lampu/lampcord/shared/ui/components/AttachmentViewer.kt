@@ -14,7 +14,7 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -180,15 +180,15 @@ fun AttachmentViewer(
                                 if (ok) showToast("Saved to Downloads") else showToast("Download failed")
                             }
                         }) {
-                            Icon(Icons.Filled.Download, "Download", tint = Color.White, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Filled.Download(), "Download", tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                         ViewerRoundButton(onClick = {
                             setClipboardText(item.url ?: item.proxy_url ?: "")
                         }) {
-                            Icon(Icons.Filled.ContentCopy, "Copy URL", tint = Color.White, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Filled.ContentCopy(), "Copy URL", tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                         ViewerRoundButton(onClick = onDismiss) {
-                            Icon(Icons.Filled.Close, "Close", tint = Color.White, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Filled.Close(), "Close", tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -203,7 +203,7 @@ fun AttachmentViewer(
                 modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp)
             ) {
                 ViewerRoundButton(onClick = { if (index > 0) onIndexChange(index - 1) }, enabled = index > 0) {
-                    Icon(Icons.Filled.ChevronLeft, "Previous", tint = Color.White, modifier = Modifier.size(28.dp))
+                    Icon(Icons.Filled.ChevronLeft(), "Previous", tint = Color.White, modifier = Modifier.size(28.dp))
                 }
             }
             AnimatedVisibility(
@@ -216,7 +216,7 @@ fun AttachmentViewer(
                     onClick = { if (index < items.lastIndex) onIndexChange(index + 1) },
                     enabled = index < items.lastIndex
                 ) {
-                    Icon(Icons.Filled.ChevronRight, "Next", tint = Color.White, modifier = Modifier.size(28.dp))
+                    Icon(Icons.Filled.ChevronRight(), "Next", tint = Color.White, modifier = Modifier.size(28.dp))
                 }
             }
         }

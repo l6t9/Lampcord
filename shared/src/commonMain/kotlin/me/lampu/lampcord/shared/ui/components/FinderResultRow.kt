@@ -2,7 +2,7 @@ package me.lampu.lampcord.shared.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,14 +65,14 @@ fun FinderResultRow(
             } else {
                 Icon(
                     imageVector = when (result) {
-                        is FinderResult.Guild -> Icons.Filled.Dns
+                        is FinderResult.Guild -> Icons.Filled.Dns()
                         is FinderResult.Channel -> when (result.channel.type) {
-                            2, 13 -> Icons.Filled.VolumeUp
-                            5 -> Icons.Filled.Campaign
-                            else -> Icons.Filled.Tag
+                            2, 13 -> Icons.Filled.VolumeUp()
+                            5 -> Icons.Filled.Campaign()
+                            else -> Icons.Filled.Tag()
                         }
 
-                        else -> Icons.Filled.Tag
+                        else -> Icons.Filled.Tag()
                     },
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),

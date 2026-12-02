@@ -1,10 +1,15 @@
-/* Discord's settings dialog (`modal_e44912`): a little breathing room around
-   the window edge, at most 1440px wide. */
+/* Lampcord desktop overlay: a centered M3E card like the Compose
+   SettingsOverlayFrame — 16dp breathing room, 28dp corners, no border/shadow. */
 .settings-modal {
-  width: calc(100% - 112px);
-  height: calc(100% - 112px);
-  max-width: 1440px;
-  background-color: var(--background-base-lower);
+  width: calc(100% - 32px);
+  height: calc(100% - 32px);
+  max-width: 1180px;
+  max-height: 800px;
+  background-color: var(--background-base-low);
+  border: none;
+  border-radius: 28px;
+  box-shadow: none;
+  overflow: hidden;
 }
 
 .settings-body {
@@ -20,8 +25,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background-color: var(--background-base-low);
-  border-radius: 0px var(--radius-md) var(--radius-md) 0px;
+  background-color: transparent;
+  border-radius: 0px;
 }
 
 .settings-content-header {
@@ -29,11 +34,11 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  height: 48px;
+  height: 80px;
   flex-shrink: 0;
-  padding-left: 16px;
-  padding-right: 8px;
-  border-bottom: 1px solid var(--border-muted);
+  padding-left: 32px;
+  padding-right: 24px;
+  border-bottom: none;
 }
 
 .settings-content-title {
@@ -61,19 +66,21 @@
 .settings-content-scroll {
   position: absolute;
   left: 0px;
-  right: 0px;
-  top: 49px;
-  bottom: 0px;
+  right: 12px;
+  top: 81px;
+  bottom: 12px;
   display: flex;
   flex-direction: column;
-  padding: 64px 16px;
+  padding: 16px 24px;
+  border-radius: 28px;
+  background-color: var(--background-base-lower);
   overflow-y: scroll;
 
   scrollbar-width: auto;
 }
 
 .settings-sidebar {
-  width: 240px;
+  width: 360px;
   height: 100%;
   flex-shrink: 0;
   position: relative;
@@ -81,20 +88,44 @@
   flex-direction: column;
   gap: 16px;
   padding-top: 16px;
-  border-radius: var(--radius-md) 0px 0px var(--radius-md);
-  border-right: 1px solid var(--border-muted);
-  background-color: var(--background-base-lower);
+  border-radius: 28px 0px 0px 28px;
+  border-right: none;
+  background-color: var(--background-base-low);
 }
 
 .settings-search-wrap {
   padding: 0px 16px;
 }
 
+.settings-search-field {
+  width: 100%;
+  height: 56px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding-left: 16px;
+  padding-right: 4px;
+  border-radius: 28px;
+  background-color: var(--background-surface-high);
+}
+
+.settings-search-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.settings-search-input {
+  flex-grow: 1;
+  height: 100%;
+}
+
 .settings-nav-list-wrapper {
   position: absolute;
   left: 0px;
   right: 0px;
-  top: 136px;
+  top: 160px;
   bottom: 0px;
 }
 
@@ -125,7 +156,7 @@
 }
 
 .settings-nav-section-divider {
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: none;
 }
 
 .settings-nav-label {
@@ -137,21 +168,23 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px;
-  border-radius: var(--radius-sm);
+  gap: 16px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border-radius: 5px;
+  background-color: var(--background-base-lower);
 }
 
 .settings-nav-item:hover {
-  background-color: var(--background-mod-muted);
+  background-color: var(--background-surface-highest);
 }
 
 .settings-nav-item-active {
-  background-color: var(--background-mod-normal);
+  background-color: var(--m3-secondary-container);
 }
 
 .settings-nav-item-active:hover {
-  background-color: var(--background-mod-normal);
+  background-color: var(--m3-secondary-container);
 }
 
 .settings-header-card {
@@ -166,8 +199,8 @@
 }
 
 .settings-nav-item-icon {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
 }
 
@@ -261,7 +294,27 @@
 .settings-section-rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+}
+
+/* Metrolist/M3 connected cards: 20dp outer corners, 5dp inner corners. */
+.settings-section-rows > * {
+  background-color: var(--background-surface-high);
+  border-radius: 5px;
+}
+
+.settings-section-rows > *:first-child {
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+}
+
+.settings-section-rows > *:last-child {
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+}
+
+.settings-section-rows > *:hover {
+  background-color: var(--background-surface-highest);
 }
 
 .settings-section-heading-divider {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -154,12 +155,12 @@ private fun NavigationSettingsContent(
                     else -> item
                 }
                 val icon = when (item) {
-                    "home" -> Icons.Rounded.Home
-                    "dm" -> Icons.Rounded.ChatBubble
-                    "search" -> Icons.Filled.Search
-                    "mentions" -> Icons.Rounded.AlternateEmail
-                    "you", "settings" -> Icons.Rounded.AccountCircle
-                    else -> Icons.Filled.QuestionMark
+                    "home" -> Icons.Rounded.Home()
+                    "dm" -> Icons.Rounded.ChatBubble()
+                    "search" -> Icons.Filled.Search()
+                    "mentions" -> Icons.Rounded.AlternateEmail()
+                    "you", "settings" -> Icons.Rounded.AccountCircle()
+                    else -> Icons.Filled.QuestionMark()
                 }
 
                 Surface(
@@ -188,7 +189,7 @@ private fun NavigationSettingsContent(
                                 },
                                 enabled = index > 0
                             ) {
-                                Icon(Icons.Rounded.ArrowUpward, null)
+                                Icon(Icons.Rounded.ArrowUpward(), null)
                             }
                             IconButton(
                                 onClick = {
@@ -202,7 +203,7 @@ private fun NavigationSettingsContent(
                                 },
                                 enabled = index < items.size - 1
                             ) {
-                                Icon(Icons.Rounded.ArrowDownward, null)
+                                Icon(Icons.Rounded.ArrowDownward(), null)
                             }
                         }
                     }

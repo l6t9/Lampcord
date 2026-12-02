@@ -2,11 +2,15 @@ package me.lampu.lampcord.shared.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
@@ -15,17 +19,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import me.lampu.lampcord.shared.model.Attachment
 import me.lampu.lampcord.shared.model.Member
+import me.lampu.lampcord.shared.model.Message
 import me.lampu.lampcord.shared.model.User
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.state.GuildStore
 import me.lampu.lampcord.shared.state.MemberListStore
+import me.lampu.lampcord.shared.state.MessageStore
 import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.PresenceStore
 import me.lampu.lampcord.shared.state.RelationshipStore
@@ -38,6 +46,7 @@ import me.lampu.lampcord.shared.ui.components.members.MemberItem
 import me.lampu.lampcord.shared.ui.components.members.MemberRowEnv
 import me.lampu.lampcord.shared.ui.components.members.MemberSkeleton
 import me.lampu.lampcord.shared.ui.theme.RequiemColors
+import me.lampu.lampcord.shared.ui.kit.clickableCursor
 import me.lampu.lampcord.shared.utils.getCurrentTimeMillis
 import me.lampu.lampcord.shared.utils.getPlatformName
 import org.koin.compose.koinInject
@@ -49,6 +58,7 @@ import kotlin.time.Duration.Companion.milliseconds
 fun MemberList(
     navigationStore: NavigationStore = koinInject(),
     memberListStore: MemberListStore = koinInject(),
+    messageStore: MessageStore = koinInject(),
     userStore: UserStore = koinInject(),
     presenceStore: PresenceStore = koinInject(),
     settingsStore: SettingsStore = koinInject(),
@@ -63,6 +73,12 @@ fun MemberList(
 
     val activeChannel = navigationStore.selectedThread ?: navigationStore.selectedChannel
     val isDm = activeChannel?.type == 1 || activeChannel?.type == 3
+    val channelMessages by messageStore.messages.collectAsState()
+    LaunchedEffect(selectedTab, activeChannel?.id) {
+        if (selectedTab == MemberListTab.PINS && activeChannel != null) {
+            messageStore.showPinnedMessages()
+        }
+    }
 
     var loadImages by remember { mutableStateOf(true) }
     LaunchedEffect(scrollState) {
@@ -129,32 +145,39 @@ fun MemberList(
 
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = RequiemColors.BackgroundLower,
-            shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(0.dp),
+            tonalElevation = 0.dp
         ) {
             LazyColumn(
                 state = scrollState,
                 modifier = Modifier
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 52.dp)
+                    .fillMaxSize()
+                    .statusBarsPadding(),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 72.dp)
             ) {
                 stickyHeader {
                     MemberHeader(activeChannel, onBack = onBack, overlapping = overlapping)
                 }
                 item {
                     Text(
-                        text = "Members — ${recipients.size}",
+                        text = if (activeChannel.type == 3) "Group Members — ${recipients.size}" else "Members — ${recipients.size}",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.2.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
                     )
                 }
-                items(recipients, key = { it.id }) { user ->
-                    MemberItem(Member(user = user), env)
+                itemsIndexed(recipients, key = { _, user -> user.id }) { index, user ->
+                    MemberItem(
+                        Member(user = user),
+                        env,
+                        roundedTop = index == 0,
+                        roundedBottom = index == recipients.lastIndex
+                    )
                 }
             }
         }
@@ -205,24 +228,25 @@ fun MemberList(
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(0.dp),
             tonalElevation = 0.dp
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = scrollState,
                     modifier = Modifier
-                        .fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    contentPadding = PaddingValues(bottom = 52.dp)
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    contentPadding = PaddingValues(bottom = 72.dp)
                 ) {
                     if (overlapping) {
                         stickyHeader {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
                             ) {
                                 activeChannel?.let { MemberHeader(it, onBack = onBack, overlapping = true) }
                                 MemberListTabs(selectedTab) { selectedTab = it }
@@ -245,9 +269,12 @@ fun MemberList(
                     }
 
                     if (overlapping && selectedTab != MemberListTab.MEMBERS) {
-                        item {
-                            EmptyMemberTab(selectedTab)
-                        }
+                        memberTabItems(
+                            tab = selectedTab,
+                            messages = channelMessages,
+                            pins = messageStore.pinnedMessages.toList(),
+                            onOpenThread = { navigationStore.selectThread(it, explicitlySelected = true) }
+                        )
                     } else {
                         val rows = memberListStore.memberListItems
                         val liveCount = rows.size
@@ -278,8 +305,15 @@ fun MemberList(
                                 }
                             ) { index ->
                                 val item = rows.getOrNull(index)
+                                val roundedTop = rows.getOrNull(index - 1)?.member == null
+                                val roundedBottom = rows.getOrNull(index + 1)?.member == null
                                 when {
-                                    item?.member != null -> MemberItem(item.member, env)
+                                    item?.member != null -> MemberItem(
+                                        item.member,
+                                        env,
+                                        roundedTop = roundedTop,
+                                        roundedBottom = roundedBottom
+                                    )
                                     item?.group != null -> MemberGroupItem(item.group)
                                     else -> {
                                         MemberSkeleton()
@@ -290,11 +324,13 @@ fun MemberList(
                     }
                 }
 
-                VerticalScrollbar(
-                    state = scrollState,
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                    isVisible = isHovered
-                )
+                if (!overlapping) {
+                    VerticalScrollbar(
+                        state = scrollState,
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                        isVisible = isHovered
+                    )
+                }
             }
         }
     }
@@ -313,9 +349,10 @@ private enum class MemberListTab(val label: String) {
 private fun MemberListTabs(selected: MemberListTab, onSelect: (MemberListTab) -> Unit) {
     PrimaryScrollableTabRow(
         selectedTabIndex = selected.ordinal,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.primary,
         edgePadding = 12.dp,
+        minTabWidth = 0.dp,
         divider = {}
     ) {
         MemberListTab.entries.forEach { tab ->
@@ -328,11 +365,199 @@ private fun MemberListTabs(selected: MemberListTab, onSelect: (MemberListTab) ->
                     Text(
                         text = tab.label,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected == tab) FontWeight.SemiBold else FontWeight.Medium
+                        fontWeight = if (selected == tab) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1
                     )
                 }
             )
         }
+    }
+}
+
+private val MEDIA_TYPES = setOf("image", "video")
+
+private fun Attachment.isMedia(): Boolean {
+    val type = content_type?.substringBefore('/')?.lowercase()
+    return type in MEDIA_TYPES || filename.substringAfterLast('.', "").lowercase() in
+        setOf("png", "jpg", "jpeg", "gif", "webp", "mp4", "mov", "webm", "mkv")
+}
+
+private val URL_REGEX = Regex("""https?://\S+""")
+
+private fun androidx.compose.foundation.lazy.LazyListScope.memberTabItems(
+    tab: MemberListTab,
+    messages: List<Message>,
+    pins: List<Message>,
+    onOpenThread: (me.lampu.lampcord.shared.model.Channel) -> Unit
+) {
+    val padding = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+
+    when (tab) {
+        MemberListTab.MEDIA -> {
+            val media = messages.flatMap { it.attachments }.filter { it.isMedia() }.distinctBy { it.id }
+            if (media.isEmpty()) {
+                item { EmptyMemberTab(tab) }
+            } else {
+                items(media.chunked(2)) { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        row.forEach { attachment ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            ) {
+                                val isVideo = attachment.content_type?.startsWith("video") == true
+                                if (!isVideo) {
+                                    coil3.compose.AsyncImage(
+                                        model = attachment.proxy_url,
+                                        contentDescription = attachment.description ?: attachment.filename,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                    )
+                                } else {
+                                    Icon(
+                                        me.lampu.lampcord.shared.ui.icons.Icons.Filled.PlayArrow(),
+                                        contentDescription = "Video",
+                                        modifier = Modifier.align(Alignment.Center).size(32.dp),
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        MemberListTab.FILES -> {
+            val files = messages.flatMap { it.attachments }.filterNot { it.isMedia() }.distinctBy { it.id }
+            if (files.isEmpty()) {
+                item { EmptyMemberTab(tab) }
+            } else {
+                items(files, key = { it.id }) { attachment ->
+                    Row(modifier = padding, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            me.lampu.lampcord.shared.ui.icons.Icons.Filled.Description(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                attachment.filename,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                            Text(
+                                "${attachment.size / 1024} KB",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        MemberListTab.LINKS -> {
+            val links = messages.flatMap { m -> URL_REGEX.findAll(m.content).map { it.value }.toList() }
+                .distinct()
+            if (links.isEmpty()) {
+                item { EmptyMemberTab(tab) }
+            } else {
+                items(links) { link ->
+                    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                    Row(
+                        modifier = padding.clickableCursor { uriHandler.openUri(link) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            me.lampu.lampcord.shared.ui.icons.Icons.Filled.Link(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            link,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
+        MemberListTab.PINS -> {
+            if (pins.isEmpty()) {
+                item { EmptyMemberTab(tab) }
+            } else {
+                items(pins, key = { it.id }) { message ->
+                    Row(modifier = padding, verticalAlignment = Alignment.Top) {
+                        Icon(
+                            me.lampu.lampcord.shared.ui.icons.Icons.Filled.PushPin(),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                message.author?.global_name ?: message.author?.username ?: "Unknown",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                message.content,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 3,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        MemberListTab.THREADS -> {
+            val threads = messages.mapNotNull { it.thread }.distinctBy { it.id }
+            if (threads.isEmpty()) {
+                item { EmptyMemberTab(tab) }
+            } else {
+                items(threads, key = { it.id }) { thread ->
+                    Row(
+                        modifier = padding.clickableCursor { onOpenThread(thread) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Forum(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            thread.name ?: "Thread",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
+        MemberListTab.MEMBERS -> Unit
     }
 }
 

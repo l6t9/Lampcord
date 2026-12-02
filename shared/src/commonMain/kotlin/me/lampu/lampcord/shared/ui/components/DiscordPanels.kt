@@ -1,6 +1,8 @@
 package me.lampu.lampcord.shared.ui.components
 
 import androidx.compose.animation.core.*
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -22,7 +24,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import me.lampu.lampcord.shared.settings.PanelAnimation
 import me.lampu.lampcord.shared.settings.Settings
 import kotlin.math.abs
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
@@ -41,6 +42,10 @@ class DiscordPanelsState(
     var startPanelWidthPx by mutableFloatStateOf(0f)
     var endPanelWidthPx by mutableFloatStateOf(0f)
 
+    /** Incremented to jump to the current panel value without animating. */
+    var snapRequest by mutableIntStateOf(0)
+    var lastHandledSnap by mutableIntStateOf(0)
+
     fun openStart() {
         currentValue = DiscordPanelValue.Start
     }
@@ -51,6 +56,20 @@ class DiscordPanelsState(
 
     fun close() {
         currentValue = DiscordPanelValue.Center
+    }
+
+    /** Closes the panel immediately, e.g. when a route must not slide with it. */
+    fun snapClosed() {
+        currentValue = DiscordPanelValue.Center
+        offset = 0f
+        snapRequest++
+    }
+
+    /** Jumps to a panel without animating, used when a route swap must be instant. */
+    fun snapTo(value: DiscordPanelValue) {
+        currentValue = value
+        offset = 0f
+        snapRequest++
     }
 }
 
@@ -96,7 +115,6 @@ fun DiscordPanels(
         state.startPanelWidthPx = startPanelWidthPx
         state.endPanelWidthPx = endPanelWidthPx
 
-        val animationType = Settings.shared.panelAnimation
         val reduceMotion = Settings.shared.reduceMotion
 
         val targetOffset = when (state.currentValue) {
@@ -105,23 +123,27 @@ fun DiscordPanels(
             DiscordPanelValue.End -> -endPanelWidthPx
         }
 
-        val springSpec = if (animationType == PanelAnimation.MINIMAL) {
-            spring<Float>(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = Spring.StiffnessMedium
-            )
-        } else {
-            spring<Float>(
-                dampingRatio = 0.85f,
-                stiffness = 1200f
-            )
-        }
-
-        val animatedOffset by animateFloatAsState(
-            targetValue = targetOffset + state.offset,
-            animationSpec = if (reduceMotion) snap() else springSpec,
-            label = "panelOffset"
+        // TSX PanelsConfig (ANDROID): open = 250ms, close = 200ms, standard
+        // easing (decelerated when settling a swipe).
+        val panelSpec = tween<Float>(
+            durationMillis = if (state.currentValue == DiscordPanelValue.Center) 200 else 250,
+            easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
         )
+
+        // Drag must be 1:1 with the finger (TSX updates the shared value
+        // directly); only the settle after release is animated.
+        val offsetAnim = remember { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(state.currentValue, state.offset, state.snapRequest) {
+            if (state.offset != 0f) {
+                offsetAnim.snapTo(targetOffset + state.offset)
+            } else if (state.snapRequest != state.lastHandledSnap) {
+                state.lastHandledSnap = state.snapRequest
+                offsetAnim.snapTo(targetOffset)
+            } else {
+                offsetAnim.animateTo(targetOffset, if (reduceMotion) snap() else panelSpec)
+            }
+        }
+        val animatedOffset = offsetAnim.value
 
         val progress = if (animatedOffset >= 0) {
             (animatedOffset / startPanelWidthPx).coerceIn(0f, 1f)
@@ -194,23 +216,13 @@ fun DiscordPanels(
                     .graphicsLayer {
                         val isEffectivelyVisible = progress > 0.001f || state.currentValue == DiscordPanelValue.Start
                         alpha = if (isEffectivelyVisible) 1f else 0f
-                        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-                        clip = true
-                        shadowElevation = 4.dp.toPx()
+                        clip = false
+                        shadowElevation = 0f
                         transformOrigin = TransformOrigin(0.5f, 0f)
 
-                        if (reduceMotion) {
-                            translationX = 0f
-                            scaleX = 1f
-                            scaleY = 1f
-                        } else if (animationType == PanelAnimation.EXPRESSIVE) {
-                            translationX = (progress - 1f) * (startPanelWidthPx * 0.3f)
-                            val scale = 0.92f + (progress * 0.08f)
-                            scaleX = scale
-                            scaleY = scale
-                        } else {
-                            translationX = 0f
-                        }
+                        translationX = 0f
+                        scaleX = 1f
+                        scaleY = 1f
                     }
                     .zIndex(if (progress > 0) 1f else 0f)
             ) {
@@ -228,17 +240,8 @@ fun DiscordPanels(
                             animatedOffset
                         }
 
-                        val isExpressive = animationType == PanelAnimation.EXPRESSIVE
-                        val cornerRadius = if (reduceMotion) {
-                            0f
-                        } else if (isOverlapping) {
-                            if (progress > 0) 16.dp.toPx() * absProgress else 0f
-                        } else {
-                            16.dp.toPx() * absProgress
-                        }
-
-                        shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
-                        clip = !reduceMotion && absProgress > 0.01f
+                        shape = RoundedCornerShape(0.dp)
+                        clip = false
 
                         transformOrigin = when {
                             reduceMotion -> TransformOrigin(0.5f, 0f)
@@ -247,37 +250,16 @@ fun DiscordPanels(
                             else -> TransformOrigin(0.5f, 0f)
                         }
 
-                        if (reduceMotion) {
-                            scaleX = 1f
-                            scaleY = 1f
-                            shadowElevation = 0f
-                        } else {
-                            val shrinkFactor = if (isOverlapping && progress < 0) {
-                                0f
-                            } else {
-                                if (isExpressive) 0.06f else 0.04f
-                            }
-
-                            val scale = 1f - (absProgress * shrinkFactor)
-                            scaleX = scale
-                            scaleY = 1f
-
-                            shadowElevation = if (absProgress > 0.01f) {
-                                if (isExpressive) 12.dp.toPx() else 6.dp.toPx()
-                            } else 0f
-                        }
+                        // The panel that is being overlapped must stay static.
+                        scaleX = 1f
+                        scaleY = 1f
+                        shadowElevation = 0f
                     }
             ) {
                 centerPanel()
 
                 if (absProgress > 0.01f) {
-                    val scrimAlpha = if (progress < 0) {
-                        absProgress * 0.45f
-                    } else if (animationType == PanelAnimation.EXPRESSIVE) {
-                        absProgress * 0.45f
-                    } else {
-                        absProgress * 0.3f
-                    }
+                    val scrimAlpha = absProgress * 0.3f
 
                     Box(
                         modifier = Modifier
@@ -295,7 +277,6 @@ fun DiscordPanels(
 
             val endSheetVisible = progress < -0.001f || state.currentValue == DiscordPanelValue.End
             if (endSheetVisible) {
-                val endProgress = (-progress).coerceIn(0f, 1f)
                 Surface(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -308,7 +289,7 @@ fun DiscordPanels(
                             transformOrigin = TransformOrigin(0.5f, 0f)
 
                             translationX = if (progress < 0) endPanelWidthPx * (1f + progress) else endPanelWidthPx
-                            shadowElevation = if (reduceMotion) 0f else 8.dp.toPx()
+                            shadowElevation = 0f
                             scaleX = 1f
                             scaleY = 1f
                             shape = RoundedCornerShape(0.dp)

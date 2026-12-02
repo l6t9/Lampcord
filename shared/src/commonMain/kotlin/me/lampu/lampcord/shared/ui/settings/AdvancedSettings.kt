@@ -86,12 +86,9 @@ fun AdvancedSettingsContent(settingsStore: SettingsStore = koinInject()) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     singleLine = true
                 )
-                Text(
-                    text = "Warning: Routing traffic through a proxy may put your account at risk. Leave blank to use environment variables (HTTPS_PROXY / ALL_PROXY) or direct connection.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
+            },
+            footer = {
+                Text("Routing traffic through a proxy may put your account at risk. Leave blank to use environment variables or direct connection.")
             }
         )
 

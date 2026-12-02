@@ -8,6 +8,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +41,7 @@ fun TextReplaceSettings(settingsStore: SettingsStore = koinInject()) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Icon(Icons.Filled.Add, null)
+                    Icon(Icons.Filled.Add(), null)
                     Spacer(Modifier.width(8.dp))
                     Text("Add New Rule")
                 }
@@ -123,7 +124,7 @@ private fun RuleItem(
             }
             Switch(checked = rule.enabled, onCheckedChange = onToggle)
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Default.Delete(), null, tint = MaterialTheme.colorScheme.error)
             }
         }
     }

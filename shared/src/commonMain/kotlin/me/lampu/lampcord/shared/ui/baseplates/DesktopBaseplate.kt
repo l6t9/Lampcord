@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -88,7 +88,7 @@ fun DesktopBaseplate(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
     ) {
         Row(
             modifier = Modifier
@@ -134,7 +134,7 @@ fun DesktopBaseplate(
                                 )
                             }
                         },
-                        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+                        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                         label = "MainContentTransition"
                     ) { target ->
                         if (activeChannel != null && target == activeChannel.id) {
@@ -194,7 +194,7 @@ fun DesktopBaseplate(
                 Surface(
                     modifier = Modifier.fillMaxHeight().width(340.dp),
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.background,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                     tonalElevation = 0.dp
                 ) {
                     ThreadPanel()
@@ -213,7 +213,7 @@ fun DesktopBaseplate(
                 Surface(
                     modifier = Modifier.fillMaxHeight().width(endPanelWidth),
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.background,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                     tonalElevation = 0.dp
                 ) {
                     MemberList()
@@ -253,8 +253,8 @@ fun DesktopBaseplate(
                             exit = slideOutHorizontally { it }
                         ),
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 8.dp
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    tonalElevation = 0.dp
                 ) {
                     MemberList()
                 }

@@ -1,0 +1,40 @@
+/* M3E split button (SplitButtonSmallTokens). */
+.split {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.split-leading,
+.split-trailing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
+  flex-shrink: 0;
+}
+
+.split-leading:hover,
+.split-trailing:hover {
+  background-color: var(--m3-secondary-container-hover);
+}
+
+.split-leading:active,
+.split-trailing:active {
+  background-color: var(--m3-secondary-container-pressed);
+}
+
+.split-danger {
+  background-color: var(--m3-error-container);
+  color: var(--m3-on-error-container);
+}
+
+.split-danger:hover {
+  background-color: var(--m3-error-container-hover);
+}
+
+.split-danger:active {
+  background-color: var(--m3-error-container-pressed);
+}

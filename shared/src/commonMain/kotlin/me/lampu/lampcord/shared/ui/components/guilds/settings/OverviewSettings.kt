@@ -251,10 +251,10 @@ private fun ServerOverviewContent(
                         onOptionSelected = onVerificationLevelChange,
                         iconProvider = { level: Int, isSelected ->
                             when (level) {
-                                0 -> if (isSelected) Icons.Filled.Block else Icons.Rounded.Block
-                                1 -> if (isSelected) Icons.Filled.ChevronRight else Icons.Rounded.ChevronRight
-                                2 -> if (isSelected) Icons.Filled.BarChart else Icons.Rounded.BarChart
-                                else -> if (isSelected) Icons.Filled.Security else Icons.Rounded.Security
+                                0 -> if (isSelected) Icons.Filled.Block() else Icons.Rounded.Block()
+                                1 -> if (isSelected) Icons.Filled.ChevronRight() else Icons.Rounded.ChevronRight()
+                                2 -> if (isSelected) Icons.Filled.BarChart() else Icons.Rounded.BarChart()
+                                else -> if (isSelected) Icons.Filled.Security() else Icons.Rounded.Security()
                             }
                         },
                         labelProvider = {
@@ -277,9 +277,9 @@ private fun ServerOverviewContent(
                         onOptionSelected = onExplicitContentFilterChange,
                         iconProvider = { filter: Int, isSelected ->
                             when (filter) {
-                                0 -> if (isSelected) Icons.Filled.Block else Icons.Rounded.Block
-                                1 -> if (isSelected) Icons.Filled.Person else Icons.Rounded.Person
-                                else -> if (isSelected) Icons.Filled.Groups else Icons.Rounded.Groups
+                                0 -> if (isSelected) Icons.Filled.Block() else Icons.Rounded.Block()
+                                1 -> if (isSelected) Icons.Filled.Person() else Icons.Rounded.Person()
+                                else -> if (isSelected) Icons.Filled.Groups() else Icons.Rounded.Groups()
                             }
                         },
                         labelProvider = {

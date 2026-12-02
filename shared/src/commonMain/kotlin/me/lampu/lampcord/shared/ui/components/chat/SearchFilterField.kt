@@ -31,7 +31,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
@@ -98,19 +98,20 @@ data class SearchSuggestion(
     val title: String,
     val subtitle: String?,
     val avatar: String?,
-    val icon: ImageVector?,
+    val icon: (@Composable () -> ImageVector)?,
     val onPick: () -> Unit,
 )
 
+@Composable
 fun searchFilterIcon(key: String): ImageVector = when (key) {
-    "from" -> Icons.Filled.Person
-    "mentions" -> Icons.Rounded.AlternateEmail
-    "in" -> Icons.Filled.Tag
-    "has" -> Icons.Filled.Link
-    "exclude" -> Icons.Filled.Remove
-    "authortype" -> Icons.Filled.Person
-    "sort" -> Icons.AutoMirrored.Filled.List
-    else -> Icons.Filled.History
+    "from" -> Icons.Filled.Person()
+    "mentions" -> Icons.Rounded.AlternateEmail()
+    "in" -> Icons.Filled.Tag()
+    "has" -> Icons.Filled.Link()
+    "exclude" -> Icons.Filled.Remove()
+    "authortype" -> Icons.Filled.Person()
+    "sort" -> Icons.AutoMirrored.Filled.List()
+    else -> Icons.Filled.History()
 }
 
 class SearchInputState(
@@ -296,7 +297,7 @@ class SearchInputState(
                         title = choice,
                         subtitle = def.label,
                         avatar = null,
-                        icon = searchFilterIcon(key),
+                        icon = { searchFilterIcon(key) },
                         onPick = { pickChip(key, choice) }
                     )
                 }
@@ -415,8 +416,9 @@ fun SearchInputBar(
                 .padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Filled.Search,
+            me.lampu.lampcord.shared.ui.icons.PackIcon(
+                assetName = "MagnifyingGlassIcon",
+                fallback = Icons.Filled.Search(),
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -538,7 +540,7 @@ fun SearchFilterButton(state: SearchInputState, modifier: Modifier = Modifier) {
     Box(modifier = modifier) {
         IconButton(onClick = { showMenu = true }) {
             Icon(
-                imageVector = Icons.Rounded.Tune,
+                imageVector = Icons.Rounded.Tune(),
                 contentDescription = stringResource(Res.string.search_filter_menu_title)
             )
         }
@@ -555,7 +557,7 @@ fun SearchClearButton(state: SearchInputState, modifier: Modifier = Modifier) {
     if (state.typedText.isNotEmpty() || state.chips.isNotEmpty()) {
         IconButton(onClick = { state.clearAll() }, modifier = modifier) {
             Icon(
-                imageVector = Icons.Filled.Close,
+                imageVector = Icons.Filled.Close(),
                 contentDescription = stringResource(Res.string.lampcord_settings_clear),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -613,7 +615,7 @@ private fun SuggestionLeading(suggestion: SearchSuggestion) {
         )
     } else if (icon != null) {
         Icon(
-            imageVector = icon,
+            imageVector = icon(),
             contentDescription = null,
             modifier = Modifier.size(24.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant

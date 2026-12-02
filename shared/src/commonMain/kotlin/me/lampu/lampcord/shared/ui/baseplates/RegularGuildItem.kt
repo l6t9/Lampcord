@@ -37,6 +37,7 @@ fun RegularGuildItem(
     unselectedColor: Color = Color.Transparent,
     monogramSelectedColor: Color = Color.Transparent,
     monogramUnselectedColor: Color = Color.Transparent,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp),
     content: @Composable BoxScope.() -> Unit,
 ) {
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
@@ -74,12 +75,7 @@ fun RegularGuildItem(
         animationSpec = if (reduceMotion) snap() else spring()
     )
 
-    val cornerRadius by animateFloatAsState(
-        targetValue = if (isSelected || isHovered) 16f else 24f,
-        label = "cornerRadius",
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
-    )
-    val shape = RoundedCornerShape(cornerRadius.dp)
+    // Discord guild icons are rounded squares (radius = size/3, i.e. 16dp for 48dp). DMs can pass CircleShape.
 
     Box(
         modifier = modifier
@@ -97,18 +93,6 @@ fun RegularGuildItem(
 
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .width(4.dp)
-                    .fillMaxHeight(indicatorFraction)
-                    .clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
-                    .background(
-                        if (isSelected || showHoverIndicator) Color.White else RequiemColors.InteractiveMuted
-                    )
-                    .alpha(indicatorAlpha)
-            )
-
-            Box(
-                modifier = Modifier
                     .size(48.dp)
                     .clip(shape)
                     .background(backgroundColor),
@@ -121,6 +105,26 @@ fun RegularGuildItem(
                 } else {
                     content()
                 }
+            }
+
+            // TSX GuildsBarAnimatedItemWrapper: unread = 8x8 dot, selected = 8x40
+            // capsule (radius 4) at the rail's left edge. Drawn above the icon and
+            // without an alpha animation so it can never be covered or vanish.
+            val showIndicator = isSelected || (isUnread && !isMuted) || showHoverIndicator
+            if (showIndicator) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        // TSX indicator is 8dp wide at left:-4, so only 4dp is
+                        // visible at the rail edge (a slim pill/dot, not a fat
+                        // circular pill).
+                        .offset(x = (-4).dp)
+                        .size(width = 8.dp, height = if (isSelected) 40.dp else 8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(
+                            if (isSelected || showHoverIndicator) MaterialTheme.colorScheme.onSurface else RequiemColors.InteractiveMuted
+                        )
+                )
             }
         }
     }

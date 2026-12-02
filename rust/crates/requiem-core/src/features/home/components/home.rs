@@ -5,8 +5,6 @@ use crate::ui::classes::message_list;
 use crate::ui::context_menu;
 use crate::ui::context_menu as menu;
 use crate::ui::custom_status;
-use crate::ui::new_message;
-use crate::ui::quick_switcher;
 use crate::ui::sidebar_resize;
 use crate::ui;
 use requiem_ui::app;
@@ -41,7 +39,7 @@ use crate::state::{AppState, DmChannel, FriendsTab, NavEvent, Relationship};
 use crate::ui::{Fonts, TEXT_DEFAULT, TEXT_SECONDARY, TEXT_STRONG, TEXT_SUBTLE};
 use requiem_ui::icons::{
     CHAT, CHECKMARK_SMALL_BOLD, FRIENDS, MAGNIFYING_GLASS, MORE_HORIZONTAL, NITRO_WHEEL,
-    PLUS_SMALL, QUESTS, SHOP, X_SMALL,
+    QUESTS, SHOP, X_SMALL,
 };
 
 #[derive(Clone)]
@@ -255,22 +253,6 @@ fn friend_more_menu(env: &HomeEnv, user_id: Id<UserMarker>) -> Vec<ContextItem> 
 }
 
 pub fn sidebar(env: &HomeEnv, selected: Option<Id<ChannelMarker>>) -> Node {
-    let search_button = ButtonProps::default()
-        .variant(ButtonVariant::Bare)
-        .extra_classes(vec![cls::SEARCH_BUTTON.to_string()])
-        .on_click(quick_switcher::open)
-        .build()
-        .child(
-            TextProps::styled(
-                requiem_i18n::t!("home-find-or-start-a-conversation"),
-                TextVariant::TEXT_SM_MEDIUM,
-            )
-            .color(TEXT_STRONG)
-            .line_clamp(1_u32)
-            .build(),
-        );
-    let search = div().class(cls::SEARCH_AREA).child(search_button);
-
     let on_open_friends = env.on_open_friends.clone();
     let rows = [
         nav_row(
@@ -293,11 +275,6 @@ pub fn sidebar(env: &HomeEnv, selected: Option<Id<ChannelMarker>>) -> Node {
         .line_clamp(1_u32)
         .build()
         .class(cls::DM_HEADER_TEXT),
-        ButtonProps::default()
-            .variant(ButtonVariant::Bare)
-            .on_click(new_message::open)
-            .build()
-            .child(icon(PLUS_SMALL, TEXT_SECONDARY).class(cls::DM_HEADER_PLUS)),
     ]);
 
     let dm_env = env.clone();
@@ -310,7 +287,6 @@ pub fn sidebar(env: &HomeEnv, selected: Option<Id<ChannelMarker>>) -> Node {
         .child(header)
         .child(dm_list);
     sidebar_resize::container()
-        .child(search)
         .child(list)
         .child(sidebar_resize::handle())
 }
@@ -363,12 +339,11 @@ fn dm_row(env: &HomeEnv, dm: &DmChannel, selected: bool) -> Node {
             let first = dm
                 .recipients
                 .first()
-                .and_then(|id| env.state.users.get(*id));
+                .and_then(|id| env.state.users.get_untracked(*id));
             let avatar = match &first {
                 Some(user) => {
                     let status = (!dm.is_group())
-                        .then(|| env.state.user_presence.of(user.id).status)
-                        .filter(|s| *s != PresenceStatus::Offline);
+                        .then(|| env.state.user_presence.status_untracked(user.id));
                     user_avatar(&env, user, Some(AvatarStatusSize::Px32), status)
                 }
                 None => div(),
@@ -744,7 +719,7 @@ fn friend_row(
 
     let shown_status = match tab {
         FriendsTab::Pending | FriendsTab::Blocked => None,
-        _ => Some(status).filter(|s| *s != PresenceStatus::Offline),
+        _ => Some(status),
     };
     let avatar = user_avatar(env, &user, Some(AvatarStatusSize::Px32), shown_status)
         .class(cls::FRIEND_AVATAR);

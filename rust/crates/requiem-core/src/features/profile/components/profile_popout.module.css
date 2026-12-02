@@ -142,21 +142,21 @@
 }
 
 .badges-row {
-  height: 24px;
+  height: 30px;
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 2px;
-  padding: 2px 5px;
-  border-radius: 8px;
-  background-color: var(--background-mod-subtle);
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background-color: #00000059;
   flex-shrink: 0;
 }
 
 .badge-icon {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
 }
 

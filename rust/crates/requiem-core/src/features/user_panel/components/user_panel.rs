@@ -22,7 +22,7 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use requiem_ui::components::{
-    AvatarStatusSize, ButtonProps, TooltipProps, avatar_with_status, div,
+    AvatarStatusSize, ButtonProps, TooltipProps, avatar_with_status, div, icon,
 };
 use requiem_ui::node::Node;
 use requiem_ui::signal::Signal;
@@ -43,6 +43,7 @@ use crate::rest::HttpClient;
 use crate::state::AppState;
 use crate::ui::{Fonts, TEXT_DEFAULT, TEXT_SECONDARY, TEXT_STRONG};
 use requiem_ui::icons::CHEVRON_LARGE_DOWN;
+use requiem_ui::icons::Icon;
 
 const MIC_LOTTIE: &str = "lottie/mic";
 
@@ -420,25 +421,7 @@ fn split_button(
             audio_menu::open(kind, rect.x, rect.y);
         })
     };
-    let icon_glyph = icon_glyph.class(user_panel::USER_PANEL_ICON);
-    let mut main_classes = vec![user_panel::USER_PANEL_SPLIT_MAIN.to_string()];
-    if danger {
-        main_classes.push(user_panel::USER_PANEL_SPLIT_DANGER.to_string());
-    }
-    let mut main = ButtonProps::default()
-        .variant(ButtonVariant::Bare)
-        .extra_classes(main_classes);
-    if let Some(on_click) = on_click {
-        main = main.on_click(move || on_click());
-    }
-    let main = {
-        let open_menu = open_menu.clone();
-        main.build()
-            .child(icon_glyph)
-            .on_context_menu(move |_, _| open_menu())
-    };
-    let main = TooltipProps::default().text(tooltip).build(main);
-
+    let icon_glyph = icon_glyph.class(user_panel::USER_PANEL_SPLIT_ICON);
     let chevron_color = if danger {
         MIC_MUTED_RED
     } else {
@@ -454,30 +437,28 @@ fn split_button(
         )
         .class(user_panel::USER_PANEL_CHEVRON_ICON)
     });
-    let mut chevron_classes =
-        vec![user_panel::USER_PANEL_SPLIT_CHEVRON.to_string()];
-    if danger {
-        chevron_classes.push(user_panel::USER_PANEL_SPLIT_DANGER.to_string());
-    }
-    let chevron = ButtonProps::default()
-        .variant(ButtonVariant::Bare)
-        .extra_classes(chevron_classes)
-        .on_click(move || open_menu())
-        .build()
-        .child(chevron_glyph);
     let label = if kind == Kind::Input {
         requiem_i18n::t!("voice-input-options")
     } else {
         requiem_i18n::t!("voice-output-options")
     };
-    let chevron = TooltipProps::default()
-        .text(label.to_string())
-        .build(chevron);
 
-    div()
-        .class(user_panel::USER_PANEL_SPLIT_GROUP)
-        .observe_rect(group_rect)
-        .children([main, chevron])
+    let trailing_menu = open_menu.clone();
+    let mut props = requiem_ui::m3e::SplitButtonProps::new(
+        icon_glyph,
+        chevron_glyph,
+        move || trailing_menu(),
+    )
+    .height(32.0)
+    .danger(danger)
+    .leading_tooltip(tooltip)
+    .trailing_tooltip(label.to_string());
+    if let Some(on_click) = on_click {
+        props = props.on_leading(move || on_click());
+    }
+    let menu = open_menu.clone();
+    props = props.on_leading_context(move || menu());
+    requiem_ui::m3e::split_button(props).observe_rect(group_rect)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -653,6 +634,15 @@ pub fn build(
         mute_toggle
     };
     let mic_icon = MicIconWidget::new(mute_toggle);
+    let use_pack_icons = !crate::utils::iconpack::is_discord();
+    let mute_visual = if use_pack_icons {
+        icon(
+            Icon::Named("icon/server_mute"),
+            if mute_toggle.on { MIC_MUTED_RED } else { TEXT_DEFAULT },
+        )
+    } else {
+        Node::new("span", mic_icon)
+    };
     let on_toggle_mute = on_toggle_mute.clone();
 
     let mute_tip = if mine.as_ref().is_some_and(|s| s.suppress) {
@@ -665,7 +655,7 @@ pub fn build(
         requiem_i18n::t!("voice-mute")
     };
     let mute_btn = split_button(
-        Node::new("span", mic_icon),
+        mute_visual,
         Some(on_toggle_mute),
         mute_toggle.on,
         Kind::Input,
@@ -673,6 +663,14 @@ pub fn build(
     );
 
     let deafen_icon = DeafenIconWidget::new(deafen_toggle);
+    let deafen_visual = if use_pack_icons {
+        icon(
+            Icon::Named("icon/server_deafen"),
+            if deafen_toggle.on { MIC_MUTED_RED } else { TEXT_DEFAULT },
+        )
+    } else {
+        Node::new("span", deafen_icon)
+    };
     let on_toggle_deafen = on_toggle_deafen.clone();
     let deafen_tip = if mine.as_ref().is_some_and(|s| s.deaf) {
         requiem_i18n::t!("voice-server-deafened")
@@ -682,15 +680,18 @@ pub fn build(
         requiem_i18n::t!("voice-deafen")
     };
     let deafen_btn = split_button(
-        Node::new("span", deafen_icon),
+        deafen_visual,
         Some(on_toggle_deafen),
         deafen_toggle.on,
         Kind::Output,
         deafen_tip.to_string(),
     );
 
-    let settings_glyph = Node::new("span", SettingsIconWidget::new())
-        .class(user_panel::USER_PANEL_ICON);
+    let settings_glyph = if use_pack_icons {
+        icon(Icon::Named("SettingsIcon"), TEXT_SECONDARY).class(user_panel::USER_PANEL_ICON)
+    } else {
+        Node::new("span", SettingsIconWidget::new()).class(user_panel::USER_PANEL_ICON)
+    };
     let on_open_settings = on_open_settings.clone();
     let settings_btn = ButtonProps::default()
         .variant(ButtonVariant::Bare)

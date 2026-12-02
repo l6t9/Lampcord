@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -147,7 +148,7 @@ fun AttachmentImage(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Filled.PlayArrow,
+                            imageVector = Icons.Filled.PlayArrow(),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(24.dp)
@@ -187,7 +188,7 @@ fun AttachmentImage(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Filled.PlayArrow,
+                            imageVector = Icons.Filled.PlayArrow(),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(24.dp)
@@ -278,7 +279,7 @@ fun FileAttachmentView(attachment: Attachment) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = if (isAudio) Icons.Filled.MusicNote2 else Icons.Filled.Description,
+                    imageVector = if (isAudio) Icons.Filled.MusicNote2() else Icons.Filled.Description(),
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
                     tint = MaterialTheme.colorScheme.primary,
@@ -297,7 +298,7 @@ fun FileAttachmentView(attachment: Attachment) {
                     }
                 }) {
                     Icon(
-                        imageVector = Icons.Filled.Download,
+                        imageVector = Icons.Filled.Download(),
                         contentDescription = "Download file",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -222,6 +222,12 @@ impl UserStore {
         self.known.borrow().get(&id).map(|entry| entry.user.clone())
     }
 
+    /// Same lookup without subscribing to the global user-version signal. Used
+    /// by list rows that must not rebuild on unrelated user updates.
+    pub fn get_untracked(&self, id: Id<UserMarker>) -> Option<User> {
+        self.known.borrow().get(&id).map(|entry| entry.user.clone())
+    }
+
     pub fn observe_messages<'a>(&self, messages: impl IntoIterator<Item = &'a Message>) {
         for message in messages {
             self.observe(&message.author);

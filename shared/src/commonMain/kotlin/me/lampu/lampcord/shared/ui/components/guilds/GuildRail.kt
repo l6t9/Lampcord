@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.runtime.Composable
@@ -118,7 +118,6 @@ fun GuildRail(
     val canArrange = getPlatformName() == "android"
     var arrangeMode by remember { mutableStateOf(false) }
     var draggingKey by remember { mutableStateOf<String?>(null) }
-    var showJoinDialog by remember { mutableStateOf(false) }
     var dragOffsetPx by remember { mutableFloatStateOf(0f) }
 
     val railEntries = remember(guilds, folders) {
@@ -175,22 +174,12 @@ fun GuildRail(
         dragOffsetPx = 0f
     }
 
-    if (showJoinDialog) {
-        JoinServerDialog(
-            onDismiss = { showJoinDialog = false },
-            onJoined = { joined ->
-                guildStore.joinCompleted(joined)
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            }
-        )
-    }
-
     LazyColumn(
         state = railScrollState,
         modifier = modifier
             .width(72.dp)
             .fillMaxHeight()
-            .background(RequiemColors.BackgroundLowest),
+            .background(MaterialTheme.colorScheme.background),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(vertical = 8.dp)
@@ -215,13 +204,15 @@ fun GuildRail(
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 },
                                 selectedColor = MaterialTheme.colorScheme.primary,
-                                unselectedColor = MaterialTheme.colorScheme.surfaceVariant,
+                                unselectedColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
-                                monogramUnselectedColor = MaterialTheme.colorScheme.primary
+                                monogramUnselectedColor = MaterialTheme.colorScheme.onSurface
                             ) {
-                                Icon(
-                                    imageVector = Icons.Brand.Discord,
+                                me.lampu.lampcord.shared.ui.icons.PackIcon(
+                                    assetName = "ChatIcon",
+                                    fallback = Icons.Filled.Chat(),
                                     contentDescription = stringResource(Res.string.messages),
+                                    tint = androidx.compose.material3.LocalContentColor.current,
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
@@ -296,7 +287,7 @@ fun GuildRail(
                                 monogramUnselectedColor = MaterialTheme.colorScheme.primary
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Star,
+                                    imageVector = Icons.Rounded.Star(),
                                     contentDescription = "Favorites",
                                     modifier = Modifier.size(28.dp)
                                 )
@@ -357,9 +348,6 @@ fun GuildRail(
             }
         }
 
-        item(key = "add-server") {
-            AddServerRailItem(onClick = { showJoinDialog = true })
-        }
     }
 }
 

@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,14 +84,14 @@ fun GuildCategoryItem(
 
     val categoryContextMenuItems = remember(category, settingsStore.userSettings) {
         val items = mutableListOf<ContextMenuItem>()
-        items.add(ContextMenuItem("Mark As Read", Icons.Filled.Check, onClick = { guildStore.markCategoryAsRead(category.id) }, group = "Primary"))
+        items.add(ContextMenuItem("Mark As Read", { Icons.Filled.Check() }, onClick = { guildStore.markCategoryAsRead(category.id) }, group = "Primary"))
         if (settingsStore.userSettings?.developer_mode == true) {
-            items.add(ContextMenuItem("Copy ID", Icons.Filled.Dns, onClick = { setClipboardText(category.id) }, group = "Developer"))
+            items.add(ContextMenuItem("Copy ID", { Icons.Filled.Dns() }, onClick = { setClipboardText(category.id) }, group = "Developer"))
         }
         items
     }
 
-    Column(modifier = Modifier.padding(top = 12.dp)) {
+    Column(modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)) {
         ContextMenu(items = categoryContextMenuItems) {
             val contentColor = if (isHovered) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
             Row(
@@ -102,27 +102,33 @@ fun GuildCategoryItem(
                         indication = null,
                         onClick = { collapsed = !collapsed }
                     )
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = me.lampu.lampcord.shared.utils.CleanUtils.cleanChannelName(category.name ?: "Category", isCategory = true),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.24.sp
+                    ),
                     color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
-                    imageVector = if (collapsed) Icons.Filled.ChevronRight else Icons.Filled.KeyboardArrowDown,
+                    imageVector = if (collapsed) Icons.Filled.ChevronRight() else Icons.Filled.KeyboardArrowDown(),
                     contentDescription = if (collapsed) "Expand" else "Collapse",
                     tint = contentColor,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(12.dp)
                 )
             }
         }
         if (!collapsed) {
             Column {
-                Spacer(modifier = Modifier.height(4.dp))
                 categoryChannels.forEach { channel ->
                     ChannelItem(channel)
                 }

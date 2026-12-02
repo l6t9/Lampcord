@@ -47,9 +47,19 @@ static CATALOG: OnceLock<Vec<IconPack>> = OnceLock::new();
 fn catalog() -> &'static [IconPack] {
     CATALOG
         .get_or_init(|| {
-            serde_json::from_str::<PackList>(LIST)
-                .expect("the checked-in iconpack list is valid JSON")
-                .list
+            let mut list = vec![IconPack {
+                id: "material".to_string(),
+                name: "Material".to_string(),
+                description: "Google Material Symbols".to_string(),
+                suffix: String::new(),
+                load: String::new(),
+            }];
+            list.extend(
+                serde_json::from_str::<PackList>(LIST)
+                    .expect("the checked-in iconpack list is valid JSON")
+                    .list,
+            );
+            list
         })
         .as_slice()
 }
@@ -100,6 +110,20 @@ pub fn install(images: Option<ImageCache>) {
 
 fn raster(name: &str) -> Option<Rc<ParsedSvg>> {
     let pack = selected_pack()?;
+    if pack.id == "material" {
+        let asset = icon_file(name)?;
+        let key = format!("material:{asset}");
+        if let Some(art) = ART.with(|slot| slot.borrow().get(&key).cloned()) {
+            return Some(art);
+        }
+        let path = crate::utils::material_icons::resolve(asset)?;
+        let svg = format!(
+            "<svg width=\"24\" height=\"24\" viewBox=\"0 0 960 960\"><g transform=\"translate(0 960)\"><path d=\"{path}\"/></g></svg>"
+        );
+        let art = requiem_ui::svg_icon::parse_tinted(&svg)?;
+        ART.with(|slot| slot.borrow_mut().insert(key, art.clone()));
+        return Some(art);
+    }
     let url = icon_url(pack, name)?;
     if let Some(art) = ART.with(|slot| slot.borrow().get(&url).cloned()) {
         return Some(art);
@@ -155,7 +179,7 @@ mod tests {
 
     #[test]
     fn catalog_contains_the_themesplus_packs() {
-        assert_eq!(packs().len(), 10);
+        assert_eq!(packs().len(), 11);
         assert!(find(Some("solar")).is_some());
         assert!(find(Some("rosiecord-plumpy")).is_some());
     }

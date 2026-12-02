@@ -7,6 +7,7 @@ import me.lampu.lampcord.shared.api.UserApi
 import me.lampu.lampcord.shared.model.ProtoReader2
 import me.lampu.lampcord.shared.model.UserSettings
 import me.lampu.lampcord.shared.model.TextReplaceRule
+import me.lampu.lampcord.shared.settings.DiscordThemeVariant
 import me.lampu.lampcord.shared.settings.ThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,12 +62,28 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.themeMode = value
         }
 
+    private var _discordThemeVariant by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.discordThemeVariant)
+    var discordThemeVariant: me.lampu.lampcord.shared.settings.DiscordThemeVariant
+        get() = _discordThemeVariant
+        set(value) {
+            _discordThemeVariant = value
+            me.lampu.lampcord.shared.settings.Settings.shared.discordThemeVariant = value
+        }
+
     private var _themePaletteStyle by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.themePaletteStyle)
     var themePaletteStyle: me.lampu.lampcord.shared.settings.ThemePaletteStyle
         get() = _themePaletteStyle
         set(value) {
             _themePaletteStyle = value
             me.lampu.lampcord.shared.settings.Settings.shared.themePaletteStyle = value
+        }
+
+    private var _iconPack by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.iconPack)
+    var iconPack: me.lampu.lampcord.shared.settings.IconPack
+        get() = _iconPack
+        set(value) {
+            _iconPack = value
+            me.lampu.lampcord.shared.settings.Settings.shared.iconPack = value
         }
 
     private var _appFont by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.appFont)
@@ -117,16 +134,9 @@ class SettingsStore(
         mapDiscordAppearance(theme, syncAppearance)?.let { appearance ->
             themeMode = appearance.themeMode
             pureBlack = appearance.pureBlack
+            discordThemeVariant = appearance.variant
         }
     }
-
-    private var _panelAnimation by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.panelAnimation)
-    var panelAnimation: me.lampu.lampcord.shared.settings.PanelAnimation
-        get() = _panelAnimation
-        set(value) {
-            _panelAnimation = value
-            me.lampu.lampcord.shared.settings.Settings.shared.panelAnimation = value
-        }
 
     private var _panelType by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.panelType)
     var panelType: me.lampu.lampcord.shared.settings.PanelType
@@ -640,31 +650,40 @@ class SettingsStore(
         const val DISCORD_THEME_DARK = "dark"
         const val DISCORD_THEME_LIGHT = "light"
         const val DISCORD_THEME_DARKER = "darker"
-        /** Discord's Onyx/Midnight client theme, which is Lampcord's Pure Black look. */
+        /**
+         * Discord's Onyx/Midnight client theme. Midnight maps to Requiem's Onyx
+         * tone ladder (near-black), not Lampcord's separate pure-black flatten.
+         */
         const val DISCORD_THEME_PURE_BLACK = "midnight"
 
         /** Pure mapper: no global state, so both gateway paths and tests can use it. */
         internal fun mapDiscordAppearance(theme: String?, syncAppearance: Boolean): DiscordAppearance? {
             if (!syncAppearance) return null
             return when (theme?.trim()?.lowercase()) {
-                DISCORD_THEME_DARK -> DiscordAppearance(ThemeMode.DARK, false)
-                DISCORD_THEME_LIGHT -> DiscordAppearance(ThemeMode.LIGHT, false)
-                DISCORD_THEME_DARKER, DISCORD_THEME_PURE_BLACK -> DiscordAppearance(ThemeMode.DARK, true)
+                DISCORD_THEME_LIGHT -> DiscordAppearance(ThemeMode.LIGHT, false, DiscordThemeVariant.LIGHT)
+                DISCORD_THEME_DARK -> DiscordAppearance(ThemeMode.DARK, false, DiscordThemeVariant.DARK)
+                DISCORD_THEME_DARKER -> DiscordAppearance(ThemeMode.DARK, false, DiscordThemeVariant.ASH)
+                DISCORD_THEME_PURE_BLACK -> DiscordAppearance(ThemeMode.DARK, false, DiscordThemeVariant.ONYX)
                 else -> null
             }
         }
 
         /** Raw value sent to Discord when appearance sync is enabled. */
-        fun discordThemeRawValue(themeMode: ThemeMode, pureBlack: Boolean): String = when {
-            pureBlack -> DISCORD_THEME_PURE_BLACK
-            themeMode == ThemeMode.LIGHT -> DISCORD_THEME_LIGHT
+        fun discordThemeRawValue(themeMode: ThemeMode, pureBlack: Boolean, variant: DiscordThemeVariant? = null): String = when {
+            pureBlack || variant == DiscordThemeVariant.ONYX -> DISCORD_THEME_PURE_BLACK
+            variant == DiscordThemeVariant.ASH -> DISCORD_THEME_DARKER
+            variant == DiscordThemeVariant.LIGHT || themeMode == ThemeMode.LIGHT -> DISCORD_THEME_LIGHT
             else -> DISCORD_THEME_DARK
         }
     }
 }
 
 /** Discord theme mapped into Lampcord's local appearance model. */
-internal data class DiscordAppearance(val themeMode: ThemeMode, val pureBlack: Boolean)
+internal data class DiscordAppearance(
+    val themeMode: ThemeMode,
+    val pureBlack: Boolean,
+    val variant: DiscordThemeVariant,
+)
 
 /**
  * Edits a settings-proto payload in place at the wire level so every unknown field

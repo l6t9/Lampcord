@@ -39,7 +39,7 @@ import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -519,7 +519,7 @@ fun LoginScreen(
                     .handCursor()
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Language,
+                    imageVector = Icons.Rounded.Language(),
                     contentDescription = stringResource(Res.string.language)
                 )
             }
@@ -534,7 +534,7 @@ fun LoginScreen(
                         .handCursor()
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.ArrowBack,
+                        imageVector = Icons.Rounded.ArrowBack(),
                         contentDescription = stringResource(Res.string.back_to_login)
                     )
                 }
@@ -613,7 +613,7 @@ fun LoginScreen(
                                         trailingIcon = {
                                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                                 Icon(
-                                                    imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                    imageVector = if (passwordVisible) Icons.Default.VisibilityOff() else Icons.Default.Visibility(),
                                                     contentDescription = if (passwordVisible) {
                                                         stringResource(Res.string.lampcord_login_password_hide)
                                                     } else {
@@ -713,7 +713,7 @@ fun LoginScreen(
                                         trailingIcon = {
                                             IconButton(onClick = { tokenVisible = !tokenVisible }) {
                                                 Icon(
-                                                    imageVector = if (tokenVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                    imageVector = if (tokenVisible) Icons.Default.VisibilityOff() else Icons.Default.Visibility(),
                                                     contentDescription = if (tokenVisible) {
                                                         stringResource(Res.string.lampcord_login_token_hide)
                                                     } else {

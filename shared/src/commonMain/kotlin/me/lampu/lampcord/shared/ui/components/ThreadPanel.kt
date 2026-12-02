@@ -21,7 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -89,7 +89,7 @@ fun ThreadPanel(
                     if (isMobile) onDismiss() else navigationStore.isThreadPanelVisible = false
                 }) {
                     Icon(
-                        imageVector = if (isMobile) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Close,
+                        imageVector = if (isMobile) Icons.AutoMirrored.Filled.ArrowBack() else Icons.Filled.Close(),
                         contentDescription = stringResource(Res.string.back)
                     )
                 }
@@ -221,7 +221,7 @@ fun ThreadPanelItem(thread: Channel, onClick: () -> Unit) {
         },
         leadingContent = {
             Icon(
-                imageVector = Icons.Rounded.Topic,
+                imageVector = Icons.Rounded.Topic(),
                 contentDescription = null,
                 tint = if (isArchived) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
             )

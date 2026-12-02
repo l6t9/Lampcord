@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -146,7 +146,7 @@ fun AutocompletePicker(
                                         )
                                     } else if (item.iconType != null) {
                                         Icon(
-                                            imageVector = item.iconType,
+                                            imageVector = item.iconType(),
                                             contentDescription = null,
                                             modifier = Modifier.size(22.dp),
                                             tint = item.color ?: MaterialTheme.colorScheme.onSurfaceVariant

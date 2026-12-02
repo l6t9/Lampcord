@@ -14,7 +14,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -206,7 +206,7 @@ fun StickerPicker(
                             }
 
                             if (pack.id == "frequent") {
-                                Icon(Icons.Filled.History, null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.Filled.History(), null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.width(8.dp))
                             } else if (iconUrl != null) {
                                 AsyncImage(
@@ -237,25 +237,25 @@ fun StickerPicker(
                                             val stickerUrl = "https://cdn.discordapp.com/stickers/${sticker.id}.png?size=160"
                                             val isFavSticker = emojiStore.favoriteStickers.contains(sticker.id)
                                             val stickerMenu = listOf(
-                                                ContextMenuItem("Copy Link", Icons.Filled.Link, onClick = {
+                                                ContextMenuItem("Copy Link", { Icons.Filled.Link() }, onClick = {
                                                     setClipboardText(stickerUrl)
                                                     showToast("Copied to clipboard")
                                                 }),
-                                                ContextMenuItem("View Image", Icons.Filled.OpenInNew, onClick = {
+                                                ContextMenuItem("View Image", { Icons.Filled.OpenInNew() }, onClick = {
                                                     val img = EmbedImage(url = stickerUrl, proxy_url = stickerUrl)
                                                     navigationStore.openAttachmentViewer(listOf(img))
                                                 }),
-                                                ContextMenuItem("Copy Sticker ID", Icons.Filled.Dns, onClick = {
+                                                ContextMenuItem("Copy Sticker ID", { Icons.Filled.Dns() }, onClick = {
                                                     setClipboardText(sticker.id)
                                                     showToast("Copied to clipboard")
                                                 })
                                             )
 
                                             val extra = listOf(
-                                                ContextMenuItem("Save Image", Icons.Filled.Download, onClick = {
+                                                ContextMenuItem("Save Image", { Icons.Filled.Download() }, onClick = {
                                                     uriHandler.openUri(stickerUrl)
                                                 }),
-                                                ContextMenuItem("Clone to other server", Icons.Filled.Upload, onClick = {
+                                                ContextMenuItem("Clone to other server", { Icons.Filled.Upload() }, onClick = {
                                                     cloneImageUrl = stickerUrl
                                                     showCloneModal = true
                                                 })
@@ -264,7 +264,7 @@ fun StickerPicker(
                                             val favItems = listOf(
                                                 ContextMenuItem(
                                                     if (isFavSticker) "Remove from Favorites" else "Add to Favorites",
-                                                    if (isFavSticker) Icons.Filled.Favorite else Icons.Rounded.FavoriteBorder,
+                                                    { if (isFavSticker) Icons.Filled.Favorite() else Icons.Rounded.FavoriteBorder() },
                                                     onClick = {
                                                         emojiStore.toggleFavoriteSticker(sticker.id)
                                                         coroutineScope.launch {
@@ -367,7 +367,7 @@ private fun StickerServerBar(
                     ) {
                         if (group.id == "frequent") {
                             Icon(
-                                imageVector = Icons.Filled.History,
+                                imageVector = Icons.Filled.History(),
                                 contentDescription = stringResource(Res.string.emoji_category_recent),
                                 modifier = Modifier.size(20.dp),
                                 tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -380,7 +380,7 @@ private fun StickerServerBar(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Filled.Group,
+                                imageVector = Icons.Filled.Group(),
                                 contentDescription = group.name,
                                 modifier = Modifier.size(20.dp),
                                 tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant

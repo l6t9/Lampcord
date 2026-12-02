@@ -3,10 +3,13 @@ use crate::utils::dynamic_color::{AccentSource, PaletteStyle};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::Mutex;
 use std::sync::OnceLock;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::time;
+use std::time::Duration;
+use std::time::Instant;
 use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
@@ -70,6 +73,10 @@ pub struct Prefs {
 
     /// ThemesPlus iconpack id, or `None` for Discord's bundled icons.
     pub iconpack: Option<String>,
+
+    /// Whether the Material default has been applied once. Lets `None` mean
+    /// "Discord icons" again after the migration.
+    pub iconpack_default_material: Option<bool>,
 
     /// `cozy` (default) or `compact` message spacing.
     pub message_display: Option<String>,
@@ -383,14 +390,18 @@ pub fn set_spoiler_content(value: &str) {
 }
 
 pub fn iconpack() -> Option<String> {
-    let saved = load().iconpack;
-    super::iconpack::find(saved.as_deref()).map(|pack| pack.id.clone())
+    let prefs = load();
+    if prefs.iconpack_default_material != Some(true) {
+        return Some("material".to_string());
+    }
+    super::iconpack::find(prefs.iconpack.as_deref()).map(|pack| pack.id.clone())
 }
 
 pub fn set_iconpack(id: Option<&str>) {
     let chosen = super::iconpack::find(id).map(|pack| pack.id.clone());
     let saved = Prefs {
         iconpack: chosen.clone(),
+        iconpack_default_material: Some(true),
         ..load()
     };
     save(&saved);
@@ -531,7 +542,29 @@ fn gsettings_value(schema: &str, key: &str) -> Option<String> {
 
 /// Follow the desktop light/dark preference on Linux. `color-scheme` is the
 /// modern key; the GTK theme name is the fallback for older desktops.
+static SYSTEM_DARK_CACHE: OnceLock<Mutex<Option<(Instant, bool)>>> = OnceLock::new();
+
 pub fn system_prefers_dark() -> bool {
+    if let Some(cache) = SYSTEM_DARK_CACHE.get() {
+        if let Ok(cache) = cache.lock() {
+            if let Some((at, value)) = *cache {
+                if at.elapsed() < Duration::from_secs(2) {
+                    return value;
+                }
+            }
+        }
+    }
+    let value = detect_system_prefers_dark();
+    if let Ok(mut cache) = SYSTEM_DARK_CACHE
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+    {
+        *cache = Some((Instant::now(), value));
+    }
+    value
+}
+
+fn detect_system_prefers_dark() -> bool {
     if let Some(scheme) = gsettings_value("org.gnome.desktop.interface", "color-scheme") {
         if scheme.contains("dark") {
             return true;
@@ -616,7 +649,7 @@ pub fn apply_theme() {
     requiem_ui::widget::primitives::SwitchWidget::set_show_indicators(
         prefs.show_on_off_indicators.unwrap_or(false),
     );
-    super::iconpack::select(prefs.iconpack.as_deref());
+    super::iconpack::select(iconpack().as_deref());
 }
 
 pub fn log_dir() -> Option<PathBuf> {

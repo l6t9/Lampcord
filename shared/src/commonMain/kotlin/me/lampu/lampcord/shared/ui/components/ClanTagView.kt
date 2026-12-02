@@ -26,7 +26,9 @@ fun ClanTagView(
     primaryGuild: PrimaryGuild?,
     modifier: Modifier = Modifier,
     alpha: Float = 1f,
-    fontSize: TextUnit = 12.sp
+    fontSize: TextUnit = 12.sp,
+    clickable: Boolean = true,
+    containerColor: androidx.compose.ui.graphics.Color? = null
 ) {
     if (primaryGuild == null) return
     if (primaryGuild.identity_enabled == false) return
@@ -38,9 +40,8 @@ fun ClanTagView(
     var showGuildProfile by remember { mutableStateOf(false) }
 
     Surface(
-        modifier = modifier
-            .clickableCursor { showGuildProfile = true },
-        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = alpha),
+        modifier = if (clickable) modifier.clickableCursor { showGuildProfile = true } else modifier,
+        color = containerColor ?: MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = alpha),
         shape = RoundedCornerShape(4.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f * alpha))
     ) {

@@ -46,6 +46,17 @@ pub fn parse(svg: &str) -> Option<Rc<ParsedSvg>> {
     cached(svg, parse_uncached)
 }
 
+/// Parse SVG art that should follow the widget's tint rather than its own fill.
+pub fn parse_tinted(svg: &str) -> Option<Rc<ParsedSvg>> {
+    cached(svg, |svg| {
+        let mut parsed = parse_uncached(svg)?;
+        for part in &mut parsed.parts {
+            part.color = None;
+        }
+        Some(parsed)
+    })
+}
+
 pub fn from_path_data(d: &str) -> Option<Rc<ParsedSvg>> {
     cached(d, |d| {
         let mut path = Path::from_svg(d)?;

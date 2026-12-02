@@ -1,0 +1,43 @@
+/* M3E connected tonal button group (ConnectedButtonGroupSmallTokens). */
+.button-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.toggle-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 12px;
+  padding-right: 12px;
+  background-color: var(--m3-secondary-container);
+  color: var(--m3-on-secondary-container);
+  flex-grow: 1;
+  flex-shrink: 1;
+}
+
+.toggle-button:hover {
+  background-color: var(--m3-secondary-container-hover);
+}
+
+.toggle-button:active {
+  background-color: var(--m3-secondary-container-pressed);
+}
+
+.toggle-button-checked {
+  background-color: var(--m3-secondary);
+  color: var(--m3-on-secondary);
+}
+
+.toggle-button-checked:hover {
+  background-color: var(--m3-secondary-hover);
+}
+
+.toggle-button-checked:active {
+  background-color: var(--m3-secondary-pressed);
+}
+
+.toggle-button-disabled {
+  opacity: 0.38;
+}

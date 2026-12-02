@@ -4,6 +4,7 @@ pub mod dynamic_color;
 pub mod format;
 pub mod guild;
 pub mod iconpack;
+pub mod material_icons;
 pub mod link;
 pub mod notification_settings;
 pub mod prefs;

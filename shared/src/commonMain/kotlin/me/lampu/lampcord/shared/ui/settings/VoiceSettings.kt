@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -24,6 +24,7 @@ import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.ui.components.settings.Material3SettingsGroup
 import me.lampu.lampcord.shared.ui.components.settings.SettingsSubScreen
 import me.lampu.lampcord.shared.ui.components.settings.expandableSettingsItem
+import me.lampu.lampcord.shared.ui.components.settings.settingsSliderItem
 import me.lampu.lampcord.shared.ui.components.settings.switchSettingsItem
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
@@ -107,25 +108,25 @@ fun VoiceSettingsContent() {
             )
         )
 
-        Material3SettingsGroup(title = "Volume") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                VolumeSlider(
-                    label = "Input Volume",
+        Material3SettingsGroup(
+            title = "Volume",
+            items = listOf(
+                settingsSliderItem(
+                    title = "Input Volume",
                     value = Settings.shared.voiceInputVolume,
-                    onChange = { Settings.shared.voiceInputVolume = it }
-                )
-                VolumeSlider(
-                    label = "Output Volume",
+                    valueRange = 0f..2f,
+                    valueLabel = "${(Settings.shared.voiceInputVolume * 100f).roundToInt()}%",
+                    onValueChange = { Settings.shared.voiceInputVolume = it }
+                ),
+                settingsSliderItem(
+                    title = "Output Volume",
                     value = Settings.shared.voiceOutputVolume,
-                    onChange = { Settings.shared.voiceOutputVolume = it }
+                    valueRange = 0f..2f,
+                    valueLabel = "${(Settings.shared.voiceOutputVolume * 100f).roundToInt()}%",
+                    onValueChange = { Settings.shared.voiceOutputVolume = it }
                 )
-            }
-        }
+            )
+        )
 
         Material3SettingsGroup(
             title = "Processing",
@@ -163,7 +164,7 @@ private fun DeviceChoice(
         if (selected) {
             Spacer(Modifier.width(8.dp))
             Icon(
-                imageVector = Icons.Filled.Check,
+                imageVector = Icons.Filled.Check(),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -172,30 +173,4 @@ private fun DeviceChoice(
     }
 }
 
-@Composable
-private fun VolumeSlider(
-    label: String,
-    value: Float,
-    onChange: (Float) -> Unit
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.width(112.dp)
-        )
-        Slider(
-            value = value,
-            onValueChange = onChange,
-            valueRange = 0f..2f,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = "${(value * 100).roundToInt()}%",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(48.dp)
-        )
-    }
-}
+

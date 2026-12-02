@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import me.lampu.lampcord.shared.ui.kit.handCursor
 import androidx.compose.ui.Alignment
@@ -125,7 +126,7 @@ fun ColumnScope.DmCallStage(channel: Channel, voiceStore: VoiceStore = koinInjec
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(Icons.Filled.Call, contentDescription = null, tint = SpeakingColor, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Call(), contentDescription = null, tint = SpeakingColor, modifier = Modifier.size(18.dp))
                 Text(
                     if (joined) voiceStatusText(voiceStore) else "Call in progress",
                     style = MaterialTheme.typography.labelLarge,
@@ -205,7 +206,7 @@ private fun CallStageHeader(
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.height(36.dp)
             ) {
-                Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Close(), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(Res.string.stop_watching), maxLines = 1)
             }
@@ -224,7 +225,7 @@ private fun CallStageHeader(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Icon(Icons.Filled.Lock(), contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
                         Text("DAVE encrypted", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     }
                 }
@@ -423,7 +424,7 @@ private fun ParticipantTile(
                     ParticipantAvatar(userStore, state.guild_id, state.user_id, if (compact) 48.dp else 80.dp)
                     if (canWatch) {
                         Button(onClick = { voiceStore.watchStream(state.user_id) }, modifier = Modifier.height(if (compact) 32.dp else 40.dp)) {
-                            Icon(Icons.Filled.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.Visibility(), contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(Res.string.watch_stream), maxLines = 1)
                         }
@@ -450,7 +451,7 @@ private fun ParticipantTile(
                         .padding(5.dp)
                 ) {
                     Icon(
-                        if (deafened) Icons.Filled.HeadsetOff else Icons.Filled.MicOff,
+                        if (deafened) Icons.Filled.HeadsetOff() else Icons.Filled.MicOff(),
                         contentDescription = stringResource(if (deafened) Res.string.voice_channel_deafened else Res.string.form_label_muted),
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.error
@@ -507,7 +508,7 @@ private fun CallControls(
         val narrow = maxWidth < 480.dp
         if (onCollapse != null) {
             IconButton(onClick = onCollapse, modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp)) {
-                Icon(Icons.Filled.ExpandMore, "Collapse call", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Filled.ExpandMore(), "Collapse call", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Row(
@@ -522,21 +523,21 @@ private fun CallControls(
                 contentPadding = PaddingValues(horizontal = 4.dp)
             ) {
                 ControlButton(
-                    if (voiceStore.selfMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
+                    { if (voiceStore.selfMuted) Icons.Filled.MicOff() else Icons.Filled.Mic() },
                     if (voiceStore.selfMuted) "Unmute" else "Mute",
                     active = voiceStore.selfMuted,
                     onClick = voiceStore::toggleVoiceMute
                 )
                 ControlButton(
-                    if (voiceStore.selfDeafened) Icons.Filled.HeadsetOff else Icons.Filled.Headphones,
+                    { if (voiceStore.selfDeafened) Icons.Filled.HeadsetOff() else Icons.Filled.Headphones() },
                     if (voiceStore.selfDeafened) "Undeafen" else "Deafen",
                     active = voiceStore.selfDeafened,
                     onClick = voiceStore::toggleVoiceDeaf
                 )
                 if (!narrow) {
                     // Sending camera and screen video is not implemented yet; only receiving is.
-                    ControlButton(Icons.Filled.Videocam, "Turn on camera", enabled = false) {}
-                    ControlButton(Icons.Filled.ScreenShare, "Share your screen", enabled = false) {}
+                    ControlButton({ Icons.Filled.Videocam() }, "Turn on camera", enabled = false) {}
+                    ControlButton({ Icons.Filled.ScreenShare() }, "Share your screen", enabled = false) {}
                 }
             }
             FloatingToolbarDefaults.StandardFloatingActionButton(
@@ -546,13 +547,13 @@ private fun CallControls(
                 containerColor = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer
             ) {
-                Icon(Icons.Filled.CallEnd, "Disconnect", modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.CallEnd(), "Disconnect", modifier = Modifier.size(20.dp))
             }
         }
         if (onToggleExpand != null) {
             IconButton(onClick = onToggleExpand, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
                 Icon(
-                    if (expanded) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                    if (expanded) Icons.Filled.FullscreenExit() else Icons.Filled.Fullscreen(),
                     if (expanded) "Shrink call" else "Expand call",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -563,7 +564,7 @@ private fun CallControls(
 
 @Composable
 private fun ControlButton(
-    icon: ImageVector,
+    icon: @Composable () -> ImageVector,
     contentDescription: String,
     active: Boolean = false,
     enabled: Boolean = true,
@@ -579,7 +580,7 @@ private fun ControlButton(
             checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer
         )
     ) {
-        Icon(icon, contentDescription, modifier = Modifier.size(20.dp))
+        Icon(icon(), contentDescription, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -591,7 +592,7 @@ private fun VoiceEmptyState(channel: Channel, isJoined: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
-            imageVector = Icons.Filled.Headphones,
+            imageVector = Icons.Filled.Headphones(),
             contentDescription = null,
             modifier = Modifier.size(64.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
@@ -633,7 +634,7 @@ private fun VoiceJoinBar(
         ) {
             if (onCollapse != null) {
                 IconButton(onClick = onCollapse) {
-                    Icon(Icons.Filled.ExpandMore, "Collapse call", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Filled.ExpandMore(), "Collapse call", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Column(Modifier.weight(1f)) {
@@ -654,7 +655,7 @@ private fun VoiceJoinBar(
                     contentColor = Color.White
                 )
             ) {
-                Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Call(), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(if (voiceStore.activeChannel == null) "Join Voice" else "Switch")
             }

@@ -19,6 +19,7 @@ pub mod gpu;
 pub mod inspect;
 pub mod keymap;
 pub mod layout;
+pub mod m3e;
 pub mod node;
 pub mod paint;
 pub mod perf;

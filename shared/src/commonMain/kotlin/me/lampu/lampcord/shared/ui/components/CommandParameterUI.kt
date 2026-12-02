@@ -26,7 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -123,7 +123,7 @@ fun CommandParameterUI(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Terminal,
+                            imageVector = Icons.Filled.Terminal(),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -156,7 +156,7 @@ fun CommandParameterUI(
                     modifier = Modifier.size(28.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        imageVector = Icons.Filled.Close(),
                         contentDescription = stringResource(Res.string.cancel),
                         modifier = Modifier.size(16.dp)
                     )
@@ -507,7 +507,7 @@ private fun MentionOptionField(
                     },
                     modifier = Modifier.size(22.dp)
                 ) {
-                    Icon(Icons.Filled.Close, null, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Filled.Close(), null, modifier = Modifier.size(14.dp))
                 }
             }
         }

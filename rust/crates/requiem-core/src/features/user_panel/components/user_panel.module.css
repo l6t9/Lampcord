@@ -99,16 +99,19 @@
   flex-shrink: 0;
 }
 
+.user-panel-split-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* M3E split button: pill-shaped segments with an inset chevron segment. */
 .user-panel-split-group {
   display: flex;
   flex-direction: row;
   flex-shrink: 0;
-  gap: 1px;
-  border-radius: var(--radius-sm);
-}
-
-.user-panel-split-group:hover {
-  background-color: var(--background-mod-muted);
+  gap: 2px;
+  border-radius: 16px;
 }
 
 .user-panel-split-main {
@@ -118,11 +121,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm) 0px 0px var(--radius-sm);
+  border-radius: 16px 4px 4px 16px;
+  background-color: var(--background-surface-high);
 }
 
 .user-panel-split-main:hover {
-  background-color: var(--background-mod-strong);
+  background-color: var(--background-surface-highest);
 }
 
 .user-panel-split-chevron {
@@ -132,11 +136,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0px var(--radius-sm) var(--radius-sm) 0px;
+  border-radius: 4px 16px 16px 4px;
+  background-color: var(--background-surface-high);
 }
 
 .user-panel-split-chevron:hover {
-  background-color: var(--background-mod-strong);
+  background-color: var(--background-surface-highest);
 }
 
 .user-panel-chevron-icon {
@@ -146,9 +151,9 @@
 }
 
 .user-panel-split-danger {
-  background-color: #d22d391f;
+  background-color: #d22d3926;
 }
 
 .user-panel-split-danger:hover {
-  background-color: #d22d3933;
+  background-color: #d22d3940;
 }

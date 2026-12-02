@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   background-color: var(--background-surface-high);
-  border: 1px solid var(--border-subtle);
+  border: none;
   border-radius: var(--radius-sm);
 }
 
@@ -90,7 +90,7 @@
   align-items: center;
   gap: 12px;
   padding: 0px 16px 12px;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: none;
 }
 
 .picker-body {
@@ -332,7 +332,7 @@
   gap: 12px;
   padding: 0px 16px;
   background-color: var(--background-base-lower);
-  border-top: 1px solid var(--border-normal);
+  border-top: none;
 
   border-bottom-right-radius: var(--radius-sm);
 }

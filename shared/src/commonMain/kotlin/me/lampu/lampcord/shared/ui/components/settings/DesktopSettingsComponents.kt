@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,7 +51,7 @@ fun SettingsLayout(
 @Composable
 fun SettingsSection(
     title: String,
-    icon: ImageVector,
+    icon: @Composable () -> ImageVector,
     actions: @Composable (RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -64,7 +65,7 @@ fun SettingsSection(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = icon,
+                    imageVector = icon(),
                     contentDescription = null,
                     modifier = Modifier.size(if (isCompact) 20.dp else 24.dp),
                     tint = MaterialTheme.colorScheme.onSurface
@@ -108,7 +109,7 @@ fun <T> SettingsButtonGroup(
     options: List<T>,
     selectedOption: T,
     onOptionSelected: (T) -> Unit,
-    iconProvider: ((T, Boolean) -> ImageVector?)? = null,
+    iconProvider: (@Composable (T, Boolean) -> ImageVector?)? = null,
     labelProvider: (T) -> String,
     minimumItemWidth: Dp = 85.dp
 ) {
@@ -221,7 +222,7 @@ fun <T> SettingsButtonGroup(
                     ) {
                         Text(labelProvider(selectedOption))
                         Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Select an option")
+                        Icon(Icons.Default.KeyboardArrowDown(), contentDescription = "Select an option")
                     }
 
                     DropdownMenu(
@@ -350,7 +351,7 @@ fun <T> SettingsLargeButtonGroup(
     options: List<T>,
     selectedOption: T,
     onOptionSelected: (T) -> Unit,
-    iconProvider: (T, Boolean) -> ImageVector,
+    iconProvider: @Composable (T, Boolean) -> ImageVector,
     labelProvider: (T) -> String
 ) {
     BoxWithConstraints {

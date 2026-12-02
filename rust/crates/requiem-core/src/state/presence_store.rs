@@ -58,6 +58,12 @@ impl PresenceStore {
         self.watch(user_id).get()
     }
 
+    /// Status without subscribing to that user's presence signal, for rows
+    /// whose rebuild cost outweighs live status updates.
+    pub fn status_untracked(&self, user_id: Id<UserMarker>) -> PresenceStatus {
+        self.watch(user_id).with_untracked(|presence| presence.status)
+    }
+
     fn watch(&self, user_id: Id<UserMarker>) -> Signal<UserPresence> {
         if let Some(existing) = self.watched.borrow().get(&user_id) {
             return existing.clone();

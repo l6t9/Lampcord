@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.lampu.lampcord.shared.model.User
 
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import me.lampu.lampcord.shared.ui.icons.Icons
 
 @Composable
@@ -43,7 +43,7 @@ fun UserTagView(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (isVerifiedBot && !isSystem) {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    imageVector = Icons.Filled.Check(),
                     contentDescription = null,
                     modifier = Modifier.size(8.dp),
                     tint = Color.White.copy(alpha = alpha)

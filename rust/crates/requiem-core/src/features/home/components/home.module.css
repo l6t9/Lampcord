@@ -6,7 +6,7 @@
   flex-direction: row;
   align-items: center;
   padding: 8px;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: none;
 }
 
 .search-button {
@@ -29,6 +29,7 @@
   flex-grow: 1;
   display: flex;
   flex-direction: column;
+  background-color: var(--background-base-lower);
   overflow-y: scroll;
 
   padding: 8px 8px 72px 8px;
@@ -208,8 +209,8 @@
   flex-direction: row;
   align-items: center;
   padding: 8px 8px 8px 16px;
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
+  border-top: none;
+  border-bottom: none;
 }
 
 .friends-header-icon-box {

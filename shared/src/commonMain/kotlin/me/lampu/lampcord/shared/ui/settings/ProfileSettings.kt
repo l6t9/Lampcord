@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -335,7 +336,7 @@ fun ProfileSettingsContent(
                                 selectedGuildId = null
                                 showGuildPicker = false
                             },
-                            leadingContent = { Icon(Icons.Rounded.Public, null) }
+                            leadingContent = { Icon(Icons.Rounded.Public(), null) }
                         )
                     }
                     items(guilds) { guild ->
@@ -435,7 +436,7 @@ fun ProfileSettingsContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (selectedGuildId == null) {
-                    Icon(Icons.Rounded.Public, null, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.Public(), null, modifier = Modifier.size(32.dp))
                 } else {
                     val iconUrl = selectedGuild?.icon?.let { "https://cdn.discordapp.com/icons/${selectedGuild.id}/$it.png?size=64" }
                     if (iconUrl != null) {
@@ -451,7 +452,7 @@ fun ProfileSettingsContent(
                     Text("Editing Profile for:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(selectedGuild?.name ?: "Global Profile", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
-                Icon(Icons.Rounded.ExpandMore, null)
+                Icon(Icons.Rounded.ExpandMore(), null)
             }
         }
 
@@ -488,7 +489,7 @@ fun ProfileSettingsContent(
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         ) {
-                            Icon(Icons.Rounded.History, null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.History(), null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Recent Avatars")
                         }
@@ -522,7 +523,7 @@ fun ProfileSettingsContent(
                                             ),
                                             modifier = Modifier.weight(1f).fillMaxHeight(),
                                         ) {
-                                            Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Rounded.Delete(), null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(8.dp))
                                             Text("No Avatar", maxLines = 1)
                                         }
@@ -543,7 +544,7 @@ fun ProfileSettingsContent(
                                                 }
                                                 menuState.dismiss()
                                             },
-                                            leadingIcon = { Icon(Icons.Rounded.Delete, null) }
+                                            leadingIcon = { Icon(Icons.Rounded.Delete(), null) }
                                         )
                                     }
                                 )
@@ -558,7 +559,7 @@ fun ProfileSettingsContent(
                                             ),
                                             modifier = Modifier.weight(1f).fillMaxHeight(),
                                         ) {
-                                            Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Rounded.Delete(), null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(8.dp))
                                             Text("No Banner", maxLines = 1)
                                         }
@@ -571,7 +572,7 @@ fun ProfileSettingsContent(
                                                 bannerUri = ""
                                                 menuState.dismiss()
                                             },
-                                            leadingIcon = { Icon(Icons.Rounded.Delete, null) }
+                                            leadingIcon = { Icon(Icons.Rounded.Delete(), null) }
                                         )
                                     }
                                 )

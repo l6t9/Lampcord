@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -163,7 +164,7 @@ fun ProfileSections(
                 ProfileSectionHeader("Member Since", color = profileTextColor)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(modifier = Modifier.size(16.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), shape = CircleShape) {
-                        Icon(Icons.Brand.Discord, null, modifier = Modifier.padding(2.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Brand.Discord(), null, modifier = Modifier.padding(2.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(formatDate(user.id), style = MaterialTheme.typography.bodyMedium, color = profileTextColor)
@@ -244,7 +245,7 @@ fun ProfileSections(
                             if (showMutualsInConnections && !isOwnProfile && mutualFriendsCount > 0) {
                                 add(
                                     Material3SettingsItem(
-                                        icon = Icons.Rounded.Person,
+                                        icon = { Icons.Rounded.Person() },
                                         iconTint = profileTextColor,
                                         containerColor = theme.cardColor.copy(alpha = 0.3f),
                                         title = { Text(stringResource(Res.string.mutual_friends), color = profileTextColor) },
@@ -257,7 +258,7 @@ fun ProfileSections(
                             if (showMutualsInConnections && !isOwnProfile) profile.mutual_guilds?.takeIf { it.isNotEmpty() }?.let { guilds ->
                                 add(
                                     Material3SettingsItem(
-                                        icon = Icons.Rounded.Group,
+                                        icon = { Icons.Rounded.Group() },
                                         iconTint = profileTextColor,
                                         containerColor = theme.cardColor.copy(alpha = 0.3f),
                                         title = { Text(stringResource(Res.string.mutual_guilds), color = profileTextColor) },
@@ -267,36 +268,38 @@ fun ProfileSections(
                                 )
                             }
 
-                            addAll(profile.connected_accounts.map { account ->
-                                Material3SettingsItem(
-                                    icon = getConnectionIcon(account.type, account.name),
-                                    iconTint = profileTextColor,
-                                    containerColor = theme.cardColor.copy(alpha = 0.3f),
-                                    title = { Text(account.name, color = profileTextColor) },
-                                    description = if (account.type == "facebook" || account.type == "contacts") {
-                                        { Text("Mutual Friend", color = profileSecondaryTextColor) }
-                                    } else null,
-                                    trailingContent = if (account.verified) {
-                                        {
-                                            Icon(
-                                                Icons.AutoMirrored.Filled.OpenInNew,
-                                                contentDescription = "Open Link",
-                                                modifier = Modifier.size(16.dp),
-                                                tint = profileSecondaryTextColor
-                                            )
+                            profile.connected_accounts.forEach { account ->
+                                add(
+                                    Material3SettingsItem(
+                                        icon = { getConnectionIcon(account.type, account.name) },
+                                        iconTint = profileTextColor,
+                                        containerColor = theme.cardColor.copy(alpha = 0.3f),
+                                        title = { Text(account.name, color = profileTextColor) },
+                                        description = if (account.type == "facebook" || account.type == "contacts") {
+                                            { Text("Mutual Friend", color = profileSecondaryTextColor) }
+                                        } else null,
+                                        trailingContent = if (account.verified) {
+                                            {
+                                                Icon(
+                                                    Icons.AutoMirrored.Filled.OpenInNew(),
+                                                    contentDescription = "Open Link",
+                                                    modifier = Modifier.size(16.dp),
+                                                    tint = profileSecondaryTextColor
+                                                )
+                                            }
+                                        } else null,
+                                        onClick = {
+                                            val url = getConnectionUrl(account.type, account.name, account.id)
+                                            if (url != null) {
+                                                uriHandler.openUri(url)
+                                            } else {
+                                                setClipboardText(account.name)
+                                                showToast("Copied ${account.name} to clipboard")
+                                            }
                                         }
-                                    } else null,
-                                    onClick = {
-                                        val url = getConnectionUrl(account.type, account.name, account.id)
-                                        if (url != null) {
-                                            uriHandler.openUri(url)
-                                        } else {
-                                            setClipboardText(account.name)
-                                            showToast("Copied ${account.name} to clipboard")
-                                        }
-                                    }
+                                    )
                                 )
-                            })
+                            }
                         }
                     )
                 }
@@ -309,14 +312,14 @@ fun ProfileSections(
                         horizontalPadding = 0.dp,
                         items = listOf(
                             Material3SettingsItem(
-                                icon = Icons.Rounded.Person,
+                                icon = { Icons.Rounded.Person() },
                                 iconTint = profileTextColor,
                                 containerColor = theme.cardColor.copy(alpha = 0.3f),
                                 title = { Text(stringResource(Res.string.friends), color = profileTextColor) },
                                 onClick = openFriends,
                                 trailingContent = {
                                     Icon(
-                                        Icons.Rounded.KeyboardArrowRight,
+                                        Icons.Rounded.KeyboardArrowRight(),
                                         contentDescription = null,
                                         tint = profileSecondaryTextColor
                                     )

@@ -15,22 +15,35 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import me.lampu.lampcord.shared.model.LampcordTheme
+import me.lampu.lampcord.shared.model.UserSettings
 import me.lampu.lampcord.shared.model.ThemeManifest
+import me.lampu.lampcord.shared.settings.DiscordThemeVariant
+import me.lampu.lampcord.shared.settings.ThemeMode
+import me.lampu.lampcord.shared.settings.ThemePaletteStyle
+import me.lampu.lampcord.shared.settings.TransparencyMode
+import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.state.ThemeStore
+import me.lampu.lampcord.shared.ui.components.AsyncImage
 import me.lampu.lampcord.shared.ui.components.ExpressiveSwitch
 import me.lampu.lampcord.shared.ui.components.settings.*
 import me.lampu.lampcord.shared.ui.icons.Icons
@@ -42,167 +55,390 @@ import kotlinx.serialization.encodeToString
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
 import me.lampu.lampcord.shared.ui.kit.handCursor
 
-private val themeJsonFormat = Json { prettyPrint = true; ignoreUnknownKeys = true }
+internal val themeJsonFormat = Json { prettyPrint = true; ignoreUnknownKeys = true }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ThemingSettings(
+fun ThemeSettings(
     onNavigateToEditor: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    settingsStore: SettingsStore = koinInject(),
+    themeStore: ThemeStore = koinInject()
 ) {
-    SettingsSubScreen(
-        title = "Themer",
-        onNavigateBack = onBack,
-        contentScrollable = false
-    ) {
-        ThemingSettingsContent(onNavigateToEditor = onNavigateToEditor)
+    var showImportPicker by remember { mutableStateOf(false) }
+    var showAddMenu by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        SettingsSubScreen(
+            title = "Theme",
+            onNavigateBack = onBack
+        ) {
+            ThemeSettingsContent(
+                onNavigateToEditor = onNavigateToEditor,
+                settingsStore = settingsStore,
+                themeStore = themeStore,
+                showAddMenu = { showAddMenu = it },
+                openImportPicker = { showImportPicker = true }
+            )
+        }
+
+        FloatingActionButtonMenu(
+            expanded = showAddMenu,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 20.dp)
+                .navigationBarsPadding(),
+            button = {
+                ToggleFloatingActionButton(
+                    checked = showAddMenu,
+                    onCheckedChange = { showAddMenu = it }
+                ) {
+                    Icon(
+                        imageVector = if (showAddMenu) Icons.Rounded.Close() else Icons.Rounded.Add(),
+                        contentDescription = if (showAddMenu) "Close" else "Add theme"
+                    )
+                }
+            }
+        ) {
+            FloatingActionButtonMenuItem(
+                onClick = {
+                    showAddMenu = false
+                    showImportPicker = true
+                },
+                text = { Text("Import theme") },
+                icon = { Icon(Icons.Rounded.FolderOpen(), null) }
+            )
+            FloatingActionButtonMenuItem(
+                onClick = {
+                    showAddMenu = false
+                    val newTheme = LampcordTheme(
+                        manifest = ThemeManifest(name = "New Theme", author = "Me")
+                    )
+                    val json = Json.encodeToString(newTheme)
+                    themeStore.installTheme(json)
+                    onNavigateToEditor(json)
+                },
+                text = { Text("New theme") },
+                icon = { Icon(Icons.Rounded.Add(), null) }
+            )
+        }
+
+        FilePicker(
+            show = showImportPicker,
+            onFileSelected = { files ->
+                files.firstOrNull()?.let { (_, data) ->
+                    try {
+                        themeStore.installTheme(data.decodeToString())
+                    } catch (e: Exception) {
+                        me.lampu.lampcord.shared.utils.Logging.e("Theme", "Error reading file: ${e.message}")
+                    }
+                }
+                showImportPicker = false
+            },
+            onDismiss = { showImportPicker = false }
+        )
+    }
+}
+
+/**
+ * Desktop/tablet theme pane: scrollable content plus the M3E add-theme FAB menu
+ * (the mobile route hosts the same menu over SettingsSubScreen).
+ */
+@Composable
+fun ThemeSettingsPanel(
+    onNavigateToEditor: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    settingsStore: SettingsStore = koinInject(),
+    themeStore: ThemeStore = koinInject()
+) {
+    var showImportPicker by remember { mutableStateOf(false) }
+    var showAddMenu by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 16.dp)
+        ) {
+            ThemeSettingsContent(
+                onNavigateToEditor = onNavigateToEditor,
+                settingsStore = settingsStore,
+                themeStore = themeStore
+            )
+            Spacer(Modifier.height(88.dp))
+        }
+
+        FloatingActionButtonMenu(
+            expanded = showAddMenu,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 20.dp),
+            button = {
+                ToggleFloatingActionButton(
+                    checked = showAddMenu,
+                    onCheckedChange = { showAddMenu = it }
+                ) {
+                    Icon(
+                        imageVector = if (showAddMenu) Icons.Rounded.Close() else Icons.Rounded.Add(),
+                        contentDescription = if (showAddMenu) "Close" else "Add theme"
+                    )
+                }
+            }
+        ) {
+            FloatingActionButtonMenuItem(
+                onClick = {
+                    showAddMenu = false
+                    showImportPicker = true
+                },
+                text = { Text("Import theme") },
+                icon = { Icon(Icons.Rounded.FolderOpen(), null) }
+            )
+            FloatingActionButtonMenuItem(
+                onClick = {
+                    showAddMenu = false
+                    val newTheme = LampcordTheme(
+                        manifest = ThemeManifest(name = "New Theme", author = "Me")
+                    )
+                    val json = Json.encodeToString(newTheme)
+                    themeStore.installTheme(json)
+                    onNavigateToEditor(json)
+                },
+                text = { Text("New theme") },
+                icon = { Icon(Icons.Rounded.Add(), null) }
+            )
+        }
+
+        FilePicker(
+            show = showImportPicker,
+            onFileSelected = { files ->
+                files.firstOrNull()?.let { (_, data) ->
+                    try {
+                        themeStore.installTheme(data.decodeToString())
+                    } catch (e: Exception) {
+                        me.lampu.lampcord.shared.utils.Logging.e("Theme", "Error reading file: ${e.message}")
+                    }
+                }
+                showImportPicker = false
+            },
+            onDismiss = { showImportPicker = false }
+        )
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ThemingSettingsContent(
+fun ThemeSettingsContent(
     onNavigateToEditor: (String) -> Unit,
-    themeStore: ThemeStore = koinInject()
+    settingsStore: SettingsStore = koinInject(),
+    themeStore: ThemeStore = koinInject(),
+    showAddMenu: (Boolean) -> Unit = {},
+    openImportPicker: () -> Unit = {}
 ) {
-    var showImportPicker by remember { mutableStateOf(false) }
     val settings = me.lampu.lampcord.shared.settings.Settings.shared
 
-    FilePicker(
-        show = showImportPicker,
-        onFileSelected = { files ->
-            me.lampu.lampcord.shared.utils.Logging.i("Theme", "File selected: ${files.firstOrNull()?.first}")
-            files.firstOrNull()?.let { (_, data) ->
-                try {
-                    val json = data.decodeToString()
-                    themeStore.installTheme(json)
-                } catch (e: Exception) {
-                    me.lampu.lampcord.shared.utils.Logging.e("Theme", "Error reading file: ${e.message}")
-                }
-            }
-            showImportPicker = false
-        },
-        onDismiss = { showImportPicker = false }
-    )
+    fun updateTheme(theme: String) {
+        settingsStore.updateUserSettings(UserSettings.Partial(theme = theme))
+    }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 80.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Material3SettingsGroup(
-                    title = "Transparency Mode",
-                    items = listOf(
-                        Material3SettingsItem(
-                            title = { Text("Visual Transparency") },
-                            description = {
-                                Column(modifier = Modifier.padding(top = 8.dp)) {
-                                    SettingsButtonGroup(
-                                        options = me.lampu.lampcord.shared.settings.TransparencyMode.entries,
-                                        selectedOption = settings.transparencyMode,
-                                        onOptionSelected = { settings.transparencyMode = it },
-                                        labelProvider = { it.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() } }
-                                    )
-                                }
+    fun syncTheme() {
+        if (settingsStore.syncAppearance) {
+            updateTheme(
+                SettingsStore.discordThemeRawValue(
+                    settingsStore.themeMode,
+                    settingsStore.pureBlack,
+                    settingsStore.discordThemeVariant
+                )
+            )
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Material3SettingsGroup(
+            title = "Theme",
+            items = listOf(
+                choiceSettingsItem(
+                    title = "Theme mode",
+                    selected = settingsStore.discordThemeVariant,
+                    options = DiscordThemeVariant.entries.toList(),
+                    label = { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+                    icon = { variant, isSelected ->
+                        when (variant) {
+                            DiscordThemeVariant.LIGHT -> if (isSelected) Icons.Filled.LightMode() else Icons.Rounded.LightMode()
+                            DiscordThemeVariant.ASH -> if (isSelected) Icons.Filled.Brightness4() else Icons.Rounded.Brightness4()
+                            DiscordThemeVariant.DARK -> if (isSelected) Icons.Filled.DarkMode() else Icons.Rounded.DarkMode()
+                            DiscordThemeVariant.ONYX -> if (isSelected) Icons.Filled.Bedtime() else Icons.Rounded.Bedtime()
+                        }
+                    },
+                    onSelected = { variant ->
+                        settingsStore.discordThemeVariant = variant
+                        settingsStore.pureBlack = variant == DiscordThemeVariant.ONYX
+                        settingsStore.themeMode = when (variant) {
+                            DiscordThemeVariant.LIGHT -> ThemeMode.LIGHT
+                            else -> ThemeMode.DARK
+                        }
+                        syncTheme()
+                    }
+                )
+            )
+        )
+
+        Material3SettingsGroup(
+            title = "Color palette",
+            items = buildList {
+                add(
+                    choiceSettingsItem(
+                        title = "Material palette",
+                        selected = settingsStore.themePaletteStyle,
+                        options = ThemePaletteStyle.entries.toList(),
+                        label = { it.name.lowercase().replace('_', ' ').replaceFirstChar { c -> c.uppercase() } },
+                        icon = { style, isSelected ->
+                            when (style) {
+                                ThemePaletteStyle.EXPRESSIVE -> if (isSelected) Icons.Filled.FormatPaint() else Icons.Rounded.FormatPaint()
+                                ThemePaletteStyle.VIBRANT -> if (isSelected) Icons.Filled.AutoAwesome() else Icons.Rounded.AutoAwesome()
+                                ThemePaletteStyle.RAINBOW -> if (isSelected) Icons.Filled.Texture() else Icons.Rounded.Texture()
+                                ThemePaletteStyle.MONOCHROME -> if (isSelected) Icons.Filled.Rectangle() else Icons.Rounded.Rectangle()
+                                ThemePaletteStyle.FRUIT_SALAD -> if (isSelected) Icons.Filled.Fastfood() else Icons.Rounded.Fastfood()
+                                else -> if (isSelected) Icons.Filled.Palette() else Icons.Rounded.Palette()
                             }
-                        )
+                        },
+                        onSelected = { settingsStore.themePaletteStyle = it }
+                    )
+                )
+                add(
+                    switchSettingsItem(
+                        title = "Sync across clients",
+                        description = "Sync your theme selection across all Discord clients.",
+                        checked = settingsStore.syncAppearance,
+                        onCheckedChange = { settingsStore.syncAppearance = it }
                     )
                 )
             }
+        )
 
-            item {
-                Material3SettingsGroup(
-                    items = listOf(
-                        switchSettingsItem(
-                            title = "Enable Custom Fonts",
-                            description = "Enable support for custom fonts. May be unstable",
-                            checked = settings.enableCustomFonts,
-                            onCheckedChange = { settings.enableCustomFonts = it }
-                        ),
-                        switchSettingsItem(
-                            title = "Enable Custom Sounds",
-                            description = "Enable support for custom sounds",
-                            checked = settings.enableCustomSounds,
-                            onCheckedChange = { settings.enableCustomSounds = it }
-                        )
-                    )
-                )
-            }
-
-            item {
-                Material3SettingsGroup(
-                    title = "Themes",
-                    content = {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            if (themeStore.availableThemes.isEmpty()) {
-                                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                                    Text("No themes installed", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-
-                            themeStore.availableThemes.forEachIndexed { index, theme ->
-                                ThemeSettingsItem(
-                                    theme = theme,
-                                    isFirst = index == 0,
-                                    isLast = index == themeStore.availableThemes.lastIndex,
-                                    isActive = theme.manifest.name in themeStore.enabledThemeNames,
-                                    onToggle = { themeStore.toggleTheme(theme, it) },
-                                    onEdit = { onNavigateToEditor(themeJsonFormat.encodeToString(theme)) },
-                                    onDelete = { themeStore.deleteTheme(theme) }
-                                )
-                            }
+        Material3SettingsGroup(
+            title = "Wallpaper",
+            items = listOf(
+                Material3SettingsItem(
+                    title = { Text("Chat background") },
+                    description = {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 8.dp)) {
+                            AppearancePreview(settingsStore)
+                            WallpaperControls(settingsStore)
                         }
                     }
                 )
+            )
+        )
+
+        Material3SettingsGroup(
+            title = "Installed Themes",
+            content = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (themeStore.availableThemes.isEmpty()) {
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                            Text("No themes installed", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+
+                    themeStore.availableThemes.forEachIndexed { index, theme ->
+                        ThemeSettingsItem(
+                            theme = theme,
+                            isFirst = index == 0,
+                            isLast = index == themeStore.availableThemes.lastIndex,
+                            isActive = theme.manifest.name in themeStore.enabledThemeNames,
+                            onToggle = { themeStore.toggleTheme(theme, it) },
+                            onEdit = { onNavigateToEditor(themeJsonFormat.encodeToString(theme)) },
+                            onDelete = { themeStore.deleteTheme(theme) }
+                        )
+                    }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun AppearancePreview(settingsStore: SettingsStore) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(180.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center
+    ) {
+        if (settingsStore.chatBackground.isNotEmpty()) {
+            AsyncImage(
+                model = settingsStore.chatBackground,
+                contentDescription = "Chat Background Preview",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    Icons.Rounded.Image(),
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("No background set", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
             }
         }
+    }
+}
 
-        Surface(
+@OptIn(ExperimentalEncodingApi::class)
+@Composable
+private fun WallpaperControls(settingsStore: SettingsStore) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        var showBackgroundPicker by remember { mutableStateOf(false) }
+
+        FilePicker(
+            show = showBackgroundPicker,
+            onFileSelected = { files ->
+                files.firstOrNull()?.let { (_, data) ->
+                    val base64 = Base64.encode(data)
+                    settingsStore.chatBackground = "data:image/png;base64,$base64"
+                }
+                showBackgroundPicker = false
+            },
+            onDismiss = { showBackgroundPicker = false }
+        )
+
+        Button(
+            onClick = { showBackgroundPicker = true },
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            tonalElevation = 4.dp
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+            contentPadding = PaddingValues(12.dp)
         ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Icon(Icons.Rounded.Image(), null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(12.dp))
+            Text("Choose background")
+        }
+
+        if (settingsStore.chatBackground.isNotEmpty()) {
+            OutlinedButton(
+                onClick = { settingsStore.chatBackground = "" },
+                modifier = Modifier.fillMaxWidth(),
+                shape = CircleShape,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                contentPadding = PaddingValues(12.dp)
             ) {
-                Button(
-                    onClick = { showImportPicker = true },
-                    modifier = Modifier.weight(1f),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Icon(Icons.Rounded.FolderOpen, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Import Theme")
-                }
-                
-                Button(
-                    onClick = {
-                        val newTheme = LampcordTheme(
-                            manifest = ThemeManifest(name = "New Theme", author = "Me")
-                        )
-                        themeStore.installTheme(Json.encodeToString(newTheme))
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Icon(Icons.Rounded.Add, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("New Theme")
-                }
+                Icon(Icons.Rounded.Close(), null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(12.dp))
+                Text("Remove background", fontWeight = FontWeight.ExtraBold)
             }
         }
     }
@@ -251,7 +487,7 @@ fun ThemeSettingsItem(
                                     modifier = Modifier.fillMaxHeight(),
                                     contentPadding = PaddingValues(horizontal = 12.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Edit(), null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(Res.string.edit), style = MaterialTheme.typography.labelMedium)
                                 }
@@ -260,7 +496,7 @@ fun ThemeSettingsItem(
                                 DropdownMenuItem(
                                     modifier = Modifier.handCursor(),
                                     text = { Text(stringResource(Res.string.edit)) },
-                                    leadingIcon = { Icon(Icons.Rounded.Edit, null) },
+                                    leadingIcon = { Icon(Icons.Rounded.Edit(), null) },
                                     onClick = { onEdit(); menuState.dismiss() }
                                 )
                             }
@@ -280,7 +516,7 @@ fun ThemeSettingsItem(
                                     modifier = Modifier.fillMaxHeight(),
                                     contentPadding = PaddingValues(horizontal = 12.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Delete(), null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(Res.string.delete), style = MaterialTheme.typography.labelMedium)
                                 }
@@ -289,7 +525,7 @@ fun ThemeSettingsItem(
                                 DropdownMenuItem(
                                     modifier = Modifier.handCursor(),
                                     text = { Text(stringResource(Res.string.delete)) },
-                                    leadingIcon = { Icon(Icons.Rounded.Delete, null) },
+                                    leadingIcon = { Icon(Icons.Rounded.Delete(), null) },
                                     onClick = { onDelete(); menuState.dismiss() }
                                 )
                             }
@@ -328,7 +564,7 @@ fun ThemeEditorScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack(), "Back")
                     }
                 },
                 actions = {
@@ -409,7 +645,7 @@ fun ColorMapEditor(title: String, colors: Map<String, JsonElement>, onUpdate: (M
             onValueChange = { searchQuery = it },
             placeholder = { Text("Search keys...") },
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            leadingIcon = { Icon(Icons.Rounded.Search, null) },
+            leadingIcon = { Icon(Icons.Rounded.Search(), null) },
             shape = CircleShape,
             colors = TextFieldDefaults.colors(
                 focusedIndicatorColor = Color.Transparent,
@@ -456,7 +692,7 @@ fun ColorMapEditor(title: String, colors: Map<String, JsonElement>, onUpdate: (M
                             newColors.remove(key)
                             onUpdate(newColors)
                         }) {
-                            Icon(Icons.Rounded.Close, null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Close(), null, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -472,7 +708,7 @@ fun ColorMapEditor(title: String, colors: Map<String, JsonElement>, onUpdate: (M
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
-                    Icon(Icons.Rounded.Add, null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Add(), null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Add Override")
                 }

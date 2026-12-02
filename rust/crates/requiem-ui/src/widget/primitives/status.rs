@@ -1,4 +1,4 @@
-use skia_safe::{Color, Paint, Path, PathOp, RRect, Rect};
+use skia_safe::{Color, Paint, PaintStyle, Path, PathOp, RRect, Rect};
 
 use crate::style::ComputedStyle;
 use crate::widget::{AbsoluteRect, Widget};
@@ -85,5 +85,21 @@ impl Widget for StatusIndicatorWidget {
         paint.set_color(style.text_color.unwrap_or(self.fallback));
         paint.set_anti_alias(true);
         canvas.draw_path(&shape, &paint);
+
+        // Discord-style cutout: a ring in the surrounding surface color keeps the
+        // status dot visually separated from the avatar behind it.
+        let mut ring = Paint::default();
+        ring.set_color(crate::theme_color(
+            "background-primary",
+            Color::from_rgb(0x31, 0x33, 0x38),
+        ));
+        ring.set_anti_alias(true);
+        ring.set_style(PaintStyle::Stroke);
+        ring.set_stroke_width(size * 0.16);
+        canvas.draw_circle(
+            ((x + size / 2.0), (y + size / 2.0)),
+            size * 0.5,
+            &ring,
+        );
     }
 }

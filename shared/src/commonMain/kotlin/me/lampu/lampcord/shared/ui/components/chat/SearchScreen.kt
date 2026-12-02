@@ -21,12 +21,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -151,10 +153,10 @@ private fun SearchScreenContent(
     memberListStore: MemberListStore = koinInject(),
 ) {
     val searchInput = remember {
-        val scoped = withChannelScope(
+        val scoped = if (navigationStore.searchScopeToChannel) withChannelScope(
             searchStore.searchQuery,
             navigationStore.selectedChannel?.takeIf { navigationStore.selectedGuild != null }?.id
-        )
+        ) else searchStore.searchQuery
         SearchInputState(
             autocompleteStore,
             navigationStore,
@@ -162,7 +164,10 @@ private fun SearchScreenContent(
             onFilterCommitted = {
                 val q = searchStore.searchQuery
                 if (q.isBlank() && searchStore.activeTab == "messages") searchStore.searchResults.clear()
-                else searchStore.performSearch(navigationStore.selectedGuild, navigationStore.selectedChannel)
+                else searchStore.performSearch(
+                    navigationStore.selectedGuild,
+                    navigationStore.selectedChannel.takeIf { navigationStore.searchScopeToChannel }
+                )
             },
             chipDisplay = { key, value ->
                 if (key == "in") {
@@ -222,7 +227,7 @@ private fun SearchScreenContent(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().imePadding()) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             val searchContextLabel = when {
                 navigationStore.selectedGuild != null -> {
                     navigationStore.selectedChannel
@@ -242,7 +247,7 @@ private fun SearchScreenContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack(), contentDescription = stringResource(Res.string.back))
                 }
                 SearchInputBar(
                     state = searchInput,
@@ -347,7 +352,7 @@ private fun SearchScreenContent(
                                                 searchStore.searchHistory.clear()
                                                 Settings.shared.searchHistoryJson = "[]"
                                             }) {
-                                                Icon(Icons.Filled.Delete, null, modifier = Modifier.size(18.dp))
+                                                Icon(Icons.Filled.Delete(), null, modifier = Modifier.size(18.dp))
                                             }
                                         }
                                     }
@@ -363,7 +368,7 @@ private fun SearchScreenContent(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Filled.History,
+                                                imageVector = Icons.Filled.History(),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -484,21 +489,22 @@ private fun SearchScreenContent(
     }
 }
 
+@Composable
 private fun searchResultChannelIcon(
     channel: Channel?,
     guild: me.lampu.lampcord.shared.model.Guild?,
     memberListStore: MemberListStore,
     currentUserId: String?,
 ): ImageVector {
-    if (channel == null) return Icons.Filled.Tag
+    if (channel == null) return Icons.Filled.Tag()
     val locked = if (guild != null && currentUserId != null) {
         val me = memberListStore.memberListItems.mapNotNull { it?.member }.firstOrNull { it.user?.id == currentUserId }
         if (me != null) !PermissionHelper.canViewChannel(me, guild, channel, currentUserId) else false
     } else false
     return when (channel.type) {
-        2, 13 -> if (locked) Icons.Filled.Lock else Icons.AutoMirrored.Filled.VolumeUp
-        5 -> if (locked) Icons.Filled.Lock else Icons.Filled.Campaign
-        15 -> if (locked) Icons.Filled.Lock else Icons.Rounded.Forum
-        else -> if (locked) Icons.Filled.Lock else Icons.Filled.Tag
+        2, 13 -> if (locked) Icons.Filled.Lock() else Icons.AutoMirrored.Filled.VolumeUp()
+        5 -> if (locked) Icons.Filled.Lock() else Icons.Filled.Campaign()
+        15 -> if (locked) Icons.Filled.Lock() else Icons.Rounded.Forum()
+        else -> if (locked) Icons.Filled.Lock() else Icons.Filled.Tag()
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -128,7 +129,7 @@ fun ForumPostList(
                                     onClick = { showSortMenu = true },
                                     label = { Text(sortMode.label, maxLines = 1) },
                                     leadingIcon = {
-                                        Icon(Icons.Filled.Sort, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Filled.Sort(), contentDescription = null, modifier = Modifier.size(18.dp))
                                     }
                                 )
                                 DropdownMenu(
@@ -143,7 +144,7 @@ fun ForumPostList(
                                                 showSortMenu = false
                                             },
                                             leadingIcon = if (sortMode == mode) {
-                                                { Icon(Icons.Filled.Check, contentDescription = null) }
+                                                { Icon(Icons.Filled.Check(), contentDescription = null) }
                                             } else null
                                         )
                                     }
@@ -166,7 +167,7 @@ fun ForumPostList(
                                         if (hasEmoji) {
                                             TagEmoji(tag.emoji_id, tag.emoji_name)
                                         } else if (isSelected) {
-                                            Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Filled.Check(), contentDescription = null, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 )
@@ -189,7 +190,7 @@ fun ForumPostList(
                 onClick = { showNewPostDialog = true },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                icon = { Icon(Icons.Filled.Add(), contentDescription = null) },
                 text = { Text("New Post") }
             )
         }
@@ -201,7 +202,7 @@ fun ForumPostList(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            Icons.Rounded.Forum,
+                            Icons.Rounded.Forum(),
                             contentDescription = null,
                             modifier = Modifier.size(40.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -472,21 +473,21 @@ fun ForumPostItem(
                 add(
                     ContextMenuItem(
                         if (isArchived) "Reopen post" else "Close post",
-                        Icons.Rounded.Close,
+                        { Icons.Rounded.Close() },
                         onClick = { applyThreadUpdate(archived = !isArchived) }
                     )
                 )
                 add(
                     ContextMenuItem(
                         if (isLocked) "Unlock post" else "Lock post",
-                        Icons.Rounded.Lock,
+                        { Icons.Rounded.Lock() },
                         onClick = { applyThreadUpdate(locked = !isLocked) }
                     )
                 )
                 add(
                     ContextMenuItem(
                         "Edit tags",
-                        Icons.Rounded.Sell,
+                        { Icons.Rounded.Sell() },
                         onClick = { showEditTags = true }
                     )
                 )
@@ -564,7 +565,7 @@ fun ForumPostItem(
                     Spacer(Modifier.weight(1f))
                     if (thread.flags?.let { it and (1 shl 1) != 0 } == true) {
                         Icon(
-                            Icons.Filled.PushPin,
+                            Icons.Filled.PushPin(),
                             contentDescription = "Pinned",
                             modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -576,7 +577,7 @@ fun ForumPostItem(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (isLocked) {
                             Icon(
-                                Icons.Rounded.Lock,
+                                Icons.Rounded.Lock(),
                                 contentDescription = "Locked",
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -628,7 +629,7 @@ fun ForumPostItem(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
-                                Icons.Rounded.ChatBubble,
+                                Icons.Rounded.ChatBubble(),
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant

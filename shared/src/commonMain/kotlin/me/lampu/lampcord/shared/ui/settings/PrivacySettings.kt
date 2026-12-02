@@ -69,9 +69,9 @@ fun PrivacySettingsContent(settingsStore: SettingsStore = koinInject()) {
                                 onOptionSelected = { filter: Int -> settingsStore.updateUserSettings(UserSettings.Partial(explicit_content_filter = filter)) },
                                 iconProvider = { filter: Int, isSelected ->
                                     when (filter) {
-                                        2 -> if (isSelected) Icons.Filled.Security else Icons.Rounded.Security
-                                        1 -> if (isSelected) Icons.Filled.Favorite else Icons.Rounded.Favorite
-                                        else -> if (isSelected) Icons.Filled.Warning else Icons.Rounded.Warning
+                                        2 -> if (isSelected) Icons.Filled.Security() else Icons.Rounded.Security()
+                                        1 -> if (isSelected) Icons.Filled.Favorite() else Icons.Rounded.Favorite()
+                                        else -> if (isSelected) Icons.Filled.Warning() else Icons.Rounded.Warning()
                                     }
                                 },
                                 labelProvider = {

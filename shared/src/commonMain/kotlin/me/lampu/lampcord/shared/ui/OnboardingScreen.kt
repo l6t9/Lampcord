@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +39,7 @@ import org.koin.compose.koinInject
 private enum class OnboardingStep(
     val title: String,
     val description: String,
-    val icon: ImageVector?,
+    val icon: (@Composable () -> ImageVector)?,
     val primaryLabel: String,
     val secondaryLabel: String? = null
 ) {
@@ -51,25 +52,25 @@ private enum class OnboardingStep(
     Appearance(
         title = "Appearance",
         description = "Choose how Lampcord looks. You can always fine-tune this later in Settings.",
-        icon = Icons.Filled.Palette,
+        icon = { Icons.Filled.Palette() },
         primaryLabel = "Continue"
     ),
     Basics(
         title = "Preferences",
         description = "Pick a few basics. Everything here can be changed anytime in Settings.",
-        icon = Icons.Filled.Tune,
+        icon = { Icons.Filled.Tune() },
         primaryLabel = "Continue"
     ),
     Accounts(
         title = "Accounts",
         description = "Add an account to sign in now, or continue to sign in later from the login screen.",
-        icon = Icons.Filled.Person,
+        icon = { Icons.Filled.Person() },
         primaryLabel = "Continue"
     ),
     Finish(
         title = "You're all set",
         description = "Your preferences are saved. You can adjust them anytime in Settings.",
-        icon = Icons.Filled.Check,
+        icon = { Icons.Filled.Check() },
         primaryLabel = "Open Lampcord"
     )
 }
@@ -135,7 +136,7 @@ fun OnboardingScreen(
                     .padding(12.dp)
                     .align(Alignment.TopStart)
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack(), contentDescription = "Back")
             }
         }
         return
@@ -207,7 +208,7 @@ fun OnboardingScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Brand.Discord,
+                                    imageVector = Icons.Brand.Discord(),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(24.dp)
@@ -248,7 +249,7 @@ fun OnboardingScreen(
                                 ) {
                                     if (!welcomePage && s.icon != null) {
                                         Icon(
-                                            imageVector = s.icon,
+                                            imageVector = s.icon(),
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(32.dp)
@@ -342,7 +343,7 @@ private fun OnboardingBottomActions(
     ) {
         if (canGoBack) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack(), contentDescription = "Back")
             }
         }
 
@@ -370,7 +371,7 @@ private fun OnboardingBottomActions(
             Text(primaryLabel)
             if (isWelcome) {
                 Spacer(Modifier.width(8.dp))
-                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward(), contentDescription = null)
             }
         }
     }
@@ -398,9 +399,9 @@ private fun AppearancePageContent(settingsStore: SettingsStore) {
             },
             iconProvider = { mode, isSelected ->
                 when (mode) {
-                    ThemeMode.AUTO -> if (isSelected) Icons.Filled.Sync else Icons.Rounded.Sync
-                    ThemeMode.LIGHT -> if (isSelected) Icons.Filled.LightMode else Icons.Rounded.LightMode
-                    ThemeMode.DARK -> if (isSelected) Icons.Filled.DarkMode else Icons.Rounded.DarkMode
+                    ThemeMode.AUTO -> if (isSelected) Icons.Filled.Sync() else Icons.Rounded.Sync()
+                    ThemeMode.LIGHT -> if (isSelected) Icons.Filled.LightMode() else Icons.Rounded.LightMode()
+                    ThemeMode.DARK -> if (isSelected) Icons.Filled.DarkMode() else Icons.Rounded.DarkMode()
                 }
             },
             labelProvider = { mode ->
@@ -520,7 +521,7 @@ private fun AccountsPageContent(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        Icons.Filled.Person,
+                        Icons.Filled.Person(),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(28.dp)
@@ -557,7 +558,7 @@ private fun AccountsPageContent(
                 .heightIn(min = 56.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Add(), contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text("Add account")
         }
@@ -583,7 +584,7 @@ private fun FinishPageContent() {
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Icon(
-                    Icons.Filled.Check,
+                    Icons.Filled.Check(),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)

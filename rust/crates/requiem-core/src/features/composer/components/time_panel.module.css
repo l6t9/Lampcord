@@ -79,5 +79,5 @@
   padding-left: 16px;
   border-radius: var(--radius-sm) var(--radius-sm) 0px 0px;
   background-color: var(--background-surface-higher);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: none;
 }

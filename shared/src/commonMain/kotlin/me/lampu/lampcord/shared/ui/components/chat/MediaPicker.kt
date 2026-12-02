@@ -39,15 +39,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,8 +64,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -79,7 +75,6 @@ import me.lampu.lampcord.shared.model.PollMedia
 import me.lampu.lampcord.shared.state.MessageStore
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.ui.components.AsyncImage
-import me.lampu.lampcord.shared.ui.components.DiscordBottomSheet
 import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 import me.lampu.lampcord.shared.ui.components.VideoThumbnail
 import me.lampu.lampcord.shared.ui.icons.Icons
@@ -92,13 +87,14 @@ import me.lampu.lampcord.shared.utils.getPlatformName
 import org.koin.compose.koinInject
 import kotlin.time.Duration.Companion.milliseconds
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
-import me.lampu.lampcord.shared.ui.components.rememberDiscordSheetState
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MediaPicker(
     onDismiss: () -> Unit,
-    messageStore: MessageStore = koinInject()
+    messageStore: MessageStore = koinInject(),
+    /** Supplied by the shared custom-keyboard sheet on mobile. */
+    sheetExpanded: Boolean = false
 ) {
     val isMobile = getPlatformName() == "android" || getPlatformName() == "ios"
     val reduceMotion = Settings.shared.reduceMotion
@@ -111,13 +107,15 @@ fun MediaPicker(
         isToolbarVisible = true
     }
 
-    val animatedDismiss = {
+    val animatedDismiss: () -> Unit = {
         if (reduceMotion) {
             onDismiss()
-        } else scope.launch {
-            isToolbarVisible = false
-            delay(100.milliseconds)
-            onDismiss()
+        } else {
+            scope.launch {
+                isToolbarVisible = false
+                delay(100.milliseconds)
+                onDismiss()
+            }
         }
     }
 
@@ -130,51 +128,46 @@ fun MediaPicker(
     )
 
     if (isMobile) {
-        DiscordBottomSheet(
-            fillHeight = true,
-            onDismissRequest = { animatedDismiss() },
-            sheetState = rememberDiscordSheetState()
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                MediaPickerContent(
-                    onDismiss = onDismiss,
-                    isMobile = true,
+        // The media keyboard is hosted by the shared custom-keyboard sheet, so
+        // it sits below the input at the collapsed detent and can expand over
+        // the input just like the expression picker.
+        Box(modifier = Modifier.fillMaxSize()) {
+            MediaPickerContent(
+                onDismiss = animatedDismiss,
+                isMobile = true,
+                selectedTab = selectedTab,
+                onTabSelected = { selectedTab = it },
+                scrollEnabled = sheetExpanded,
+                messageStore = messageStore
+            )
+
+            val transition = updateTransition(targetState = isToolbarVisible, label = "ToolbarTransition")
+            val toolbarAlpha by transition.animateFloat(
+                transitionSpec = { if (reduceMotion) androidx.compose.animation.core.snap() else if (targetState) tween(400) else tween(100) },
+                label = "alpha"
+            ) { state -> if (state) 1f else 0f }
+            val toolbarSlideOffset by transition.animateDp(
+                transitionSpec = { if (reduceMotion) androidx.compose.animation.core.snap() else if (targetState) tween(400) else tween(100) },
+                label = "slide"
+            ) { state -> if (state) 0.dp else 40.dp }
+
+            // Discord renders the media tabs as the sheet's footer. Keeping
+            // them in the sheet window avoids a second overlay above the input.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer {
+                        alpha = toolbarAlpha
+                        translationY = toolbarSlideOffset.toPx()
+                    }
+                    .navigationBarsPadding()
+                    .zIndex(1f)
+            ) {
+                MediaPickerTabs(
                     selectedTab = selectedTab,
                     onTabSelected = { selectedTab = it },
-                    messageStore = messageStore
+                    onSystemPickerClick = { showSystemFilePicker = true }
                 )
-
-                val transition = updateTransition(targetState = isToolbarVisible, label = "ToolbarTransition")
-                val toolbarAlpha by transition.animateFloat(
-                    transitionSpec = { if (reduceMotion) androidx.compose.animation.core.snap() else if (targetState) tween(400) else tween(100) },
-                    label = "alpha"
-                ) { state -> if (state) 1f else 0f }
-                val toolbarSlideOffset by transition.animateDp(
-                    transitionSpec = { if (reduceMotion) androidx.compose.animation.core.snap() else if (targetState) tween(400) else tween(100) },
-                    label = "slide"
-                ) { state -> if (state) 0.dp else 40.dp }
-
-                Popup(
-                    alignment = Alignment.BottomCenter,
-                    properties = PopupProperties(
-                        focusable = false,
-                        dismissOnBackPress = false,
-                        dismissOnClickOutside = false
-                    )
-                ) {
-                    MediaPickerTabs(
-                        selectedTab = selectedTab,
-                        onTabSelected = { selectedTab = it },
-                        onSystemPickerClick = { showSystemFilePicker = true },
-                        modifier = Modifier
-                            .graphicsLayer {
-                                alpha = toolbarAlpha
-                                translationY = toolbarSlideOffset.toPx()
-                            }
-                            .navigationBarsPadding()
-                            .zIndex(1f)
-                    )
-                }
             }
         }
     } else {
@@ -203,6 +196,7 @@ private fun MediaPickerContent(
     isMobile: Boolean,
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
+    scrollEnabled: Boolean = true,
     onSystemPickerClick: (() -> Unit)? = null,
     messageStore: MessageStore = koinInject()
 ) {
@@ -245,12 +239,14 @@ private fun MediaPickerContent(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = if (isMobile) 0.dp else 8.dp, bottom = 0.dp)
-        ) {
-            if (!isMobile) {
+        // Phoenix's media keyboard is handle-only on mobile. The sheet host
+        // already draws that handle, so there is no title or Done row here.
+        if (!isMobile) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 0.dp)
+            ) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -258,18 +254,18 @@ private fun MediaPickerContent(
                         .size(width = 32.dp, height = 4.dp)
                         .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), CircleShape)
                 )
-            }
 
-            Text(
-                text = tabs[selectedTab],
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.align(Alignment.Center).padding(top = if (isMobile) 0.dp else 8.dp)
-            )
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.CenterEnd).padding(top = if (isMobile) 0.dp else 8.dp)
-            ) {
-                Text(stringResource(Res.string.done))
+                Text(
+                    text = tabs[selectedTab],
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.align(Alignment.Center).padding(top = 8.dp)
+                )
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(top = 8.dp)
+                ) {
+                    Text(stringResource(Res.string.done))
+                }
             }
         }
 
@@ -296,6 +292,7 @@ private fun MediaPickerContent(
                     } else {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(3),
+                            userScrollEnabled = scrollEnabled,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 80.dp),
                             horizontalArrangement = Arrangement.spacedBy(1.dp),
@@ -359,7 +356,7 @@ private fun MediaPickerContent(
                                                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Filled.Check,
+                                                imageVector = Icons.Filled.Check(),
                                                 contentDescription = "Selected",
                                                 tint = Color.White,
                                                 modifier = Modifier
@@ -404,6 +401,7 @@ private fun MediaPickerContent(
                         }
                     } else {
                         LazyColumn(
+                            userScrollEnabled = scrollEnabled,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 80.dp)
                         ) {
@@ -434,16 +432,16 @@ private fun MediaPickerContent(
                 2 -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Rounded.Devices, null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                            Icon(Icons.Rounded.Devices(), null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                             Spacer(Modifier.height(24.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 Button(onClick = {  }) {
-                                    Icon(Icons.Filled.PhotoCamera, null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Filled.PhotoCamera(), null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text("Take Photo")
                                 }
                                 Button(onClick = {  }) {
-                                    Icon(Icons.Filled.VideoCall, null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Filled.VideoCall(), null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text("Record Video")
                                 }
@@ -478,6 +476,7 @@ private fun MediaPickerContent(
                 }
                 4 -> {
                     LazyColumn(
+                        userScrollEnabled = scrollEnabled,
                         modifier = Modifier.fillMaxSize().padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -507,7 +506,7 @@ private fun MediaPickerContent(
                                 )
                                 if (pollAnswers.size > 2) {
                                     IconButton(onClick = { pollAnswers.removeAt(index) }) {
-                                        Icon(Icons.Filled.Close, null)
+                                        Icon(Icons.Filled.Close(), null)
                                     }
                                 }
                             }
@@ -515,7 +514,7 @@ private fun MediaPickerContent(
                         if (pollAnswers.size < 10) {
                             item {
                                 TextButton(onClick = { pollAnswers.add("") }) {
-                                    Icon(Icons.Filled.Add, null)
+                                    Icon(Icons.Filled.Add(), null)
                                     Spacer(Modifier.width(8.dp))
                                     Text("Add Choice")
                                 }
@@ -582,37 +581,37 @@ private fun MediaPickerTabs(
             FloatingToolbarDefaults.StandardFloatingActionButton(
                 onClick = onSystemPickerClick
             ) {
-                Icon(Icons.Filled.OpenInNew, "System File Picker")
+                Icon(Icons.Filled.OpenInNew(), "System File Picker")
             }
         },
         colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
         content = {
             PickerTabItem(
-                icon = Icons.Rounded.Image,
+                icon = Icons.Rounded.Image(),
                 label = "Images",
                 isSelected = selectedTab == 0,
                 onClick = { onTabSelected(0) }
             )
             PickerTabItem(
-                icon = Icons.Filled.Description,
+                icon = Icons.Filled.Description(),
                 label = "Files",
                 isSelected = selectedTab == 1,
                 onClick = { onTabSelected(1) }
             )
             PickerTabItem(
-                icon = Icons.Rounded.Devices,
+                icon = Icons.Rounded.Devices(),
                 label = "Camera",
                 isSelected = selectedTab == 2,
                 onClick = { onTabSelected(2) }
             )
             PickerTabItem(
-                icon = Icons.Filled.Tag,
+                icon = Icons.Filled.Tag(),
                 label = "Thread",
                 isSelected = selectedTab == 3,
                 onClick = { onTabSelected(3) }
             )
             PickerTabItem(
-                icon = Icons.Filled.BarChart,
+                icon = Icons.Filled.BarChart(),
                 label = "Poll",
                 isSelected = selectedTab == 4,
                 onClick = { onTabSelected(4) }
@@ -639,14 +638,12 @@ private fun FileItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val fileIcon = remember(file.name) {
-        when {
-            file.name.endsWith(".apk", true) -> Icons.Filled.Android
-            file.name.endsWith(".txt", true) -> Icons.Filled.Description
-            file.name.endsWith(".pdf", true) -> Icons.Filled.PictureAsPdf
-            file.name.endsWith(".zip", true) || file.name.endsWith(".rar", true) -> Icons.Filled.FolderZip
-            else -> Icons.Filled.Description
-        }
+    val fileIcon = when {
+        file.name.endsWith(".apk", true) -> Icons.Filled.Android()
+        file.name.endsWith(".txt", true) -> Icons.Filled.Description()
+        file.name.endsWith(".pdf", true) -> Icons.Filled.PictureAsPdf()
+        file.name.endsWith(".zip", true) || file.name.endsWith(".rar", true) -> Icons.Filled.FolderZip()
+        else -> Icons.Filled.Description()
     }
 
     Surface(
@@ -691,7 +688,7 @@ private fun FileItem(
 
             if (isSelected) {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    imageVector = Icons.Filled.Check(),
                     contentDescription = "Selected",
                     tint = MaterialTheme.colorScheme.primary
                 )

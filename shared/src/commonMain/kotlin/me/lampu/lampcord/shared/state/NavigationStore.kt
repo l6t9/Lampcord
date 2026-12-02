@@ -105,12 +105,40 @@ class NavigationStore(
     var isSettingsVisible by mutableStateOf(false)
     var isQuickSwitcherVisible by mutableStateOf(false)
     var isSearchVisible by mutableStateOf(false)
+    /** Requests the server-wide GlobalSearch screen (DM header search). */
+    var requestGlobalSearch by mutableStateOf(false)
+    /** When false, the channel search opens server-wide (no in:channel filter). */
+    var searchScopeToChannel by mutableStateOf(true)
     var isServerMenuVisible by mutableStateOf(false)
     var isServerSettingsVisible by mutableStateOf(false)
     var isChannelsAndRolesVisible by mutableStateOf(false)
     var isNotificationsSettingsVisible by mutableStateOf(false)
     var isMediaPickerVisible by mutableStateOf(false)
     var isEmojiPickerVisible by mutableStateOf(false)
+    var emojiPickerInitialTab by mutableStateOf(0)
+
+    /** Discord only learns a custom-keyboard height while a chat input is focused. */
+    var isChatInputFocused by mutableStateOf(false)
+
+    /** The expression and media pickers share one custom-keyboard surface. */
+    val isCustomKeyboardPickerVisible: Boolean
+        get() = isMediaPickerVisible || isEmojiPickerVisible
+
+    fun openEmojiPicker() {
+        isMediaPickerVisible = false
+        isEmojiPickerVisible = true
+    }
+
+    fun openMediaPicker() {
+        isEmojiPickerVisible = false
+        isMediaPickerVisible = true
+    }
+
+    fun closeCustomKeyboardPicker() {
+        isEmojiPickerVisible = false
+        isMediaPickerVisible = false
+    }
+
     var isAddFriendVisible by mutableStateOf(false)
     var isPinsVisible by mutableStateOf(false)
     var isThreadPanelVisible by mutableStateOf(false)
@@ -364,7 +392,9 @@ class NavigationStore(
             }
 
             selectedGuildOnboarding = null
-            if (guild.features?.contains("ONBOARDING") == true) {
+            if (guild.features?.contains("ONBOARDING") == true ||
+                guild.features?.contains("COMMUNITY") == true
+            ) {
                 selectedGuildOnboarding = channelApi.getGuildOnboarding(guild.id)
             }
 

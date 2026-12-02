@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,20 +68,20 @@ fun DebugLogScreen(onBack: () -> Unit) {
                 title = { Text(stringResource(Res.string.lampcord_settings_debug_logs)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack(), "Back")
                     }
                 },
                 actions = {
                     IconButton(onClick = {
                         setClipboardText(filteredLogs.joinToString("\n") { it.toString() })
                     }) {
-                        Icon(Icons.Rounded.ContentCopy, "Copy logs")
+                        Icon(Icons.Rounded.ContentCopy(), "Copy logs")
                     }
                     IconButton(onClick = {  }) {
-                        Icon(Icons.Rounded.Refresh, "Refresh")
+                        Icon(Icons.Rounded.Refresh(), "Refresh")
                     }
                     IconButton(onClick = { Logging.clear() }) {
-                        Icon(Icons.Rounded.Delete, "Clear")
+                        Icon(Icons.Rounded.Delete(), "Clear")
                     }
                 }
             )
@@ -98,9 +99,9 @@ fun DebugLogScreen(onBack: () -> Unit) {
                     placeholder = { Text(stringResource(Res.string.lampcord_settings_search_logs)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
-                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    leadingIcon = { Icon(Icons.Rounded.Search(), null) },
                     trailingIcon = if (searchQuery.isNotEmpty()) {
-                        { IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Rounded.Close, null) } }
+                        { IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Rounded.Close(), null) } }
                     } else null
                 )
 

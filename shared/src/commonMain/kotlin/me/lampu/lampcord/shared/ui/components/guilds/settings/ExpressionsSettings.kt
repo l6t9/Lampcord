@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -132,7 +132,7 @@ fun ServerEmoji(guild: Guild, guildApi: GuildApi = koinInject()) {
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Icon(Icons.Rounded.Upload, null, Modifier.size(18.dp))
+                Icon(Icons.Rounded.Upload(), null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.upload_emoji))
             }
@@ -177,7 +177,7 @@ fun ServerEmoji(guild: Guild, guildApi: GuildApi = koinInject()) {
                                         }
                                     }
                                 }) {
-                                    Icon(Icons.Default.Delete, "Delete", tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Default.Delete(), "Delete", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -231,7 +231,7 @@ fun ServerStickers(guild: Guild, guildApi: GuildApi = koinInject()) {
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Icon(Icons.Rounded.Upload, null, Modifier.size(18.dp))
+                Icon(Icons.Rounded.Upload(), null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Upload Sticker")
             }
@@ -278,7 +278,7 @@ fun ServerStickers(guild: Guild, guildApi: GuildApi = koinInject()) {
                                         }
                                     }
                                 }) {
-                                    Icon(Icons.Default.Delete, "Delete", tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Default.Delete(), "Delete", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }

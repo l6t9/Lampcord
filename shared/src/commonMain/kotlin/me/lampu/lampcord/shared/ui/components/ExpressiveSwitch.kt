@@ -2,6 +2,7 @@ package me.lampu.lampcord.shared.ui.components
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import me.lampu.lampcord.shared.ui.icons.Icons
@@ -29,14 +30,14 @@ fun ExpressiveSwitch(
         thumbContent = {
             if (checked) {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    imageVector = Icons.Filled.Check(),
                     contentDescription = null,
                     modifier = Modifier.size(SwitchDefaults.IconSize),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Filled.Close,
+                    imageVector = Icons.Filled.Close(),
                     contentDescription = null,
                     modifier = Modifier.size(SwitchDefaults.IconSize),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,

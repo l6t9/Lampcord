@@ -334,6 +334,9 @@ class GuildStore(
 
         if (index != -1) currentOverrides[index] = newOverride else currentOverrides.add(newOverride)
 
+        userGuildSettingsStore.handlePartialUpdate(
+            UserGuildSettings.Partial(guild_id = effectiveGuildId, channel_overrides = currentOverrides)
+        )
         scope.launch {
             guildApi.updateUserGuildSettings(guildId, UserGuildSettings.Partial(channel_overrides = currentOverrides))
         }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,27 +38,27 @@ private val WIDGET_TITLES = mapOf(
     "application" to "Application"
 )
 
-private val GAME_TAG_INFO: Map<String, Pair<String, ImageVector>> = mapOf(
-    "noob" to ("Noob" to Icons.Rounded.ChildCare),
-    "learning_the_ropes" to ("Learning the ropes" to Icons.Rounded.MenuBook),
-    "casual" to ("Casual" to Icons.Rounded.Weekend),
-    "getting_good" to ("Getting good" to Icons.Rounded.TrendingUp),
-    "intermediate" to ("Intermediate" to Icons.Rounded.SignalCellularAlt),
-    "expert" to ("Expert" to Icons.Rounded.WorkspacePremium),
-    "better_than_you" to ("Better than you" to Icons.Rounded.WorkspacePremium),
-    "obsessed" to ("Obsessed" to Icons.Rounded.Favorite),
-    "love_it" to ("Love it" to Icons.Rounded.Favorite),
-    "kind_of_love_it" to ("Kind of love it" to Icons.Rounded.ThumbUp),
-    "kind_of_hate_it" to ("Kind of hate it" to Icons.Rounded.ThumbDown),
-    "rage_quitting" to ("Rage quitting" to Icons.Rounded.SentimentVeryDissatisfied),
-    "like_it" to ("Like it" to Icons.Rounded.ThumbUp),
-    "frustrated" to ("Frustrated" to Icons.Rounded.SentimentDissatisfied),
-    "too_easy" to ("Too easy" to Icons.Rounded.SentimentVerySatisfied),
-    "looking_for_group" to ("Looking for group" to Icons.Rounded.GroupAdd),
-    "open_to_play" to ("Open to play" to Icons.Rounded.SportsEsports),
-    "looking_for_tips" to ("Looking for tips" to Icons.Rounded.Lightbulb),
-    "open_to_teach" to ("Open to teach" to Icons.Rounded.School),
-    "looking_to_discuss" to ("Looking to discuss" to Icons.Rounded.Forum)
+private val GAME_TAG_INFO: Map<String, Pair<String, @Composable () -> ImageVector>> = mapOf(
+    "noob" to ("Noob" to { Icons.Rounded.ChildCare() }),
+    "learning_the_ropes" to ("Learning the ropes" to { Icons.Rounded.MenuBook() }),
+    "casual" to ("Casual" to { Icons.Rounded.Weekend() }),
+    "getting_good" to ("Getting good" to { Icons.Rounded.TrendingUp() }),
+    "intermediate" to ("Intermediate" to { Icons.Rounded.SignalCellularAlt() }),
+    "expert" to ("Expert" to { Icons.Rounded.WorkspacePremium() }),
+    "better_than_you" to ("Better than you" to { Icons.Rounded.WorkspacePremium() }),
+    "obsessed" to ("Obsessed" to { Icons.Rounded.Favorite() }),
+    "love_it" to ("Love it" to { Icons.Rounded.Favorite() }),
+    "kind_of_love_it" to ("Kind of love it" to { Icons.Rounded.ThumbUp() }),
+    "kind_of_hate_it" to ("Kind of hate it" to { Icons.Rounded.ThumbDown() }),
+    "rage_quitting" to ("Rage quitting" to { Icons.Rounded.SentimentVeryDissatisfied() }),
+    "like_it" to ("Like it" to { Icons.Rounded.ThumbUp() }),
+    "frustrated" to ("Frustrated" to { Icons.Rounded.SentimentDissatisfied() }),
+    "too_easy" to ("Too easy" to { Icons.Rounded.SentimentVerySatisfied() }),
+    "looking_for_group" to ("Looking for group" to { Icons.Rounded.GroupAdd() }),
+    "open_to_play" to ("Open to play" to { Icons.Rounded.SportsEsports() }),
+    "looking_for_tips" to ("Looking for tips" to { Icons.Rounded.Lightbulb() }),
+    "open_to_teach" to ("Open to teach" to { Icons.Rounded.School() }),
+    "looking_to_discuss" to ("Looking to discuss" to { Icons.Rounded.Forum() })
 )
 
 @Composable
@@ -241,7 +242,7 @@ private fun GameWidgetCard(entry: BoardGameEntry, info: BoardGameInfo?) {
                         verticalAlignment = Alignment.Top
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.FormatQuote,
+                            imageVector = Icons.Rounded.FormatQuote(),
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -279,7 +280,7 @@ private fun GameTag(tag: String) {
         ) {
             if (icon != null) {
                 Icon(
-                    imageVector = icon,
+                    imageVector = icon(),
                     contentDescription = null,
                     modifier = Modifier.size(12.dp)
                 )

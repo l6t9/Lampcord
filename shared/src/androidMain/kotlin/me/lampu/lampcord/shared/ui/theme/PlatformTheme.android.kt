@@ -33,8 +33,7 @@ private fun Context.findActivity(): Activity? {
 actual fun rememberDynamicSeedColor(): Color? {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val context = LocalContext.current
-        val colorScheme = dynamicLightColorScheme(context)
-        return colorScheme.primary
+        return dynamicLightColorScheme(context).primary
     }
     return null
 }
@@ -66,30 +65,12 @@ actual fun rememberPlatformColorScheme(
             if (activity != null) {
                 val window = activity.window
                 val isAppearanceLight = !isDark
-                
-                val inChat = !navigationStore.isSettingsVisible &&
-                    !navigationStore.isChannelsAndRolesVisible &&
-                    navigationStore.selectedChannel != null
+                val systemBarColor = Color.Transparent
 
-                val isRequiemDark = isDark &&
-                    me.lampu.lampcord.shared.settings.Settings.shared.themePaletteStyle ==
-                    me.lampu.lampcord.shared.settings.ThemePaletteStyle.REQUIEM_EXPRESSIVE
-
-                val statusBarColor = when {
-                    isRequiemDark && navigationStore.isSettingsVisible -> RequiemColors.BackgroundLower
-                    isRequiemDark && navigationStore.isChannelsAndRolesVisible -> RequiemColors.SurfaceHigh
-                    isRequiemDark && inChat -> RequiemColors.ChatBackground
-                    isRequiemDark -> RequiemColors.BackgroundLowest
-                    navigationStore.isSettingsVisible -> scheme.surface
-                    navigationStore.isChannelsAndRolesVisible -> scheme.surfaceContainerHigh
-                    inChat -> scheme.surfaceContainer
-                    else -> scheme.background
-                }
-                
                 @Suppress("DEPRECATION")
-                window.statusBarColor = statusBarColor.toArgb()
+                window.statusBarColor = systemBarColor.toArgb()
                 @Suppress("DEPRECATION")
-                window.navigationBarColor = (if (isRequiemDark) RequiemColors.BackgroundLowest else scheme.surface).toArgb()
+                window.navigationBarColor = systemBarColor.toArgb()
                 WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = isAppearanceLight
                 WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = isAppearanceLight
             }

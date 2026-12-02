@@ -5,7 +5,7 @@
   flex-grow: 1;
   display: flex;
   flex-direction: column;
-  background-color: var(--background-base-lower);
+  background-color: var(--chat-background-default);
   position: relative;
 }
 
@@ -18,9 +18,10 @@
   align-items: center;
   gap: 8px;
   padding: 8px 8px 8px 16px;
-  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--background-base-lower);
+  border-bottom: none;
 
-  border-top: 1px solid var(--border-subtle);
+  border-top: none;
 }
 
 .channel-header-title {
@@ -291,7 +292,7 @@
   position: relative;
 
   /* Opaque, so nothing behind the composer shows through. The chat area's color. */
-  background-color: var(--background-base-lower);
+  background-color: var(--chat-background-default);
 }
 
 .composer-box {
@@ -301,7 +302,7 @@
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-sm);
-  background-color: var(--chat-background-default);
+  background-color: var(--background-base-lower);
 }
 
 .composer-line {

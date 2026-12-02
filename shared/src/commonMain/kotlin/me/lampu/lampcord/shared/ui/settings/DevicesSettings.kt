@@ -28,6 +28,7 @@ import me.lampu.lampcord.shared.api.SessionApi
 import me.lampu.lampcord.shared.api.SessionFailure
 import me.lampu.lampcord.shared.ui.components.settings.Material3SettingsGroup
 import me.lampu.lampcord.shared.ui.components.settings.Material3SettingsItem
+import me.lampu.lampcord.shared.ui.components.settings.SettingsNoteCard
 import me.lampu.lampcord.shared.ui.components.settings.SettingsSubScreen
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
@@ -260,22 +261,15 @@ fun DevicesSettingsContent(sessionApi: SessionApi = koinInject()) {
             )
         }
 
-        Material3SettingsGroup(
-            title = null,
-            items = listOf(
-                Material3SettingsItem(
-                    title = { Text("Some older devices may not be shown here", color = MaterialTheme.colorScheme.primary) }
-                ),
-                Material3SettingsItem(
-                    title = { Text("To log them out, change your password", color = MaterialTheme.colorScheme.primary) }
-                )
-            )
+        SettingsNoteCard(
+            text = "Some older devices may not be shown here. To log them out, change your password."
         )
     }
 }
 
+@Composable
 private fun DeviceSession.toItem(controller: DevicesController) = Material3SettingsItem(
-    icon = if (icon == DeviceIcon.Mobile) Icons.Rounded.Devices else Icons.Rounded.Tv,
+    icon = { if (icon == DeviceIcon.Mobile) Icons.Rounded.Devices() else Icons.Rounded.Tv() },
     title = { Text(name) },
     description = {
         Text(

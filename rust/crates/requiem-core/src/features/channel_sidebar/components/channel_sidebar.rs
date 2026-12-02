@@ -525,12 +525,11 @@ fn guild_header(state: &AppState, guild: Option<&Guild>, env: &SidebarEnv) -> No
         .build()
         .children([name_row, chevron]);
 
-    let mut row = div().class(cls::GUILD_HEADER_CONTENT).child(dropdown);
-    // Always there, as in the web client: what it opens depends on whether you can invite, the
-    // server has a vanity link, or neither.
-    {
-        let invite_guild = guild.id;
-        row = row.child(
+    let invite_guild = guild.id;
+    let row = div()
+        .class(cls::GUILD_HEADER_CONTENT)
+        .child(dropdown)
+        .child(
             ButtonProps::default()
                 .variant(ButtonVariant::Bare)
                 .extra_classes(vec![cls::GUILD_INVITE.to_string()])
@@ -543,7 +542,6 @@ fn guild_header(state: &AppState, guild: Option<&Guild>, env: &SidebarEnv) -> No
                 .build()
                 .child(icon(GROUP_PLUS, TEXT_STRONG).class(cls::GUILD_INVITE_ICON)),
         );
-    }
     let mut header = Node::new(
         "div",
         HoverProbeWidget(Box::new(|inside| {
@@ -1032,7 +1030,15 @@ fn add_channel_row(
     let parent_id = channel.parent_id;
 
     let label = channel.name.as_deref().unwrap_or("unknown").to_string();
-    let glyph = ui::channel_icon(state, channel);
+    let limited = channel
+        .guild_id
+        .is_some_and(|guild| state.permissions.role_required(guild, channel));
+    let material_pack = !crate::utils::iconpack::is_discord();
+    let glyph = if material_pack && limited {
+        ui::channel_icon_for(channel, false)
+    } else {
+        ui::channel_icon(state, channel)
+    };
     let is_voice = matches!(channel.kind, 2 | 13);
     let voice_state = state.clone();
     // The web client's per-row invite icon: shown when you can invite from here or the server
@@ -1087,15 +1093,22 @@ fn add_channel_row(
                 dot
             });
         }
-        let glyph_node = icon(
-            glyph,
-            if live {
-                colors::TEXT_POSITIVE
-            } else {
-                icon_color
-            },
-        )
-        .class(cls::CHANNEL_ROW_ICON);
+        let glyph_color = if live {
+            colors::TEXT_POSITIVE
+        } else {
+            icon_color
+        };
+        let glyph_node = if material_pack && limited {
+            div()
+                .class(cls::CHANNEL_ROW_ICON_WRAP)
+                .children([
+                    icon(glyph, glyph_color).class(cls::CHANNEL_ROW_ICON),
+                    icon(requiem_ui::icons::LOCK, glyph_color)
+                        .class(cls::CHANNEL_ROW_ICON_LOCK),
+                ])
+        } else {
+            icon(glyph, glyph_color).class(cls::CHANNEL_ROW_ICON)
+        };
         inner = inner.child(if fade {
             glyph_node.class(cls::CHANNEL_ROW_DIM)
         } else {

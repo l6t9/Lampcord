@@ -138,7 +138,7 @@ pub fn build(
     let mut column = div().class(cls::LIST);
     let mut y = 0.0f32;
     let (mut first_y, mut built_end) = (None::<f32>, 0.0f32);
-    for (row, height) in rows.iter().zip(&heights) {
+    for (index, (row, height)) in rows.iter().zip(&heights).enumerate() {
         let (top, bottom) = (y, y + height);
         y = bottom;
         if bottom < window_start || top > window_end {
@@ -161,17 +161,24 @@ pub fn build(
                     .map_or(*count, |g| g.count);
                 group_header(*id, count, roles)
             }
-            Some(MemberListRow::Member(member)) => member_row(
-                member,
-                owner_id == Some(member.member.user.id),
-                guild_id,
-                ui,
-                roles,
-                fonts,
-                images,
-                backend,
-                &menu_env,
-            ),
+            Some(MemberListRow::Member(member)) => {
+                let first_card = index == 0
+                    || !matches!(rows.get(index - 1), Some(Some(MemberListRow::Member(_))));
+                let last_card = !matches!(rows.get(index + 1), Some(Some(MemberListRow::Member(_))));
+                member_row(
+                    member,
+                    owner_id == Some(member.member.user.id),
+                    first_card,
+                    last_card,
+                    guild_id,
+                    ui,
+                    roles,
+                    fonts,
+                    images,
+                    backend,
+                    &menu_env,
+                )
+            }
         });
     }
     if built_end < total {
@@ -253,9 +260,9 @@ fn group_header(id: GroupId, count: usize, roles: &[Role]) -> Node {
             .find(|r| r.id == role_id)
             .map_or_else(|| role_id.to_string(), |r| r.name.clone()),
     };
-    let label = TextProps::styled(
+    let label = TextProps::new(
         requiem_i18n::t!("member-list-group-header", name = name, count = count),
-        TextVariant::TEXT_SM_MEDIUM,
+        16.0_f32,
     )
     .color(ui::TEXT_SUBTLE)
     .line_clamp(1_u32)
@@ -310,6 +317,8 @@ fn nameplate_asset<'a>(member: &'a ListedMember) -> Option<&'a str> {
 fn member_row(
     member: &ListedMember,
     is_owner: bool,
+    first_card: bool,
+    last_card: bool,
     guild_id: Id<GuildMarker>,
     ui: &MemberListState,
     roles: &[Role],
@@ -456,6 +465,12 @@ fn member_row(
             context_menus::user_items(&env, &target)
         });
     });
+    if first_card {
+        row = row.class(cls::ROW_CARD_FIRST);
+    }
+    if last_card {
+        row = row.class(cls::ROW_CARD_LAST);
+    }
     if selected {
         row = row.class(cls::ROW_SELECTED);
     }

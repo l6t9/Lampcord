@@ -42,8 +42,8 @@ use std::rc::Rc;
 
 use requiem_ui::components::{
     ButtonProps, ButtonSize, ButtonVariant, ColorPickerProps, ConfirmModalProps, HeadingProps,
-    HelpMessageProps, ModalProps, ScrollViewProps, TextProps, TooltipProps, div,
-    help_message_warning, icon, modal_search_box, parse_hex_color, scroll_view, scroll_view_with,
+    HelpMessageProps, ModalProps, ScrollViewProps, TextInputProps, TextProps, div,
+    help_message_warning, icon, parse_hex_color, scroll_view, scroll_view_with,
 };
 use requiem_ui::node::Node;
 use requiem_ui::signal::Signal;
@@ -61,21 +61,13 @@ use requiem_core::ui::{
     Fonts, SettingsSubPage, SettingsUiState, TEXT_DEFAULT, TEXT_SECONDARY, TEXT_STRONG,
 };
 use requiem_ui::icons::{
-    ACCESSIBILITY, ANGLE_BRACKETS, APPS, ARROW_SMALL_LEFT, BELL, BOOST_GEM,
-    CHECKMARK_SMALL, CHEVRON_LARGE_RIGHT, CIRCLE_QUESTION, CREDIT_CARD, DOOR_EXIT, DOWNLOAD, GIFT,
-    KEYBOARD, LANGUAGE, LINK, MICROPHONE, NITRO_WHEEL, PAINT_PALETTE, PENCIL, PUZZLE_PIECE, SCREEN,
-    SHIELD_LOCK, SHIELD_USER, SUBSCRIPTION, USER, USER_PLATFORM, X_LARGE, X_SMALL,
+    ACCESSIBILITY, ANGLE_BRACKETS, APPS, ARROW_SMALL_LEFT, BELL, CHEVRON_LARGE_RIGHT,
+    CIRCLE_QUESTION, DOOR_EXIT, DOWNLOAD, KEYBOARD, LANGUAGE, LINK, MAGNIFYING_GLASS, MICROPHONE,
+    PAINT_PALETTE, PENCIL, PUZZLE_PIECE, SCREEN, SHIELD_LOCK, SHIELD_USER, USER,
+    USER_PLATFORM, X_LARGE, X_SMALL,
 };
 
 const SESSIONS_QUERY_KEY: &str = "auth/sessions";
-
-/// Discord's Auto theme glyph: two curved arrows chasing each other.
-const THEME_AUTO_ICON: &str = concat!(
-    "M21 2a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 1 1 0-2h3.93A8 8 0 0 0 6.97 5.78",
-    "a1 1 0 0 1-1.26-1.56A9.98 9.98 0 0 1 20 6V3a1 1 0 0 1 1-1Z",
-    "M3 22a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H5.07a8 8 0 0 0 11.96 2.22",
-    "a1 1 0 1 1 1.26 1.56A9.99 9.99 0 0 1 4 18v3a1 1 0 0 1-1 1Z",
-);
 
 const LOG_OUT_LABEL: &str = requiem_i18n::key!("settings-modal-log-out");
 
@@ -105,19 +97,6 @@ fn nav_sections() -> Vec<(Option<&'static str>, Vec<NavItem>)> {
                 item(requiem_i18n::key!("settings-modal-authorized-apps"), APPS),
                 item(requiem_i18n::key!("settings-modal-connections"), LINK),
                 item(requiem_i18n::key!("settings-modal-notifications"), BELL),
-            ],
-        ),
-        (
-            Some(requiem_i18n::key!("settings-modal-billing")),
-            vec![
-                item(requiem_i18n::key!("settings-modal-nitro"), NITRO_WHEEL),
-                item(requiem_i18n::key!("settings-modal-server-boost"), BOOST_GEM),
-                item(
-                    requiem_i18n::key!("settings-modal-subscriptions"),
-                    SUBSCRIPTION,
-                ),
-                item(requiem_i18n::key!("settings-modal-gift-inventory"), GIFT),
-                item(requiem_i18n::key!("settings-modal-billing"), CREDIT_CARD),
             ],
         ),
         (
@@ -647,8 +626,8 @@ fn divider() -> Node {
 }
 
 fn build_section_group(title: &str, rows: Vec<Node>) -> Node {
-    let heading_node = TextProps::new(title.to_string(), 24.0_f32)
-        .color(TEXT_STRONG)
+    let heading_node = TextProps::new(title.to_string(), 14.0_f32)
+        .color(requiem_ui::colors::brand())
         .build()
         .class(settings_modal::SETTINGS_SECTION_HEADING);
     let heading_divider = div().class(settings_modal::SETTINGS_SECTION_HEADING_DIVIDER);
@@ -1490,6 +1469,8 @@ fn build_accessibility_page(settings_ui: &Signal<SettingsUiState>) -> Node {
 
 thread_local! {
     static APPEARANCE_SOURCE_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
+    static SETTINGS_QUERY: Signal<String> = requiem_ui_signal::signal(String::new());
+    static APPEARANCE_THEME_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
     static APPEARANCE_PALETTE_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
     static APPEARANCE_ICONPACK_OPEN: Signal<bool> = requiem_ui_signal::signal(false);
     static APPEARANCE_SEED: Signal<u32> = requiem_ui_signal::signal(0x1b6e_f3);
@@ -1570,91 +1551,37 @@ fn build_appearance_page(
         })
     } as Rc<dyn Fn(&str)>;
 
-    let theme_cards = [
-        ("auto", requiem_i18n::t!("settings-modal-theme-auto")),
-        ("light", requiem_i18n::t!("settings-modal-theme-light")),
-        ("ash", requiem_i18n::t!("settings-modal-theme-ash")),
-        ("dark", requiem_i18n::t!("settings-modal-theme-dark")),
-        ("onyx", requiem_i18n::t!("settings-modal-theme-onyx")),
-    ]
-    .into_iter()
-    .map(|(value, label)| {
-        let chosen = selected == value;
-        let preview_class = match value {
-            "auto" => settings_modal::SETTINGS_THEME_SWATCH_AUTO,
-            "light" => settings_modal::SETTINGS_THEME_SWATCH_LIGHT,
-            "ash" => settings_modal::SETTINGS_THEME_SWATCH_ASH,
-            "dark" => settings_modal::SETTINGS_THEME_SWATCH_DARK,
-            _ => settings_modal::SETTINGS_THEME_SWATCH_ONYX,
-        };
-        let foreground = if value == "light" {
-            Color::from_rgb(0x2e, 0x33, 0x38)
-        } else {
-            Color::WHITE
-        };
-        let mut classes = vec![
-            settings_modal::SETTINGS_THEME_SWATCH.to_string(),
-            preview_class.to_string(),
-        ];
-        if chosen {
-            classes.push(settings_modal::SETTINGS_THEME_SWATCH_SELECTED.to_string());
-        }
-        let on_pick = {
-            let pick = pick_theme.clone();
-            let value = value.to_string();
-            move || pick(&value)
-        };
-        let preview = div()
-            .class(settings_modal::SETTINGS_THEME_PREVIEW)
-            .children([
-                div().class(settings_modal::SETTINGS_THEME_PREVIEW_SIDEBAR),
-                div()
-                    .class(settings_modal::SETTINGS_THEME_PREVIEW_BODY)
-                    .children([
-                        div().class(settings_modal::SETTINGS_THEME_PREVIEW_LINE),
-                        div().class(settings_modal::SETTINGS_THEME_PREVIEW_LINE_SHORT),
-                    ]),
-            ]);
-        let mut card = ButtonProps::default()
-            .variant(ButtonVariant::Bare)
-            .extra_classes(classes)
-            .on_click(on_pick)
-            .build();
-        if value == "auto" {
-            card = card.child(
-                icon(THEME_AUTO_ICON, foreground).class(settings_modal::SETTINGS_THEME_SWATCH_ICON),
-            );
-        } else {
-            card = card.child(preview);
-        }
-        if chosen {
-            card = card.child(
-                div()
-                    .class(settings_modal::SETTINGS_THEME_SWATCH_CHECK_CIRCLE)
-                    .child(
-                        icon(CHECKMARK_SMALL, Color::WHITE)
-                            .class(settings_modal::SETTINGS_THEME_SWATCH_CHECK),
-                    ),
-            );
-        }
-        TooltipProps::default().text(label.to_string()).build(card)
-    })
-    .collect::<Vec<_>>();
-    // Discord's selection ring uses the brand color; with dynamic color off it
-    // stays the classic blurple instead of following the wallpaper accent.
-    let selection_color = if prefs::dynamic_color() {
-        "var(--brand-500)"
-    } else {
-        "#5865f2"
-    };
-    let swatches = StackProps::horizontal()
-        .align(Align::Center)
-        .gap(8)
-        .full_width(false)
+    // Kotlin parity: Theme mode is a single dropdown row, not a swatch carousel.
+    let theme_open = APPEARANCE_THEME_OPEN.with(|slot| slot.clone());
+    let theme_select = {
+        let open = theme_open.clone();
+        let pick_theme = pick_theme.clone();
+        SelectProps::new(
+            {
+                let open = open.clone();
+                move || open.set(!open.peek())
+            },
+            move |value: String| {
+                open.set(false);
+                pick_theme(&value);
+            },
+        )
+        .options(vec![
+            SelectOption::new("auto", requiem_i18n::t!("settings-modal-theme-auto")),
+            SelectOption::new("light", requiem_i18n::t!("settings-modal-theme-light")),
+            SelectOption::new("ash", requiem_i18n::t!("settings-modal-theme-ash")),
+            SelectOption::new("dark", requiem_i18n::t!("settings-modal-theme-dark")),
+            SelectOption::new("onyx", requiem_i18n::t!("settings-modal-theme-onyx")),
+        ])
+        .selected(selected.to_string())
+        .open(theme_open.get())
         .build()
-        .class(settings_modal::SETTINGS_THEME_SWATCHES)
-        .style(format!("--theme-selection-color: {selection_color}"))
-        .children(theme_cards);
+    };
+    let theme_form = FormItemProps::new(
+        requiem_i18n::t!("settings-modal-theme"),
+        theme_select,
+    )
+    .build();
 
     let computer_sync_switch = Node::reactive({
         let refresh = refresh.clone();
@@ -1719,25 +1646,6 @@ fn build_appearance_page(
                 requiem_i18n::t!("settings-modal-sync-theme-across-devices-description")
                     .to_string(),
             )
-            .build()
-        }
-    });
-
-    let dynamic_switch = Node::reactive({
-        let refresh = refresh.clone();
-        move || {
-            SwitchProps::new(
-                appearance_toggle("dynamic-color", prefs::dynamic_color()),
-                {
-                    let refresh = refresh.clone();
-                    move |on: bool| {
-                        prefs::set_dynamic_color(on);
-                        refresh();
-                    }
-                },
-            )
-            .label(requiem_i18n::t!("settings-modal-dynamic-color").to_string())
-            .description(requiem_i18n::t!("settings-modal-dynamic-color-description").to_string())
             .build()
         }
     });
@@ -1933,10 +1841,9 @@ fn build_appearance_page(
         &requiem_i18n::t!("settings-modal-theme"),
         vec![
             description,
-            swatches,
+            theme_form,
             computer_sync_switch,
             sync_switch,
-            dynamic_switch,
             accent_source,
             palette_style,
             accent_color,
@@ -2598,25 +2505,43 @@ fn build_sidebar(
     category: &str,
     settings_ui: &Signal<SettingsUiState>,
 ) -> Node {
-    let mut nav_children = Vec::new();
-    let sections = nav_sections();
-    let last_index = sections.len().saturating_sub(1);
-    for (index, (label, items)) in sections.into_iter().enumerate() {
-        nav_children.push(build_section(
-            label,
-            &items,
-            index != last_index,
-            category,
-            settings_ui,
-        ));
-    }
-
-    let nav_list = scroll_view_with(ScrollViewProps {
-        top_fade: Some("background-base-lower".into()),
-        ..Default::default()
-    })
-    .class(settings_modal::SETTINGS_NAV_LIST)
-    .children(nav_children);
+    let category_for_nav = category.to_string();
+    let settings_for_nav = settings_ui.clone();
+    let nav_list = Node::reactive(move || {
+        let query = SETTINGS_QUERY.with(|slot| slot.get()).trim().to_lowercase();
+        let sections = nav_sections();
+        let last_index = sections.len().saturating_sub(1);
+        let mut nav_children = Vec::new();
+        for (index, (label, items)) in sections.into_iter().enumerate() {
+            let items: Vec<NavItem> = if query.is_empty() {
+                items
+            } else {
+                items
+                    .into_iter()
+                    .filter(|item| {
+                        requiem_i18n::text(item.key).to_lowercase().contains(&query)
+                            || nav_subtitle(item.key).to_lowercase().contains(&query)
+                    })
+                    .collect()
+            };
+            if items.is_empty() && !query.is_empty() {
+                continue;
+            }
+            nav_children.push(build_section(
+                label,
+                &items,
+                index != last_index,
+                &category_for_nav,
+                &settings_for_nav,
+            ));
+        }
+        scroll_view_with(ScrollViewProps {
+            top_fade: Some("background-base-lower".into()),
+            ..Default::default()
+        })
+        .class(settings_modal::SETTINGS_NAV_LIST)
+        .children(nav_children)
+    });
     let nav_list_wrapper = div()
         .class(settings_modal::SETTINGS_NAV_LIST_WRAPPER)
         .child(nav_list);
@@ -2729,12 +2654,23 @@ fn build_header(
 }
 
 fn build_search() -> Node {
-    div()
-        .class(settings_modal::SETTINGS_SEARCH_WRAP)
-        .child(modal_search_box(
-            &requiem_i18n::t!("settings-modal-search"),
-            TEXT_MUTED,
-        ))
+    let initial = SETTINGS_QUERY.with(|slot| slot.peek());
+    let field = TextInputProps::new()
+        .bare(true)
+        .text(initial)
+        .placeholder(requiem_i18n::t!("settings-modal-search"))
+        .insets((0.0_f32, 12.0_f32))
+        .on_change(move |text: &str| {
+            SETTINGS_QUERY.with(|slot| slot.set(text.to_string()));
+        })
+        .build()
+        .class(settings_modal::SETTINGS_SEARCH_INPUT);
+    div().class(settings_modal::SETTINGS_SEARCH_WRAP).child(
+        div()
+            .class(settings_modal::SETTINGS_SEARCH_FIELD)
+            .child(icon(MAGNIFYING_GLASS, TEXT_STRONG).class(settings_modal::SETTINGS_SEARCH_ICON))
+            .child(field),
+    )
 }
 
 fn build_section(
@@ -2760,8 +2696,14 @@ fn build_section(
         );
     }
 
-    for nav_item in items {
-        children.push(build_nav_item(nav_item, category, settings_ui));
+    for (index, nav_item) in items.iter().enumerate() {
+        children.push(build_nav_item(
+            nav_item,
+            index,
+            items.len(),
+            category,
+            settings_ui,
+        ));
     }
 
     let mut section_classes = vec![settings_modal::SETTINGS_NAV_SECTION.to_string()];
@@ -2771,8 +2713,44 @@ fn build_section(
     div().classes(section_classes).children(children)
 }
 
+/// Short descriptions shown under each settings category, mirroring the Kotlin
+/// desktop navigation pane.
+fn nav_subtitle(key: &str) -> &'static str {
+    if key == ACCOUNT_CATEGORY {
+        "Manage your account details and security"
+    } else if key == super::profile_settings::PROFILES_CATEGORY {
+        "Customize your appearance across servers"
+    } else if key == requiem_i18n::key!("settings-modal-data-privacy") {
+        "Manage who can contact you and what you see"
+    } else if key == requiem_i18n::key!("settings-modal-connections") {
+        "Connect your accounts from other platforms"
+    } else if key == APPEARANCE_CATEGORY {
+        "Theme, colors, and message display"
+    } else if key == ACCESSIBILITY_CATEGORY {
+        "Visual and interactive adjustments"
+    } else if key == LANGUAGE_CATEGORY {
+        "Select your preferred language"
+    } else if key == VOICE_CATEGORY {
+        "Input, output, and camera settings"
+    } else if key == NOTIFICATIONS_CATEGORY {
+        "Choose what you want to be notified about"
+    } else if key == SYSTEM_CATEGORY {
+        "Keyboard shortcuts and advanced behavior"
+    } else if key == PLUGINS_CATEGORY {
+        "Manage installed plugins"
+    } else if key == APP_UPDATES_CATEGORY {
+        "Check for and install updates"
+    } else if key == DEVELOPER_CATEGORY {
+        "Developer tools and diagnostics"
+    } else {
+        ""
+    }
+}
+
 fn build_nav_item(
     nav_item: &NavItem,
+    index: usize,
+    len: usize,
     category: &str,
     settings_ui: &Signal<SettingsUiState>,
 ) -> Node {
@@ -2783,14 +2761,18 @@ fn build_nav_item(
         icon(nav_item.icon_path, text_color).class(settings_modal::SETTINGS_NAV_ITEM_ICON);
     let label_node = TextProps::styled(
         requiem_i18n::text(nav_item.key),
-        TextVariant::TEXT_MD_MEDIUM,
+        if is_active {
+            TextVariant::TEXT_MD_SEMIBOLD
+        } else {
+            TextVariant::TEXT_MD_MEDIUM
+        },
     )
     .color(text_color)
     .build()
     .class(settings_modal::SETTINGS_NAV_ITEM_LABEL);
     let content = StackProps::horizontal()
         .align(Align::Center)
-        .gap(12)
+        .gap(16)
         .full_width(false)
         .build()
         .children([icon_node, label_node]);
@@ -2835,108 +2817,21 @@ fn build_nav_item(
         }
     };
 
+    let radius = requiem_ui::m3e::shapes::connected_style(
+        index,
+        len,
+        requiem_ui::m3e::tokens::CARD_OUTER_CORNER,
+        requiem_ui::m3e::tokens::CARD_INNER_CORNER,
+    );
     let row = ButtonProps::default()
         .variant(ButtonVariant::Bare)
         .extra_classes(row_classes)
         .on_click(on_click)
         .build()
+        .style(radius)
         .children(row_children);
 
-    let item = if is_active && nav_item.key == ACCOUNT_CATEGORY {
-        let settings_ui = settings_ui.clone();
-        let subnav = Node::reactive(move || {
-            let settings_ui = settings_ui.clone();
-            let on_pick: Rc<dyn Fn(usize)> =
-                Rc::new(move |index| jump_account_to(index, || settings_ui.update(|_| {})));
-            build_subnav(ACCOUNT_SUBNAV, active_account_subnav(), Some(on_pick))
-        });
-        StackProps::vertical()
-            .gap(0)
-            .full_width(false)
-            .build()
-            .children([row, subnav])
-    } else if is_active && nav_item.key == ACCESSIBILITY_CATEGORY {
-        let settings_ui = settings_ui.clone();
-        let subnav = Node::reactive(move || {
-            let settings_ui = settings_ui.clone();
-            let on_pick: Rc<dyn Fn(usize)> = Rc::new(move |index| {
-                jump_accessibility_to(index, || settings_ui.update(|_| {}))
-            });
-            build_subnav(
-                ACCESSIBILITY_SUBNAV,
-                active_accessibility_subnav(),
-                Some(on_pick),
-            )
-        });
-        StackProps::vertical()
-            .gap(0)
-            .full_width(false)
-            .build()
-            .children([row, subnav])
-    } else if is_active && nav_item.key == APPEARANCE_CATEGORY {
-        let settings_ui = settings_ui.clone();
-        let subnav = Node::reactive(move || {
-            let settings_ui = settings_ui.clone();
-            let on_pick: Rc<dyn Fn(usize)> =
-                Rc::new(move |index| jump_appearance_to(index, || settings_ui.update(|_| {})));
-            build_subnav(APPEARANCE_SUBNAV, active_appearance_subnav(), Some(on_pick))
-        });
-        StackProps::vertical()
-            .gap(0)
-            .full_width(false)
-            .build()
-            .children([row, subnav])
-    } else if is_active && nav_item.key == SYSTEM_CATEGORY {
-        let settings_ui = settings_ui.clone();
-        let subnav = Node::reactive(move || {
-            let settings_ui = settings_ui.clone();
-            let on_pick: Rc<dyn Fn(usize)> =
-                Rc::new(move |index| jump_system_to(index, || settings_ui.update(|_| {})));
-            build_subnav(SYSTEM_SUBNAV, active_system_subnav(), Some(on_pick))
-        });
-        StackProps::vertical()
-            .gap(0)
-            .full_width(false)
-            .build()
-            .children([row, subnav])
-    } else if is_active && nav_item.key == VOICE_CATEGORY {
-        let settings_ui = settings_ui.clone();
-        let subnav = Node::reactive(move || {
-            let settings_ui = settings_ui.clone();
-            let on_pick: Rc<dyn Fn(usize)> =
-                Rc::new(move |index| voice_settings::jump_to(index, || settings_ui.update(|_| {})));
-            build_subnav(
-                &voice_settings::SUBNAV,
-                voice_settings::active_subnav(),
-                Some(on_pick),
-            )
-        });
-        StackProps::vertical()
-            .gap(0)
-            .full_width(false)
-            .build()
-            .children([row, subnav])
-    } else if is_active && nav_item.key == NOTIFICATIONS_CATEGORY {
-        let settings_ui = settings_ui.clone();
-        let subnav = Node::reactive(move || {
-            let settings_ui = settings_ui.clone();
-            let on_pick: Rc<dyn Fn(usize)> = Rc::new(move |index| {
-                super::notification_settings::jump_to(index, || settings_ui.update(|_| {}))
-            });
-            build_subnav(
-                &super::notification_settings::SUBNAV,
-                super::notification_settings::active_subnav(),
-                Some(on_pick),
-            )
-        });
-        StackProps::vertical()
-            .gap(0)
-            .full_width(false)
-            .build()
-            .children([row, subnav])
-    } else {
-        row
-    };
+    let item = row;
 
     if is_active {
         item.reveal_when_requested(SIDEBAR_REVEAL_KEY, 12.0)

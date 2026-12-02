@@ -128,9 +128,9 @@ impl PaletteStyle {
     }
 }
 
-/// The four Discord base themes. Dynamic color must keep their original
-/// lightness ladder (light > ash > dark > onyx) rather than treating every
-/// non-light theme as the same dark palette.
+/// The four Discord-named theme variants. Dynamic color uses the Material 3
+/// Expressive scheme for each, shifting only the neutral surface tones so Ash
+/// is lighter and Onyx deeper than Dark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiscordTheme {
     Light,
@@ -158,60 +158,6 @@ impl DiscordTheme {
     pub fn is_dark(self) -> bool {
         !matches!(self, Self::Light)
     }
-
-    fn tones(self) -> SurfaceTones {
-        match self {
-            // These are the neutral-palette tones used by the static
-            // .theme-dynamic-* blocks in themes.css.
-            Self::Light => SurfaceTones {
-                base_lowest: 92,
-                base_lower: 94,
-                base_low: 96,
-                surface_high: 98,
-                surface_higher: 100,
-                surface_highest: 100,
-                chat: 98,
-            },
-            Self::Ash => SurfaceTones {
-                base_lowest: 20,
-                base_lower: 25,
-                base_low: 30,
-                surface_high: 35,
-                surface_higher: 40,
-                surface_highest: 45,
-                chat: 35,
-            },
-            Self::Dark => SurfaceTones {
-                base_lowest: 10,
-                base_lower: 15,
-                base_low: 20,
-                surface_high: 25,
-                surface_higher: 30,
-                surface_highest: 35,
-                chat: 22,
-            },
-            Self::Onyx => SurfaceTones {
-                base_lowest: 4,
-                base_lower: 6,
-                base_low: 10,
-                surface_high: 12,
-                surface_higher: 15,
-                surface_highest: 20,
-                chat: 10,
-            },
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-struct SurfaceTones {
-    base_lowest: i32,
-    base_lower: i32,
-    base_low: i32,
-    surface_high: i32,
-    surface_higher: i32,
-    surface_highest: i32,
-    chat: i32,
 }
 
 pub fn parse_hex(hex: &str) -> Option<Argb> {
@@ -224,6 +170,18 @@ pub fn parse_hex(hex: &str) -> Option<Argb> {
 
 fn hex(color: Argb) -> String {
     format!("#{:02x}{:02x}{:02x}", color.red, color.green, color.blue)
+}
+
+fn blend(base: Argb, overlay: Argb, alpha: f32) -> Argb {
+    let mix = |b: u8, o: u8| {
+        ((o as f32 * alpha) + (b as f32 * (1.0 - alpha))).round() as u8
+    };
+    Argb::new(
+        0xff,
+        mix(base.red, overlay.red),
+        mix(base.green, overlay.green),
+        mix(base.blue, overlay.blue),
+    )
 }
 
 fn hex_with_alpha(color: Argb, alpha: u8) -> String {
@@ -459,20 +417,29 @@ fn pywal_wallpaper() -> Option<PathBuf> {
 }
 
 /// Find the active wallpaper without depending on one desktop or distro path.
+static AUTO_WALLPAPER: OnceLock<Option<PathBuf>> = OnceLock::new();
+
 pub fn discover_wallpaper(prefs: &Prefs) -> Option<PathBuf> {
     if let Some(path) = prefs.wallpaper_path.as_deref() {
         if path.is_file() {
             return Some(path.to_path_buf());
         }
     }
-    kiite_wallpaper()
-        .or_else(pywal_wallpaper)
-        .or_else(gsettings_wallpaper)
-        .or_else(kde_wallpaper)
-        .or_else(xfce_wallpaper)
-        .or_else(hyprland_wallpaper)
-        .or_else(sway_wallpaper)
-        .or_else(nitrogen_wallpaper)
+    // Desktop probing shells out to gsettings/KDE/etc. (each with a timeout).
+    // Doing that on every settings rebuild caused multi-second UI stalls, so
+    // resolve the auto-detected wallpaper once per process.
+    AUTO_WALLPAPER
+        .get_or_init(|| {
+            kiite_wallpaper()
+                .or_else(pywal_wallpaper)
+                .or_else(gsettings_wallpaper)
+                .or_else(kde_wallpaper)
+                .or_else(xfce_wallpaper)
+                .or_else(hyprland_wallpaper)
+                .or_else(sway_wallpaper)
+                .or_else(nitrogen_wallpaper)
+        })
+        .clone()
 }
 
 static SEED_CACHE: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
@@ -590,9 +557,30 @@ fn insert_alpha(out: &mut HashMap<String, String>, name: &str, color: Argb, alph
     out.insert(name.to_string(), hex_with_alpha(color, alpha));
 }
 
+static OVERRIDE_CACHE: OnceLock<Mutex<Option<(String, HashMap<String, String>)>>> =
+    OnceLock::new();
+
 /// Material role values translated into the CSS custom properties the UI uses.
 pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, String> {
     let seed = resolve_seed(prefs);
+    let cache_key = format!(
+        "{:?}:{}:{:?}:{}:{:?}:{}",
+        theme,
+        prefs.palette_style.as_deref().unwrap_or(""),
+        prefs.accent_source.as_deref(),
+        prefs.accent_color.as_deref().unwrap_or(""),
+        prefs.contrast,
+        hex(seed)
+    );
+    if let Some(cache) = OVERRIDE_CACHE.get() {
+        if let Ok(cache) = cache.lock() {
+            if let Some((key, overrides)) = cache.as_ref() {
+                if *key == cache_key {
+                    return overrides.clone();
+                }
+            }
+        }
+    }
     let scheme = PaletteStyle::parse(prefs.palette_style.as_deref())
         .scheme(seed, theme.is_dark(), prefs.contrast);
     let mut out = HashMap::new();
@@ -611,30 +599,87 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     // Discord's ping highlight is a warning tint. Dynamic palettes do not have
     // a dedicated warning role, so use the tertiary identity for it.
     let warning = scheme.tertiary_palette.tone(40);
-    let tones = theme.tones();
-    let neutral = |tone: i32| scheme.neutral_palette.tone(tone);
+    // Match the Kotlin frontend's Material 3 Expressive role mapping: the
+    // generated scheme provides the roles, and only the neutral surface ladder
+    // is shifted per Discord-named variant (Ash lighter, Onyx deeper).
+    let surface_shift = match theme {
+        DiscordTheme::Light | DiscordTheme::Dark => 0.0,
+        DiscordTheme::Ash => 7.0,
+        DiscordTheme::Onyx => -3.0,
+    };
+    let shift_color = |color: Argb| -> Argb {
+        if surface_shift == 0.0 {
+            return color;
+        }
+        let mut hct = Hct::new(color);
+        hct.set_tone((hct.get_tone() + surface_shift).clamp(2.0, 100.0));
+        Argb::from(hct)
+    };
 
-    // Surfaces keep the selected theme's original lightness ladder. Each entry
-    // is the neutral-palette tone used by the matching .theme-dynamic-* block.
-    insert_color(&mut out, "background-base-lowest", neutral(tones.base_lowest));
-    insert_color(&mut out, "background-base-lower", neutral(tones.base_lower));
-    insert_color(&mut out, "background-base-low", neutral(tones.base_low));
-    insert_color(&mut out, "background-surface-high", neutral(tones.surface_high));
-    insert_color(&mut out, "background-surface-higher", neutral(tones.surface_higher));
-    insert_color(&mut out, "background-surface-highest", neutral(tones.surface_highest));
-    insert_color(&mut out, "chat-background-default", neutral(tones.chat));
-    insert_color(&mut out, "background-primary", neutral(tones.chat));
-    insert_color(&mut out, "background-secondary", neutral(tones.base_lower));
-    insert_color(&mut out, "background-tertiary", neutral(tones.base_lowest));
-    insert_color(&mut out, "modal-surface", neutral(tones.surface_high));
-    insert_color(&mut out, "call-background-surface-high", neutral(tones.surface_high));
-    insert_color(&mut out, "user-profile-overlay-background", neutral(tones.surface_higher));
-    insert_color(&mut out, "user-profile-toolbar-background", neutral(tones.surface_higher));
+    // Chat = M3 background/surface; side panels = surfaceContainer(Low);
+    // cards/settings = surfaceContainerHigh; rail/status/navbar = background.
+    let background = shift_color(scheme.surface());
+    let container_low = shift_color(scheme.surface_container_low());
+    let container = shift_color(scheme.surface_container());
+    let container_high = shift_color(scheme.surface_container_high());
+    let container_highest = shift_color(scheme.surface_container_highest());
+
+    insert_color(&mut out, "background-base-lowest", background);
+    insert_color(&mut out, "background-base-lower", container);
+    insert_color(&mut out, "background-base-low", container_low);
+    insert_color(&mut out, "background-surface-high", container_high);
+    insert_color(&mut out, "background-surface-higher", container_high);
+    insert_color(&mut out, "background-surface-highest", container_highest);
+    insert_color(&mut out, "chat-background-default", background);
+    insert_color(&mut out, "background-primary", background);
+    insert_color(&mut out, "m3-secondary-container", scheme.secondary_container());
+    insert_color(&mut out, "m3-on-secondary-container", scheme.on_secondary_container());
+    insert_color(&mut out, "m3-secondary", scheme.secondary());
+    insert_color(&mut out, "m3-on-secondary", scheme.on_secondary());
+    insert_color(&mut out, "m3-error-container", scheme.error_container());
+    insert_color(&mut out, "m3-on-error-container", scheme.on_error_container());
+    // M3E state layers: onSurface at 8% (hover) and 10% (pressed) over the role.
+    let on_surface_layer = scheme.on_surface();
+    let secondary_container = scheme.secondary_container();
+    let secondary = scheme.secondary();
+    let error_container = scheme.error_container();
     insert_color(
         &mut out,
-        "user-profile-note-background-focus",
-        neutral(if theme.is_dark() { 0 } else { 95 }),
+        "m3-secondary-container-hover",
+        blend(secondary_container, on_surface_layer, 0.08),
     );
+    insert_color(
+        &mut out,
+        "m3-secondary-container-pressed",
+        blend(secondary_container, on_surface_layer, 0.10),
+    );
+    insert_color(
+        &mut out,
+        "m3-secondary-hover",
+        blend(secondary, on_surface_layer, 0.08),
+    );
+    insert_color(
+        &mut out,
+        "m3-secondary-pressed",
+        blend(secondary, on_surface_layer, 0.10),
+    );
+    insert_color(
+        &mut out,
+        "m3-error-container-hover",
+        blend(error_container, on_surface_layer, 0.08),
+    );
+    insert_color(
+        &mut out,
+        "m3-error-container-pressed",
+        blend(error_container, on_surface_layer, 0.10),
+    );
+    insert_color(&mut out, "background-secondary", container);
+    insert_color(&mut out, "background-tertiary", background);
+    insert_color(&mut out, "modal-surface", container_low);
+    insert_color(&mut out, "call-background-surface-high", container_high);
+    insert_color(&mut out, "user-profile-overlay-background", container_high);
+    insert_color(&mut out, "user-profile-toolbar-background", container_high);
+    insert_color(&mut out, "user-profile-note-background-focus", container_highest);
 
     // Brand-filled controls and the translucent hover/selected tints.
     insert_color(&mut out, "background-brand", brand);
@@ -727,6 +772,12 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_color(&mut out, "badge-notification-background", error);
     insert_color(&mut out, "background-feedback-notification", error);
 
+    if let Ok(mut cache) = OVERRIDE_CACHE
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+    {
+        *cache = Some((cache_key, out.clone()));
+    }
     out
 }
 

@@ -6,6 +6,13 @@ enum class ThemeMode {
     AUTO,
 }
 
+enum class DiscordThemeVariant {
+    LIGHT,
+    ASH,
+    DARK,
+    ONYX,
+}
+
 enum class ThemePaletteStyle {
     TONAL_SPOT,
     VIBRANT,
@@ -15,7 +22,20 @@ enum class ThemePaletteStyle {
     CONTENT,
     MONOCHROME,
     NEUTRAL,
-    REQUIEM_EXPRESSIVE,
+}
+
+enum class IconPack {
+    MATERIAL,
+    DISCORD,
+    SOLAR,
+    SOLAR_DUOTONE,
+    SOLAR_BROKEN,
+    ICONSAX,
+    ICONSAX_BULK,
+    PLUMPY,
+    MATERIAL_TWO_TONE,
+    MD3_LEGACY,
+    MD3_ROUNDED,
 }
 
 enum class FontOption {
@@ -43,10 +63,6 @@ enum class StickerAnimation {
     NEVER,
 }
 
-enum class PanelAnimation {
-    MINIMAL,
-    EXPRESSIVE
-}
 
 enum class PanelType {
     OVERLAPPING

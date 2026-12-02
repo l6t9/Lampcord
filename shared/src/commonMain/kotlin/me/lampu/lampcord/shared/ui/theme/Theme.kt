@@ -7,6 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.PaletteStyle
 import com.materialkolor.ktx.animateColorScheme
+import com.materialkolor.ktx.toColor
+import com.materialkolor.ktx.toHct
+import com.materialkolor.toColorScheme
 import me.lampu.lampcord.shared.settings.ThemePaletteStyle
 import me.lampu.lampcord.shared.settings.FontOption
 import me.lampu.lampcord.shared.settings.Settings
@@ -22,6 +25,7 @@ fun LampcordTheme(
     useDynamicColor: Boolean = true,
     paletteStyle: ThemePaletteStyle = Settings.shared.themePaletteStyle,
     useMaterialYou: Boolean = Settings.shared.materialYou,
+    themeVariant: me.lampu.lampcord.shared.settings.DiscordThemeVariant = Settings.shared.discordThemeVariant,
     appFont: FontOption = Settings.shared.appFont,
     fontScale: Float = Settings.shared.fontScale,
     customFontPath: String = Settings.shared.customFontPath,
@@ -29,20 +33,18 @@ fun LampcordTheme(
     content: @Composable () -> Unit
 ) {
     val dynamicSeed = rememberDynamicSeedColor()
-    val isRequiemExpressive = paletteStyle == ThemePaletteStyle.REQUIEM_EXPRESSIVE
-    val finalSeedColor = remember(seedColor, dynamicSeed, useMaterialYou, isRequiemExpressive) {
+    val finalSeedColor = remember(seedColor, dynamicSeed, useMaterialYou) {
         when {
-            isRequiemExpressive -> RequiemColors.Brand
             useMaterialYou && dynamicSeed != null -> dynamicSeed
-            else -> seedColor ?: dynamicSeed ?: ColorLightPrimary
+            seedColor != null -> seedColor
+            else -> RequiemColors.Brand
         }
     }
 
-    val materialPaletteStyle = when(paletteStyle) {
+    val materialPaletteStyle = when (paletteStyle) {
         ThemePaletteStyle.TONAL_SPOT -> PaletteStyle.TonalSpot
         ThemePaletteStyle.VIBRANT -> PaletteStyle.Vibrant
-        ThemePaletteStyle.EXPRESSIVE,
-        ThemePaletteStyle.REQUIEM_EXPRESSIVE -> PaletteStyle.Expressive
+        ThemePaletteStyle.EXPRESSIVE -> PaletteStyle.Expressive
         ThemePaletteStyle.RAINBOW -> PaletteStyle.Rainbow
         ThemePaletteStyle.FRUIT_SALAD -> PaletteStyle.FruitSalad
         ThemePaletteStyle.CONTENT -> PaletteStyle.Content
@@ -54,20 +56,18 @@ fun LampcordTheme(
         seedColor = finalSeedColor,
         isDark = useDarkTheme,
         paletteStyle = materialPaletteStyle,
-        useMaterialYou = useMaterialYou && useDynamicColor && !isRequiemExpressive
+        useMaterialYou = useMaterialYou
     )
 
-    val requiemScheme = if (isRequiemExpressive) {
-        baseColorScheme.requiemExpressive(useDarkTheme)
-    } else {
-        baseColorScheme
+    val variantScheme = remember(baseColorScheme, themeVariant) {
+        baseColorScheme.themeVariant(themeVariant)
     }
 
-    val colorScheme = remember(requiemScheme, pureBlack, useDarkTheme, themeStore.activeThemes, Settings.shared.transparencyMode) {
+    val colorScheme = remember(variantScheme, pureBlack, useDarkTheme, themeStore.activeThemes, Settings.shared.transparencyMode) {
         var scheme = if (useDarkTheme && pureBlack) {
-            requiemScheme.pureBlack()
+            variantScheme.pureBlack()
         } else {
-            requiemScheme
+            variantScheme
         }
 
         if (themeStore.activeThemes.isNotEmpty()) {
@@ -159,77 +159,43 @@ fun ColorScheme.pureBlack() = copy(
     surfaceVariant = Color.Black,
 )
 
-/** Material 3 Expressive colors mapped onto Requiem's desktop token palette. */
-private fun ColorScheme.requiemExpressive(isDark: Boolean): ColorScheme = if (isDark) {
-    copy(
-        primary = RequiemColors.Brand,
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFF3138A0),
-        onPrimaryContainer = Color(0xFFE0E1FF),
-        secondary = RequiemColors.TextMuted,
-        onSecondary = RequiemColors.BackgroundLowest,
-        secondaryContainer = RequiemColors.SurfaceHighest,
-        onSecondaryContainer = RequiemColors.TextDefault,
-        tertiary = Color(0xFFC8A2C8),
-        onTertiary = Color(0xFF33203A),
-        tertiaryContainer = Color(0xFF4A3650),
-        onTertiaryContainer = Color(0xFFE7D3E7),
-        error = RequiemColors.Red,
-        onError = Color.White,
-        errorContainer = Color(0xFF5C1F20),
-        onErrorContainer = Color(0xFFFFDAD6),
-        background = RequiemColors.BackgroundLowest,
-        onBackground = RequiemColors.TextDefault,
-        surface = RequiemColors.BackgroundLower,
-        onSurface = RequiemColors.TextDefault,
-        surfaceVariant = RequiemColors.BackgroundLow,
-        onSurfaceVariant = RequiemColors.ChannelDefault,
-        surfaceContainerLowest = RequiemColors.BackgroundLowest,
-        surfaceContainerLow = RequiemColors.BackgroundLower,
-        surfaceContainer = RequiemColors.ChatBackground,
-        surfaceContainerHigh = RequiemColors.SurfaceHigh,
-        surfaceContainerHighest = RequiemColors.SurfaceHighest,
-        outline = RequiemColors.InteractiveMuted,
-        outlineVariant = RequiemColors.BorderSubtle,
-        scrim = Color.Black,
-        inverseSurface = Color(0xFFE4E1E6),
-        inverseOnSurface = RequiemColors.BackgroundLowest,
-        inversePrimary = Color(0xFFBEC2FF),
-    )
-} else {
-    copy(
-        primary = RequiemColors.Brand,
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFFE0E1FF),
-        onPrimaryContainer = Color(0xFF000569),
-        secondary = Color(0xFF5C5D72),
-        onSecondary = Color.White,
-        secondaryContainer = Color(0xFFE1E0F9),
-        onSecondaryContainer = Color(0xFF191A2C),
-        tertiary = Color(0xFF78536B),
-        onTertiary = Color.White,
-        tertiaryContainer = Color(0xFFFFD7EE),
-        onTertiaryContainer = Color(0xFF2E1126),
-        error = Color(0xFFBA1A1A),
-        onError = Color.White,
-        errorContainer = Color(0xFFFFDAD6),
-        onErrorContainer = Color(0xFF410002),
-        background = Color(0xFFFFFBFF),
-        onBackground = Color(0xFF1B1B1F),
-        surface = Color(0xFFFFFBFF),
-        onSurface = Color(0xFF1B1B1F),
-        surfaceVariant = Color(0xFFE3E1EC),
-        onSurfaceVariant = Color(0xFF46464F),
-        surfaceContainerLowest = Color.White,
-        surfaceContainerLow = Color(0xFFF7F2FA),
-        surfaceContainer = Color(0xFFF3EDF7),
-        surfaceContainerHigh = Color(0xFFECE6F0),
-        surfaceContainerHighest = Color(0xFFE6E0E9),
-        outline = Color(0xFF777680),
-        outlineVariant = Color(0xFFC7C5D0),
-        scrim = Color.Black,
-        inverseSurface = Color(0xFF303034),
-        inverseOnSurface = Color(0xFFF3F0F4),
-        inversePrimary = Color(0xFFBEC2FF),
+/**
+ * Theme variants are the same actual Material 3 Expressive scheme with only
+ * their neutral surface tones shifted: Light and Dark are the generated light
+ * and dark schemes as-is, Ash lifts the dark surface ladder, Onyx deepens it.
+ * No Discord/Requiem surface tokens are blended in, so every role keeps its
+ * Material meaning (background = chat, surfaceContainer = header/input, ...).
+ */
+private fun ColorScheme.themeVariant(
+    variant: me.lampu.lampcord.shared.settings.DiscordThemeVariant,
+): ColorScheme = when (variant) {
+    me.lampu.lampcord.shared.settings.DiscordThemeVariant.LIGHT -> this
+    me.lampu.lampcord.shared.settings.DiscordThemeVariant.DARK -> this
+    // Ash: a lighter dark surface ladder.
+    me.lampu.lampcord.shared.settings.DiscordThemeVariant.ASH -> shiftSurfaceTones(7.0)
+    // Onyx: a deeper dark ladder, still a real M3 scheme (never flat black).
+    me.lampu.lampcord.shared.settings.DiscordThemeVariant.ONYX -> shiftSurfaceTones(-3.0)
+}
+
+/** Shifts the neutral surface roles by [delta] HCT tones, keeping hue/chroma. */
+private fun ColorScheme.shiftSurfaceTones(delta: Double): ColorScheme {
+    fun shift(c: Color): Color {
+        val hct = c.toHct()
+        // Keep the darkest ladder a real Material tone (never pure black) and
+        // preserve the order: rail/status stay one tone below the chat.
+        return hct.withTone((hct.tone + delta).coerceIn(2.0, 100.0)).toColor()
+    }
+    return copy(
+        background = shift(background),
+        surface = shift(surface),
+        surfaceVariant = shift(surfaceVariant),
+        surfaceContainerLowest = shift(surfaceContainerLowest),
+        surfaceContainerLow = shift(surfaceContainerLow),
+        surfaceContainer = shift(surfaceContainer),
+        surfaceContainerHigh = shift(surfaceContainerHigh),
+        surfaceContainerHighest = shift(surfaceContainerHighest),
+        surfaceDim = shift(surfaceDim),
+        surfaceBright = shift(surfaceBright),
+        inverseSurface = shift(inverseSurface),
     )
 }
