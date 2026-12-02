@@ -77,7 +77,7 @@ class MessageApi(private val rest: RestClient) {
         if (bypass) {
             files.forEach { (name, bytes) ->
                 if (bytes.size > 10 * 1024 * 1024) {
-                    val url = uploadToCatbox(name, bytes)
+                    val url = uploadFile(name, bytes)
                     if (url != null) {
                         finalContent += (if (finalContent.isNotEmpty()) "\n" else "") + url
                     } else {
@@ -157,7 +157,16 @@ class MessageApi(private val rest: RestClient) {
         }
     }
 
-    suspend fun uploadToCatbox(name: String, bytes: ByteArray): String? {
+    suspend fun uploadFile(name: String, bytes: ByteArray): String? {
+        val catboxEnabled = me.lampu.lampcord.shared.settings.Settings.shared.catboxUploadEnabled
+        val litterboxEnabled = me.lampu.lampcord.shared.settings.Settings.shared.litterboxUploadEnabled
+        if (catboxEnabled) uploadToCatbox(name, bytes)?.let { return it }
+        if (litterboxEnabled) uploadToLitterbox(name, bytes)?.let { return it }
+        if (!catboxEnabled && !litterboxEnabled) Logging.w("Upload", "No upload providers enabled")
+        return null
+    }
+
+    private suspend fun uploadToCatbox(name: String, bytes: ByteArray): String? {
         return try {
             val response = rest.httpClient.post("https://catbox.moe/user/api.php") {
                 setBody(MultiPartFormDataContent(
@@ -173,6 +182,27 @@ class MessageApi(private val rest: RestClient) {
             if (text.startsWith("https://")) text.trim() else null
         } catch (e: Exception) {
             Logging.e("Upload", "Catbox upload failed: ${e.message}")
+            null
+        }
+    }
+
+    private suspend fun uploadToLitterbox(name: String, bytes: ByteArray): String? {
+        return try {
+            val response = rest.httpClient.post("https://litterbox.catbox.moe/resources/internals/api.php") {
+                setBody(MultiPartFormDataContent(
+                    formData {
+                        append("reqtype", "fileupload")
+                        append("time", "72h")
+                        append("fileToUpload", name, getContentTypeForFile(name), bytes.size.toLong()) {
+                            write(bytes, 0, bytes.size)
+                        }
+                    }
+                ))
+            }
+            val text = response.bodyAsText()
+            if (text.startsWith("https://")) text.trim() else null
+        } catch (e: Exception) {
+            Logging.e("Upload", "Litterbox upload failed: ${e.message}")
             null
         }
     }

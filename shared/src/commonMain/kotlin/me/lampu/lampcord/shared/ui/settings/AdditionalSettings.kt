@@ -88,6 +88,18 @@ fun AdditionalSettingsContent(
                     description = "Pin channels from any server to a Favorites list at the top of the rail. Free for everyone.",
                     checked = Settings.shared.favoritesServerEnabled,
                     onCheckedChange = { Settings.shared.favoritesServerEnabled = it }
+                ),
+                switchSettingsItem(
+                    title = "Catbox uploads",
+                    description = "Upload oversized attachments to catbox.moe.",
+                    checked = Settings.shared.catboxUploadEnabled,
+                    onCheckedChange = { Settings.shared.catboxUploadEnabled = it }
+                ),
+                switchSettingsItem(
+                    title = "Litterbox uploads",
+                    description = "Upload oversized attachments to litterbox.catbox.moe as a temporary fallback.",
+                    checked = Settings.shared.litterboxUploadEnabled,
+                    onCheckedChange = { Settings.shared.litterboxUploadEnabled = it }
                 )
             )
         )

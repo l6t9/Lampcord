@@ -72,6 +72,8 @@ class Settings(private val settings: KmpSettings) {
     var chatboxShowAvatar by preferenceBoolean("chatbox_show_avatar", false)
 
     var favoritesServerEnabled by preferenceBoolean("favorites_server_enabled", false)
+    var catboxUploadEnabled by preferenceBoolean("catbox_upload_enabled", true)
+    var litterboxUploadEnabled by preferenceBoolean("litterbox_upload_enabled", true)
     var favoriteChannelsJson by preference("favorite_channels_v1", "[]")
     var freeNitroEmojis by preferenceBoolean("free_nitro_emojis", false)
     var realmojis by preferenceBoolean("realmojis", false)

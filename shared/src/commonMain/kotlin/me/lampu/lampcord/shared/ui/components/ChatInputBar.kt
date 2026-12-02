@@ -697,11 +697,21 @@ fun ChatInputBar(
                                                 Text(name, modifier = Modifier.align(Alignment.Center).padding(4.dp), style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             }
 
-                                            IconButton(
-                                                onClick = { messageStore.pendingFiles.removeAt(index) },
-                                                modifier = Modifier.align(Alignment.TopEnd).size(24.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape)
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .padding(4.dp)
+                                                    .size(28.dp)
+                                                    .clickableCursor { messageStore.pendingFiles.removeAt(index) },
+                                                contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(Icons.Filled.Close(), null, modifier = Modifier.size(16.dp), tint = Color.White)
+                                                ContainedLoadingIndicator(modifier = Modifier.size(28.dp))
+                                                Icon(
+                                                    Icons.Filled.Close(),
+                                                    contentDescription = "Remove",
+                                                    modifier = Modifier.size(14.dp),
+                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                                )
                                             }
                                         }
                                     }
