@@ -631,7 +631,7 @@ fun MessageItem(
                             val namePosition = remember { floatArrayOf(0f, 0f) }
                             UsernameView(
                                 name = cMember?.nick ?: cAuthor.global_name ?: cAuthor.username ?: "Unknown User",
-                                style = cMember?.display_name_styles ?: cAuthor.display_name_styles,
+                                style = if (Settings.shared.showDisplayNameStyles) cMember?.display_name_styles ?: cAuthor.display_name_styles else null,
                                 baseStyle = if (useBubbles) MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                 else MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.SemiBold,
@@ -823,7 +823,7 @@ fun MessageItem(
                                         size = 16.dp,
                                         guildId = guildId,
                                         memberAvatar = cMember?.avatar,
-                                        decorationData = cMember?.avatar_decoration_data,
+                                        decorationData = if (Settings.shared.showAvatarDecorations) cMember?.avatar_decoration_data else null,
                                         modifier = Modifier.pointerClickable(enabled = !isPreview) { profileStore.showProfile(cAuthor.id, guildId, avatarPosition) },
                                         isHovered = isHovered
                                     )
@@ -849,7 +849,7 @@ fun MessageItem(
                                         ) {
                                             UsernameView(
                                                 name = cMember?.nick ?: cAuthor.global_name ?: cAuthor.username ?: "Unknown User",
-                                                style = cMember?.display_name_styles ?: cAuthor.display_name_styles,
+                                                style = if (Settings.shared.showDisplayNameStyles) cMember?.display_name_styles ?: cAuthor.display_name_styles else null,
                                                 baseStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                                 color = displayColor,
                                                 roleGradient = roleGradient,
@@ -976,7 +976,7 @@ fun MessageItem(
                                         size = 40.dp,
                                         guildId = guildId,
                                         memberAvatar = cMember?.avatar,
-                                        decorationData = cMember?.avatar_decoration_data,
+                                        decorationData = if (Settings.shared.showAvatarDecorations) cMember?.avatar_decoration_data else null,
                                         modifier = Modifier.pointerClickable { profileStore.showProfile(cAuthor.id, guildId, avatarPosition) },
                                         isHovered = isHovered
                                     )
@@ -1021,7 +1021,7 @@ fun MessageItem(
                                         size = 40.dp,
                                         guildId = guildId,
                                         memberAvatar = cMember?.avatar,
-                                        decorationData = cMember?.avatar_decoration_data,
+                                        decorationData = if (Settings.shared.showAvatarDecorations) cMember?.avatar_decoration_data else null,
                                         modifier = Modifier.pointerClickable { profileStore.showProfile(cAuthor.id, guildId, avatarPosition) },
                                         isHovered = isHovered
                                     )

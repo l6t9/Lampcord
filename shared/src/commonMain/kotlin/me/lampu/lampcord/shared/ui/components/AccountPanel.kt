@@ -153,7 +153,7 @@ fun AccountPanel(
         color = MaterialTheme.colorScheme.surfaceContainerHighest
     ) {
         val member = navigationStore.selectedGuild?.let { userStore.getMember(it.id, user.id) }
-        val nameplate = member?.collectibles?.nameplate ?: user.collectibles?.nameplate
+        val nameplate = if (Settings.shared.showNameplates) member?.collectibles?.nameplate ?: user.collectibles?.nameplate else null
         var isHovered by remember { mutableStateOf(false) }
 
         Box(
@@ -225,7 +225,7 @@ fun AccountPanel(
                     Box(modifier = Modifier.size(40.dp)) {
                         AvatarWithDecoration(
                             avatarUrl = avatarUrl,
-                            decorationData = member?.avatar_decoration_data ?: user.avatar_decoration_data ?: member?.collectibles?.avatar_decoration ?: user.collectibles?.avatar_decoration,
+                            decorationData = if (Settings.shared.showAvatarDecorations) member?.avatar_decoration_data ?: user.avatar_decoration_data ?: member?.collectibles?.avatar_decoration ?: user.collectibles?.avatar_decoration else null,
                             size = 40.dp,
                             status = status,
                             forceAnimate = true
@@ -257,7 +257,7 @@ fun AccountPanel(
                     Column(modifier = Modifier.weight(1f)) {
                         UsernameView(
                             name = member?.nick ?: user.global_name ?: user.username ?: "Unknown",
-                            style = member?.display_name_styles ?: user.display_name_styles,
+                            style = if (Settings.shared.showDisplayNameStyles) member?.display_name_styles ?: user.display_name_styles else null,
                             baseStyle = MaterialTheme.typography.titleSmall,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                             color = if (roleColor != Color.Unspecified) roleColor else MaterialTheme.colorScheme.onSurface,

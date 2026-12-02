@@ -1,5 +1,6 @@
 package me.lampu.lampcord.shared.ui.components
 
+import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.state.MemberListStore
 
 import me.lampu.lampcord.shared.generated.resources.Res
@@ -777,7 +778,7 @@ fun ChatInputBar(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     AvatarWithDecoration(
                                         avatarUrl = CdnUrls.getUserAvatarUrl(currentUser!!.id, currentUser!!.avatar, 128),
-                                        decorationData = currentUser!!.avatar_decoration_data,
+                                        decorationData = if (Settings.shared.showAvatarDecorations) currentUser!!.avatar_decoration_data else null,
                                         size = buttonSize,
                                         status = null,
                                         modifier = Modifier

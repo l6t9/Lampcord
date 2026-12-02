@@ -86,5 +86,41 @@ fun AccessibilitySettingsContent(settingsStore: SettingsStore = koinInject()) {
                 )
             )
         )
+
+        Material3SettingsGroup(
+            title = "Shop items",
+            items = listOf(
+                switchSettingsItem(
+                    title = "Avatar decorations",
+                    description = "Show avatar decorations on profiles and messages",
+                    checked = settingsStore.showAvatarDecorations,
+                    onCheckedChange = { settingsStore.showAvatarDecorations = it }
+                ),
+                switchSettingsItem(
+                    title = "Profile effects",
+                    description = "Show animated profile effects",
+                    checked = settingsStore.showProfileEffects,
+                    onCheckedChange = { settingsStore.showProfileEffects = it }
+                ),
+                switchSettingsItem(
+                    title = "Profile frames",
+                    description = "Show profile frames and banners",
+                    checked = settingsStore.showProfileFrames,
+                    onCheckedChange = { settingsStore.showProfileFrames = it }
+                ),
+                switchSettingsItem(
+                    title = "Nameplates",
+                    description = "Show nameplates in member and DM lists",
+                    checked = settingsStore.showNameplates,
+                    onCheckedChange = { settingsStore.showNameplates = it }
+                ),
+                switchSettingsItem(
+                    title = "Display name styles",
+                    description = "Show custom display name styles",
+                    checked = settingsStore.showDisplayNameStyles,
+                    onCheckedChange = { settingsStore.showDisplayNameStyles = it }
+                )
+            )
+        )
     }
 }

@@ -1,5 +1,6 @@
 package me.lampu.lampcord.shared.ui.components
 
+import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.generated.resources.Res
 import me.lampu.lampcord.shared.generated.resources.form_label_muted
 import me.lampu.lampcord.shared.generated.resources.go_live_tile_screen
@@ -484,7 +485,7 @@ private fun ParticipantAvatar(userStore: UserStore, guildId: String?, userId: St
     Box(Modifier.size(size)) {
         AvatarWithDecoration(
             avatarUrl = user?.avatar?.let { CdnUrls.getUserAvatarUrl(userId, it, 160) },
-            decorationData = member?.avatar_decoration_data ?: user?.avatar_decoration_data,
+            decorationData = if (Settings.shared.showAvatarDecorations) member?.avatar_decoration_data ?: user?.avatar_decoration_data else null,
             size = size
         )
     }

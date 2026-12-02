@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import me.lampu.lampcord.shared.model.ProfileCollectibles
+import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.model.UserProfile
 import me.lampu.lampcord.shared.state.ClientProfileStore
 import me.lampu.lampcord.shared.state.GuildStore
@@ -207,7 +208,7 @@ fun FullProfileDialog(
                             }
                         }
 
-                        frameProduct?.let { product ->
+                        if (Settings.shared.showProfileFrames) frameProduct?.let { product ->
                             ProfileFrameOverlay(
                                 product = product,
                                 modifier = Modifier.matchParentSize(),

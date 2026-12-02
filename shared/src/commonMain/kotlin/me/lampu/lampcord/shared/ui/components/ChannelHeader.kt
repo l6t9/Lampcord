@@ -1,5 +1,6 @@
 package me.lampu.lampcord.shared.ui.components
 
+import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.api.CdnUrls
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -167,7 +168,7 @@ fun ChannelHeader(
                                 Box(modifier = Modifier.size(32.dp)) {
                                     AvatarWithDecoration(
                                         avatarUrl = recipient.avatar?.let { CdnUrls.getUserAvatarUrl(recipient.id, it, 64) },
-                                        decorationData = recipient.avatar_decoration_data,
+                                        decorationData = if (Settings.shared.showAvatarDecorations) recipient.avatar_decoration_data else null,
                                         size = 32.dp,
                                         modifier = Modifier.fillMaxSize(),
                                         status = presenceStore.getUserStatus(
@@ -285,7 +286,7 @@ fun ChannelHeader(
                             Box(modifier = Modifier.size(28.dp)) {
                                 AvatarWithDecoration(
                                     avatarUrl = recipient.avatar?.let { CdnUrls.getUserAvatarUrl(recipient.id, recipient.avatar, 96) },
-                                    decorationData = recipient.avatar_decoration_data,
+                                    decorationData = if (Settings.shared.showAvatarDecorations) recipient.avatar_decoration_data else null,
                                     size = 28.dp,
                                     status = presenceStore.getUserStatus(
                                         recipient.id,

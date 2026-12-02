@@ -152,9 +152,11 @@ fun ProfileHeader(
             ) {
                 AvatarWithDecoration(
                     avatarUrl = avatarUrl,
-                    decorationData = profile.guild_member?.avatar_decoration_data
-                        ?: user.avatar_decoration_data
-                        ?: user.collectibles?.avatar_decoration,
+                    decorationData = if (Settings.shared.showAvatarDecorations) {
+                        profile.guild_member?.avatar_decoration_data
+                            ?: user.avatar_decoration_data
+                            ?: user.collectibles?.avatar_decoration
+                    } else null,
                     size = 82.dp * avatarScale,
                     status = status,
                     isHovered = animateDecorations
@@ -248,7 +250,7 @@ fun ProfileHeader(
         ) {
             UsernameView(
                 name = profile.guild_member?.nick ?: user.global_name ?: user.username ?: "Unknown User",
-                style = profile.guild_member?.display_name_styles ?: user.display_name_styles,
+                style = if (Settings.shared.showDisplayNameStyles) profile.guild_member?.display_name_styles ?: user.display_name_styles else null,
                 baseStyle = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = profileTextColor,

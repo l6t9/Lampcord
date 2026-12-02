@@ -47,8 +47,9 @@ fun UserAvatar(
     AvatarWithDecoration(
         avatarUrl = avatarUrl,
         fallbackAvatarUrl = fallbackUrl,
-        decorationData = decorationData ?: user?.avatar_decoration_data
-            ?: user?.collectibles?.avatar_decoration,
+        decorationData = decorationData ?: if (me.lampu.lampcord.shared.settings.Settings.shared.showAvatarDecorations) {
+            user?.avatar_decoration_data ?: user?.collectibles?.avatar_decoration
+        } else null,
         size = size,
         modifier = modifier,
         isHovered = isHovered,

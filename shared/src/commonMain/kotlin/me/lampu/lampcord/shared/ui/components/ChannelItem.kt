@@ -592,7 +592,7 @@ fun VoiceParticipantSidebarItem(
         val u = currentUser
         AvatarWithDecoration(
             avatarUrl = avatarUrl,
-            decorationData = member?.avatar_decoration_data ?: user?.avatar_decoration_data,
+            decorationData = if (Settings.shared.showAvatarDecorations) member?.avatar_decoration_data ?: user?.avatar_decoration_data else null,
             size = 18.dp,
             status = presenceStore.getUserStatus(state.user_id, u?.id, settingsStore.userSettings?.status)
         )

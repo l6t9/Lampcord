@@ -1,5 +1,6 @@
 package me.lampu.lampcord.shared.ui.components
 
+import me.lampu.lampcord.shared.settings.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -139,7 +140,7 @@ fun DMItem(
         items
     }
     
-    val nameplate = recipient?.collectibles?.nameplate
+    val nameplate = if (Settings.shared.showNameplates) recipient?.collectibles?.nameplate else null
 
     val itemHeight = when (settingsStore.messageSpacingMode) {
         me.lampu.lampcord.shared.settings.MessageSpacingMode.COMPACT -> 44.dp
@@ -248,7 +249,7 @@ fun DMItem(
                         } else {
                             AvatarWithDecoration(
                                 avatarUrl = avatarUrl,
-                                decorationData = recipient?.avatar_decoration_data ?: recipient?.collectibles?.avatar_decoration,
+                                decorationData = if (Settings.shared.showAvatarDecorations) recipient?.avatar_decoration_data ?: recipient?.collectibles?.avatar_decoration else null,
                                 size = 32.dp,
                                 status = status,
                                 isHovered = isHovered
@@ -259,7 +260,7 @@ fun DMItem(
                     val showUnread = unread && !isSelected
                     UsernameView(
                         name = name,
-                        style = if (!isGroupDm) recipient?.display_name_styles else null,
+                        style = if (!isGroupDm && Settings.shared.showDisplayNameStyles) recipient?.display_name_styles else null,
                         baseStyle = if (showUnread) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                         else MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                         color = nameColor,

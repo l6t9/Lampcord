@@ -1,5 +1,6 @@
 package me.lampu.lampcord.shared.ui.components.members
 
+import me.lampu.lampcord.shared.settings.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -159,7 +160,7 @@ fun MemberItem(
 
     val isOffline = !isStatusVisible && !isListening
 
-    val nameplate = member.collectibles?.nameplate ?: displayUser.collectibles?.nameplate
+    val nameplate = if (Settings.shared.showNameplates) member.collectibles?.nameplate ?: displayUser.collectibles?.nameplate else null
 
     val hoverModifier = if (env.isTouch) Modifier else Modifier.pointerInput(Unit) {
         awaitPointerEventScope {
@@ -224,7 +225,7 @@ fun MemberItem(
                     Box(modifier = Modifier.size(32.dp)) {
                         AvatarWithDecoration(
                             avatarUrl = avatarUrl,
-                            decorationData = member.avatar_decoration_data ?: displayUser.avatar_decoration_data,
+                            decorationData = if (Settings.shared.showAvatarDecorations) member.avatar_decoration_data ?: displayUser.avatar_decoration_data else null,
                             size = 32.dp,
                             status = presenceStore.getUserStatus(userId, presence, env.currentUserId, env.currentUserStatus),
                             animated = env.animate
@@ -238,7 +239,7 @@ fun MemberItem(
                         ) {
                             UsernameView(
                                 name = member.nick ?: displayUser.global_name ?: displayUser.username ?: "Unknown User",
-                                style = member.display_name_styles ?: displayUser.display_name_styles,
+                                style = if (Settings.shared.showDisplayNameStyles) member.display_name_styles ?: displayUser.display_name_styles else null,
                                 baseStyle = MaterialTheme.typography.bodyLarge.copy(
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold

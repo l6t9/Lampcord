@@ -468,7 +468,7 @@ fun ProfileCard(
             }
         }
 
-        if (showFrameOverlay && effectProduct != null) {
+        if (showFrameOverlay && effectProduct != null && Settings.shared.showProfileEffects) {
             ProfileEffectOverlay(
                 product = effectProduct,
                 modifier = Modifier.matchParentSize(),
@@ -476,7 +476,7 @@ fun ProfileCard(
             )
         }
 
-        if (showFrameArt && frameProduct != null) {
+        if (showFrameArt && frameProduct != null && Settings.shared.showProfileFrames) {
             ProfileFrameOverlay(
                 product = frameProduct,
                 modifier = Modifier.matchParentSize(),

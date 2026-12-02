@@ -405,6 +405,46 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.fontScale = value
         }
 
+    private var _showAvatarDecorations by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.showAvatarDecorations)
+    var showAvatarDecorations: Boolean
+        get() = _showAvatarDecorations
+        set(value) {
+            _showAvatarDecorations = value
+            me.lampu.lampcord.shared.settings.Settings.shared.showAvatarDecorations = value
+        }
+
+    private var _showProfileEffects by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.showProfileEffects)
+    var showProfileEffects: Boolean
+        get() = _showProfileEffects
+        set(value) {
+            _showProfileEffects = value
+            me.lampu.lampcord.shared.settings.Settings.shared.showProfileEffects = value
+        }
+
+    private var _showProfileFrames by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.showProfileFrames)
+    var showProfileFrames: Boolean
+        get() = _showProfileFrames
+        set(value) {
+            _showProfileFrames = value
+            me.lampu.lampcord.shared.settings.Settings.shared.showProfileFrames = value
+        }
+
+    private var _showNameplates by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.showNameplates)
+    var showNameplates: Boolean
+        get() = _showNameplates
+        set(value) {
+            _showNameplates = value
+            me.lampu.lampcord.shared.settings.Settings.shared.showNameplates = value
+        }
+
+    private var _showDisplayNameStyles by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.showDisplayNameStyles)
+    var showDisplayNameStyles: Boolean
+        get() = _showDisplayNameStyles
+        set(value) {
+            _showDisplayNameStyles = value
+            me.lampu.lampcord.shared.settings.Settings.shared.showDisplayNameStyles = value
+        }
+
     private var _customFontPath by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.customFontPath)
     var customFontPath: String
         get() = _customFontPath

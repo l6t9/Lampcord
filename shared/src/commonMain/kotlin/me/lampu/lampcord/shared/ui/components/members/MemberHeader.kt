@@ -1,5 +1,6 @@
 package me.lampu.lampcord.shared.ui.components.members
 
+import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.generated.resources.Res
 import me.lampu.lampcord.shared.generated.resources.search
 import me.lampu.lampcord.shared.generated.resources.close_dm
@@ -229,7 +230,7 @@ fun MemberHeader(
                     Box(modifier = Modifier.size(40.dp)) {
                         me.lampu.lampcord.shared.ui.components.AvatarWithDecoration(
                             avatarUrl = recipient?.let { me.lampu.lampcord.shared.api.CdnUrls.getUserAvatarUrl(it.id, it.avatar, 64) },
-                            decorationData = recipient?.avatar_decoration_data,
+                            decorationData = if (Settings.shared.showAvatarDecorations) recipient?.avatar_decoration_data else null,
                             size = 40.dp,
                             modifier = Modifier.fillMaxSize(),
                             status = recipient?.let {

@@ -542,7 +542,7 @@ private fun MobileBaseplateContentRoot(
                             ProfileCollectibles.frameSku(profile.user_profile, profile.guild_member_profile)
                         }
                         val frameProduct = frameSku?.let { profileStore.getFrame(it) }
-                        frameProduct?.let { product ->
+                        if (Settings.shared.showProfileFrames) frameProduct?.let { product ->
                             Box(modifier = contentLayout) {
                                 ProfileFrameOverlay(
                                     product = product,
@@ -1232,7 +1232,7 @@ private fun MobileBaseplateContentRoot(
                         ProfileCollectibles.frameSku(p.user_profile, p.guild_member_profile)
                     }
                     val frameProduct = frameSku?.let { profileStore.getFrame(it) }
-                    frameProduct?.let { product ->
+                    if (Settings.shared.showProfileFrames) frameProduct?.let { product ->
                         Box(modifier = cardLayout) {
                             ProfileFrameOverlay(
                                 product = product,
@@ -1546,7 +1546,7 @@ private fun BoxScope.ChannelListYouBar(
                     )
                 )
         )
-        val nameplate = currentUser?.collectibles?.nameplate
+        val nameplate = if (Settings.shared.showNameplates) currentUser?.collectibles?.nameplate else null
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1609,7 +1609,7 @@ private fun BoxScope.ChannelListYouBar(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         UsernameView(
                             name = user?.global_name ?: user?.username ?: stringResource(Res.string.lampcord_settings_nav_you),
-                            style = user?.display_name_styles,
+                            style = if (Settings.shared.showDisplayNameStyles) user?.display_name_styles else null,
                             baseStyle = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -1777,7 +1777,7 @@ private fun BoxScope.ChannelListYouBar(
         ) {
             AvatarWithDecoration(
                 avatarUrl = currentUser?.avatar?.let { CdnUrls.getUserAvatarUrl(currentUser!!.id, it, 128) },
-                decorationData = currentUser?.avatar_decoration_data,
+                decorationData = if (Settings.shared.showAvatarDecorations) currentUser?.avatar_decoration_data else null,
                 size = 64.dp,
                 modifier = Modifier.requiredSize(64.dp),
                 status = presenceStore.getUserStatus(
