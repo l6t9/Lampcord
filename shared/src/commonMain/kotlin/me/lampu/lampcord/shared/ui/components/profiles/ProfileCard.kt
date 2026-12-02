@@ -80,7 +80,7 @@ fun ProfileCardSkeleton(
     val colorScheme = MaterialTheme.colorScheme
     val surface = colorScheme.surfaceContainer
     val onSurface = colorScheme.onSurface
-    
+
     val theme = remember(colorScheme) {
         ProfileTheme(
             backgroundBrush = Brush.verticalGradient(listOf(surface, colorScheme.surface)),
@@ -99,10 +99,9 @@ fun ProfileCardSkeleton(
 
     val sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     val expandedShape = RoundedCornerShape(0.dp)
+    val bannerHeight = if (isExpanded) 160.dp else 105.dp
 
-    Box(
-        modifier = modifier
-    ) {
+    Box(modifier = modifier) {
         Column(
             modifier = Modifier
                 .then(if (fillAvailableHeight) Modifier.fillMaxWidth().fillMaxHeight() else Modifier.fillMaxWidth().wrapContentHeight())
@@ -114,63 +113,34 @@ fun ProfileCardSkeleton(
                     .then(if (fillAvailableHeight) Modifier.weight(1f) else Modifier.wrapContentHeight())
                     .verticalScroll(rememberScrollState())
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (isExpanded) 160.dp else 105.dp)
-                        .background(colorScheme.surfaceContainerHighest)
+                ShimmerBox(
+                    modifier = Modifier.fillMaxWidth().height(bannerHeight),
+                    shape = RoundedCornerShape(0.dp)
                 )
 
                 Column(modifier = Modifier.padding(start = if (isExpanded) 16.dp else 10.dp, end = 16.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier.fillMaxWidth().padding(end = 16.dp).zIndex(1f)
+                    Box(
+                        modifier = Modifier
+                            .offset(y = (-45).dp)
+                            .size(94.dp)
+                            .background(theme.cutoutColor, CircleShape)
+                            .padding(6.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .offset(y = (-45).dp)
-                                .size(94.dp)
-                                .background(theme.cutoutColor, CircleShape)
-                                .padding(6.dp)
-                        ) {
-                            ShimmerBox(
-                                modifier = Modifier.fillMaxSize(),
-                                shape = CircleShape
-                            )
-                        }
+                        ShimmerBox(modifier = Modifier.fillMaxSize(), shape = CircleShape)
                     }
 
-                    Column(modifier = Modifier.offset(y = (-35).dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            ShimmerBox(
-                                modifier = Modifier.width(150.dp).height(24.dp),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        ShimmerBox(
-                            modifier = Modifier.width(100.dp).height(16.dp),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        
+                    Column(modifier = Modifier.offset(y = (-30).dp)) {
+                        ShimmerBox(modifier = Modifier.width(180.dp).height(26.dp), shape = RoundedCornerShape(13.dp))
                         Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            repeat(3) {
-                                ShimmerBox(modifier = Modifier.size(22.dp), shape = RoundedCornerShape(4.dp))
-                            }
-                        }
-
-                        Spacer(Modifier.height(24.dp))
-                        repeat(2) {
-                            ShimmerBox(
-                                modifier = Modifier.fillMaxWidth().height(60.dp),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            Spacer(Modifier.height(8.dp))
-                        }
+                        ShimmerBox(modifier = Modifier.width(120.dp).height(16.dp), shape = RoundedCornerShape(8.dp))
+                        Spacer(Modifier.height(12.dp))
+                        ShimmerBox(modifier = Modifier.fillMaxWidth(0.9f).height(36.dp), shape = RoundedCornerShape(18.dp))
+                        Spacer(Modifier.height(20.dp))
+                        ShimmerBox(modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp))
+                        Spacer(Modifier.height(12.dp))
+                        ShimmerBox(modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp))
+                        Spacer(Modifier.height(12.dp))
+                        ShimmerBox(modifier = Modifier.fillMaxWidth().height(88.dp), shape = RoundedCornerShape(16.dp))
                     }
                 }
             }
@@ -410,7 +380,7 @@ fun ProfileCard(
                             customProfileOverride = customProfile
                         )
 
-                        if (showBoardTab && boardHasContent) {
+                        if (showBoardTab && (!boardResolved || boardHasContent)) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()

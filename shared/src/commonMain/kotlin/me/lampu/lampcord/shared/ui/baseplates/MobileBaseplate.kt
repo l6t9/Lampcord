@@ -1221,8 +1221,9 @@ private fun MobileBaseplateContentRoot(
                         )
                     } else {
                         ProfileCardSkeleton(
-                            modifier = Modifier.fillMaxWidth(),
-                            isExpanded = true
+                            modifier = Modifier.fillMaxSize(),
+                            isExpanded = true,
+                            fillAvailableHeight = true
                         )
                     }
                 }
@@ -1443,8 +1444,15 @@ private fun MainBaseplateContent(
                                                     modifier = Modifier
                                                         .align(Alignment.BottomCenter)
                                                         .fillMaxWidth()
-                                                        .padding(bottom = mobileFloatingBottom)
-                                                        .height((composerBottomPadding - mobileFloatingBottom).coerceAtLeast(0.dp))
+                                                        .height(navBottomDp)
+                                                        .background(scrimColor)
+                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomCenter)
+                                                        .fillMaxWidth()
+                                                        .padding(bottom = navBottomDp)
+                                                        .height((composerBottomPadding - navBottomDp).coerceAtLeast(0.dp))
                                                         .background(
                                                             Brush.verticalGradient(
                                                                 0f to scrimColor.copy(alpha = 0f),
@@ -1466,14 +1474,32 @@ private fun MainBaseplateContent(
                         } else if (target == "roles") {
                             me.lampu.lampcord.shared.ui.components.guilds.ChannelsAndRoles()
                         } else {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Rounded.Home(), null, modifier = Modifier.size(80.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
-                                    Spacer(Modifier.height(24.dp))
-                                    Text("Select a channel to start chatting", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Spacer(Modifier.height(24.dp))
-                                    Button(onClick = { panelState.openStart() }) {
-                                        Text("Open Drawer")
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 16.dp, vertical = 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                repeat(6) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        me.lampu.lampcord.shared.ui.components.ShimmerBox(
+                                            modifier = Modifier.size(40.dp),
+                                            shape = CircleShape
+                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                                            me.lampu.lampcord.shared.ui.components.ShimmerBox(
+                                                modifier = Modifier.fillMaxWidth(0.35f).height(14.dp),
+                                                shape = RoundedCornerShape(7.dp)
+                                            )
+                                            me.lampu.lampcord.shared.ui.components.ShimmerBox(
+                                                modifier = Modifier.fillMaxWidth(if (it % 2 == 0) 0.9f else 0.7f).height(12.dp),
+                                                shape = RoundedCornerShape(6.dp)
+                                            )
+                                            me.lampu.lampcord.shared.ui.components.ShimmerBox(
+                                                modifier = Modifier.fillMaxWidth(if (it % 2 == 0) 0.75f else 0.55f).height(12.dp),
+                                                shape = RoundedCornerShape(6.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
