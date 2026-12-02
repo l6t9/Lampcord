@@ -11,6 +11,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -31,6 +32,7 @@ import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.icons.Icon
 import me.lampu.lampcord.shared.ui.kit.handCursor
 import me.lampu.lampcord.shared.ui.rememberLinkOpener
+import me.lampu.lampcord.shared.utils.getPlatformName
 
 /** One badge in a [ConnectedBadgeStrip]. */
 data class BadgeEntry(
@@ -77,6 +79,7 @@ fun ConnectedBadgeStrip(
     if (badges.isEmpty()) return
 
     val openLink = rememberLinkOpener()
+    val isTouchPlatform = getPlatformName() == "android" || getPlatformName() == "ios"
     var menuOpen by remember { mutableStateOf(false) }
     val overflow = badges.size > visibleLimit
     // The first limit-1 badges are plain segments. When there are more, the
@@ -143,8 +146,29 @@ fun ConnectedBadgeStrip(
                         )
                     }
                 }
+                if (isTouchPlatform && menuOpen) {
+                    DiscordBottomSheet(
+                        onDismissRequest = { menuOpen = false },
+                        sheetState = rememberDiscordSheetState(),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        dragHandle = { BottomSheetDefaults.DragHandle() }
+                    ) {
+                        ContextMenuSheetContent(
+                            items = extraBadges.map { badge ->
+                                ContextMenuItem(
+                                    label = badge.label,
+                                    onClick = { openBadge(badge) }
+                                )
+                            },
+                            header = null,
+                            reactions = null,
+                            onDismiss = { menuOpen = false },
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    }
+                }
                 DropdownMenu(
-                    expanded = menuOpen,
+                    expanded = menuOpen && !isTouchPlatform,
                     onDismissRequest = { menuOpen = false },
                     shape = RoundedCornerShape(28.dp),
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,

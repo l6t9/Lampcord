@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -42,6 +43,7 @@ import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +69,7 @@ import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.ProfileStore
 import me.lampu.lampcord.shared.state.VoiceStore
 import me.lampu.lampcord.shared.model.Channel
+import me.lampu.lampcord.shared.api.CdnUrls
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.ui.SettingsScreen
 import me.lampu.lampcord.shared.ui.components.AttachmentViewer
@@ -76,6 +79,10 @@ import me.lampu.lampcord.shared.ui.components.ChatInputBar
 import me.lampu.lampcord.shared.ui.components.ChatSkeleton
 import me.lampu.lampcord.shared.ui.components.DmCallStage
 import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
+import me.lampu.lampcord.shared.ui.components.DiscordBottomSheet
+import me.lampu.lampcord.shared.ui.components.DiscordSheetCornerRadius
+import me.lampu.lampcord.shared.ui.components.rememberDiscordSheetState
+import me.lampu.lampcord.shared.ui.components.AsyncImage
 import me.lampu.lampcord.shared.ui.components.ForumPostList
 import me.lampu.lampcord.shared.ui.components.FriendsList
 import me.lampu.lampcord.shared.ui.components.MemberList
@@ -87,10 +94,13 @@ import me.lampu.lampcord.shared.ui.components.chat.SearchScreen
 import me.lampu.lampcord.shared.ui.components.guilds.ChannelsAndRoles
 import me.lampu.lampcord.shared.ui.components.chat.ChannelSettingsScreen
 import me.lampu.lampcord.shared.ui.components.guilds.ServerSettings
+import me.lampu.lampcord.shared.ui.components.guilds.ServerBottomSheet
 import me.lampu.lampcord.shared.ui.components.profiles.FullProfileOverlay
 import me.lampu.lampcord.shared.ui.components.profiles.ProfileCard
+import me.lampu.lampcord.shared.ui.components.profiles.ProfileCardSkeleton
 import me.lampu.lampcord.shared.ui.components.profiles.UserProfileDialog
 import me.lampu.lampcord.shared.ui.icons.Icons
+import me.lampu.lampcord.shared.utils.getPlatformName
 import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
 
@@ -105,6 +115,7 @@ fun DesktopBaseplate(
     val selectedChannel = navigationStore.selectedChannel
     val selectedThread = navigationStore.selectedThread
     val activeChannel = selectedThread ?: selectedChannel
+    val isDesktopSystem = getPlatformName() != "android" && getPlatformName() != "ios"
 
     data class DesktopLocation(
         val channel: Channel?,
@@ -139,34 +150,45 @@ fun DesktopBaseplate(
             .background(MaterialTheme.colorScheme.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            val title = when {
-                navigationStore.isChannelsAndRolesVisible -> "Channels & Roles"
-                navigationStore.isFriendsSelected -> "Friends"
-                activeChannel != null && activeChannel.guild_id != null && activeChannel.name != null -> "#${activeChannel.name}"
-                activeChannel != null -> activeChannel.name ?: "Direct Messages"
-                else -> "Lampcord"
-            }
-            DesktopTopBar(
-                title = title,
-                canGoBack = canGoBack,
-                canGoForward = canGoForward,
-                onBack = {
-                    if (canGoBack) {
-                        historyIndex -= 1
-                        restoreLocation(history[historyIndex])
-                    }
-                },
-                onForward = {
-                    if (canGoForward) {
-                        historyIndex += 1
-                        restoreLocation(history[historyIndex])
-                    }
+            if (isDesktopSystem) {
+                val guild = navigationStore.selectedGuild
+                val title = when {
+                    navigationStore.isChannelsAndRolesVisible -> "Channels & Roles"
+                    navigationStore.isFriendsSelected -> "Friends"
+                    guild != null -> guild.name ?: "Server"
+                    else -> "Direct Messages"
                 }
-            )
+                val guildIconUrl = if (!navigationStore.isChannelsAndRolesVisible &&
+                    !navigationStore.isFriendsSelected &&
+                    guild != null
+                ) {
+                    CdnUrls.getGuildIconUrl(guild.id, guild.icon, 64)
+                } else null
+                DesktopTopBar(
+                    title = title,
+                    guildIconUrl = guildIconUrl,
+                    useDiscordMark = guild == null || navigationStore.isFriendsSelected,
+                    canGoBack = canGoBack,
+                    canGoForward = canGoForward,
+                    onBack = {
+                        if (canGoBack) {
+                            historyIndex -= 1
+                            restoreLocation(history[historyIndex])
+                        }
+                    },
+                    onForward = {
+                        if (canGoForward) {
+                            historyIndex += 1
+                            restoreLocation(history[historyIndex])
+                        }
+                    }
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxSize()
                     .weight(1f)
+                    .padding(end = 8.dp)
                     .systemBarsPadding(),
                 horizontalArrangement = Arrangement.spacedBy(0.dp)
             ) {
@@ -204,7 +226,7 @@ fun DesktopBaseplate(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.background),
                     verticalArrangement = Arrangement.Top
                 ) {
@@ -297,7 +319,7 @@ fun DesktopBaseplate(
                         modifier = Modifier
                             .fillMaxHeight()
                             .width(340.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainer)
                     ) {
                         ThreadPanel()
@@ -333,7 +355,7 @@ fun DesktopBaseplate(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .width(memberListWidth)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
                         ) {
                             MemberList()
@@ -407,7 +429,7 @@ fun DesktopBaseplate(
         )
     }
 
-    if (!profileStore.isFullProfileVisible &&
+    if (isDesktopSystem && !profileStore.isFullProfileVisible &&
         (profileStore.isProfileLoading || profileStore.selectedProfile != null)
     ) {
         UserProfileDialog(
@@ -419,7 +441,25 @@ fun DesktopBaseplate(
         )
     }
 
-    FullProfileOverlay(profileStore)
+    if (isDesktopSystem) {
+        FullProfileOverlay(profileStore)
+    }
+
+    if (!isDesktopSystem) {
+        if (navigationStore.isServerMenuVisible) {
+            navigationStore.selectedGuild?.let { guild ->
+                ServerBottomSheet(
+                    guild = guild,
+                    onDismiss = { navigationStore.isServerMenuVisible = false },
+                    sheetState = rememberDiscordSheetState()
+                )
+            }
+        }
+
+        if (profileStore.isProfileLoading || profileStore.selectedProfile != null) {
+            TabletProfileSheet(profileStore)
+        }
+    }
 
     if (navigationStore.isSearchVisible) {
         SearchScreen(onDismiss = { navigationStore.isSearchVisible = false })
@@ -427,9 +467,70 @@ fun DesktopBaseplate(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TabletProfileSheet(profileStore: ProfileStore) {
+    DiscordBottomSheet(
+        fillHeight = true,
+        fullBleed = true,
+        dragHandle = {},
+        onDismissRequest = {
+            profileStore.selectedProfile = null
+            profileStore.isProfileExpanded = false
+            profileStore.isProfileLoading = false
+        },
+        sheetState = rememberDiscordSheetState()
+    ) {
+        val p = profileStore.selectedProfile
+        Box(modifier = Modifier.fillMaxSize()) {
+            val cardLayout = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxHeight(0.9f)
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+            Box(
+                modifier = cardLayout
+                    .clip(
+                        RoundedCornerShape(
+                            topStart = DiscordSheetCornerRadius,
+                            topEnd = DiscordSheetCornerRadius
+                        )
+                    )
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            ) {
+                if (p != null) {
+                    ProfileCard(
+                        profile = p,
+                        modifier = Modifier.fillMaxSize(),
+                        showBorder = false,
+                        isExpanded = true,
+                        fillAvailableHeight = true,
+                        showBoardTab = true,
+                        showFrameArt = false,
+                        onExpand = null,
+                        onDismiss = {
+                            profileStore.selectedProfile = null
+                            profileStore.isProfileExpanded = false
+                            profileStore.isProfileLoading = false
+                        }
+                    )
+                } else {
+                    ProfileCardSkeleton(
+                        modifier = Modifier.fillMaxWidth(),
+                        isExpanded = true,
+                        fillAvailableHeight = true
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun DesktopTopBar(
     title: String,
+    guildIconUrl: String?,
+    useDiscordMark: Boolean,
     canGoBack: Boolean,
     canGoForward: Boolean,
     onBack: () -> Unit,
@@ -477,16 +578,52 @@ private fun DesktopTopBar(
                 )
             }
         }
-        Text(
-            text = title,
+        Row(
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (guildIconUrl != null) {
+                AsyncImage(
+                    model = guildIconUrl,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp).clip(RoundedCornerShape(6.dp))
+                )
+            } else if (useDiscordMark) {
+                me.lampu.lampcord.shared.ui.icons.PackIcon(
+                    assetName = "DiscordIcon",
+                    fallback = Icons.Brand.Discord(),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = title.firstOrNull()?.uppercase() ?: "?",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+        }
         Spacer(Modifier.width(80.dp))
     }
 }

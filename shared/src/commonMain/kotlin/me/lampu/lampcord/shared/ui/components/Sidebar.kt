@@ -140,7 +140,7 @@ fun Sidebar(
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding(),
-                    shape = if (isDesktop) RoundedCornerShape(12.dp) else RoundedCornerShape(topStart = 24.dp),
+                    shape = if (isDesktop) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = 24.dp),
                     color = if (isSystemInDarkTheme()) {
                         MaterialTheme.colorScheme.surfaceContainer
                     } else {

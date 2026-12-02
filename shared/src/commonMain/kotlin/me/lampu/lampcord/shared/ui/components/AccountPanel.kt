@@ -14,6 +14,8 @@ import me.lampu.lampcord.shared.generated.resources.status_online
 import org.jetbrains.compose.resources.stringResource
 
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,12 +34,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.HorizontalDivider
+import me.lampu.lampcord.shared.ui.components.rememberDiscordSheetState
 import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -87,7 +93,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AccountPanel(
     joinedAbove: Boolean = false,
@@ -107,6 +113,7 @@ fun AccountPanel(
     
     var panelPosition by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var showStatusMenu by remember { mutableStateOf(false) }
+    val isTouchPlatform = getPlatformName() == "android" || getPlatformName() == "ios"
     var showAccountPicker by remember { mutableStateOf(false) }
     var showAddAccountDialog by remember { mutableStateOf(false) }
     var showCustomStatusDialog by remember { mutableStateOf(false) }
@@ -332,8 +339,57 @@ fun AccountPanel(
                 }
             }
 
+            if (showStatusMenu && isTouchPlatform) {
+                DiscordBottomSheet(
+                    onDismissRequest = { showStatusMenu = false },
+                    sheetState = rememberDiscordSheetState(),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    dragHandle = { BottomSheetDefaults.DragHandle() }
+                ) {
+                    ContextMenuSheetContent(
+                        items = listOf(
+                            ContextMenuItem("View Profile", { Icons.Rounded.Person() }, onClick = {
+                                showStatusMenu = false
+                                profileStore.showProfile(user.id, navigationStore.selectedGuild?.id, panelPosition)
+                            }, group = "Account"),
+                            ContextMenuItem("Edit Custom Status", { Icons.Rounded.Edit() }, onClick = {
+                                showStatusMenu = false
+                                showCustomStatusDialog = true
+                            }, group = "Account"),
+                            ContextMenuItem("Switch Account", { Icons.Rounded.Groups() }, onClick = {
+                                showStatusMenu = false
+                                showAccountPicker = true
+                            }, group = "Account"),
+                            ContextMenuItem(stringResource(Res.string.settings), { Icons.Rounded.Settings() }, onClick = {
+                                showStatusMenu = false
+                                navigationStore.isSettingsVisible = true
+                            }, group = "Account"),
+                            ContextMenuItem(stringResource(Res.string.status_online), onClick = {
+                                scope.launch { presenceStore.updateStatus("online") }
+                                showStatusMenu = false
+                            }, group = "Status"),
+                            ContextMenuItem(stringResource(Res.string.status_idle), onClick = {
+                                scope.launch { presenceStore.updateStatus("idle") }
+                                showStatusMenu = false
+                            }, group = "Status"),
+                            ContextMenuItem(stringResource(Res.string.status_dnd), onClick = {
+                                scope.launch { presenceStore.updateStatus("dnd") }
+                                showStatusMenu = false
+                            }, group = "Status"),
+                            ContextMenuItem(stringResource(Res.string.status_invisible), onClick = {
+                                scope.launch { presenceStore.updateStatus("invisible") }
+                                showStatusMenu = false
+                            }, group = "Status")
+                        ),
+                        header = null,
+                        reactions = null,
+                        onDismiss = { showStatusMenu = false },
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+            }
             DropdownMenu(
-                expanded = showStatusMenu,
+                expanded = showStatusMenu && !isTouchPlatform,
                 onDismissRequest = { showStatusMenu = false },
                 modifier = Modifier.width(220.dp)
             ) {
@@ -580,7 +636,7 @@ private fun AccountPanelButton(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun AccountVoiceSplitToggle(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -640,8 +696,29 @@ private fun AccountVoiceSplitToggle(
                 }
             }
         }
+        val isTouchPlatform = getPlatformName() == "android" || getPlatformName() == "ios"
+        if (menuOpen && isTouchPlatform) {
+            DiscordBottomSheet(
+                onDismissRequest = { menuOpen = false },
+                sheetState = rememberDiscordSheetState(),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                dragHandle = { BottomSheetDefaults.DragHandle() }
+            ) {
+                VoiceMenuSheetContent(
+                    deviceTitle = deviceTitle,
+                    volumeTitle = volumeTitle,
+                    devices = devices,
+                    selectedDevice = selectedDevice,
+                    onSelectDevice = onSelectDevice,
+                    volume = volume,
+                    onVolumeChange = onVolumeChange,
+                    onOpenVoiceSettings = onOpenVoiceSettings,
+                    onDismiss = { menuOpen = false }
+                )
+            }
+        }
         DropdownMenu(
-            expanded = menuOpen,
+            expanded = menuOpen && !isTouchPlatform,
             onDismissRequest = { menuOpen = false },
             shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -699,6 +776,107 @@ private fun AccountVoiceSplitToggle(
                         onOpenVoiceSettings()
                     }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceMenuSheetContent(
+    deviceTitle: String,
+    volumeTitle: String,
+    devices: List<VoiceDevice>,
+    selectedDevice: String,
+    onSelectDevice: (String) -> Unit,
+    volume: Float,
+    onVolumeChange: (Float) -> Unit,
+    onOpenVoiceSettings: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    fun rowShape(index: Int, count: Int): androidx.compose.foundation.shape.RoundedCornerShape = when {
+        count <= 1 -> RoundedCornerShape(28.dp)
+        index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
+        index == count - 1 -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+        else -> RoundedCornerShape(6.dp)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(bottom = 16.dp)
+    ) {
+        Text(
+            deviceTitle,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            devices.forEachIndexed { index, device ->
+                Surface(
+                    onClick = {
+                        onSelectDevice(device.id)
+                        onDismiss()
+                    },
+                    shape = rowShape(index, devices.size),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = device.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (device.id == selectedDevice) {
+                            Icon(Icons.Filled.Check(), null, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+        }
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Text(
+                "$volumeTitle ${(volume * 100f).toInt()}%",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Slider(
+                value = volume,
+                onValueChange = onVolumeChange,
+                valueRange = 0f..1f
+            )
+        }
+        Surface(
+            onClick = {
+                onDismiss()
+                onOpenVoiceSettings()
+            },
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Settings(), null, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(16.dp))
+                Text("Voice Settings", style = MaterialTheme.typography.titleMedium)
             }
         }
     }
