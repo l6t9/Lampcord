@@ -105,44 +105,70 @@ fun ElapsedTime(start: Long, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun UserActivity(activity: Activity, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun UserActivity(
+    activity: Activity,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    buttonColor: Color? = null,
+    buttonTextColor: Color? = null,
+    cardColor: Color? = null
+) {
     if (compact) {
-        ActivityInnerContent(activity, modifier, compact)
+        ActivityInnerContent(activity, modifier, compact, buttonColor, buttonTextColor)
     } else {
         Surface(
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.4f),
+            color = cardColor ?: MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.4f),
         ) {
-            ActivityInnerContent(activity, Modifier.padding(12.dp), compact)
+            ActivityInnerContent(activity, Modifier.padding(12.dp), compact, buttonColor, buttonTextColor)
         }
     }
 }
 
 @Composable
-private fun ActivityInnerContent(activity: Activity, modifier: Modifier = Modifier, compact: Boolean = false) {
+private fun ActivityInnerContent(
+    activity: Activity,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    buttonColor: Color? = null,
+    buttonTextColor: Color? = null
+) {
     when (activity.type) {
         Activity.TYPE_CUSTOM_STATUS -> CustomStatus(activity, modifier, compact)
-        Activity.TYPE_LISTENING -> MusicActivity(activity, modifier, compact)
+        Activity.TYPE_LISTENING -> MusicActivity(activity, modifier, compact, buttonColor, buttonTextColor)
         Activity.TYPE_HANG -> HangActivity(activity, modifier, compact)
-        else -> DefaultActivity(activity, modifier, compact)
+        else -> DefaultActivity(activity, modifier, compact, buttonColor, buttonTextColor)
     }
 }
 
 @Composable
-private fun ActivityButtons(activity: Activity, modifier: Modifier = Modifier) {
+private fun ActivityButtons(
+    activity: Activity,
+    modifier: Modifier = Modifier,
+    buttonColor: Color? = null,
+    buttonTextColor: Color? = null
+) {
     val buttons = remember(activity) { activity.resolvedButtons }
     if (buttons.isEmpty()) return
 
     val openLink = rememberLinkOpener()
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         buttons.forEach { button ->
             FilledTonalButton(
                 onClick = { openLink(button.url) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = if (buttonColor != null) {
+                    ButtonDefaults.filledTonalButtonColors(
+                        containerColor = buttonColor,
+                        contentColor = buttonTextColor ?: MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                } else {
+                    ButtonDefaults.filledTonalButtonColors()
+                }
             ) {
                 Text(
                     text = button.label,
@@ -235,7 +261,13 @@ fun CustomStatus(activity: Activity, modifier: Modifier = Modifier, compact: Boo
 }
 
 @Composable
-fun MusicActivity(activity: Activity, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun MusicActivity(
+    activity: Activity,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    buttonColor: Color? = null,
+    buttonTextColor: Color? = null
+) {
     val contentColor = LocalContentColor.current
     var isToggled by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -377,7 +409,7 @@ fun MusicActivity(activity: Activity, modifier: Modifier = Modifier, compact: Bo
                 }
             }
 
-            ActivityButtons(activity, Modifier.padding(top = 8.dp))
+            ActivityButtons(activity, Modifier.padding(top = 8.dp), buttonColor, buttonTextColor)
         }
     }
 }
@@ -432,7 +464,13 @@ fun MusicProgressBar(start: Long, end: Long, color: Color = Color.White) {
 }
 
 @Composable
-fun DefaultActivity(activity: Activity, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun DefaultActivity(
+    activity: Activity,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    buttonColor: Color? = null,
+    buttonTextColor: Color? = null
+) {
     val contentColor = LocalContentColor.current
     val applicationStore: ApplicationStore = koinInject()
     var isToggled by remember { mutableStateOf(false) }
@@ -629,7 +667,7 @@ fun DefaultActivity(activity: Activity, modifier: Modifier = Modifier, compact: 
                 }
             }
 
-            ActivityButtons(activity, Modifier.padding(top = 8.dp))
+            ActivityButtons(activity, Modifier.padding(top = 8.dp), buttonColor, buttonTextColor)
         }
     }
 }

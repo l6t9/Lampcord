@@ -177,7 +177,7 @@ fun ProfileHeader(
             }
         }
 
-        if (displayActivity != null) {
+        if (displayActivity != null && !isExpanded) {
             Box(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -199,7 +199,7 @@ fun ProfileHeader(
                         .offset(x = 10.dp, y = 14.dp)
                         .size(10.dp),
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = theme.cardColor,
                     tonalElevation = 2.dp,
                     shadowElevation = 1.dp
                 ) {}
@@ -209,7 +209,7 @@ fun ProfileHeader(
                         .offset(x = 22.dp, y = 18.dp)
                         .size(24.dp),
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = theme.cardColor,
                     tonalElevation = 2.dp,
                     shadowElevation = 1.dp
                 ) {}
@@ -218,7 +218,7 @@ fun ProfileHeader(
                     modifier = Modifier
                         .offset(x = 32.dp, y = 28.dp)
                         .widthIn(max = 280.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = theme.cardColor,
                     shape = RoundedCornerShape(12.dp),
                     tonalElevation = 4.dp,
                     shadowElevation = 2.dp

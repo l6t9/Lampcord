@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +46,23 @@ internal fun groupContextMenuItems(items: List<ContextMenuItem>): List<Pair<Stri
         groups.getOrPut(item.group) { mutableListOf() }.add(item)
     }
     return groups.entries.map { it.key to it.value.toList() }
+}
+
+/**
+ * Copies the group's outer corner radii onto the first/last item shapes, so
+ * the item cards fill the group's rounded outer corners exactly. Without this
+ * the default item shape (smaller outer radius) lets the group surface peek
+ * through at the corners, which reads as "less rounded until hovered".
+ */
+internal fun matchMenuGroupCorners(item: Shape, group: Shape, index: Int, count: Int): Shape {
+    val itemShape = item as? CornerBasedShape ?: return item
+    val groupShape = group as? CornerBasedShape ?: return item
+    return itemShape.copy(
+        topStart = if (index == 0) groupShape.topStart else itemShape.topStart,
+        topEnd = if (index == 0) groupShape.topEnd else itemShape.topEnd,
+        bottomStart = if (index == count - 1) groupShape.bottomStart else itemShape.bottomStart,
+        bottomEnd = if (index == count - 1) groupShape.bottomEnd else itemShape.bottomEnd
+    )
 }
 
 /**
@@ -112,7 +131,7 @@ internal fun ContextMenuDropdownContent(
                                 )
                             }
                         },
-                        leadingIcon = item.icon?.let { icon ->
+                        leadingIcon = item.leadingContent ?: item.icon?.let { icon ->
                             {
                                 Icon(
                                     imageVector = icon(),
@@ -122,7 +141,12 @@ internal fun ContextMenuDropdownContent(
                                 )
                             }
                         },
-                        shape = MenuDefaults.itemShape(index, groupItems.size).shape
+                        shape = matchMenuGroupCorners(
+                            MenuDefaults.itemShape(index, groupItems.size).shape,
+                            groupShapes.shape,
+                            index,
+                            groupItems.size
+                        )
                     )
                 }
             }
@@ -202,14 +226,19 @@ internal fun ContextMenuSheetContent(
                                 .padding(horizontal = 20.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            item.icon?.let { icon ->
-                                Icon(
-                                    imageVector = icon(),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
-                                    tint = item.color ?: MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            if (item.leadingContent != null) {
+                                item.leadingContent.invoke()
                                 Spacer(Modifier.width(16.dp))
+                            } else {
+                                item.icon?.let { icon ->
+                                    Icon(
+                                        imageVector = icon(),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                        tint = item.color ?: MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(Modifier.width(16.dp))
+                                }
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(

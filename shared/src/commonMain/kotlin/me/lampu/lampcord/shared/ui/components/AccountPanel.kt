@@ -739,7 +739,12 @@ private fun AccountVoiceSplitToggle(
                 devices.forEachIndexed { index, device ->
                     DropdownMenuItem(
                         modifier = Modifier.handCursor(),
-                        shape = MenuDefaults.itemShape(index, devices.size).shape,
+                        shape = matchMenuGroupCorners(
+                            MenuDefaults.itemShape(index, devices.size).shape,
+                            deviceGroupShapes.shape,
+                            index,
+                            devices.size
+                        ),
                         text = { Text(device.name, style = MaterialTheme.typography.bodyLarge) },
                         trailingIcon = if (device.id == selectedDevice) {
                             { Icon(Icons.Filled.Check(), null, modifier = Modifier.size(18.dp)) }
@@ -770,7 +775,12 @@ private fun AccountVoiceSplitToggle(
             ) {
                 DropdownMenuItem(
                     modifier = Modifier.handCursor(),
-                    shape = MenuDefaults.itemShape(0, 1).shape,
+                    shape = matchMenuGroupCorners(
+                        MenuDefaults.itemShape(0, 1).shape,
+                        settingsGroupShapes.shape,
+                        0,
+                        1
+                    ),
                     text = { Text("Voice Settings", style = MaterialTheme.typography.bodyLarge) },
                     leadingIcon = { Icon(Icons.Rounded.Settings(), null) },
                     onClick = {

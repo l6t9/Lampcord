@@ -26,5 +26,6 @@ data class ContextMenuItem(
     val color: Color? = null,
     val onClick: () -> Unit,
     val group: String? = null,
-    val description: String? = null
+    val description: String? = null,
+    val leadingContent: (@Composable () -> Unit)? = null
 )

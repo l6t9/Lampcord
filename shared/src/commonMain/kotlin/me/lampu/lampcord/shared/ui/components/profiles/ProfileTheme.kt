@@ -1,5 +1,6 @@
 package me.lampu.lampcord.shared.ui.components.profiles
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -19,6 +20,7 @@ import me.lampu.lampcord.shared.utils.Logging
 internal data class ResolvedProfileTheme(
     val theme: ProfileTheme,
     val customProfile: CustomProfile?,
+    val colorScheme: ColorScheme,
 )
 
 @Composable
@@ -194,5 +196,5 @@ internal fun rememberProfileTheme(
                 )
             }
         }
-    return ResolvedProfileTheme(theme, customProfile)
+    return ResolvedProfileTheme(theme, customProfile, profileScheme)
 }

@@ -135,6 +135,7 @@ fun FullProfileDetails(
                     TAB_ACTIVITY -> ActivityTab(
                         activities = activities,
                         listState = listState,
+                        theme = theme,
                         modifier = Modifier.fillMaxSize()
                     )
                     TAB_BOARD -> ProfileBoardContent(
@@ -246,7 +247,8 @@ private fun connectedProfileTabShape(first: Boolean, last: Boolean) = RoundedCor
 private fun ActivityTab(
     activities: List<Activity>,
     listState: LazyListState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    theme: ProfileTheme
 ) {
     if (activities.isEmpty()) {
         EmptyTabState("No recent activity", modifier)
@@ -259,7 +261,13 @@ private fun ActivityTab(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items(activities) { activity ->
-            UserActivity(activity = activity, compact = false)
+            UserActivity(
+                activity = activity,
+                compact = false,
+                buttonColor = theme.buttonColor,
+                buttonTextColor = theme.buttonTextColor,
+                cardColor = theme.cardColor.copy(alpha = 0.3f)
+            )
         }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.TooltipAnchorPosition
@@ -157,6 +158,13 @@ fun ConnectedBadgeStrip(
                             items = extraBadges.map { badge ->
                                 ContextMenuItem(
                                     label = badge.label,
+                                    leadingContent = {
+                                        AsyncImage(
+                                            model = badge.iconModel,
+                                            contentDescription = badge.label,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    },
                                     onClick = { openBadge(badge) }
                                 )
                             },
@@ -171,13 +179,20 @@ fun ConnectedBadgeStrip(
                     expanded = menuOpen && !isTouchPlatform,
                     onDismissRequest = { menuOpen = false },
                     shape = RoundedCornerShape(28.dp),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     tonalElevation = 0.dp
                 ) {
                     ContextMenuDropdownContent(
                         items = extraBadges.map { badge ->
                             ContextMenuItem(
                                 label = badge.label,
+                                leadingContent = {
+                                    AsyncImage(
+                                        model = badge.iconModel,
+                                        contentDescription = badge.label,
+                                        modifier = Modifier.size(MenuDefaults.LeadingIconSize)
+                                    )
+                                },
                                 onClick = { openBadge(badge) }
                             )
                         },

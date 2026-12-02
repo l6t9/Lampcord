@@ -104,6 +104,7 @@ fun FullProfileDialog(
                 )
         )
 
+        MaterialTheme(colorScheme = resolved.colorScheme) {
         Box(
             modifier = Modifier.align(Alignment.Center)
         ) {
@@ -115,8 +116,8 @@ fun FullProfileDialog(
                         end = PANEL_MARGIN_H,
                         bottom = PANEL_MARGIN_V
                     )
-                    .widthIn(max = 1240.dp)
-                    .fillMaxWidth(0.95f)
+                    .widthIn(max = 1080.dp)
+                    .fillMaxWidth(0.88f)
                     .heightIn(max = 880.dp)
                     .fillMaxHeight(0.9f)
             ) {
@@ -240,6 +241,7 @@ fun FullProfileDialog(
                 }
             }
 
+        }
         }
     }
 }

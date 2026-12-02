@@ -193,7 +193,10 @@ fun ProfileSections(
                     activities.forEach { activity ->
                         UserActivity(
                             activity = activity,
-                            compact = false
+                            compact = false,
+                            buttonColor = theme.buttonColor,
+                            buttonTextColor = theme.buttonTextColor,
+                            cardColor = theme.cardColor.copy(alpha = 0.3f)
                         )
                     }
                 }

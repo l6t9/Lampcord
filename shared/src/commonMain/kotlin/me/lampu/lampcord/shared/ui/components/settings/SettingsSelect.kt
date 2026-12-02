@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
+import me.lampu.lampcord.shared.ui.components.matchMenuGroupCorners
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,8 +100,15 @@ fun <T> ExpressiveSelectionMenu(
                     .heightIn(max = 480.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
+                val groupShape = MenuDefaults.groupShape(0, 1).shape
                 options.forEachIndexed { index, option ->
                     val shapes = MenuDefaults.itemShape(index, options.size)
+                    val matchedShape = matchMenuGroupCorners(
+                        shapes.shape,
+                        groupShape,
+                        index,
+                        options.size
+                    )
                     val selected = option == selectedOption
                     val onClick = {
                         onOptionSelected(option)
@@ -114,7 +122,10 @@ fun <T> ExpressiveSelectionMenu(
                         selected = selected,
                         onClick = onClick,
                         text = { Text(optionLabel(option)) },
-                        shapes = shapes,
+                        shapes = shapes.copy(
+                            shape = matchedShape,
+                            selectedShape = matchedShape
+                        ),
                         leadingIcon = leadingIcon,
                         selectedLeadingIcon = {
                             Icon(
