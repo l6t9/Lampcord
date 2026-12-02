@@ -753,7 +753,8 @@ fun ChatInputBar(
                             val composerBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(
                                 alpha = if (isSystemInDarkTheme()) 0.04f else 0.2f
                             )
-                            val showSend = textFieldState.text.isNotBlank() ||
+                            val showSend = settingsStore.chatboxShowSendButton ||
+                                textFieldState.text.isNotBlank() ||
                                 messageStore.pendingFiles.isNotEmpty() ||
                                 commandStore.activeCommand != null
 
@@ -801,18 +802,14 @@ fun ChatInputBar(
                             }
 
                             val hasComposerHeader = messageStore.replyingTo != null || messageStore.editingMessage != null
-                            val composerShape = if (isMobileView) {
-                                RoundedCornerShape(16.dp)
-                            } else {
-                                // Desktop composer is a pill; only the attached
-                                // reply/edit header keeps flat top corners.
-                                RoundedCornerShape(
-                                    topStartPercent = if (hasComposerHeader) 0 else 50,
-                                    topEndPercent = if (hasComposerHeader) 0 else 50,
-                                    bottomStartPercent = 50,
-                                    bottomEndPercent = 50
-                                )
-                            }
+                            // Both the desktop and mobile composer are pills; only the
+                            // attached reply/edit header keeps flat top corners.
+                            val composerShape = RoundedCornerShape(
+                                topStartPercent = if (hasComposerHeader) 0 else 50,
+                                topEndPercent = if (hasComposerHeader) 0 else 50,
+                                bottomStartPercent = 50,
+                                bottomEndPercent = 50
+                            )
                             val composerSurfaceColor = if (hasFrostedBackdrop) {
                                 MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.86f)
                             } else {
@@ -1259,7 +1256,7 @@ fun ChatInputBar(
                                                                 scaleY = sendScale
                                                                 alpha = sendScale
                                                             },
-                                                        shape = RoundedCornerShape(8.dp)
+                                                        shape = CircleShape
                                                     ) {
                                                         me.lampu.lampcord.shared.ui.icons.PackIcon(
                                                             assetName = "SendMessageIcon",

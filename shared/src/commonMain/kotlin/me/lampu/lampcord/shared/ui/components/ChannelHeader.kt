@@ -362,7 +362,7 @@ fun ChannelHeader(
                 if (showMemberListToggle) {
                     IconButton(onClick = { navigationStore.isProfilePanelVisible = !navigationStore.isProfilePanelVisible }) {
                         Icon(
-                            Icons.Rounded.Group(),
+                            if (isMemberListVisible) Icons.Filled.Group() else Icons.Rounded.Group(),
                             if (isMemberListVisible) "Hide member list" else "Show member list",
                             modifier = Modifier.size(22.dp),
                             tint = if (isMemberListVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant

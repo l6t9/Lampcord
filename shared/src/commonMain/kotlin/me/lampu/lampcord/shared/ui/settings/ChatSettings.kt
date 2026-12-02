@@ -93,55 +93,72 @@ fun ChatSettingsContent(
             )
         )
 
-        Material3SettingsGroup(
-            title = "Chatbox Customization",
-            items = listOf(
+        val chatboxItems = buildList {
+            add(
                 settingsSliderItem(
                     title = "Font Scale",
                     valueLabel = "${(settingsStore.chatboxFontSize * 100).toInt()}%",
                     value = settingsStore.chatboxFontSize,
                     onValueChange = { settingsStore.chatboxFontSize = it },
                     valueRange = 0.5f..2.0f
-                ),
+                )
+            )
+            add(
                 settingsSliderItem(
                     title = "Background Opacity",
                     valueLabel = "${(settingsStore.chatboxBackgroundOpacity * 100).toInt()}%",
                     value = settingsStore.chatboxBackgroundOpacity,
                     onValueChange = { settingsStore.chatboxBackgroundOpacity = it },
                     valueRange = 0.0f..1.0f
-                ),
+                )
+            )
+            add(
                 settingsSliderItem(
                     title = "Border Radius",
                     valueLabel = "${settingsStore.chatboxBorderRadius}dp",
                     value = settingsStore.chatboxBorderRadius.toFloat(),
                     onValueChange = { settingsStore.chatboxBorderRadius = it.toInt() },
                     valueRange = 0.0f..32.0f
-                ),
+                )
+            )
+            add(
                 switchSettingsItem(
                     title = "Hide Upload Button",
                     checked = settingsStore.chatboxHideUploadButton,
                     onCheckedChange = { settingsStore.chatboxHideUploadButton = it }
-                ),
+                )
+            )
+            add(
                 switchSettingsItem(
                     title = "Hide Emoji Button",
                     checked = settingsStore.chatboxHideEmojiButton,
                     onCheckedChange = { settingsStore.chatboxHideEmojiButton = it }
                 )
-            ).let { items ->
-                if (platform == "android") {
-                    items.toMutableList().apply {
-                        add(
-                            5,
-                            switchSettingsItem(
-                                title = "Hide Voice Message Button",
-                                description = "Remove the voice message recording button from the chat box.",
-                                checked = settingsStore.chatboxHideVoiceButton,
-                                onCheckedChange = { settingsStore.chatboxHideVoiceButton = it }
-                            )
-                        )
-                    }
-                } else items
+            )
+            if (platform != "android" && platform != "ios") {
+                add(
+                    switchSettingsItem(
+                        title = "Show Send Button",
+                        description = "Keep the send button in the chat box at all times instead of only while typing.",
+                        checked = settingsStore.chatboxShowSendButton,
+                        onCheckedChange = { settingsStore.chatboxShowSendButton = it }
+                    )
+                )
             }
+            if (platform == "android") {
+                add(
+                    switchSettingsItem(
+                        title = "Hide Voice Message Button",
+                        description = "Remove the voice message recording button from the chat box.",
+                        checked = settingsStore.chatboxHideVoiceButton,
+                        onCheckedChange = { settingsStore.chatboxHideVoiceButton = it }
+                    )
+                )
+            }
+        }
+        Material3SettingsGroup(
+            title = "Chatbox Customization",
+            items = chatboxItems
         )
 
         Material3SettingsGroup(

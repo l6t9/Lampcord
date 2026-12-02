@@ -682,6 +682,41 @@ fun SettingsDesktopOverlay(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                var optionsMenuOpen by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { optionsMenuOpen = true }) {
+                        Icon(Icons.Rounded.MoreVert(), contentDescription = stringResource(Res.string.more_options))
+                    }
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = optionsMenuOpen,
+                        onDismissRequest = { optionsMenuOpen = false }
+                    ) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Restart") },
+                            onClick = {
+                                optionsMenuOpen = false
+                                me.lampu.lampcord.shared.utils.restartApp()
+                            },
+                            leadingIcon = { Icon(Icons.Rounded.Refresh(), null) }
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("View Debug Logs") },
+                            onClick = {
+                                optionsMenuOpen = false
+                                onShowDebugLogsChanged(true)
+                            },
+                            leadingIcon = { Icon(Icons.Rounded.Info(), null) }
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.logout)) },
+                            onClick = {
+                                optionsMenuOpen = false
+                                onLogoutConfirmationChanged(true)
+                            },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Logout(), null) }
+                        )
+                    }
+                }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Default.Close(), "Close", modifier = Modifier.size(20.dp))
                 }

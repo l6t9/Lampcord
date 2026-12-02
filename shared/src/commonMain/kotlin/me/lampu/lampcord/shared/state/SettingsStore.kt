@@ -307,11 +307,21 @@ class SettingsStore(
         }
 
     private var _chatboxHideUploadButton by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.chatboxHideUploadButton)
+
     var chatboxHideUploadButton: Boolean
         get() = _chatboxHideUploadButton
         set(value) {
             _chatboxHideUploadButton = value
             me.lampu.lampcord.shared.settings.Settings.shared.chatboxHideUploadButton = value
+        }
+
+    private var _chatboxShowSendButton by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.chatboxShowSendButton)
+
+    var chatboxShowSendButton: Boolean
+        get() = _chatboxShowSendButton
+        set(value) {
+            _chatboxShowSendButton = value
+            me.lampu.lampcord.shared.settings.Settings.shared.chatboxShowSendButton = value
         }
 
     private var _chatboxHideEmojiButton by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.chatboxHideEmojiButton)
