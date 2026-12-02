@@ -455,7 +455,8 @@ private fun DesktopTopBar(
                     assetName = "ArrowLargeLeftIcon",
                     fallback = Icons.AutoMirrored.Filled.ArrowBack(),
                     contentDescription = "Back",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (canGoBack) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -468,7 +469,8 @@ private fun DesktopTopBar(
                     assetName = "ArrowSmallRightIcon",
                     fallback = Icons.AutoMirrored.Filled.ArrowForward(),
                     contentDescription = "Forward",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (canGoForward) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
                     modifier = Modifier.size(18.dp)
                 )
             }

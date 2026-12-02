@@ -602,16 +602,10 @@ private fun AccountVoiceSplitToggle(
         animationSpec = if (Settings.shared.reduceMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "voiceSplitCorner"
     )
-    val mainShape = if (leading) {
-        RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner)
-    } else {
-        RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = outer, bottomEnd = outer)
-    }
-    val chevronShape = if (leading) {
-        RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = outer, bottomEnd = outer)
-    } else {
-        RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = 8.dp, bottomEnd = 8.dp)
-    }
+    // Each voice toggle is an independent split button: pill on the outer
+    // edges of both segments, inner corner only where the chevron meets it.
+    val mainShape = RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner)
+    val chevronShape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = outer, bottomEnd = outer)
     val container = if (active) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
     val content = if (active) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
 
