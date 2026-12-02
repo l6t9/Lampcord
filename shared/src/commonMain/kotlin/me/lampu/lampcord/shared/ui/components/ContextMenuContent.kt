@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
@@ -51,10 +49,11 @@ internal fun groupContextMenuItems(items: List<ContextMenuItem>): List<Pair<Stri
 /**
  * Desktop/popup variant of the context menu. Each group is a Material 3
  * Expressive menu group, so items connect with round outer corners and small
- * inner corners like Metrolist's desktop menus.
+ * inner corners like Metrolist's desktop menus: separated card groups with
+ * side insets instead of flat rows and dividers.
  */
 @Composable
-internal fun ColumnScope.ContextMenuDropdownContent(
+internal fun ContextMenuDropdownContent(
     items: List<ContextMenuItem>,
     header: (@Composable () -> Unit)?,
     reactions: (@Composable (onDismiss: () -> Unit) -> Unit)?,
@@ -62,38 +61,28 @@ internal fun ColumnScope.ContextMenuDropdownContent(
 ) {
     val groups = remember(items) { groupContextMenuItems(items) }
 
-    header?.let {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
-            it()
-        }
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
-    }
-
-    reactions?.let {
-        Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            it(onDismiss)
-        }
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
-    }
-
     Column(
-        modifier = Modifier.padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        header?.let {
+            Box(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                it()
+            }
+        }
+
+        reactions?.let {
+            Box(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                it(onDismiss)
+            }
+        }
+
         groups.forEachIndexed { groupIndex, (_, groupItems) ->
             DropdownMenuGroup(
                 shapes = MenuDefaults.groupShape(groupIndex, groups.size),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
                 groupItems.forEachIndexed { index, item ->
                     DropdownMenuItem(

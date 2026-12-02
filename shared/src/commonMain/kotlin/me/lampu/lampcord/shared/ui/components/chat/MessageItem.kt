@@ -96,6 +96,7 @@ import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.settings.TapTapAction
 import me.lampu.lampcord.shared.ui.components.ClanTagView
 import me.lampu.lampcord.shared.ui.components.ContextMenu
+import me.lampu.lampcord.shared.ui.components.ContextMenuDropdownContent
 import me.lampu.lampcord.shared.ui.components.ContextMenuItem
 import me.lampu.lampcord.shared.ui.components.DiscordMarkdownText
 import me.lampu.lampcord.shared.ui.components.EmojiPicker
@@ -206,7 +207,8 @@ fun MessageItem(
     val canManageMessages = if (guild == null || currentMember == null) false
         else PermissionHelper.hasPermission(currentMember, guild, channel, Permission.MANAGE_MESSAGES, currentUser?.id)
 
-    val contextMenuItems = remember(message, currentUser, userSettings, priorMessage, currentMember, canAddReaction, cAuthor) {
+    val errorColor = MaterialTheme.colorScheme.error
+    val contextMenuItems = remember(message, currentUser, userSettings, priorMessage, currentMember, canAddReaction, cAuthor, errorColor) {
         if (message.isPending) {
             return@remember listOf(
                 ContextMenuItem("Delete", { Icons.Default.Delete() }, onClick = { messageStore.deletePendingMessage(message) }, group = "Destructive")
@@ -276,7 +278,7 @@ fun MessageItem(
         }
 
         if (isMe || canManageMessages) {
-            items.add(ContextMenuItem("Delete Message", { Icons.Filled.Delete() }, color = Color.Red, onClick = { showDeleteDialog = true }, group = "Destructive"))
+            items.add(ContextMenuItem("Delete Message", { Icons.Filled.Delete() }, color = errorColor, onClick = { showDeleteDialog = true }, group = "Destructive"))
         }
 
         if (userSettings?.developer_mode == true) {
@@ -541,40 +543,47 @@ fun MessageItem(
                 } else null,
                 reactions = if (canAddReaction) {
                     { onDismiss ->
+                        val commonReactions = emojiStore.frequentEmojis.take(5)
+                        val actionCount = commonReactions.size + 1
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val commonReactions = emojiStore.frequentEmojis.take(5)
-                            commonReactions.forEach { emojiKey ->
-                                IconButton(
+                            commonReactions.forEachIndexed { index, emojiKey ->
+                                Surface(
                                     onClick = {
                                         messageStore.toggleReaction(message, emojiFromKey(emojiKey))
                                         onDismiss()
                                     },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                                    shape = connectedReactionShape(index, actionCount),
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.weight(1f).height(48.dp)
                                 ) {
-                                    val url = remember(emojiKey) { emojiFromKey(emojiKey).getDisplayUrl() }
-                                    AsyncImage(
-                                        model = url,
-                                        contentDescription = emojiKey,
-                                        modifier = Modifier.size(24.dp)
-                                    )
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        val url = remember(emojiKey) { emojiFromKey(emojiKey).getDisplayUrl() }
+                                        AsyncImage(
+                                            model = url,
+                                            contentDescription = emojiKey,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    }
                                 }
                             }
-                            IconButton(
+                            Surface(
                                 onClick = {
                                     showReactionPicker = true
                                     onDismiss()
                                 },
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                                shape = connectedReactionShape(actionCount - 1, actionCount),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f).height(48.dp)
                             ) {
-                                Icon(Icons.Filled.AddReaction(), null, modifier = Modifier.size(24.dp))
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Filled.AddReaction(), null, modifier = Modifier.size(24.dp))
+                                }
                             }
                         }
                     }
@@ -1096,25 +1105,16 @@ fun MessageItem(
                                         DropdownMenu(
                                             expanded = showMessageContextMenu,
                                             onDismissRequest = { showMessageContextMenu = false },
-                                            shape = RoundedCornerShape(16.dp)
+                                            shape = RoundedCornerShape(28.dp),
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                            tonalElevation = 0.dp
                                         ) {
-                                            val groups = contextMenuItems.groupBy { it.group }.values
-                                            groups.forEachIndexed { groupIndex, items ->
-                                                items.forEach { item ->
-                                                    DropdownMenuItem(
-                                                        modifier = Modifier.handCursor(),
-                                                        text = { Text(item.label) },
-                                                        onClick = {
-                                                            item.onClick()
-                                                            showMessageContextMenu = false
-                                                        },
-                                                        leadingIcon = item.icon?.let { itemIcon ->
-                                                            { Icon(itemIcon(), null, tint = item.color ?: MaterialTheme.colorScheme.onSurfaceVariant) }
-                                                        }
-                                                    )
-                                                }
-                                                if (groupIndex < groups.size - 1) HorizontalDivider()
-                                            }
+                                            ContextMenuDropdownContent(
+                                                items = contextMenuItems,
+                                                header = null,
+                                                reactions = null,
+                                                onDismiss = { showMessageContextMenu = false }
+                                            )
                                         }
                                     }
                                 }
@@ -1260,3 +1260,21 @@ private fun Message.isOnlyEmbeddedMediaLink(): Boolean {
     if (link.isEmpty() || link.any(Char::isWhitespace) || !link.startsWith("http", ignoreCase = true)) return false
     return embeds.any { embed -> (embed.type == "gifv" || embed.type == "image") && embed.url == link }
 }
+
+private fun connectedReactionShape(index: Int, count: Int): androidx.compose.ui.graphics.Shape =
+    when {
+        count <= 1 -> RoundedCornerShape(24.dp)
+        index == 0 -> RoundedCornerShape(
+            topStart = 24.dp,
+            bottomStart = 24.dp,
+            topEnd = 6.dp,
+            bottomEnd = 6.dp
+        )
+        index == count - 1 -> RoundedCornerShape(
+            topStart = 6.dp,
+            bottomStart = 6.dp,
+            topEnd = 24.dp,
+            bottomEnd = 24.dp
+        )
+        else -> RoundedCornerShape(6.dp)
+    }

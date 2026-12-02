@@ -361,96 +361,101 @@ fun GuildChannelList(
                     DropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
-                        modifier = Modifier.width(220.dp)
+                        shape = RoundedCornerShape(28.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        tonalElevation = 0.dp,
+                        modifier = Modifier.width(260.dp)
                     ) {
                         val g = guild
                         val u = currentUser
-                        val showChannelsAndRoles = g?.features?.contains("COMMUNITY") == true
-                        if (showChannelsAndRoles) {
-                            DropdownMenuItem(
-                                modifier = Modifier.handCursor(),
-                                text = { Text("Channels & Roles") },
-                                onClick = { 
-                                    navigationStore.isChannelsAndRolesVisible = true
-                                    navigationStore.selectedChannel = null
-                                    navigationStore.selectedThread = null
-                                    menuExpanded = false 
-                                },
-                                leadingIcon = { Icon(Icons.Filled.Flag(), null, modifier = Modifier.size(18.dp)) }
-                            )
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        }
-
-                        DropdownMenuItem(
-                            modifier = Modifier.handCursor(),
-                            text = { Text(stringResource(Res.string.mark_as_read)) },
-                            onClick = { 
-                                g?.let { guildStore.markGuildAsRead(it.id) }
-                                menuExpanded = false 
-                            },
-                            leadingIcon = { Icon(Icons.Filled.Check(), null, modifier = Modifier.size(18.dp)) }
-                        )
-                        DropdownMenuItem(
-                            modifier = Modifier.handCursor(),
-                            text = { Text("Edit Profile") },
-                            onClick = { 
-                                navigationStore.navigateToSettings("PROFILES")
-                                menuExpanded = false 
-                            },
-                            leadingIcon = { Icon(Icons.Filled.AccountCircle(), null, modifier = Modifier.size(18.dp)) }
-                        )
-
-                        if (canInvite) {
-                            DropdownMenuItem(
-                                modifier = Modifier.handCursor(),
-                                text = { Text("Invite to Server") },
-                                onClick = {
-                                    showInviteDialog = true
-                                    menuExpanded = false
-                                },
-                                leadingIcon = { Icon(Icons.Filled.PersonAdd(), null, modifier = Modifier.size(18.dp)) }
-                            )
-                        }
-                    
                         val canManageGuild = remember(g, member) {
                             if (g == null || member == null) false
                             else PermissionHelper.hasPermission(member, g, null, Permission.MANAGE_GUILD, u?.id)
                         }
-
-                        if (canManageGuild) {
-                            DropdownMenuItem(
-                                modifier = Modifier.handCursor(),
-                                text = { Text(stringResource(Res.string.server_settings)) },
-                                onClick = { 
-                                    navigationStore.isServerSettingsVisible = true
-                                    menuExpanded = false 
-                                },
-                                leadingIcon = { Icon(Icons.Filled.Settings(), null, modifier = Modifier.size(18.dp)) }
-                            )
-                        }
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                         val errorColor = MaterialTheme.colorScheme.error
-                        DropdownMenuItem(
-                            modifier = Modifier.handCursor(),
-                            text = { Text(stringResource(Res.string.leave_server), color = errorColor) },
-                            onClick = { 
-                                showLeaveDialog = true
-                                menuExpanded = false 
-                            },
-                            leadingIcon = { Icon(Icons.Filled.Logout(), null, tint = errorColor, modifier = Modifier.size(18.dp)) }
-                        )
-                        if (settingsStore.userSettings?.developer_mode == true) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                            DropdownMenuItem(
-                                modifier = Modifier.handCursor(),
-                                text = { Text(stringResource(Res.string.copy_id)) },
-                                onClick = { 
-                                    g?.let { setClipboardText(it.id) }
-                                    menuExpanded = false 
+                        val serverMenuItems = mutableListOf<me.lampu.lampcord.shared.ui.components.ContextMenuItem>()
+
+                        if (g?.features?.contains("COMMUNITY") == true) {
+                            serverMenuItems.add(me.lampu.lampcord.shared.ui.components.ContextMenuItem(
+                                "Channels & Roles",
+                                { Icons.Filled.Flag() },
+                                onClick = {
+                                    navigationStore.isChannelsAndRolesVisible = true
+                                    navigationStore.selectedChannel = null
+                                    navigationStore.selectedThread = null
+                                    menuExpanded = false
                                 },
-                                leadingIcon = { Icon(Icons.Filled.Dns(), null, modifier = Modifier.size(18.dp)) }
-                            )
+                                group = "Primary"
+                            ))
                         }
+                        serverMenuItems.add(me.lampu.lampcord.shared.ui.components.ContextMenuItem(
+                            stringResource(Res.string.mark_as_read),
+                            { Icons.Filled.Check() },
+                            onClick = {
+                                g?.let { guildStore.markGuildAsRead(it.id) }
+                                menuExpanded = false
+                            },
+                            group = "Primary"
+                        ))
+                        serverMenuItems.add(me.lampu.lampcord.shared.ui.components.ContextMenuItem(
+                            "Edit Profile",
+                            { Icons.Filled.AccountCircle() },
+                            onClick = {
+                                navigationStore.navigateToSettings("PROFILES")
+                                menuExpanded = false
+                            },
+                            group = "Primary"
+                        ))
+                        if (canInvite) {
+                            serverMenuItems.add(me.lampu.lampcord.shared.ui.components.ContextMenuItem(
+                                "Invite to Server",
+                                { Icons.Filled.PersonAdd() },
+                                onClick = {
+                                    showInviteDialog = true
+                                    menuExpanded = false
+                                },
+                                group = "Primary"
+                            ))
+                        }
+                        if (canManageGuild) {
+                            serverMenuItems.add(me.lampu.lampcord.shared.ui.components.ContextMenuItem(
+                                stringResource(Res.string.server_settings),
+                                { Icons.Filled.Settings() },
+                                onClick = {
+                                    navigationStore.isServerSettingsVisible = true
+                                    menuExpanded = false
+                                },
+                                group = "Primary"
+                            ))
+                        }
+                        serverMenuItems.add(me.lampu.lampcord.shared.ui.components.ContextMenuItem(
+                            stringResource(Res.string.leave_server),
+                            { Icons.Filled.Logout() },
+                            color = errorColor,
+                            onClick = {
+                                showLeaveDialog = true
+                                menuExpanded = false
+                            },
+                            group = "Destructive"
+                        ))
+                        if (settingsStore.userSettings?.developer_mode == true) {
+                            serverMenuItems.add(me.lampu.lampcord.shared.ui.components.ContextMenuItem(
+                                stringResource(Res.string.copy_id),
+                                { Icons.Filled.Dns() },
+                                onClick = {
+                                    g?.let { setClipboardText(it.id) }
+                                    menuExpanded = false
+                                },
+                                group = "Developer"
+                            ))
+                        }
+
+                        me.lampu.lampcord.shared.ui.components.ContextMenuDropdownContent(
+                            items = serverMenuItems,
+                            header = null,
+                            reactions = null,
+                            onDismiss = { menuExpanded = false }
+                        )
                     }
                 }
             }
