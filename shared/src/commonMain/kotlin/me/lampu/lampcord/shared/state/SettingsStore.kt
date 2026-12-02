@@ -322,6 +322,14 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.updateNotifications = value
         }
 
+    private var _updateChannel by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.updateChannel)
+    var updateChannel: String
+        get() = _updateChannel
+        set(value) {
+            _updateChannel = value
+            me.lampu.lampcord.shared.settings.Settings.shared.updateChannel = value
+        }
+
     private var _chatboxBackgroundOpacity by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.chatboxBackgroundOpacity)
     var chatboxBackgroundOpacity: Float
         get() = _chatboxBackgroundOpacity

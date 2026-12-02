@@ -4,18 +4,20 @@ package me.lampu.lampcord.shared.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -60,7 +62,6 @@ import me.lampu.lampcord.shared.generated.resources.lampcord_settings_release_ov
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_update_error
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_update_notifications
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_update_notifications_desc
-import me.lampu.lampcord.shared.generated.resources.lampcord_settings_update_size
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_up_to_date
 import me.lampu.lampcord.shared.generated.resources.try_again
 import me.lampu.lampcord.shared.settings.Settings
@@ -95,7 +96,8 @@ fun UpdatesContent(
     val releases by updateManager.releases.collectAsState()
     val downloadProgress by updateManager.downloadProgress.collectAsState()
     val scope = rememberCoroutineScope()
-    val channel = if (NIGHTLY_BUILD > 0 || APP_VERSION.substringAfter("+", "").length >= 7) UpdateChannel.NIGHTLY else UpdateChannel.STABLE
+    val nightlyBuilds = followsNightlyUpdates(settingsStore.updateChannel)
+    val channel = if (nightlyBuilds) UpdateChannel.NIGHTLY else UpdateChannel.STABLE
     val target = remember { currentUpdateTarget() }
     var expandedRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var installNote by remember { mutableStateOf<String?>(null) }
@@ -150,14 +152,32 @@ fun UpdatesContent(
                 Material3SettingsItem(
                     icon = {
                         when {
-                            pending != null -> Icons.Rounded.RocketLaunch()
+                            pending != null -> Icons.Rounded.Download()
                             state is UpdateState.Failed -> Icons.Rounded.Error()
                             state is UpdateState.UpToDate -> Icons.Rounded.CheckCircle()
                             else -> Icons.Rounded.Refresh()
                         }
                     },
-                    title = { Text(updateStatusTitle(state, pending)) },
-                    description = { Text(stringResource(Res.string.lampcord_settings_check_releases_summary)) },
+                    iconTint = when {
+                        pending != null -> MaterialTheme.colorScheme.tertiary
+                        state is UpdateState.Failed -> MaterialTheme.colorScheme.error
+                        state is UpdateState.Checking -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.primary
+                    },
+                    title = { Text("Updates") },
+                    description = {
+                        Text(
+                            settingsPageSubtitle(
+                                stringResource(Res.string.lampcord_settings_release_overview),
+                                when {
+                                    pending != null -> stringResource(Res.string.lampcord_settings_available_fmt, pending.version)
+                                    state is UpdateState.Checking -> stringResource(Res.string.lampcord_settings_checking)
+                                    state is UpdateState.Failed -> stringResource(Res.string.lampcord_settings_update_error)
+                                    else -> stringResource(Res.string.lampcord_settings_up_to_date)
+                                },
+                            )
+                        )
+                    },
                     enabled = !busy,
                     onClick = {
                         if (pending != null || state is UpdateState.Failed) showDetails = true
@@ -172,7 +192,6 @@ fun UpdatesContent(
             items = listOf(
                 switchSettingsItem(
                     title = stringResource(Res.string.lampcord_settings_check_for_updates),
-                    description = stringResource(Res.string.lampcord_settings_check_for_updates_desc),
                     checked = settingsStore.checkForUpdates,
                     onCheckedChange = {
                         settingsStore.checkForUpdates = it
@@ -181,8 +200,16 @@ fun UpdatesContent(
                     }
                 ),
                 switchSettingsItem(
+                    title = "Nightly builds",
+                    description = "Follow nightly builds for the latest changes",
+                    checked = nightlyBuilds,
+                    onCheckedChange = { enabled ->
+                        settingsStore.updateChannel = if (enabled) "nightly" else "stable"
+                        scope.launch { updateManager.check(if (enabled) UpdateChannel.NIGHTLY else UpdateChannel.STABLE, force = true) }
+                    }
+                ),
+                switchSettingsItem(
                     title = stringResource(Res.string.lampcord_settings_update_notifications),
-                    description = stringResource(Res.string.lampcord_settings_update_notifications_desc),
                     checked = settingsStore.updateNotifications,
                     onCheckedChange = { settingsStore.updateNotifications = it }
                 )
@@ -218,29 +245,39 @@ private fun UpdateDetails(
     onPrimaryAction: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+        TextButton(onClick = onBack, shapes = ButtonDefaults.shapes()) {
+            Icon(Icons.Rounded.ArrowBack(), null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(Res.string.close))
+        }
         Text(
             text = when {
                 state is UpdateState.Failed && pending == null -> stringResource(Res.string.lampcord_settings_update_error)
-                state is UpdateState.Downloading -> stringResource(Res.string.lampcord_settings_downloading_fmt, state.version)
-                state is UpdateState.ReadyToInstall -> stringResource(Res.string.lampcord_settings_install_restart)
+                state is UpdateState.Downloading -> "Downloading update"
+                state is UpdateState.ReadyToInstall -> "Update ready to install"
                 pending != null -> stringResource(Res.string.lampcord_settings_available_fmt, pending.version)
                 state is UpdateState.Checking -> stringResource(Res.string.lampcord_settings_checking)
                 else -> stringResource(Res.string.lampcord_settings_up_to_date)
             },
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold,
         )
 
         if (state is UpdateState.Checking || state is UpdateState.Downloading) {
-            if (state is UpdateState.Downloading && downloadProgress != null) {
-                LinearWavyProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth())
-                Text(
-                    stringResource(Res.string.lampcord_settings_download_progress_fmt, (downloadProgress * 100).roundToInt()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state is UpdateState.Downloading && downloadProgress != null) {
+                    LinearWavyProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                if (state is UpdateState.Downloading) {
+                    Text(
+                        stringResource(Res.string.lampcord_settings_download_progress_fmt, ((downloadProgress ?: 0f) * 100).roundToInt()),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
 
@@ -264,7 +301,7 @@ private fun UpdateDetails(
         if (pending != null) {
             val notes = pending.releaseNotes()
             if (notes.isNotBlank()) {
-                Text("Changelog", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Changelog", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                 DiscordMarkdownText(content = notes, style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -291,12 +328,12 @@ private fun UpdateDetails(
                 enabled = primaryEnabled,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shapes = ButtonDefaults.shapes(),
-            ) { Text(primaryLabel) }
-        }
-
-        if (pending != null || state is UpdateState.Failed) {
-            TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(stringResource(Res.string.close))
+            ) {
+                if (state is UpdateState.Available) {
+                    Icon(Icons.Rounded.Download(), null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(primaryLabel)
             }
         }
     }
@@ -306,14 +343,18 @@ private fun UpdateDetails(
 @Composable
 private fun ReleaseNotesSheet(release: GitHubRelease, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 stringResource(Res.string.lampcord_settings_release_notes_title_fmt, release.version),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
             )
             val notes = release.releaseNotes()
@@ -338,18 +379,18 @@ private fun pendingRelease(state: UpdateState, target: me.lampu.lampcord.shared.
     else -> null
 }
 
-@Composable
-private fun updateStatusTitle(state: UpdateState, pending: GitHubRelease?): String = when {
-    state is UpdateState.Checking -> stringResource(Res.string.lampcord_settings_checking)
-    state is UpdateState.Failed && pending == null -> stringResource(Res.string.lampcord_settings_update_error)
-    pending != null -> stringResource(Res.string.lampcord_settings_available_fmt, pending.version)
-    state is UpdateState.UpToDate -> stringResource(Res.string.lampcord_settings_up_to_date)
-    else -> stringResource(Res.string.lampcord_settings_check_for_updates)
+private fun followsNightlyUpdates(channel: String): Boolean = when (channel) {
+    "nightly" -> true
+    "stable" -> false
+    else -> NIGHTLY_BUILD > 0 || APP_VERSION.substringAfter("+", "").length >= 7
 }
+
+private fun settingsPageSubtitle(overview: String, detail: String?): String =
+    if (detail.isNullOrBlank()) overview else "$overview · $detail"
 
 @Composable
 private fun releaseDescription(release: GitHubRelease): String {
     val overview = stringResource(Res.string.lampcord_settings_release_overview)
     val date = release.publishedAt?.substringBefore('T')?.takeIf { it.isNotBlank() }
-    return if (date == null) overview else "$overview · $date"
+    return settingsPageSubtitle(overview, date)
 }
