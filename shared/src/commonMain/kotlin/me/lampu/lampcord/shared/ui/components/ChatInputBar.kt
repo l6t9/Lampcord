@@ -19,7 +19,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -809,16 +808,12 @@ fun ChatInputBar(
                             }
 
                             val hasComposerHeader = messageStore.replyingTo != null || messageStore.editingMessage != null
-                            // The composer is a pill. With a reply/edit header attached the
-                            // top gets a matching rounded corner instead of going square, so
-                            // the header bar is rounded like the rest of the composer.
+                            // Only the bare composer is a pill. With a reply/edit header
+                            // attached all four corners use the same 16dp radius as the
+                            // account panel and other cards, so the two rows read as one
+                            // rounded box instead of a pill on top of a rectangle.
                             val composerShape = if (hasComposerHeader) {
-                                RoundedCornerShape(
-                                    topStart = CornerSize(24.dp),
-                                    topEnd = CornerSize(24.dp),
-                                    bottomStart = CornerSize(50),
-                                    bottomEnd = CornerSize(50)
-                                )
+                                RoundedCornerShape(16.dp)
                             } else {
                                 RoundedCornerShape(percent = 50)
                             }
