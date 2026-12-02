@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.platform.Typeface
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.quantize.QuantizerCelebi
@@ -433,8 +434,37 @@ actual fun rememberDynamicSeedColor(): Color? {
 }
 
 @Composable
-actual fun rememberAppFontFamily(option: FontOption, customFontPath: String): FontFamily =
-    remember(option, customFontPath) { appFontFamily(option, customFontPath) }
+actual fun rememberAppFontFamily(option: FontOption, customFontPath: String): FontFamily {
+    val systemFamily = remember { resolveDesktopSystemFontFamily() }
+    return remember(option, customFontPath, systemFamily) {
+        when (option) {
+            FontOption.SYSTEM -> systemFamily
+            else -> appFontFamily(option, customFontPath).takeIf { option != FontOption.CUSTOM || customFontPath.isNotEmpty() } ?: systemFamily
+        }
+    }
+}
+
+private fun resolveDesktopSystemFontFamily(): FontFamily {
+    return runCatching {
+        val manager = org.jetbrains.skia.FontMgr.default
+        val base = manager.matchFamilyStyle(null, org.jetbrains.skia.FontStyle.NORMAL) ?: return FontFamily.Default
+        val localeTag = java.util.Locale.getDefault().toLanguageTag()
+        val sample = java.util.Locale.forLanguageTag(localeTag).getDisplayName(java.util.Locale.forLanguageTag(localeTag))
+        val missingCodePoint = sample.codePoints().toArray().firstOrNull { base.getUTF32Glyph(it).toInt() == 0 }
+        if (missingCodePoint == null) {
+            base.close()
+            return FontFamily.Default
+        }
+        val matched = manager.matchFamilyStyleCharacter(
+            base.familyName,
+            org.jetbrains.skia.FontStyle.NORMAL,
+            arrayOf(localeTag),
+            missingCodePoint
+        )
+        base.close()
+        matched?.let { FontFamily(Typeface(it)) } ?: FontFamily.Default
+    }.getOrDefault(FontFamily.Default)
+}
 
 @Composable
 actual fun rememberPlatformColorScheme(
