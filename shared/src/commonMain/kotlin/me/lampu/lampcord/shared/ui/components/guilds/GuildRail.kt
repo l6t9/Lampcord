@@ -11,6 +11,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -177,6 +180,24 @@ fun GuildRail(
         dragOffsetPx = 0f
     }
 
+    // The mobile bottom navigation bar (or the floating You bar) overlays the
+    // guild rail, so without extra bottom padding the last servers can never be
+    // scrolled out from behind it.
+    val platformName = getPlatformName()
+    val isMobilePlatform = platformName == "android" || platformName == "ios"
+    val bottomSpace = if (isMobilePlatform) {
+        val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        if (settingsStore.useYouBar) {
+            // You bar: 56dp pill + its bottom margin, plus a small gap.
+            56.dp + maxOf(16.dp, inset) + 8.dp
+        } else {
+            // Bottom navigation bar: 80dp content plus the system inset.
+            80.dp + inset + 8.dp
+        }
+    } else {
+        8.dp
+    }
+
     LazyColumn(
         state = railScrollState,
         modifier = modifier
@@ -185,7 +206,7 @@ fun GuildRail(
             .background(MaterialTheme.colorScheme.background),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(vertical = 8.dp)
+        contentPadding = PaddingValues(top = 8.dp, bottom = bottomSpace)
     ) {
         if (!settingsStore.showNavDm) {
             item {
