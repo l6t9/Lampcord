@@ -262,7 +262,12 @@ fun TagEmoji(emojiId: String?, emojiName: String?, size: androidx.compose.ui.uni
             showPlaceholder = false
         )
     } else if (unicode != null) {
-        androidx.compose.material3.Text(text = unicode, fontSize = (size.value * 0.8f).sp)
+        val customEmojiFont = androidx.compose.runtime.remember(me.lampu.lampcord.shared.settings.Settings.shared.emojiPack, me.lampu.lampcord.shared.settings.Settings.shared.customEmojiPackPath) {
+            if (me.lampu.lampcord.shared.settings.Settings.shared.emojiPack == me.lampu.lampcord.shared.settings.EmojiPack.CUSTOM)
+                me.lampu.lampcord.shared.utils.customEmojiFontFamily(me.lampu.lampcord.shared.settings.Settings.shared.customEmojiPackPath)
+            else null
+        }
+        androidx.compose.material3.Text(text = unicode, fontSize = (size.value * 0.8f).sp, fontFamily = customEmojiFont)
     }
 }
 

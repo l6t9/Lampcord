@@ -48,8 +48,7 @@ enum class FontOption {
 enum class EmojiPack(val label: String) {
     SYSTEM("System"),
     TWEMOJI("Twemoji"),
-    NOTO_COLOR("Noto Color"),
-    BLOBMOJI("Blobmoji"),
+    CUSTOM("Custom"),
 }
 
 enum class TapTapAction {

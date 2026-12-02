@@ -102,6 +102,22 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.emojiPack = value
         }
 
+    private var _customEmojiPackPath by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.customEmojiPackPath)
+    var customEmojiPackPath: String
+        get() = _customEmojiPackPath
+        set(value) {
+            _customEmojiPackPath = value
+            me.lampu.lampcord.shared.settings.Settings.shared.customEmojiPackPath = value
+        }
+
+    private var _customEmojiPackName by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.customEmojiPackName)
+    var customEmojiPackName: String
+        get() = _customEmojiPackName
+        set(value) {
+            _customEmojiPackName = value
+            me.lampu.lampcord.shared.settings.Settings.shared.customEmojiPackName = value
+        }
+
     private var _accentColor by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.accentColor)
     var accentColor: String
         get() = _accentColor

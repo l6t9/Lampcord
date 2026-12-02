@@ -33,6 +33,21 @@ fun importCustomFont(displayName: String, bytes: ByteArray): String {
     return getInternalFilePath(fileName)
 }
 
+fun importCustomEmojiFont(displayName: String, bytes: ByteArray): String {
+    val extension = displayName.substringAfterLast('.', "").lowercase()
+        .takeIf { it in CUSTOM_FONT_EXTENSIONS } ?: "ttf"
+    val fileName = "custom_emoji_font.$extension"
+
+    CUSTOM_FONT_EXTENSIONS.forEach { deleteInternalFile("custom_emoji_font.$it") }
+    writeInternalBytes(fileName, bytes)
+    return getInternalFilePath(fileName)
+}
+
+fun customEmojiFontFamily(path: String): FontFamily? {
+    if (path.isBlank()) return null
+    return runCatching { FontFamily(loadFont(path)) }.getOrNull()
+}
+
 private val CUSTOM_FONT_EXTENSIONS = setOf("ttf", "otf", "ttc", "woff", "woff2")
 
 private fun bundledFont(prefix: String, extension: String): FontFamily {

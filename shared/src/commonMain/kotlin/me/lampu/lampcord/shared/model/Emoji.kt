@@ -90,8 +90,7 @@ fun String.toUnicodeEmojiUrl(pack: me.lampu.lampcord.shared.settings.EmojiPack =
     return when (pack) {
         me.lampu.lampcord.shared.settings.EmojiPack.SYSTEM -> ""
         me.lampu.lampcord.shared.settings.EmojiPack.TWEMOJI -> "$TWEMOJI_CDN_BASE_URL/$twemojiStr.png"
-        me.lampu.lampcord.shared.settings.EmojiPack.NOTO_COLOR -> "https://cdn.jsdelivr.net/gh/googlefonts/noto-emoji@main/png/72/emoji_u$notoStr.png"
-        me.lampu.lampcord.shared.settings.EmojiPack.BLOBMOJI -> "https://cdn.jsdelivr.net/gh/C1710/blobmoji@main/png/72/emoji_u$notoStr.png"
+        me.lampu.lampcord.shared.settings.EmojiPack.CUSTOM -> ""
     }
 }
 

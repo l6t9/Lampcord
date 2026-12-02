@@ -694,9 +694,15 @@ fun EmojiGrid(
                                             .padding(4.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
+                                        val customEmojiFont = remember(Settings.shared.emojiPack, Settings.shared.customEmojiPackPath) {
+                                            if (Settings.shared.emojiPack == me.lampu.lampcord.shared.settings.EmojiPack.CUSTOM)
+                                                me.lampu.lampcord.shared.utils.customEmojiFontFamily(Settings.shared.customEmojiPackPath)
+                                            else null
+                                        }
                                         Text(
                                             text = emoji.name,
-                                            fontSize = 24.sp
+                                            fontSize = 24.sp,
+                                            fontFamily = customEmojiFont
                                         )
                                     }
                                 }

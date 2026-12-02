@@ -188,7 +188,12 @@ fun DiscordMarkdownText(
                         )
                     }
                     if (loadFailed || url.isEmpty()) {
-                        Text(text = emoji, fontSize = if (isJumbo) 34.sp else 17.sp)
+                        val customFont = remember(me.lampu.lampcord.shared.settings.Settings.shared.emojiPack, me.lampu.lampcord.shared.settings.Settings.shared.customEmojiPackPath) {
+                            if (me.lampu.lampcord.shared.settings.Settings.shared.emojiPack == me.lampu.lampcord.shared.settings.EmojiPack.CUSTOM)
+                                me.lampu.lampcord.shared.utils.customEmojiFontFamily(me.lampu.lampcord.shared.settings.Settings.shared.customEmojiPackPath)
+                            else null
+                        }
+                        Text(text = emoji, fontSize = if (isJumbo) 34.sp else 17.sp, fontFamily = customFont)
                     }
                 }
             }

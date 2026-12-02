@@ -233,15 +233,86 @@ fun AppearanceSettingsContent(
 
         Material3SettingsGroup(
             title = "Emoji",
-            items = listOf(
-                choiceSettingsItem(
-                    title = "Emoji pack",
-                    selected = settingsStore.emojiPack,
-                    options = EmojiPack.entries.toList(),
-                    label = { it.label },
-                    onSelected = { settingsStore.emojiPack = it }
+            items = buildList {
+                add(
+                    choiceSettingsItem(
+                        title = "Emoji pack",
+                        selected = settingsStore.emojiPack,
+                        options = EmojiPack.entries.toList(),
+                        label = { it.label },
+                        onSelected = { settingsStore.emojiPack = it }
+                    )
                 )
-            )
+
+                if (settingsStore.emojiPack == EmojiPack.CUSTOM) {
+                    add(
+                        Material3SettingsItem(
+                            title = { Text("Custom emoji font") },
+                            description = {
+                                var showEmojiPicker by remember { mutableStateOf(false) }
+
+                                FilePicker(
+                                    show = showEmojiPicker,
+                                    onFileSelected = { files ->
+                                        files.firstOrNull()?.let { (name, bytes) ->
+                                            settingsStore.customEmojiPackPath = me.lampu.lampcord.shared.utils.importCustomEmojiFont(name, bytes)
+                                            settingsStore.customEmojiPackName = name
+                                        }
+                                        showEmojiPicker = false
+                                    },
+                                    onDismiss = { showEmojiPicker = false }
+                                )
+
+                                Surface(
+                                    onClick = { showEmojiPicker = true },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.FolderOpen(), null, tint = MaterialTheme.colorScheme.primary)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                if (settingsStore.customEmojiPackPath.isEmpty()) {
+                                                    "Choose emoji font file"
+                                                } else {
+                                                    settingsStore.customEmojiPackName.ifEmpty {
+                                                        settingsStore.customEmojiPackPath.split("/").last()
+                                                    }
+                                                },
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            if (settingsStore.customEmojiPackPath.isNotEmpty()) {
+                                                Text(
+                                                    settingsStore.customEmojiPackPath,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                        if (settingsStore.customEmojiPackPath.isNotEmpty()) {
+                                            IconButton(onClick = {
+                                                settingsStore.customEmojiPackPath = ""
+                                                settingsStore.customEmojiPackName = ""
+                                            }) {
+                                                Icon(Icons.Rounded.Close(), null)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    )
+                }
+            }
         )
     }
 }
