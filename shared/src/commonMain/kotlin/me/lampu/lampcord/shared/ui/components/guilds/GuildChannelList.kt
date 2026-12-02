@@ -262,7 +262,7 @@ fun GuildChannelList(
                                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                                         fontSize = 18.sp
                                     ),
-                                    color = RequiemColors.TextStrong,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )

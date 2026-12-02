@@ -189,13 +189,15 @@ fun ChannelHeader(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            imageVector = me.lampu.lampcord.shared.ui.icons.IconsDiscord.ChevronSmallRight(),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (!isDesktop) {
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                imageVector = me.lampu.lampcord.shared.ui.icons.IconsDiscord.ChevronSmallRight(),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
 
                     if (isDesktop && channel.topic?.isNotBlank() == true) {
