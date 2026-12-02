@@ -441,8 +441,9 @@ fun ChatArea(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowDownward(),
+                    me.lampu.lampcord.shared.ui.icons.PackIcon(
+                        assetName = "ArrowDownwardIcon",
+                        fallback = Icons.Rounded.ArrowDownward(),
                         contentDescription = null,
                         modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.onPrimary

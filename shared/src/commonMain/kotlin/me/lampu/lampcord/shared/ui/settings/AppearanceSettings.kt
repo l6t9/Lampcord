@@ -66,36 +66,76 @@ fun AppearanceSettingsContent(
 
         Material3SettingsGroup(
             title = "Icons",
-            items = listOf(
-                choiceSettingsItem(
-                    title = "Icon Pack",
-                    selected = settingsStore.iconPack,
-                    options = IconPack.entries.toList(),
-                    label = { pack ->
-                        when (pack) {
-                            IconPack.DISCORD -> "Discord"
-                            IconPack.SOLAR -> "Solar"
-                            IconPack.SOLAR_DUOTONE -> "Solar Duotone"
-                            IconPack.SOLAR_BROKEN -> "Solar Broken"
-                            IconPack.ICONSAX -> "Iconsax"
-                            IconPack.ICONSAX_BULK -> "Iconsax Bulk"
-                            IconPack.PLUMPY -> "Plumpy"
-                            IconPack.MATERIAL_TWO_TONE -> "Material Two Tone"
-                            IconPack.MD3_LEGACY -> "MD3 Legacy"
-                            IconPack.MD3_ROUNDED -> "MD3 Rounded"
-                            IconPack.MATERIAL -> "Material"
-                        }
-                    },
-                    icon = { pack, isSelected ->
-                        if (pack == IconPack.MATERIAL) {
-                            if (isSelected) Icons.Filled.Palette() else Icons.Rounded.Palette()
-                        } else {
-                            Icons.Brand.Discord()
-                        }
-                    },
-                    onSelected = { settingsStore.iconPack = it }
-                ),
-            )
+            items = buildList {
+                add(
+                    choiceSettingsItem(
+                        title = "Icon Pack",
+                        selected = settingsStore.iconPack,
+                        options = IconPack.entries.toList(),
+                        label = { pack ->
+                            when (pack) {
+                                IconPack.DISCORD -> "Discord"
+                                IconPack.SOLAR -> "Solar"
+                                IconPack.SOLAR_DUOTONE -> "Solar Duotone"
+                                IconPack.SOLAR_BROKEN -> "Solar Broken"
+                                IconPack.ICONSAX -> "Iconsax"
+                                IconPack.ICONSAX_BULK -> "Iconsax Bulk"
+                                IconPack.PLUMPY -> "Plumpy"
+                                IconPack.MATERIAL_TWO_TONE -> "Material Two Tone"
+                                IconPack.MD3_LEGACY -> "MD3 Legacy"
+                                IconPack.MD3_ROUNDED -> "MD3 Rounded"
+                                IconPack.MATERIAL -> "Material"
+                            }
+                        },
+                        icon = { pack, isSelected ->
+                            if (pack == IconPack.MATERIAL) {
+                                if (isSelected) Icons.Filled.Palette() else Icons.Rounded.Palette()
+                            } else {
+                                Icons.Brand.Discord()
+                            }
+                        },
+                        onSelected = { settingsStore.iconPack = it }
+                    )
+                )
+                if (me.lampu.lampcord.shared.ui.icons.ThemePacks.forPack(settingsStore.iconPack) != null) {
+                    add(
+                        Material3SettingsItem(
+                            title = { Text("Offline icon pack") },
+                            description = {
+                                val pack = settingsStore.iconPack
+                                val bundleState by me.lampu.lampcord.shared.utils.IconPackBundleManager.state(pack).collectAsState()
+                                val scope = rememberCoroutineScope()
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        "Download this icon pack for offline use. If not downloaded, icons load from CDN and cache.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    when (val s = bundleState) {
+                                        is me.lampu.lampcord.shared.utils.IconPackBundleState.NotInstalled -> {
+                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.IconPackBundleManager.install(pack) } }) { Text("Download") }
+                                        }
+                                        is me.lampu.lampcord.shared.utils.IconPackBundleState.Downloading -> {
+                                            LinearProgressIndicator(progress = { if (s.total > 0) s.done.toFloat() / s.total else 0f }, modifier = Modifier.fillMaxWidth())
+                                            Text("${s.done}/${s.total}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        is me.lampu.lampcord.shared.utils.IconPackBundleState.Installed -> {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Text("Downloaded", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                                                OutlinedButton(onClick = { me.lampu.lampcord.shared.utils.IconPackBundleManager.remove(pack) }) { Text("Remove") }
+                                            }
+                                        }
+                                        is me.lampu.lampcord.shared.utils.IconPackBundleState.Failed -> {
+                                            Text(s.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.IconPackBundleManager.install(pack) } }) { Text("Retry") }
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    )
+                }
+            }
         )
 
         Material3SettingsGroup(

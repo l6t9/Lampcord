@@ -15,6 +15,7 @@ data class GitHubAsset(
 @Serializable
 data class GitHubRelease(
     @SerialName("tag_name") val tagName: String = "",
+    @SerialName("target_commitish") val targetCommitish: String? = null,
     val name: String? = null,
     val body: String? = null,
     val draft: Boolean = false,
@@ -24,6 +25,7 @@ data class GitHubRelease(
     val assets: List<GitHubAsset> = emptyList(),
 ) {
     val version: String get() = tagName.removePrefix("v")
+    val isRollingNightly: Boolean get() = tagName == "nightly"
 }
 
 internal fun List<GitHubRelease>.latestNightlyFor(target: UpdateTarget): GitHubRelease? =

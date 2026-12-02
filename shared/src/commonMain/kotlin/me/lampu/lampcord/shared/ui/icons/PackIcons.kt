@@ -83,7 +83,7 @@ object ThemePacks {
 
     fun forPack(pack: IconPack): ThemePack? = all.firstOrNull { it.iconPack == pack }
 
-    /** Resolve a Discord asset name to the remote PNG for the given pack. */
+    /** Resolve a Discord asset name to local bundle or remote PNG for the given pack. */
     fun url(pack: IconPack?, assetName: String): String? {
         val themePack = pack?.let { forPack(it) } ?: return null
         val file = assetName.removePrefix("icon/").let {
@@ -101,12 +101,17 @@ object ThemePacks {
             }
         }
         if (!file.endsWith("Icon") && !file.contains("Icon")) return null
+        val local = "icon_packs/${themePack.id}/$file${themePack.suffix}.png"
+        if (me.lampu.lampcord.shared.utils.IconPackBundleManager.isInstalled(pack)) {
+            val p = me.lampu.lampcord.shared.utils.getInternalFilePath(local)
+            return if (p.startsWith("/")) "file://$p" else "file:///$p"
+        }
         return "${themePack.load}$ICON_PATH$file${themePack.suffix}.png"
     }
 }
 
 /** The complete set of Discord asset names that ThemesPlus packs ship. */
-private val knownDiscordAssets: Set<String> = setOf(
+internal val knownDiscordAssets: Set<String> = setOf(
         "AccessibilityIcon", "AchievementsIcon", "ActivitiesIcon", "AnalyticsIcon", "AnnouncementsIcon", "AnnouncementsLockIcon", "AnnouncementsSpoilerIcon", "AnnouncementsWarningIcon",
         "AppleNeutralIcon", "AppsIcon", "AppsLockIcon", "AppsSpoilerIcon", "AppsWarningIcon", "ArrowAngleLeftUpIcon", "ArrowAngleRightUpIcon", "ArrowLargeDownIcon",
         "ArrowLargeLeftIcon", "ArrowLargeUpIcon", "ArrowsLeftRightIcon", "ArrowSmallDownIcon", "ArrowSmallLeftIcon", "ArrowSmallRightIcon", "ArrowSmallUpIcon", "ArrowsUpDownIcon",

@@ -111,7 +111,18 @@ class UpdateManager(
         }
 
         val offered = release.offeredVersion(asset, target)
-        if (!SemanticVersion.isNewer(offered, currentVersion())) {
+        val current = currentVersion()
+        val isNewer = if (release.isRollingNightly && SemanticVersion.parse(offered) == null) {
+            // Rolling nightly tag: compare by commit in release body/target, fall back to always offering.
+            val currentCommit = current.substringAfter('+', "").takeIf { it.length >= 7 }
+            val targetCommit = release.targetCommitish?.takeIf { it.length >= 7 }
+                ?: Regex("""built from \[([0-9a-f]{40})\]""").find(release.body.orEmpty())?.groupValues?.get(1)
+            if (currentCommit != null && targetCommit != null) !targetCommit.startsWith(currentCommit)
+            else true
+        } else {
+            SemanticVersion.isNewer(offered, current)
+        }
+        if (!isNewer) {
             return@withLock UpdateState.UpToDate(now()).also { mutableState.value = it }
         }
 
