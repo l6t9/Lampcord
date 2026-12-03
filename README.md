@@ -28,23 +28,21 @@
 <br>
 
 <div align="center">
-<h1>Features</h1>
+<h1><img src="assets/readme/icons/features.svg" width="32" height="32" align="absmiddle" alt="" /> Features</h1>
 </div>
 
-- Native, fast Discord experience built with Compose Multiplatform
-- Android, iOS, Windows, macOS, and Linux support
-- Material 3 Expressive design with custom themes, Matugen color sync, and font selection
-- Real-time chat, gateway sync, markdown, code highlighting, reactions, replies, edits, pins, and threads
-- Native DAVE voice protocol, voice channels, in-call controls, video calling, and screen share rendering
-- Image/video viewer, audio player, custom status, rich presence, and client-side free Nitro emojis
-- Android system notifications/conversation bubbles and desktop notifications/toasts
-- QR remote login, multi-account switcher, and local message deletion logger
+- **Multiplatform** — Native, fast Discord experience built with Compose Multiplatform for Android, iOS, Windows, macOS, and Linux. No Electron, no WebView.
+- **Material 3 Expressive** — Custom themes, Matugen color sync, font selection, and an M3E-first interface.
+- **Chat & sync** — Real-time gateway sync, markdown, code highlighting, reactions, replies, edits, pins, and threads.
+- **Voice & media** — Native DAVE voice protocol, voice channels, in-call controls, video calling, screen share rendering, image/video viewer, and audio player.
+- **Notifications** — Android system notifications/conversation bubbles, desktop notifications/toasts, and background FCM push sync.
+- **Accounts & extras** — QR remote login, multi-account switcher, custom status/rich presence, client-side free Nitro emojis, and local message deletion logger.
 
 <br>
 
 <div align="center">
 
-<h1><a id="download-now"></a>Download now</h1>
+<h1><a id="download-now"></a><img src="assets/readme/icons/download.svg" width="32" height="32" align="absmiddle" alt="" /> Download now</h1>
 
 <p><sub>Stable builds have fixed download links. Nightly builds are rolling and published on the nightly release page.</sub></p>
 
@@ -96,7 +94,7 @@
 
 <div align="center">
 
-<h1>Building from source</h1>
+<h1><img src="assets/readme/icons/build.svg" width="32" height="32" align="absmiddle" alt="" /> Building from source</h1>
 
 </div>
 
@@ -136,7 +134,7 @@
 
 <div align="center">
 
-<h1>Translations</h1>
+<h1><img src="assets/readme/icons/translate.svg" width="32" height="32" align="absmiddle" alt="" /> Translations</h1>
 
 <p>Strings live in <code>shared/src/commonMain/composeResources/values*/</code>. English source strings go in <code>values/strings.xml</code> and Lampcord-specific keys in <code>values/lampcord.xml</code>.</p>
 <p>See <a href="docs/strings.md">docs/strings.md</a> for the catalog workflow and validation commands.</p>
@@ -147,7 +145,7 @@
 
 <div align="center">
 
-<h1>Support the project</h1>
+<h1><img src="assets/readme/icons/support.svg" width="32" height="32" align="absmiddle" alt="" /> Support the project</h1>
 
 <p>Lampcord is free and open-source under GPL-3.0. Donations support development.</p>
 
@@ -163,7 +161,7 @@
 
 <div align="center">
 
-<h1>Special thanks</h1>
+<h1><img src="assets/readme/icons/thanks.svg" width="32" height="32" align="absmiddle" alt="" /> Special thanks</h1>
 
 </div>
 
@@ -174,7 +172,7 @@
 <br>
 
 > [!WARNING]
-> <h2>Legal disclaimer</h2>
+> <h2><img src="assets/readme/icons/legal.svg" width="24" height="24" align="absmiddle" alt="" /> Legal disclaimer</h2>
 > <p>Lampcord is a third-party open-source client and is not affiliated with, endorsed by, or sponsored by Discord Inc. Discord is a trademark of Discord Inc.</p>
 > <p>You are responsible for how you use this software. Using third-party clients may violate Discord's Terms of Service.</p>
 
