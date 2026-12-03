@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/l6t9/Lampcord/releases"><img src="https://img.shields.io/github/v/release/l6t9/Lampcord?style=for-the-badge&labelColor=1D1B20&color=D0BCFF" alt="Latest release" /></a>
-  <a href="https://github.com/l6t9/Lampcord/blob/main/LICENSE"><img src="https://img.shields.io/github/license/l6t9/lampcord?style=for-the-badge&labelColor=1D1B20&color=D0BCFF" alt="License" /></a>
-  <a href="https://github.com/l6t9/Lampcord/releases"><img src="https://img.shields.io/github/downloads/l6t9/Lampcord/total?style=for-the-badge&labelColor=1D1B20&color=D0BCFF" alt="Downloads" /></a>
+  <a href="https://github.com/l6t9/Lampcord/releases"><img src="https://img.shields.io/github/v/release/l6t9/Lampcord?style=for-the-badge&labelColor=231f1a&color=ffba38" alt="Latest release" /></a>
+  <a href="https://github.com/l6t9/Lampcord/blob/main/LICENSE"><img src="https://img.shields.io/github/license/l6t9/lampcord?style=for-the-badge&labelColor=231f1a&color=ffba38" alt="License" /></a>
+  <a href="https://github.com/l6t9/Lampcord/releases"><img src="https://img.shields.io/github/downloads/l6t9/Lampcord/total?style=for-the-badge&labelColor=231f1a&color=ffba38" alt="Downloads" /></a>
 </p>
 
 <p align="center">
@@ -90,34 +90,37 @@
 ### Prerequisites
 
 - **JDK 17+**
-- **Android SDK** (API 34+)
-- **CMake & NDK** (for native voice/DAVE components)
+- **Android SDK** (API 34+) — for Android builds
+- **CMake & NDK** — only for native voice/DAVE components
 
-### Desktop (Linux / macOS / Windows)
+### Quick start
 
 ```bash
-# Run Desktop App
+# Run the desktop app
 ./gradlew :desktopApp:run
-
-# Package Linux AppImage
-./gradlew :desktopApp:createAppImageLocal
-
-# Package macOS DMG (macOS only)
-./gradlew :desktopApp:packageReleaseDmg
-
-# Package Windows distributable
-./gradlew :desktopApp:createDistributable
 ```
 
-### Android
+### Common commands
 
-```bash
-# Assemble debug APK
-./gradlew :androidApp:assembleDebug
+| Target | Command | Notes |
+| --- | --- | --- |
+| Desktop run | `./gradlew :desktopApp:run` | Linux, macOS, Windows |
+| Android debug | `./gradlew :androidApp:assembleDebug` | Requires Android SDK |
+| Android release | `./gradlew :androidApp:assembleRelease` | Requires signing config |
 
-# Assemble release APK
-./gradlew :androidApp:assembleRelease
-```
+<details>
+<summary><b>Packaging & distributables</b></summary>
+
+| Target | Command | Notes |
+| --- | --- | --- |
+| Linux AppImage | `./gradlew :desktopApp:createAppImageLocal` |  |
+| macOS DMG | `./gradlew :desktopApp:packageReleaseDmg` | macOS only, unsigned |
+| Windows distributable | `./gradlew :desktopApp:createDistributable` |  |
+
+> [!NOTE]
+> The macOS DMG is unsigned. After download, macOS may require `xattr -d com.apple.quarantine` before first launch.
+
+</details>
 
 ## <img src="assets/readme/icons/translate.svg" width="32" height="32" align="absmiddle" alt="" /> Translations
 
