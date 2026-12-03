@@ -637,6 +637,7 @@ private fun MobileBaseplateContentRoot(
                         onNavigateToAdvanced = { navigator.navigate(Screen.AdvancedSettings) },
                         onNavigateToAdditional = { navigator.navigate(Screen.AdditionalSettings) },
                         onNavigateToAbout = { navigator.navigate(Screen.AboutSettings) },
+                        onNavigateToDevTools = { navigator.navigate(Screen.DevToolsSettings) },
                         onNavigateToUpdates = { navigator.navigate(Screen.UpdatesSettings) },
                         onNavigateToTheming = { navigator.navigate(Screen.Theming) },
                         onNavigateToNavigation = { navigator.navigate(Screen.NavigationSettings) },
@@ -713,6 +714,9 @@ private fun MobileBaseplateContentRoot(
                 SettingsSubScreen(title = "About", onNavigateBack = { navigator.goBack() }) {
                     AboutContent(version = me.lampu.lampcord.shared.update.APP_VERSION, onOpenUrl = { uriHandler.openUri(it) })
                 }
+            }
+            entry<Screen.DevToolsSettings> {
+                me.lampu.lampcord.shared.ui.settings.DevToolsSettingsScreen(onBack = { navigator.goBack() })
             }
             entry<Screen.EasterEgg> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

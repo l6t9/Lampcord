@@ -27,14 +27,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,8 +64,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.lampu.lampcord.shared.ui.components.AsyncImage
+import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
+import kotlinx.coroutines.launch
 
 enum class AboutContributorRole { CREATOR, MAIN_DEVELOPER, CONTRIBUTOR }
 
@@ -109,47 +116,69 @@ fun AboutContent(
     version: String,
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onDevtoolsUnlocked: () -> Unit = {},
 ) {
     var selectedContributor by remember { mutableStateOf<AboutContributor?>(null) }
+    var logoClickCount by rememberSaveable { mutableIntStateOf(0) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val colorScheme = MaterialTheme.colorScheme
 
-    Column(
-        modifier = modifier.fillMaxWidth().padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        AppHeaderCard(version = version, colorScheme = colorScheme)
+    val onLogoClick: () -> Unit = {
+        if (Settings.shared.devtoolsUnlocked) {
+            scope.launch { snackbarHostState.showSnackbar("DevTools already enabled") }
+        } else if (++logoClickCount >= DEVTOOLS_TAP_COUNT) {
+            logoClickCount = 0
+            Settings.shared.devtoolsUnlocked = true
+            onDevtoolsUnlocked()
+            scope.launch { snackbarHostState.showSnackbar("DevTools enabled. Find it below About.") }
+        }
+    }
 
-        CommunitySection(onOpenUrl = onOpenUrl)
+    Box(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            AppHeaderCard(version = version, colorScheme = colorScheme, onLogoClick = onLogoClick)
 
-        CollaboratorsList(
-            contributors = listOf(AboutContributors.lead),
-            title = "Creator",
-            avatarSize = 64.dp,
-            colorScheme = colorScheme,
-            onContributorClick = { selectedContributor = it },
-        )
+            CommunitySection(onOpenUrl = onOpenUrl)
 
-        if (AboutContributors.contributors.isNotEmpty()) {
             CollaboratorsList(
-                contributors = AboutContributors.contributors,
-                title = "Contributors",
-                avatarSize = 48.dp,
+                contributors = listOf(AboutContributors.lead),
+                title = "Creator",
+                avatarSize = 64.dp,
                 colorScheme = colorScheme,
                 onContributorClick = { selectedContributor = it },
             )
+
+            if (AboutContributors.contributors.isNotEmpty()) {
+                CollaboratorsList(
+                    contributors = AboutContributors.contributors,
+                    title = "Contributors",
+                    avatarSize = 48.dp,
+                    colorScheme = colorScheme,
+                    onContributorClick = { selectedContributor = it },
+                )
+            }
+
+            Text(
+                text = "Lampcord is open source software licensed under GPL-3.0.",
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable(role = Role.Button) { onOpenUrl("https://github.com/l6t9/lampcord/blob/main/LICENSE") }
+                    .padding(16.dp),
+            )
         }
 
-        Text(
-            text = "Lampcord is open source software licensed under GPL-3.0.",
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            color = colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .clickable(role = Role.Button) { onOpenUrl("https://github.com/l6t9/lampcord/blob/main/LICENSE") }
-                .padding(16.dp),
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
         )
     }
 
@@ -163,7 +192,11 @@ fun AboutContent(
 }
 
 @Composable
-private fun AppHeaderCard(version: String, colorScheme: androidx.compose.material3.ColorScheme) {
+private fun AppHeaderCard(
+    version: String,
+    colorScheme: androidx.compose.material3.ColorScheme,
+    onLogoClick: () -> Unit,
+) {
     Card(
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer),
@@ -176,6 +209,7 @@ private fun AppHeaderCard(version: String, colorScheme: androidx.compose.materia
                 .padding(horizontal = 24.dp, vertical = 28.dp),
         ) {
             Surface(
+                onClick = onLogoClick,
                 shape = RoundedCornerShape(28.dp),
                 color = colorScheme.primaryContainer,
                 modifier = Modifier.size(112.dp),
@@ -362,3 +396,5 @@ private fun roleLabel(role: AboutContributorRole): String = when (role) {
     AboutContributorRole.MAIN_DEVELOPER -> "Main Developer"
     AboutContributorRole.CONTRIBUTOR -> "Contributor"
 }
+
+private const val DEVTOOLS_TAP_COUNT = 3

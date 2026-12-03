@@ -51,6 +51,7 @@ class Settings(private val settings: KmpSettings) {
 
     val marqueeEnabled: Boolean get() = marqueeText && !reduceMotion
     var verboseLogging by preferenceBoolean("verbose_logging", false)
+    var devtoolsUnlocked by preferenceBoolean("devtools_unlocked", false)
     var windowWidth by preferenceInt("window_width", 1200)
     var windowHeight by preferenceInt("window_height", 800)
     var windowPlacement by preference("window_placement", "floating")
