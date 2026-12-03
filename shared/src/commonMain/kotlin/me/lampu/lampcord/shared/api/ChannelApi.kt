@@ -157,6 +157,30 @@ class ChannelApi(private val rest: RestClient) {
         }
     }
 
+    suspend fun joinThread(threadId: String): Boolean {
+        return try {
+            rest.httpClient.put("${rest.apiBase}/channels/$threadId/thread-members/@me") {
+                standardHeaders(rest)
+            }.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Threads", "Error joining thread: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun leaveThread(threadId: String): Boolean {
+        return try {
+            rest.httpClient.delete("${rest.apiBase}/channels/$threadId/thread-members/@me") {
+                standardHeaders(rest)
+            }.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Threads", "Error leaving thread: ${e.message}")
+            false
+        }
+    }
+
     suspend fun updateThread(
         threadId: String,
         name: String? = null,

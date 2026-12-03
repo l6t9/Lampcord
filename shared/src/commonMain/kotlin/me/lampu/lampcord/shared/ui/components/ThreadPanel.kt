@@ -46,6 +46,8 @@ import me.lampu.lampcord.shared.api.ChannelApi
 import me.lampu.lampcord.shared.model.Channel
 import me.lampu.lampcord.shared.state.GuildStore
 import me.lampu.lampcord.shared.state.NavigationStore
+import me.lampu.lampcord.shared.ui.components.guilds.ThreadContextMenu
+import me.lampu.lampcord.shared.ui.components.guilds.ThreadFollowButton
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.DateTimeUtils
 import org.koin.compose.koinInject
@@ -207,29 +209,34 @@ fun ThreadPanelItem(thread: Channel, onClick: () -> Unit) {
         }
     }.ifEmpty { null }
 
-    ListItem(
-        headlineContent = {
-            Text(
-                text = thread.name ?: "Unnamed thread",
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = if (isArchived) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-            )
-        },
-        supportingContent = supporting?.let { text ->
-            { Text(text = text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        },
-        leadingContent = {
-            Icon(
-                imageVector = Icons.Rounded.Topic(),
-                contentDescription = null,
-                tint = if (isArchived) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
-            )
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        tonalElevation = 0.dp
-    )
+    ThreadContextMenu(thread = thread, modifier = Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = {
+                Text(
+                    text = thread.name ?: "Unnamed thread",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (isArchived) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                )
+            },
+            supportingContent = supporting?.let { text ->
+                { Text(text = text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            },
+            leadingContent = {
+                Icon(
+                    imageVector = Icons.Rounded.Topic(),
+                    contentDescription = null,
+                    tint = if (isArchived) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+                )
+            },
+            trailingContent = {
+                ThreadFollowButton(thread)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick),
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            tonalElevation = 0.dp
+        )
+    }
 }

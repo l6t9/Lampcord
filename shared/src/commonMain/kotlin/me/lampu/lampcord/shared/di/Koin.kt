@@ -129,7 +129,16 @@ val storeModule = module {
             userStore = get(), commandStore = get(), guildApi = get(), presenceStore = get()
         )
     }
-    single { CommandStore(guildApi = get(), gatewayManager = get(), scope = get()) }
+    single {
+        CommandStore(
+            guildApi = get(),
+            messageStore = get(),
+            userStore = get(),
+            errorStore = get(),
+            gatewayManager = get(),
+            scope = get()
+        )
+    }
     single { ExperimentStore() }
     single { BadgeStore(httpClient = get(), json = get(), scope = get()) }
     single { FinderStore(guildStore = get(), userStore = get(), navigationStoreProvider = { get() }, gatewayManager = get(), scope = get()) }

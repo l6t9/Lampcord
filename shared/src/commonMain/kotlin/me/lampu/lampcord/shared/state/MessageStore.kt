@@ -683,7 +683,8 @@ class MessageStore(
         forwardFrom: Message? = null,
         stickerIds: List<String>? = null,
         allowedMentions: AllowedMentions? = null,
-        poll: Poll? = null
+        poll: Poll? = null,
+        tts: Boolean = false
     ) {
         val nonce = Snowflake.nextId()
         val tempMessage = Message(
@@ -701,7 +702,7 @@ class MessageStore(
 
         handleMessageCreate(tempMessage)
 
-        val task = MessageTask(nonce, channelId, content, replyTo, files, forwardFrom, stickerIds, allowedMentions, poll)
+        val task = MessageTask(nonce, channelId, content, replyTo, files, forwardFrom, stickerIds, allowedMentions, poll, tts)
         messageTasks[nonce] = task
         if (messageTasks.size > CACHE_MAX_MESSAGES_ACTIVE_CHANNEL) {
             messageTasks.keys.firstOrNull()?.let { messageTasks.remove(it) }
@@ -752,7 +753,8 @@ class MessageStore(
                                     files = task.files.map { f -> f.name to f.data },
                                     stickerIds = task.stickerIds,
                                     allowedMentions = task.allowedMentions,
-                                    poll = task.poll
+                                    poll = task.poll,
+                                    tts = task.tts
                                 )
                             }
 
@@ -1093,5 +1095,6 @@ internal data class MessageTask(
     val forwardFrom: Message?,
     val stickerIds: List<String>? = null,
     val allowedMentions: AllowedMentions? = null,
-    val poll: Poll? = null
+    val poll: Poll? = null,
+    val tts: Boolean = false
 )

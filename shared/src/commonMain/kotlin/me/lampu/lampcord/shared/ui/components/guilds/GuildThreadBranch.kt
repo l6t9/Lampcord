@@ -119,13 +119,14 @@ private fun ThreadBranchRow(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(32.dp)
-            .padding(start = 8.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    ThreadContextMenu(thread = thread) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(32.dp)
+                .padding(start = 8.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
         // Branch spine
         Box(modifier = Modifier.width(28.dp).height(32.dp)) {
             Canvas(modifier = Modifier.matchParentSize()) {
@@ -175,6 +176,7 @@ private fun ThreadBranchRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
         }
     }
 }

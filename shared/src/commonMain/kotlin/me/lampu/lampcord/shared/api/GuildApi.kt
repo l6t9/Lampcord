@@ -22,8 +22,12 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import io.ktor.http.encodeURLQueryComponent
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -546,6 +550,84 @@ class GuildApi(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Guild", "Error updating member roles: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun updateNickname(guildId: String, nick: String?): Boolean {
+        return try {
+            val response = rest.httpClient.patch("${rest.apiBase}/guilds/$guildId/members/@me") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {
+                    put("nick", nick?.let(::JsonPrimitive) ?: JsonNull)
+                })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error updating nickname: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun kickMember(guildId: String, userId: String, reason: String? = null): Boolean {
+        return try {
+            val response = rest.httpClient.delete("${rest.apiBase}/guilds/$guildId/members/$userId") {
+                standardHeaders(rest)
+                reason?.takeIf { it.isNotBlank() }?.let { header("X-Audit-Log-Reason", it.encodeURLQueryComponent()) }
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error kicking member: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun banMember(
+        guildId: String,
+        userId: String,
+        deleteMessageSeconds: Long = 0,
+        reason: String? = null
+    ): Boolean {
+        return try {
+            val response = rest.httpClient.put("${rest.apiBase}/guilds/$guildId/bans/$userId") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                reason?.takeIf { it.isNotBlank() }?.let { header("X-Audit-Log-Reason", it.encodeURLQueryComponent()) }
+                setBody(buildJsonObject {
+                    put("delete_message_seconds", deleteMessageSeconds)
+                })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error banning member: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun timeoutMember(
+        guildId: String,
+        userId: String,
+        durationSeconds: Long,
+        reason: String? = null
+    ): Boolean {
+        return try {
+            val until = (kotlin.time.Clock.System.now() + durationSeconds.seconds).toString()
+            val response = rest.httpClient.patch("${rest.apiBase}/guilds/$guildId/members/$userId") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                reason?.takeIf { it.isNotBlank() }?.let { header("X-Audit-Log-Reason", it.encodeURLQueryComponent()) }
+                setBody(buildJsonObject {
+                    put("communication_disabled_until", until)
+                })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error timing out member: ${e.message}")
             false
         }
     }

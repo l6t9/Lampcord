@@ -63,7 +63,8 @@ class MessageApi(private val rest: RestClient) {
         nonce: String? = null,
         stickerIds: List<String>? = null,
         allowedMentions: AllowedMentions? = null,
-        poll: Poll? = null
+        poll: Poll? = null,
+        tts: Boolean = false
     ): Message? {
         val settings = Settings.shared
         val bypass = settings.bypassUploadLimit
@@ -111,6 +112,7 @@ class MessageApi(private val rest: RestClient) {
                     val request = MessageRequest(
                         content = finalContent,
                         message_reference = messageReference,
+                        tts = tts,
                         nonce = nonce,
                         sticker_ids = stickerIds,
                         allowed_mentions = allowedMentions,
