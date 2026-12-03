@@ -247,15 +247,22 @@ class ChannelApi(private val rest: RestClient) {
         }
     }
 
-    suspend fun createInvite(channelId: String): me.lampu.lampcord.shared.model.Invite? {
+    suspend fun createInvite(
+        channelId: String,
+        maxAge: Int = 604800,
+        maxUses: Int = 0,
+        temporary: Boolean = false,
+        unique: Boolean = true,
+    ): me.lampu.lampcord.shared.model.Invite? {
         return try {
             val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/invites") {
                 standardHeaders(rest)
                 contentType(ContentType.Application.Json)
                 setBody(buildJsonObject {
-                    put("max_age", 604800)
-                    put("max_uses", 0)
-                    put("unique", true)
+                    put("max_age", maxAge)
+                    put("max_uses", maxUses)
+                    put("temporary", temporary)
+                    put("unique", unique)
                 })
             }
             if (response.status.isSuccess()) response.body() else null
@@ -459,6 +466,102 @@ class ChannelApi(private val rest: RestClient) {
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Message", "Error bulk-acking read states: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun createGroupDm(recipientIds: List<String>): Channel? {
+        return try {
+            val response = rest.httpClient.post("${rest.apiBase}/users/@me/channels") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {
+                    put("recipients", buildJsonArray { recipientIds.forEach { add(it) } })
+                })
+            }
+            if (response.status.isSuccess()) response.body() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("DM", "Error creating group DM: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun createGuildChannel(
+        guildId: String,
+        name: String,
+        type: Int,
+        parentId: String? = null,
+        topic: String? = null,
+    ): Channel? {
+        return try {
+            val response = rest.httpClient.post("${rest.apiBase}/guilds/$guildId/channels") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {
+                    put("name", name)
+                    put("type", type)
+                    if (parentId != null) put("parent_id", parentId) else put("parent_id", JsonNull)
+                    if (topic != null) put("topic", topic)
+                })
+            }
+            if (response.status.isSuccess()) response.body() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Channel", "Error creating guild channel: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun editPermissionOverwrite(
+        channelId: String,
+        overwriteId: String,
+        type: Int,
+        allow: String? = null,
+        deny: String? = null,
+    ): Boolean {
+        return try {
+            val response = rest.httpClient.put("${rest.apiBase}/channels/$channelId/permissions/$overwriteId") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {
+                    put("type", type)
+                    if (allow != null) put("allow", allow)
+                    if (deny != null) put("deny", deny)
+                })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Channel", "Error editing permission overwrite: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun deletePermissionOverwrite(channelId: String, overwriteId: String): Boolean {
+        return try {
+            val response = rest.httpClient.delete("${rest.apiBase}/channels/$channelId/permissions/$overwriteId") {
+                standardHeaders(rest)
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Channel", "Error deleting permission overwrite: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun ackPins(channelId: String): Boolean {
+        return try {
+            val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/pins/ack") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {})
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Channel", "Error acking pins: ${e.message}")
             false
         }
     }

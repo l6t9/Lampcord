@@ -646,6 +646,114 @@ class GuildApi(
             null
         }
     }
+
+    suspend fun createGuild(name: String, icon: String? = null, template: String? = null): Guild? {
+        return try {
+            val body = buildJsonObject {
+                put("name", name)
+                if (icon != null) put("icon", icon)
+                if (template != null) put("guild_template_code", template)
+                put("channels", buildJsonArray {})
+                put("system_channel_id", JsonNull)
+            }
+            val response = rest.httpClient.post("${rest.apiBase}/guilds") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
+            if (response.status.isSuccess()) response.body<Guild>() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error creating guild: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun deleteGuild(guildId: String): Boolean {
+        return try {
+            val response = rest.httpClient.post("${rest.apiBase}/guilds/$guildId/delete") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {})
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error deleting guild: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun getGuildProfile(guildId: String): kotlinx.serialization.json.JsonObject? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/guilds/$guildId/profile") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error fetching guild profile: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun updateGuildProfile(guildId: String, profile: kotlinx.serialization.json.JsonObject): Boolean {
+        return try {
+            val response = rest.httpClient.patch("${rest.apiBase}/guilds/$guildId/profile") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(profile)
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error updating guild profile: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun getTopEmojis(guildId: String): kotlinx.serialization.json.JsonElement? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/guilds/$guildId/top-emojis") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error fetching top emojis: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun getRoleMemberIds(guildId: String, roleId: String): List<String> {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/guilds/$guildId/roles/$roleId/member-ids") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body() else emptyList()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error fetching role member ids: ${e.message}")
+            emptyList()
+        }
+    }
+
+    suspend fun addRoleMembers(guildId: String, roleId: String, memberIds: List<String>): Boolean {
+        return try {
+            val response = rest.httpClient.patch("${rest.apiBase}/guilds/$guildId/roles/$roleId/members") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {
+                    put("member_ids", buildJsonArray { memberIds.forEach { add(it) } })
+                })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error adding role members: ${e.message}")
+            false
+        }
+    }
 }
 
 private const val INVITE_CACHE_SIZE = 100

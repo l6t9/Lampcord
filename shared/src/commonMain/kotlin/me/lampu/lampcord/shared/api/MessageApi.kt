@@ -328,6 +328,29 @@ class MessageApi(private val rest: RestClient) {
         }
     }
 
+    suspend fun editMessageAttachments(
+        channelId: String,
+        messageId: String,
+        keptAttachmentIds: List<String>,
+    ): Boolean {
+        return try {
+            val response = rest.httpClient.patch("${rest.apiBase}/channels/$channelId/messages/$messageId") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {
+                    put("attachments", buildJsonArray {
+                        keptAttachmentIds.forEach { id -> add(buildJsonObject { put("id", id) }) }
+                    })
+                })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Message", "Error editing message attachments: ${e.message}")
+            false
+        }
+    }
+
     private fun transformContent(content: String): String {
         val settings = Settings.shared
         if (!settings.freeNitroEmojis) return content

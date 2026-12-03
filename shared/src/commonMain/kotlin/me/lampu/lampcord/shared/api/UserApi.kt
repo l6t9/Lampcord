@@ -485,6 +485,62 @@ class UserApi(private val rest: RestClient) {
             emptyList()
         }
     }
+
+    suspend fun getNote(userId: String): String? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/users/@me/notes/$userId") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body<JsonObject>()["note"]?.jsonPrimitive?.contentOrNull else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("User", "Error fetching note: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun setNote(userId: String, note: String?): Boolean {
+        return try {
+            val response = rest.httpClient.put("${rest.apiBase}/users/@me/notes/$userId") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject { put("note", note ?: "") })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("User", "Error setting note: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun ignoreRelationship(userId: String): Boolean {
+        return try {
+            val response = rest.httpClient.put("${rest.apiBase}/users/@me/relationships/$userId/ignore") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {})
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Relationship", "Error ignoring relationship: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun getCollectiblesCatalog(): JsonElement? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/collectibles-categories") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body<JsonElement>() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Profile", "Error fetching collectibles catalog: ${e.message}")
+            null
+        }
+    }
 }
 
 @kotlinx.serialization.Serializable
