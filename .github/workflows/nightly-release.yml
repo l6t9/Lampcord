@@ -40,39 +40,15 @@ jobs:
           # Build metadata keeps nightlies equal to their base release in update checks, unlike a prerelease suffix.
           echo "value=${version%%+*}+${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
 
-  stage:
-    name: Prepare nightly release
-    needs: version
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - name: Create or reset nightly draft
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          if gh release view nightly --json assets --jq '.assets[].name' > "$RUNNER_TEMP/old-nightly-assets.txt"; then
-            gh release edit nightly --draft --prerelease --latest=false
-            while IFS= read -r asset; do
-              gh release delete-asset nightly "$asset" --yes
-            done < "$RUNNER_TEMP/old-nightly-assets.txt"
-          else
-            gh release create nightly --target "$GITHUB_SHA" \
-              --title "Lampcord Nightly" --draft --prerelease --latest=false
-          fi
-
   android:
-    needs: [version, stage]
+    needs: version
     uses: ./.github/workflows/reusable-android-build.yml
     permissions:
-      contents: write
+      contents: read
     with:
       variant: release
-      staging-release-tag: nightly
+      upload-artifact: true
+      artifact-name: nightly-android
       version: ${{ needs.version.outputs.value }}
       require-signing: false
     secrets:
@@ -83,51 +59,55 @@ jobs:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
   linux:
-    needs: [version, stage]
+    needs: version
     uses: ./.github/workflows/reusable-desktop-linux.yml
     permissions:
-      contents: write
+      contents: read
     with:
-      staging-release-tag: nightly
+      upload-artifact: true
+      artifact-prefix: nightly-
       package-native: true
       package-aur: false
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
   windows:
-    needs: [version, stage]
+    needs: version
     uses: ./.github/workflows/reusable-desktop-windows.yml
     permissions:
-      contents: write
+      contents: read
     with:
-      staging-release-tag: nightly
+      upload-artifact: true
+      artifact-prefix: nightly-
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
   macos:
-    needs: [version, stage]
+    needs: version
     uses: ./.github/workflows/reusable-desktop-macos.yml
     permissions:
-      contents: write
+      contents: read
     with:
-      staging-release-tag: nightly
+      upload-artifact: true
+      artifact-prefix: nightly-
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
   ios:
-    needs: [version, stage]
+    needs: version
     uses: ./.github/workflows/reusable-ios-build.yml
     permissions:
-      contents: write
+      contents: read
     with:
+      upload-artifact: true
+      artifact-prefix: nightly-
       build-ipa: true
-      staging-release-tag: nightly
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
   notes:
     name: Write nightly notes
-    needs: [version, stage]
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -171,7 +151,6 @@ jobs:
   publish:
     name: Publish nightly prerelease
     needs: [version, notes, android, linux, windows, macos, ios]
-    if: always() && needs.stage.result == 'success' && needs.notes.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -183,6 +162,50 @@ jobs:
           name: nightly-notes
           path: artifacts/notes
 
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: nightly-android
+          path: artifacts/android
+
+      - name: Download Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nightly-desktop-linux
+          path: artifacts/linux
+
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: nightly-desktop-windows
+          path: artifacts/windows
+
+      - name: Download macOS package
+        uses: actions/download-artifact@v4
+        with:
+          name: nightly-desktop-macos
+          path: artifacts/macos
+
+      - name: Download iOS IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: nightly-ios-ipa
+          path: artifacts/ios
+
+      - name: Prepare nightly assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mkdir -p nightly-assets
+          cp artifacts/android/*.apk artifacts/linux/* artifacts/windows/* artifacts/macos/* artifacts/ios/*.ipa nightly-assets/ 2>/dev/null || true
+          files=(nightly-assets/*)
+          [[ ${#files[@]} -gt 0 ]] || { echo "No nightly assets found" >&2; exit 1; }
+          for f in "${files[@]}"; do
+            test -s "$f" || { echo "Empty nightly asset: $f" >&2; exit 1; }
+          done
+          ls -la nightly-assets
+
       - name: Publish nightly prerelease
         shell: bash
         env:
@@ -190,6 +213,17 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # Keep the previous nightly live until the replacement assets are ready.
+          if gh release view nightly --json assets --jq '.assets[].name' > "$RUNNER_TEMP/old-nightly-assets.txt"; then
+            gh release edit nightly --draft --prerelease --latest=false
+            while IFS= read -r asset; do
+              gh release delete-asset nightly "$asset" --yes
+            done < "$RUNNER_TEMP/old-nightly-assets.txt"
+          else
+            gh release create nightly --target "$GITHUB_SHA" \
+              --title "Lampcord Nightly" --draft --prerelease --latest=false
+          fi
+          gh release upload nightly nightly-assets/* --clobber
           gh release edit nightly --target "$GITHUB_SHA" \
             --title "Lampcord Nightly" --notes-file artifacts/notes/nightly-notes.md \
             --draft=false --prerelease --latest=false

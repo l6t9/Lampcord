@@ -392,7 +392,7 @@ fun GuildRail(
                 ) {
                     me.lampu.lampcord.shared.ui.icons.PackIcon(
                         assetName = "PlusLargeIcon",
-                        fallback = me.lampu.lampcord.shared.ui.icons.IconsDiscord.PlusCircle(),
+                        fallback = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Add(),
                         contentDescription = stringResource(Res.string.join_server_button_cta),
                         tint = androidx.compose.material3.LocalContentColor.current,
                         modifier = Modifier.size(24.dp)
