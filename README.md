@@ -31,7 +31,7 @@
 <h1>Features</h1>
 </div>
 
-- Native, fast Discord experience built with Compose Multiplatform — no Electron, no WebView
+- Native, fast Discord experience built with Compose Multiplatform
 - Android, iOS, Windows, macOS, and Linux support
 - Material 3 Expressive design with custom themes, Matugen color sync, and font selection
 - Real-time chat, gateway sync, markdown, code highlighting, reactions, replies, edits, pins, and threads
