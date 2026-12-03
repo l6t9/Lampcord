@@ -167,7 +167,7 @@
 
 - **[Aliucord](https://github.com/Aliucord/Aliucord)**: Lampcord inherits a lot of work from Aliucord and related plugins.
 - **[Nucleus](https://github.com/NucleusFramework/Nucleus)**: Provides proper support for Wayland.
-- **[Metrolist](https://github.com/MetrolistGroup/Metrolist)**: Inspiration for the README layout and Material 3 Expressive download badge style.
+- **[Metrolist](https://github.com/MetrolistGroup/Metrolist)**: Inspiration for a lot of the ui, another project I work on :].
 
 <br>
 
