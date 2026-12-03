@@ -64,6 +64,7 @@ object IconPackBundleManager {
                 val sem = Semaphore(8)
                 var done = 0
                 val progressMutex = Mutex()
+                var failures = 0
                 coroutineScope {
                     assets.map { assetName ->
                         async {
@@ -72,10 +73,11 @@ object IconPackBundleManager {
                                 val path = "icon_packs/${themePack.id}/$file"
                                 if (!checkInternalFileExists(path)) {
                                     val url = "${themePack.load}design/components/Icon/native/redesign/generated/images/$file"
-                                    runCatching {
+                                    val ok = runCatching {
                                         val bytes = client.get(url).bodyAsBytes()
                                         writeInternalBytes(path, bytes)
-                                    }
+                                    }.isSuccess
+                                    if (!ok) progressMutex.withLock { failures++ }
                                 }
                                 val current = progressMutex.withLock {
                                     done++
@@ -83,17 +85,37 @@ object IconPackBundleManager {
                                 }
                                 if (current % 25 == 0 || current == total) {
                                     mutableState(pack).value = IconPackBundleState.Downloading(current, total)
+                                    me.lampu.lampcord.shared.notifications.PackDownloadNotifier.showProgress(
+                                        "icon_${pack.name}",
+                                        "Downloading ${pack.name.lowercase().replace('_', ' ')} icons",
+                                        "$current / $total",
+                                        current,
+                                        total
+                                    )
                                 }
                             }
                         }
                     }.awaitAll()
                 }
+                if (failures > 0) {
+                    throw IllegalStateException("Failed to download $failures icons")
+                }
             }
             writeInternalBytes("icon_packs/${themePack.id}/.complete", "1".encodeToByteArray())
             installedCache[pack] = true
             mutableState(pack).value = IconPackBundleState.Installed
+            me.lampu.lampcord.shared.notifications.PackDownloadNotifier.showComplete(
+                "icon_${pack.name}",
+                "Icon pack downloaded",
+                "${pack.name.lowercase().replace('_', ' ')} is ready offline"
+            )
         } catch (e: Exception) {
             mutableState(pack).value = IconPackBundleState.Failed(e.message ?: "Download failed")
+            me.lampu.lampcord.shared.notifications.PackDownloadNotifier.showFailed(
+                "icon_${pack.name}",
+                "Icon pack download failed",
+                e.message ?: "Download failed"
+            )
         }
     }
 }

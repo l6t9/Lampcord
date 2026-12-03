@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lampcord_captcha_description">Discord needs a quick check before this account can continue.</string>
     <string name="lampcord_captcha_title">Verify you're human</string>
@@ -114,7 +113,7 @@
     <string name="lampcord_settings_data_management">Data Management</string>
     <string name="lampcord_settings_date">Date</string>
     <string name="lampcord_settings_debug_logs">Debug Logs</string>
-    <string name="lampcord_settings_download_progress_fmt">Downloading %1$d%%</string>
+    <string name="lampcord_settings_download_progress_fmt">Downloading %1$d%</string>
     <string name="lampcord_settings_detection">Detection</string>
     <string name="lampcord_settings_developer_mode_desc">Exposes ID copying and other advanced debug tools.</string>
     <string name="lampcord_settings_developer_settings">Developer Settings</string>
@@ -179,4 +178,18 @@
     <string name="lampcord_settings_wayland_scaling">Enable Wayland Scaling Fix</string>
     <string name="lampcord_settings_wayland_scaling_desc">Enables automatic display scaling detection on Wayland compositors. Requires restart.</string>
     <string name="lampcord_settings_window">Window</string>
+    <string name="lampcord_pack_download_notification_channel">Pack downloads</string>
+    <string name="lampcord_pack_download_notification_channel_desc">Progress for icon and emoji pack downloads</string>
+    <string name="lampcord_pack_download_notification_title">Downloading {pack}</string>
+    <string name="lampcord_pack_download_notification_progress">{done} of {total} items</string>
+    <string name="lampcord_pack_download_notification_complete">{pack} downloaded</string>
+    <string name="lampcord_pack_download_notification_failed">Failed to download {pack}</string>
+    <string name="lampcord_appearance_offline_icon_pack">Offline icon pack</string>
+    <string name="lampcord_appearance_offline_icon_pack_desc">Download this icon pack for offline use. If not downloaded, icons load from CDN and cache.</string>
+    <string name="lampcord_appearance_offline_emoji_pack">Offline emoji pack</string>
+    <string name="lampcord_appearance_offline_emoji_pack_desc">Download this emoji pack for offline use. If not downloaded, Lampcord loads emoji from CDN and caches them.</string>
+    <string name="lampcord_appearance_downloaded">Downloaded</string>
+    <string name="lampcord_appearance_download">Download</string>
+    <string name="lampcord_appearance_remove">Remove</string>
+    <string name="lampcord_appearance_retry">Retry</string>
 </resources>

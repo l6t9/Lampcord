@@ -75,7 +75,9 @@ fun ConnectedBadgeStrip(
     badges: List<BadgeEntry>,
     modifier: Modifier = Modifier,
     badgeSize: Dp = 20.dp,
-    visibleLimit: Int = BADGE_VISIBLE_LIMIT
+    visibleLimit: Int = BADGE_VISIBLE_LIMIT,
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
 ) {
     if (badges.isEmpty()) return
 
@@ -104,8 +106,8 @@ fun ConnectedBadgeStrip(
                 Surface(
                     onClick = { openBadge(badge) },
                     shape = badgeSegmentShape(index, segmentCount),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    color = containerColor,
+                    contentColor = contentColor,
                     modifier = Modifier.size(32.dp).handCursor()
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -135,8 +137,8 @@ fun ConnectedBadgeStrip(
                 Surface(
                     onClick = { menuOpen = true },
                     shape = badgeSegmentShape(segmentCount - 1, segmentCount),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = containerColor,
+                    contentColor = contentColor.copy(alpha = 0.8f),
                     modifier = Modifier.size(width = 26.dp, height = 32.dp).handCursor()
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

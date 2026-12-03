@@ -44,6 +44,7 @@ import me.lampu.lampcord.shared.utils.PermissionHelper
 import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.ui.components.ContextMenu
 import me.lampu.lampcord.shared.ui.components.ContextMenuItem
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 
 private enum class ForumSortMode(val label: String) {
     LatestActivity("Latest activity"),
@@ -395,10 +396,10 @@ fun NewPostDialog(
                         enabled = !isLoading && title.isNotBlank() && content.isNotBlank()
                     ) {
                         if (isLoading) {
-                            androidx.compose.material3.CircularProgressIndicator(
+                            ContainedLoadingIndicator(
                                 modifier = Modifier.size(24.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Text("Post")
@@ -655,7 +656,7 @@ fun ForumPostItem(
                             )
                         }
                         if (isUpdating) {
-                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                            ContainedLoadingIndicator(modifier = Modifier.size(14.dp))
                         }
                     }
 

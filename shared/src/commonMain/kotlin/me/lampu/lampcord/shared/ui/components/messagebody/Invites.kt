@@ -29,6 +29,7 @@ import me.lampu.lampcord.shared.ui.components.AsyncImage
 import me.lampu.lampcord.shared.ui.components.guilds.GuildProfileSheet
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 
 @Composable
 fun InviteEmbedView(
@@ -57,7 +58,7 @@ fun InviteEmbedView(
             shape = RoundedCornerShape(8.dp)
         ) {
             Box(Modifier.height(80.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                ContainedLoadingIndicator(modifier = Modifier.size(24.dp))
             }
         }
         return

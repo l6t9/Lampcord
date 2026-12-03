@@ -84,6 +84,13 @@ object EmojiBundleManager {
                                 }
                                 if (current % 25 == 0 || current == total) {
                                     mutableState(pack).value = EmojiBundleState.Downloading(current, total)
+                                    me.lampu.lampcord.shared.notifications.PackDownloadNotifier.showProgress(
+                                        "emoji_${pack.name}",
+                                        "Downloading ${pack.label} emoji",
+                                        "$current / $total",
+                                        current,
+                                        total
+                                    )
                                 }
                             }
                         }
@@ -93,8 +100,18 @@ object EmojiBundleManager {
             writeInternalBytes("$dir/.complete", "1".encodeToByteArray())
             installedCache[pack] = true
             mutableState(pack).value = EmojiBundleState.Installed
+            me.lampu.lampcord.shared.notifications.PackDownloadNotifier.showComplete(
+                "emoji_${pack.name}",
+                "Emoji pack downloaded",
+                "${pack.label} is ready offline"
+            )
         } catch (e: Exception) {
             mutableState(pack).value = EmojiBundleState.Failed(e.message ?: "Download failed")
+            me.lampu.lampcord.shared.notifications.PackDownloadNotifier.showFailed(
+                "emoji_${pack.name}",
+                "Emoji pack download failed",
+                e.message ?: "Download failed"
+            )
         }
     }
 

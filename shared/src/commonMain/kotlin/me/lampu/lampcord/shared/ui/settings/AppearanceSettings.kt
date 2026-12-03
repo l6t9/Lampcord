@@ -18,6 +18,16 @@ import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.ui.components.settings.*
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.FilePicker
+import me.lampu.lampcord.shared.generated.resources.Res
+import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_download
+import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_downloaded
+import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_offline_emoji_pack
+import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_offline_emoji_pack_desc
+import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_offline_icon_pack
+import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_offline_icon_pack_desc
+import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_remove
+import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_retry
+import org.jetbrains.compose.resources.stringResource
 import me.lampu.lampcord.shared.utils.importCustomFont
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -100,20 +110,20 @@ fun AppearanceSettingsContent(
                 if (me.lampu.lampcord.shared.ui.icons.ThemePacks.forPack(settingsStore.iconPack) != null) {
                     add(
                         Material3SettingsItem(
-                            title = { Text("Offline icon pack") },
+                            title = { Text(stringResource(Res.string.lampcord_appearance_offline_icon_pack)) },
                             description = {
                                 val pack = settingsStore.iconPack
                                 val bundleState by me.lampu.lampcord.shared.utils.IconPackBundleManager.state(pack).collectAsState()
                                 val scope = rememberCoroutineScope()
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(
-                                        "Download this icon pack for offline use. If not downloaded, icons load from CDN and cache.",
+                                        stringResource(Res.string.lampcord_appearance_offline_icon_pack_desc),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     when (val s = bundleState) {
                                         is me.lampu.lampcord.shared.utils.IconPackBundleState.NotInstalled -> {
-                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.IconPackBundleManager.install(pack) } }) { Text("Download") }
+                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.IconPackBundleManager.install(pack) } }) { Text(stringResource(Res.string.lampcord_appearance_download)) }
                                         }
                                         is me.lampu.lampcord.shared.utils.IconPackBundleState.Downloading -> {
                                             LinearProgressIndicator(progress = { if (s.total > 0) s.done.toFloat() / s.total else 0f }, modifier = Modifier.fillMaxWidth())
@@ -121,13 +131,13 @@ fun AppearanceSettingsContent(
                                         }
                                         is me.lampu.lampcord.shared.utils.IconPackBundleState.Installed -> {
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Text("Downloaded", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-                                                OutlinedButton(onClick = { me.lampu.lampcord.shared.utils.IconPackBundleManager.remove(pack) }) { Text("Remove") }
+                                                Text(stringResource(Res.string.lampcord_appearance_downloaded), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                                                OutlinedButton(onClick = { me.lampu.lampcord.shared.utils.IconPackBundleManager.remove(pack) }) { Text(stringResource(Res.string.lampcord_appearance_remove)) }
                                             }
                                         }
                                         is me.lampu.lampcord.shared.utils.IconPackBundleState.Failed -> {
                                             Text(s.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.IconPackBundleManager.install(pack) } }) { Text("Retry") }
+                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.IconPackBundleManager.install(pack) } }) { Text(stringResource(Res.string.lampcord_appearance_retry)) }
                                         }
                                     }
                                 }
@@ -357,22 +367,20 @@ fun AppearanceSettingsContent(
                 if (settingsStore.emojiPack == EmojiPack.TWEMOJI || settingsStore.emojiPack == EmojiPack.NOTO_3D) {
                     add(
                         Material3SettingsItem(
-                            title = { Text("Offline emoji pack") },
+                            title = { Text(stringResource(Res.string.lampcord_appearance_offline_emoji_pack)) },
                             description = {
                                 val pack = settingsStore.emojiPack
                                 val bundleState by me.lampu.lampcord.shared.utils.EmojiBundleManager.state(pack).collectAsState()
                                 val scope = rememberCoroutineScope()
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(
-                                        "Download this emoji pack for offline use. If not downloaded, Lampcord loads emoji from CDN and caches them.",
+                                        stringResource(Res.string.lampcord_appearance_offline_emoji_pack_desc),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     when (val s = bundleState) {
                                         is me.lampu.lampcord.shared.utils.EmojiBundleState.NotInstalled -> {
-                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.EmojiBundleManager.install(pack) } }) {
-                                                Text("Download")
-                                            }
+                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.EmojiBundleManager.install(pack) } }) { Text(stringResource(Res.string.lampcord_appearance_download)) }
                                         }
                                         is me.lampu.lampcord.shared.utils.EmojiBundleState.Downloading -> {
                                             LinearProgressIndicator(
@@ -383,17 +391,13 @@ fun AppearanceSettingsContent(
                                         }
                                         is me.lampu.lampcord.shared.utils.EmojiBundleState.Installed -> {
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Text("Downloaded", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-                                                OutlinedButton(onClick = { me.lampu.lampcord.shared.utils.EmojiBundleManager.remove(pack) }) {
-                                                    Text("Remove")
-                                                }
+                                                Text(stringResource(Res.string.lampcord_appearance_downloaded), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                                                OutlinedButton(onClick = { me.lampu.lampcord.shared.utils.EmojiBundleManager.remove(pack) }) { Text(stringResource(Res.string.lampcord_appearance_remove)) }
                                             }
                                         }
                                         is me.lampu.lampcord.shared.utils.EmojiBundleState.Failed -> {
                                             Text(s.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.EmojiBundleManager.install(pack) } }) {
-                                                Text("Retry")
-                                            }
+                                            Button(onClick = { scope.launch { me.lampu.lampcord.shared.utils.EmojiBundleManager.install(pack) } }) { Text(stringResource(Res.string.lampcord_appearance_retry)) }
                                         }
                                     }
                                 }

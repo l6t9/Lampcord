@@ -201,6 +201,7 @@ kotlin {
                 implementation(libs.androidx.camera.view)
                 implementation(libs.mlkit.barcode.scanning)
                 implementation(libs.androidx.security.crypto)
+                implementation(libs.androidx.core.ktx)
                 implementation(libs.coil.gif)
 
                 implementation(libs.androidx.navigation3.ui)

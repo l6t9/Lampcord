@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import me.lampu.lampcord.shared.ui.icons.Icon
@@ -149,10 +149,10 @@ fun ThreadPanel(
                             enabled = !isLoadingArchived
                         ) {
                             if (isLoadingArchived) {
-                                CircularProgressIndicator(
-                                    Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                ContainedLoadingIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    indicatorColor = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                                 Spacer(Modifier.width(8.dp))
                             }

@@ -14,7 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -162,7 +162,7 @@ fun QrScanSettings(
 
                 QrScanState.CreatingSession, is QrScanState.Finishing -> {
                     Spacer(Modifier.height(32.dp))
-                    CircularProgressIndicator()
+                    ContainedLoadingIndicator()
                     Text(
                         if (s is QrScanState.Finishing) "Approving login..." else "Connecting...",
                         style = MaterialTheme.typography.bodyMedium,

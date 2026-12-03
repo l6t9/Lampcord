@@ -40,6 +40,7 @@ import me.lampu.lampcord.shared.model.UserProfile
 import me.lampu.lampcord.shared.model.UserProfileMetadata
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
 import me.lampu.lampcord.shared.ui.kit.handCursor
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -458,7 +459,7 @@ fun ProfileSettingsContent(
 
         if (isLoadingProfile) {
             Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                ContainedLoadingIndicator()
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {

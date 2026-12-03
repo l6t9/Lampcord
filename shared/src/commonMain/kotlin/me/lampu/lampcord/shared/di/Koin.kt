@@ -148,6 +148,7 @@ val storeModule = module {
     single { TokenStore(json = get()) }
     single { SettingsStore(userApi = get()) }
     single { FavoritesStore(json = get()) }
+    single { DmCategoriesStore(json = get()) }
     single { ThemeStore(scope = get()) }
     single {
         NavigationStore(

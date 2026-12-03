@@ -188,6 +188,12 @@ in the build, so macOS will need `xattr -d com.apple.quarantine` after first dow
 
 ---
 
+## Translations
+
+Strings live in `shared/src/commonMain/composeResources/values*/`. English source strings go in `values/strings.xml` and Lampcord-specific keys in `values/lampcord.xml`. Locale catalogs are intended to be managed through Weblate (Compose Multiplatform Resource format, `cmp-resource`), not edited by hand except merge-conflict fixes.
+
+See [docs/strings.md](docs/strings.md) for the catalog workflow and validation commands.
+
 ## Support
 
 Lampcord is free and open-source under GPL-3.0. If you like it, you can support development via [GitHub Sponsors](https://github.com/sponsors/l6t9).

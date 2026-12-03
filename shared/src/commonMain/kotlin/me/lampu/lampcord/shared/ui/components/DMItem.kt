@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import me.lampu.lampcord.shared.model.Channel
 import me.lampu.lampcord.shared.api.CdnUrls
 import me.lampu.lampcord.shared.state.*
+import me.lampu.lampcord.shared.state.DmCategoriesStore
 import me.lampu.lampcord.shared.ui.LocalCurrentUser
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.getPlatformName
@@ -40,6 +41,7 @@ import me.lampu.lampcord.shared.ui.kit.handCursor
 @Composable
 fun DMItem(
     channel: Channel,
+    dmCategoryId: String? = null,
     navigationStore: NavigationStore = koinInject(),
     userStore: UserStore = koinInject(),
     settingsStore: SettingsStore = koinInject(),
@@ -47,7 +49,8 @@ fun DMItem(
     userGuildSettingsStore: UserGuildSettingsStore = koinInject(),
     guildStore: GuildStore = koinInject(),
     readStateStore: ReadStateStore = koinInject(),
-    profileStore: ProfileStore = koinInject()
+    profileStore: ProfileStore = koinInject(),
+    dmCategoriesStore: DmCategoriesStore = koinInject()
 ) {
     val isSelected = navigationStore.selectedChannel?.id == channel.id
     val readState by remember(channel.id) {
@@ -113,7 +116,7 @@ fun DMItem(
     val mentionCount = remember(channel.id, readState) { readStateStore.getMentionCount(channel.id) }
 
     val errorColor = MaterialTheme.colorScheme.error
-    val contextMenuItems = remember(channel, isGroupDm, userSettings, isMuted, recipient, errorColor) {
+    val contextMenuItems = remember(channel, isGroupDm, userSettings, isMuted, recipient, errorColor, dmCategoryId, dmCategoriesStore.categories.toList()) {
         val items = mutableListOf<ContextMenuItem>()
         items.add(ContextMenuItem(if (isMuted) "Unmute" else "Mute", { if (isMuted) Icons.Filled.Notifications() else Icons.AutoMirrored.Filled.VolumeOff() }, onClick = {
             guildStore.toggleMuteChannel("@me", channel.id)
@@ -129,6 +132,20 @@ fun DMItem(
         if (!isGroupDm && recipient != null) {
             items.add(ContextMenuItem("Profile", { Icons.Filled.AccountCircle() }, onClick = { profileStore.showProfile(recipient.id) }, group = "Primary"))
         }
+        if (dmCategoryId != null) {
+            items.add(ContextMenuItem("Remove from category", { Icons.Filled.Folder() }, onClick = {
+                dmCategoriesStore.removeChannelFromCategory(dmCategoryId, channel.id)
+            }, group = "Category"))
+        }
+        dmCategoriesStore.categories.filter { it.id != dmCategoryId }.forEach { category ->
+            items.add(ContextMenuItem("Move to ${category.name}", { Icons.Filled.Folder() }, onClick = {
+                dmCategoriesStore.addChannelToCategory(category.id, channel.id)
+            }, group = "Category"))
+        }
+        items.add(ContextMenuItem("New category", { Icons.Filled.Add() }, onClick = {
+            val base = channel.name?.takeIf { it.isNotBlank() } ?: recipient?.global_name ?: recipient?.username ?: "DM Category"
+            dmCategoriesStore.addCategory(base, channel.id)
+        }, group = "Category"))
         items.add(ContextMenuItem(if (isGroupDm) "Leave Group" else "Close DM", { Icons.Filled.Close() }, onClick = {
             navigationStore.closeDm(channel.id)
         }, color = errorColor, group = "Destructive"))

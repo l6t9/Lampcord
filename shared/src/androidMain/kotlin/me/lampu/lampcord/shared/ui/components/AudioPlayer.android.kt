@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -90,7 +90,7 @@ actual fun AudioPlayer(
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (isBuffering) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+            ContainedLoadingIndicator(modifier = Modifier.size(24.dp))
         } else {
             Surface(
                 onClick = {

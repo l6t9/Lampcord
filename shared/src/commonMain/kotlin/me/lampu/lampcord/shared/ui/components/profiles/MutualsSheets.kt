@@ -28,6 +28,7 @@ import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.Logging
 import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 
 @Composable
 fun MutualFriendRow(
@@ -168,7 +169,7 @@ fun MutualFriendsBottomSheet(
 
             if (isLoading) {
                 Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    ContainedLoadingIndicator()
                 }
             } else {
                 val friends = mutualFriends ?: emptyList()

@@ -29,6 +29,7 @@ import me.lampu.lampcord.shared.model.UserProfile
 import me.lampu.lampcord.shared.ui.components.AsyncImage
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 
 private val WIDGET_TITLES = mapOf(
     "current_games" to "Playing",
@@ -92,7 +93,7 @@ fun ProfileBoardContent(
             BoardMessage("Could not load this profile's board.")
         } else {
             Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                ContainedLoadingIndicator()
             }
         }
 

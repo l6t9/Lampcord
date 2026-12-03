@@ -49,3 +49,6 @@ CLAUDE.md
 desktopApp/src/jvmMain/resources/linux-x86-64/liblampcord_ffi.so
 
 androidApp/src/main/jniLibs/
+
+# translation tooling output
+scripts/__pycache__/

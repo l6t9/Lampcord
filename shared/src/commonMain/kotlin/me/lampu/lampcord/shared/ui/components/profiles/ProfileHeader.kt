@@ -293,7 +293,9 @@ fun ProfileHeader(
             UserBadges(
                 userId = user.id,
                 badges = discordBadges,
-                roleIds = roles
+                roleIds = roles,
+                containerColor = theme.primaryAccent.copy(alpha = 0.18f),
+                contentColor = profileTextColor
             )
         }
 

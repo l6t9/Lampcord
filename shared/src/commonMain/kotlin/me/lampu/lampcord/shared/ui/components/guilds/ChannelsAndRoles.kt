@@ -40,6 +40,7 @@ import me.lampu.lampcord.shared.state.*
 import me.lampu.lampcord.shared.ui.components.AsyncImage
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 
 private const val CATEGORY = 4
 private val VOICE_TYPES = setOf(2, 13)
@@ -219,7 +220,7 @@ private fun CustomizeTab(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (saving) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        ContainedLoadingIndicator(Modifier.size(18.dp))
                     } else {
                         Text(stringResource(Res.string.save))
                     }
@@ -351,7 +352,7 @@ private fun BrowseChannelsTab(
 
     if (channels.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+            ContainedLoadingIndicator()
         }
         return
     }
