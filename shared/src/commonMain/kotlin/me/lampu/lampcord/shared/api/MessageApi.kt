@@ -12,6 +12,7 @@ import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.append
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.setBody
+import io.ktor.client.plugins.onUpload
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
@@ -118,7 +119,8 @@ class MessageApi(private val rest: RestClient) {
         stickerIds: List<String>? = null,
         allowedMentions: AllowedMentions? = null,
         poll: Poll? = null,
-        tts: Boolean = false
+        tts: Boolean = false,
+        onUploadProgress: ((Float) -> Unit)? = null,
     ): Message? {
         val settings = Settings.shared
         val bypass = settings.bypassUploadLimit
@@ -163,8 +165,16 @@ class MessageApi(private val rest: RestClient) {
         val effectiveMentions = buildAllowedMentions(replyTo, allowedMentions)
 
         return try {
-            retryTransient(attempts = 3) {
-                if (remainingFiles.isEmpty()) {
+            if (remainingFiles.isNotEmpty()) {
+                sendMessageWithNativeUploads(
+                    channelId, finalContent, messageReference, tts, nonce,
+                    stickerIds, effectiveMentions, poll, remainingFiles, onUploadProgress
+                ) ?: sendMessageMultipart(
+                    channelId, finalContent, messageReference, tts, nonce,
+                    stickerIds, effectiveMentions, poll, remainingFiles
+                )
+            } else {
+                retryTransient(attempts = 3) {
                     val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages") {
                         standardHeaders(rest)
                         contentType(ContentType.Application.Json)
@@ -174,36 +184,121 @@ class MessageApi(private val rest: RestClient) {
                         Logging.e("Messages", "Send failed ${response.status}: ${runCatching { response.bodyAsText() }.getOrDefault("")}")
                         null
                     }
-                } else {
-                    val attachmentMetadata = remainingFiles.mapIndexed { index, (name, _) ->
-                        AttachmentRequest(id = index.toString(), filename = name)
-                    }
-                    val payload = messageBody(finalContent, messageReference, tts, nonce, stickerIds, effectiveMentions, poll, attachmentMetadata)
-                    val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages") {
-                        standardHeaders(rest)
-                        setBody(MultiPartFormDataContent(
-                            formData {
-                                append("payload_json", payload.toString(), Headers.build {
-                                    append(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-                                })
-                                remainingFiles.forEachIndexed { index, (name, bytes) ->
-                                    append("files[$index]", name, getContentTypeForFile(name), bytes.size.toLong()) {
-                                        write(bytes, 0, bytes.size)
-                                    }
-                                }
-                            }
-                        ))
-                    }
-                    if (response.status.isSuccess()) response.body<Message>() else {
-                        Logging.e("Messages", "Send multipart failed ${response.status}: ${runCatching { response.bodyAsText() }.getOrDefault("")}")
-                        null
-                    }
                 }
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Messages", "Error sending message: ${e.message}")
             null
+        }
+    }
+
+    private suspend fun sendMessageWithNativeUploads(
+        channelId: String,
+        content: String,
+        messageReference: MessageReference?,
+        tts: Boolean,
+        nonce: String?,
+        stickerIds: List<String>?,
+        allowedMentions: AllowedMentions?,
+        poll: Poll?,
+        files: List<Pair<String, ByteArray>>,
+        onUploadProgress: ((Float) -> Unit)?,
+    ): Message? {
+        return try {
+            val uploadRequests = files.mapIndexed { index, (name, bytes) ->
+                UploadFileRequest(
+                    id = index.toString(),
+                    filename = name,
+                    file_size = bytes.size.toLong(),
+                    original_content_type = getContentTypeForFile(name).toString(),
+                )
+            }
+            val createResp = rest.httpClient.post("${rest.apiBase}/channels/$channelId/attachments") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(CreateAttachmentsPayload(uploadRequests))
+            }
+            if (!createResp.status.isSuccess()) return null
+            val cloudAttachments = createResp.body<CreateAttachmentsResponse>().attachments
+            if (cloudAttachments.size != files.size) return null
+
+            val totalBytes = files.sumOf { it.second.size.toLong() }.coerceAtLeast(1L)
+            var uploadedBytes = 0L
+            val uploadedRefs = mutableListOf<AttachmentRequest>()
+            for (i in files.indices) {
+                val (name, bytes) = files[i]
+                val cloud = cloudAttachments[i]
+                if (cloud.upload_url.isBlank() || cloud.upload_filename.isBlank()) return null
+                val putResp = rest.httpClient.put(cloud.upload_url) {
+                    setBody(bytes)
+                    onUpload { sent, _ ->
+                        val progress = ((uploadedBytes + sent).toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                        onUploadProgress?.invoke(progress)
+                    }
+                }
+                if (!putResp.status.isSuccess()) return null
+                uploadedBytes += bytes.size.toLong()
+                onUploadProgress?.invoke((uploadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f))
+                uploadedRefs += AttachmentRequest(
+                    id = cloud.id ?: i.toString(),
+                    filename = name,
+                    uploaded_filename = cloud.upload_filename,
+                    original_content_type = getContentTypeForFile(name).toString(),
+                )
+            }
+
+            val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(messageBody(content, messageReference, tts, nonce, stickerIds, allowedMentions, poll, uploadedRefs))
+            }
+            if (response.status.isSuccess()) response.body<Message>() else {
+                Logging.e("Messages", "Send native upload failed ${response.status}: ${runCatching { response.bodyAsText() }.getOrDefault("")}")
+                null
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.w("Messages", "Native upload flow failed, falling back to multipart: ${e.message}")
+            null
+        }
+    }
+
+    private suspend fun sendMessageMultipart(
+        channelId: String,
+        content: String,
+        messageReference: MessageReference?,
+        tts: Boolean,
+        nonce: String?,
+        stickerIds: List<String>?,
+        allowedMentions: AllowedMentions?,
+        poll: Poll?,
+        files: List<Pair<String, ByteArray>>,
+    ): Message? {
+        return retryTransient(attempts = 3) {
+            val attachmentMetadata = files.mapIndexed { index, (name, _) ->
+                AttachmentRequest(id = index.toString(), filename = name)
+            }
+            val payload = messageBody(content, messageReference, tts, nonce, stickerIds, allowedMentions, poll, attachmentMetadata)
+            val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages") {
+                standardHeaders(rest)
+                setBody(MultiPartFormDataContent(
+                    formData {
+                        append("payload_json", payload.toString(), Headers.build {
+                            append(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                        })
+                        files.forEachIndexed { index, (name, bytes) ->
+                            append("files[$index]", name, getContentTypeForFile(name), bytes.size.toLong()) {
+                                write(bytes, 0, bytes.size)
+                            }
+                        }
+                    }
+                ))
+            }
+            if (response.status.isSuccess()) response.body<Message>() else {
+                Logging.e("Messages", "Send multipart failed ${response.status}: ${runCatching { response.bodyAsText() }.getOrDefault("")}")
+                null
+            }
         }
     }
 
@@ -566,5 +661,30 @@ class MessageApi(private val rest: RestClient) {
 data class AttachmentRequest(
     val id: String,
     val filename: String,
-    val description: String? = null
+    val description: String? = null,
+    val uploaded_filename: String? = null,
+    val is_spoiler: Boolean? = null,
+    val original_content_type: String? = null,
 )
+
+@kotlinx.serialization.Serializable
+private data class UploadFileRequest(
+    val id: String,
+    val filename: String,
+    val file_size: Long,
+    val is_clip: Boolean = false,
+    val original_content_type: String? = null,
+)
+
+@kotlinx.serialization.Serializable
+private data class CreateAttachmentsPayload(val files: List<UploadFileRequest>)
+
+@kotlinx.serialization.Serializable
+data class CloudAttachment(
+    val id: String? = null,
+    val upload_url: String = "",
+    val upload_filename: String = "",
+)
+
+@kotlinx.serialization.Serializable
+private data class CreateAttachmentsResponse(val attachments: List<CloudAttachment> = emptyList())

@@ -70,6 +70,9 @@ class MessageStore(
 
     val messages: StateFlow<List<Message>> = _activeMessages.asStateFlow()
 
+    private val _uploadProgress = MutableStateFlow<Float?>(null)
+    val uploadProgress: StateFlow<Float?> = _uploadProgress.asStateFlow()
+
     private val _loadingHistoryChannels = MutableStateFlow<Set<String>>(emptySet())
     val isLoadingHistory: StateFlow<Boolean> = combine(_loadingHistoryChannels, selectionStore.activeChannelIdFlow) { loading, activeId ->
         activeId != null && activeId in loading
@@ -743,6 +746,7 @@ class MessageStore(
                             val contentToSend = transformOutgoingContent(task.content)
                             Logging.d("MessageStore", "Sending message: nonce=${task.nonce} channel=${task.channelId}")
 
+                            if (task.files.isNotEmpty()) _uploadProgress.value = 0f
                             val message = withTimeoutOrNull(60000.milliseconds) {
                                 messageApi.sendMessage(
                                     channelId = task.channelId,
@@ -754,9 +758,11 @@ class MessageStore(
                                     stickerIds = task.stickerIds,
                                     allowedMentions = task.allowedMentions,
                                     poll = task.poll,
-                                    tts = task.tts
+                                    tts = task.tts,
+                                    onUploadProgress = { p -> _uploadProgress.value = p }
                                 )
                             }
+                            _uploadProgress.value = null
 
                             if (message != null) {
                                 handleMessageCreate(message)

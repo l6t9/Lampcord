@@ -299,21 +299,15 @@ private fun PendingAttachmentsView(
                 if (isUploading) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(48.dp)
-                            .background(Color.Black.copy(alpha = 0.35f), CircleShape),
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .size(28.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularWavyProgressIndicator(
-                            modifier = Modifier.size(44.dp),
+                            modifier = Modifier.size(28.dp),
                             color = Color.White,
                             trackColor = Color.White.copy(alpha = 0.2f)
-                        )
-                        Icon(
-                            Icons.Filled.Close(),
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
