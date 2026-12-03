@@ -205,6 +205,7 @@ class MessageApi(private val rest: RestClient) {
         files: List<Pair<String, ByteArray>>,
         onUploadProgress: ((Float) -> Unit)?,
     ): Message? {
+        val uploadedFilenames = mutableListOf<String>()
         return try {
             val uploadRequests = files.mapIndexed { index, (name, bytes) ->
                 UploadFileRequest(
@@ -229,7 +230,10 @@ class MessageApi(private val rest: RestClient) {
             for (i in files.indices) {
                 val (name, bytes) = files[i]
                 val cloud = cloudAttachments[i]
-                if (cloud.upload_url.isBlank() || cloud.upload_filename.isBlank()) return null
+                if (cloud.upload_url.isBlank() || cloud.upload_filename.isBlank()) {
+                    uploadedFilenames.forEach { deleteUpload(it) }
+                    return null
+                }
                 val putResp = rest.httpClient.put(cloud.upload_url) {
                     setBody(bytes)
                     onUpload { sent, _ ->
@@ -237,8 +241,12 @@ class MessageApi(private val rest: RestClient) {
                         onUploadProgress?.invoke(progress)
                     }
                 }
-                if (!putResp.status.isSuccess()) return null
+                if (!putResp.status.isSuccess()) {
+                    uploadedFilenames.forEach { deleteUpload(it) }
+                    return null
+                }
                 uploadedBytes += bytes.size.toLong()
+                uploadedFilenames += cloud.upload_filename
                 onUploadProgress?.invoke((uploadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f))
                 uploadedRefs += AttachmentRequest(
                     id = cloud.id ?: i.toString(),
@@ -255,12 +263,39 @@ class MessageApi(private val rest: RestClient) {
             }
             if (response.status.isSuccess()) response.body<Message>() else {
                 Logging.e("Messages", "Send native upload failed ${response.status}: ${runCatching { response.bodyAsText() }.getOrDefault("")}")
+                uploadedFilenames.forEach { deleteUpload(it) }
                 null
             }
         } catch (e: Exception) {
-            if (e is CancellationException) throw e
+            if (e is CancellationException) {
+                uploadedFilenames.forEach { runCatching { deleteUpload(it) } }
+                throw e
+            }
             Logging.w("Messages", "Native upload flow failed, falling back to multipart: ${e.message}")
+            uploadedFilenames.forEach { runCatching { deleteUpload(it) } }
             null
+        }
+    }
+
+    private suspend fun deleteUpload(uploadFilename: String) {
+        runCatching {
+            val segment = uploadFilename.encodeURLPathComponent()
+            rest.httpClient.delete("${rest.apiBase}/attachments/$segment") {
+                standardHeaders(rest)
+            }
+        }
+    }
+
+    private fun String.encodeURLPathComponent(): String = buildString {
+        for (b in this@encodeURLPathComponent.encodeToByteArray()) {
+            val c = b.toInt() and 0xFF
+            val ch = c.toChar()
+            if ((ch in 'a'..'z') || (ch in 'A'..'Z') || (ch in '0'..'9') || ch == '-' || ch == '_' || ch == '.' || ch == '~') {
+                append(ch)
+            } else {
+                append('%')
+                append(c.toString(16).uppercase().padStart(2, '0'))
+            }
         }
     }
 

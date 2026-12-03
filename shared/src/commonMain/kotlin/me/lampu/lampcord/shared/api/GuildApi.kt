@@ -345,6 +345,21 @@ class GuildApi(
         }
     }
 
+    suspend fun getInvitePreview(code: String): kotlinx.serialization.json.JsonObject? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/invites/$code") {
+                standardHeaders(rest)
+                parameter("with_counts", true)
+                parameter("with_expiration", true)
+            }
+            if (response.status.isSuccess()) response.body() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Invite", "Error fetching invite preview $code: ${e.message}")
+            null
+        }
+    }
+
     private val inviteCache = LinkedHashMap<String, Invite>()
     private val inviteCacheLock = Mutex()
 
