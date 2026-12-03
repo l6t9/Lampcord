@@ -46,6 +46,11 @@ on:
         required: false
         default: ''
         type: string
+      nightly-commit:
+        description: Short commit hash embedded in APP_VERSION for nightly builds
+        required: false
+        default: ''
+        type: string
     secrets:
       GRADLE_ENCRYPTION_KEY:
         required: false
@@ -146,6 +151,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           NIGHTLY_BUILD: ${{ inputs.nightly-build }}
+          NIGHTLY_COMMIT: ${{ inputs.nightly-commit }}
         run: |
           set -euo pipefail
           extra_args=()
@@ -159,6 +165,9 @@ jobs:
           fi
           if [[ "$NIGHTLY_BUILD" =~ ^[0-9]+$ ]]; then
             extra_args+=(-PnightlyBuild="$NIGHTLY_BUILD")
+          fi
+          if [[ "$NIGHTLY_COMMIT" =~ ^[0-9A-Fa-f]+$ ]]; then
+            extra_args+=(-PnightlyCommit="$NIGHTLY_COMMIT")
           fi
           ./gradlew "$task" --no-daemon "${extra_args[@]}"
 

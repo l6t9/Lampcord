@@ -116,13 +116,18 @@ class UpdateManager(
 
         val offered = release.offeredVersion(asset, target)
         val current = currentVersion()
-        val isNewer = if (release.isRollingNightly && SemanticVersion.parse(offered) == null) {
-            // Rolling nightly tag: compare by commit in release body/target, fall back to always offering.
-            val currentCommit = current.substringAfter('+', "").takeIf { it.length >= 7 }
-            val targetCommit = release.targetCommitish?.takeIf { it.length >= 7 }
+        val isNewer = if (release.isRollingNightly) {
+            // The nightly tag is reused, so its asset digest identifies each build.
+            val targetCommit = release.targetCommitish
                 ?: Regex("""built from \[([0-9a-f]{40})\]""").find(release.body.orEmpty())?.groupValues?.get(1)
-            if (currentCommit != null && targetCommit != null) !targetCommit.startsWith(currentCommit)
-            else true
+            val result = checkNightly(
+                currentVersion = current,
+                targetCommit = targetCommit,
+                assetDigest = asset.digest,
+                installedDigest = Settings.shared.installedNightlyDigest,
+            )
+            Settings.shared.installedNightlyDigest = result.installedDigest
+            result.available
         } else {
             SemanticVersion.isNewer(offered, current)
         }

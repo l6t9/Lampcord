@@ -299,4 +299,34 @@ class UpdateAssetTest {
             release.bestAsset(UpdateTarget.WINDOWS)?.name,
         )
     }
+
+    @Test
+    fun `nightly commit metadata survives asset name parsing`() {
+        val release = GitHubRelease(tagName = "nightly", prerelease = true)
+        val apk = asset("lampcord-android-1.0.8+d0f23f1.apk")
+
+        assertEquals("1.0.8+d0f23f1", release.offeredVersion(apk, UpdateTarget.ANDROID))
+        assertEquals("d0f23f1", nightlyBuildCommit("1.0.8+d0f23f1"))
+        assertNull(nightlyBuildCommit("1.0.8"))
+    }
+
+    @Test
+    fun `a rolling nightly is detected from its digest, not just its version`() {
+        val installed = "a".repeat(64)
+        val newest = "b".repeat(64)
+        val sameBuild = checkNightly("1.0.8+d0f23f1", "d0f23f1f4c1", "sha256:$installed", installed)
+        assertFalse(sameBuild.available)
+        assertEquals(installed, sameBuild.installedDigest)
+
+        val confirming = checkNightly("1.0.8+d0f23f1", "d0f23f1f4c1", "sha256:$newest", installed)
+        assertFalse(confirming.available)
+        assertEquals(newest, confirming.installedDigest, "a matching commit confirms the published digest")
+
+        val newer = checkNightly("1.0.8+d0f23f1", "d589d3a7bc12", "sha256:$newest", installed)
+        assertTrue(newer.available)
+        assertEquals(installed, newer.installedDigest)
+
+        val repeated = checkNightly("1.0.8+d0f23f1", "d589d3a7bc12", "sha256:$newest", newest)
+        assertFalse(repeated.available)
+    }
 }

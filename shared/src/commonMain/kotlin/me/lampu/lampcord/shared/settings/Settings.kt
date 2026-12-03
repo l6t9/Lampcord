@@ -81,10 +81,10 @@ class Settings(private val settings: KmpSettings) {
     var compoundRealmojis by preferenceBoolean("compound_realmojis", true)
     var useWebpEmojis by preferenceBoolean("use_webp_emojis", true)
 
-    var cleanChannelsRemoveEmojis by preferenceBoolean("clean_channels_remove_emojis", true)
-    var cleanChannelsHideSymbols by preferenceBoolean("clean_channels_hide_symbols", true)
-    var cleanChannelsNormalizeLetters by preferenceBoolean("clean_channels_normalize_letters", true)
-    var cleanChannelsCapitalizeCategories by preferenceBoolean("clean_channels_capitalize_categories", true)
+    var cleanChannelsRemoveEmojis by preferenceBoolean("clean_channels_remove_emojis", false)
+    var cleanChannelsHideSymbols by preferenceBoolean("clean_channels_hide_symbols", false)
+    var cleanChannelsNormalizeLetters by preferenceBoolean("clean_channels_normalize_letters", false)
+    var cleanChannelsCapitalizeCategories by preferenceBoolean("clean_channels_capitalize_categories", false)
 
     var messageLoggerEnabled by preferenceBoolean("message_logger_enabled", false)
     var messageLoggerIgnoreBots by preferenceBoolean("message_logger_ignore_bots", false)
@@ -118,6 +118,7 @@ class Settings(private val settings: KmpSettings) {
     var userPfp by preferenceBoolean("user_pfp", false)
     var checkForUpdates by preferenceBoolean("check_for_updates", true)
     var lastAnnouncedUpdateVersion by preference("last_announced_update_version", "")
+    var installedNightlyDigest by preference("installed_nightly_digest", "")
     var lastUpdateCheckTimestamp by preferenceLong("last_update_check_timestamp", 0L)
     var updateNotifications by preferenceBoolean("update_notifications", true)
     var updateChannel by preference("update_channel", "")

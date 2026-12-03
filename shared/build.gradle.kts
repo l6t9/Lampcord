@@ -37,10 +37,18 @@ val generatedUpdateDir = layout.buildDirectory.dir("generated/update")
 val generateAppVersion = tasks.register("generateAppVersion") {
     val appVersion = providers.gradleProperty("appVersion").get()
     val nightlyBuild = providers.gradleProperty("nightlyBuild").orNull?.toIntOrNull() ?: 0
-    val version = if (nightlyBuild > 0) "$appVersion-nightly.$nightlyBuild" else appVersion
+    val nightlyCommit = providers.gradleProperty("nightlyCommit").orNull
+        ?.trim()
+        ?.takeIf { it.isNotBlank() && it.all { c -> c.isDigit() || c.lowercaseChar() in 'a'..'f' } }
+    val version = when {
+        nightlyCommit != null -> "$appVersion+$nightlyCommit"
+        nightlyBuild > 0 -> "$appVersion-nightly.$nightlyBuild"
+        else -> appVersion
+    }
     val output = generatedUpdateDir.map { it.file("me/lampu/lampcord/shared/update/AppVersion.kt") }
     inputs.property("version", version)
     inputs.property("nightlyBuild", nightlyBuild.toString())
+    inputs.property("nightlyCommit", nightlyCommit ?: "")
     outputs.file(output)
     doLast {
         val file = output.get().asFile

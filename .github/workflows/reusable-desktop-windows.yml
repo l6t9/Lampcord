@@ -38,6 +38,11 @@ on:
         required: false
         default: ''
         type: string
+      nightly-commit:
+        description: Short commit hash embedded in APP_VERSION for nightly builds
+        required: false
+        default: ''
+        type: string
     secrets:
       GRADLE_ENCRYPTION_KEY:
         required: false
@@ -63,7 +68,15 @@ jobs:
 
       - name: Build Windows portable package
         shell: bash
-        run: ./gradlew :desktopApp:createDistributable --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand
+        env:
+          NIGHTLY_COMMIT: ${{ inputs.nightly-commit }}
+        run: |
+          set -euo pipefail
+          extra_args=()
+          if [[ "$NIGHTLY_COMMIT" =~ ^[0-9A-Fa-f]+$ ]]; then
+            extra_args+=(-PnightlyCommit="$NIGHTLY_COMMIT")
+          fi
+          ./gradlew :desktopApp:createDistributable --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand "${extra_args[@]}"
 
       - name: Package Windows ZIP
         shell: pwsh
@@ -87,6 +100,7 @@ jobs:
         shell: bash
         env:
           VERSION_OVERRIDE: ${{ inputs.version }}
+          NIGHTLY_COMMIT: ${{ inputs.nightly-commit }}
         run: |
           set -euo pipefail
           version=""
@@ -94,8 +108,12 @@ jobs:
             if [[ "$key" == "appVersion" ]]; then version="$value"; break; fi
           done < gradle.properties
           [[ -n "$VERSION_OVERRIDE" ]] && version="$VERSION_OVERRIDE"
+          extra_args=()
+          if [[ "$NIGHTLY_COMMIT" =~ ^[0-9A-Fa-f]+$ ]]; then
+            extra_args+=(-PnightlyCommit="$NIGHTLY_COMMIT")
+          fi
           ./gradlew :desktopApp:packageDistributionForCurrentOS \
-            --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand
+            --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand "${extra_args[@]}"
           installer=$(find desktopApp/build/compose/binaries/main/nsis -maxdepth 1 -name '*.exe' | head -1)
           [[ -n "$installer" ]] || { echo "No NSIS installer was produced" >&2; exit 1; }
           mkdir -p dist/native

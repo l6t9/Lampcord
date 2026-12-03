@@ -23,6 +23,16 @@ on:
         required: false
         default: false
         type: boolean
+      version:
+        description: Version to name the package after
+        required: false
+        default: ''
+        type: string
+      nightly-commit:
+        description: Short commit hash embedded in APP_VERSION for nightly builds
+        required: false
+        default: ''
+        type: string
     secrets:
       GRADLE_ENCRYPTION_KEY:
         required: false
@@ -61,14 +71,20 @@ jobs:
 
       - name: Build macOS DMG
         shell: bash
+        env:
+          NIGHTLY_COMMIT: ${{ inputs.nightly-commit }}
         run: |
           set -euo pipefail
+          extra_args=()
+          if [[ "$NIGHTLY_COMMIT" =~ ^[0-9A-Fa-f]+$ ]]; then
+            extra_args+=(-PnightlyCommit="$NIGHTLY_COMMIT")
+          fi
           ./gradlew \
             :desktopApp:packageReleaseDmg \
             --no-daemon \
             --no-build-cache \
             --no-configuration-cache \
-            --configure-on-demand
+            --configure-on-demand "${extra_args[@]}"
 
       - name: Verify macOS app bundle
         shell: bash
@@ -136,12 +152,14 @@ jobs:
         shell: bash
         env:
           ARCH: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+          VERSION_OVERRIDE: ${{ inputs.version }}
         run: |
           set -euo pipefail
           version=""
           while IFS='=' read -r key value; do
             if [[ "$key" == "appVersion" ]]; then version="$value"; break; fi
           done < gradle.properties
+          [[ -n "$VERSION_OVERRIDE" ]] && version="$VERSION_OVERRIDE"
           files=(desktopApp/build/compose/binaries/main-release/dmg/*.dmg)
           test -f "${files[0]}" || { echo "macOS DMG was not produced" >&2; exit 1; }
           test "${#files[@]}" -eq 1 || { echo "Expected one macOS DMG, found ${#files[@]}" >&2; exit 1; }
