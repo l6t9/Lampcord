@@ -92,7 +92,8 @@ data class UserProfile(
     val mutual_friends_count: Int? = null,
     val connected_accounts: List<ConnectedAccount> = emptyList(),
     val premium_since: String? = null,
-    val premium_guild_since: String? = null
+    val premium_guild_since: String? = null,
+    val widgets: List<kotlinx.serialization.json.JsonElement>? = null
 )
 
 @Serializable

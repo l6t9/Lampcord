@@ -316,21 +316,21 @@ fun EmojiPicker(
                         ExpressionTab(
                             selected = selectedTab == 0,
                             onClick = { selectedTab = 0 },
-                            icon = { Icons.Rounded.EmojiEmotions() },
+                            icon = { Icons.Rounded.SentimentSatisfied() },
                             label = tabLabels[0],
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                         ExpressionTab(
                             selected = selectedTab == 1,
                             onClick = { selectedTab = 1 },
-                            icon = { Icons.Rounded.Gif() },
+                            icon = { Icons.Rounded.GifBox() },
                             label = tabLabels[1],
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                         ExpressionTab(
                             selected = selectedTab == 2,
                             onClick = { selectedTab = 2 },
-                            icon = { me.lampu.lampcord.shared.ui.icons.IconsDiscord.Sticker() },
+                            icon = { Icons.Rounded.Sticker() },
                             label = tabLabels[2],
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )

@@ -65,7 +65,7 @@ import me.lampu.lampcord.shared.ui.kit.clickableCursor
 enum class AboutContributorRole { CREATOR, MAIN_DEVELOPER, CONTRIBUTOR }
 
 enum class AboutAvatarShape {
-    COOKIE_4_SIDED, COOKIE_6_SIDED, COOKIE_9_SIDED, BURST, PUFFY_DIAMOND, SUNNY, GEM
+    COOKIE_6_SIDED, COOKIE_9_SIDED, COOKIE_12_SIDED, SUNNY, CLOVER_4_LEAF
 }
 
 data class AboutContributor(
@@ -92,11 +92,14 @@ object AboutContributors {
     val contributors = listOf(
         AboutContributor(name = "brbfr", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "brb-fr", avatarShape = AboutAvatarShape.COOKIE_6_SIDED),
         AboutContributor(name = "dim-ghub", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "dim-ghub", avatarShape = AboutAvatarShape.SUNNY),
-        AboutContributor(name = "dino", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "dinocdx", avatarShape = AboutAvatarShape.GEM),
-        AboutContributor(name = "Importantamigo", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "Importantamigo", avatarShape = AboutAvatarShape.BURST),
-        AboutContributor(name = "Juniper", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "juniperisms", avatarShape = AboutAvatarShape.PUFFY_DIAMOND),
-        AboutContributor(name = "Kofhisho", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "Kofhisho", avatarShape = AboutAvatarShape.COOKIE_4_SIDED),
+        AboutContributor(name = "dino", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "dinocdx", avatarShape = AboutAvatarShape.COOKIE_12_SIDED),
+        AboutContributor(name = "Importantamigo", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "Importantamigo", avatarShape = AboutAvatarShape.CLOVER_4_LEAF),
+        AboutContributor(name = "Juniper", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "juni-purr", avatarShape = AboutAvatarShape.COOKIE_9_SIDED),
+        AboutContributor(name = "Khofhisho", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "secp192k1", avatarShape = AboutAvatarShape.COOKIE_6_SIDED),
         AboutContributor(name = "NotKwei", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "notkwei", avatarShape = AboutAvatarShape.COOKIE_9_SIDED),
+        AboutContributor(name = "nyxiereal", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "nyxiereal", avatarShape = AboutAvatarShape.SUNNY),
+        AboutContributor(name = "resucutie", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "resucutie", avatarShape = AboutAvatarShape.CLOVER_4_LEAF),
+        AboutContributor(name = "yutaplug", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "yutaplug", avatarShape = AboutAvatarShape.COOKIE_12_SIDED),
     )
     val all = listOf(lead) + contributors
 }
@@ -301,13 +304,11 @@ private fun CollaboratorsList(
 @Composable
 private fun ContributorAvatar(contributor: AboutContributor, size: Dp) {
     val shape: Shape = when (contributor.avatarShape) {
-        AboutAvatarShape.COOKIE_4_SIDED -> MaterialShapes.Cookie4Sided.toShape()
         AboutAvatarShape.COOKIE_6_SIDED -> MaterialShapes.Cookie6Sided.toShape()
         AboutAvatarShape.COOKIE_9_SIDED -> MaterialShapes.Cookie9Sided.toShape()
-        AboutAvatarShape.BURST -> MaterialShapes.Burst.toShape()
-        AboutAvatarShape.PUFFY_DIAMOND -> MaterialShapes.PuffyDiamond.toShape()
+        AboutAvatarShape.COOKIE_12_SIDED -> MaterialShapes.Cookie12Sided.toShape()
         AboutAvatarShape.SUNNY -> MaterialShapes.Sunny.toShape()
-        AboutAvatarShape.GEM -> MaterialShapes.Gem.toShape()
+        AboutAvatarShape.CLOVER_4_LEAF -> MaterialShapes.Clover4Leaf.toShape()
     }
     Surface(modifier = Modifier.size(size), shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHighest, tonalElevation = 4.dp) {
         AsyncImage(

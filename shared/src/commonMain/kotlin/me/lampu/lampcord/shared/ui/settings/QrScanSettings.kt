@@ -43,6 +43,7 @@ private sealed interface QrScanState {
     data object Scanning : QrScanState
     data object CreatingSession : QrScanState
     data class Confirm(val fingerprint: String, val handshakeToken: String) : QrScanState
+    data class Mfa(val handshakeToken: String, val ticket: String?, val message: String?) : QrScanState
     data class Finishing(val handshakeToken: String) : QrScanState
     data object Success : QrScanState
     data class Error(val message: String) : QrScanState
@@ -82,11 +83,21 @@ fun QrScanSettings(
         }
     }
 
-    fun finishSession(handshakeToken: String) {
+    var mfaCode by remember { mutableStateOf("") }
+
+    fun finishSession(handshakeToken: String, code: String? = null, ticket: String? = null) {
         state = QrScanState.Finishing(handshakeToken)
         scope.launch {
-            authApi.finishRemoteAuthSession(handshakeToken, temporaryToken = false)
-                .onSuccess { state = QrScanState.Success }
+            authApi.finishRemoteAuthSession(handshakeToken, temporaryToken = false, mfaCode = code, mfaTicket = ticket)
+                .onSuccess { result ->
+                    when (result) {
+                        AuthApi.RemoteAuthFinishResult.Success -> state = QrScanState.Success
+                        is AuthApi.RemoteAuthFinishResult.MfaRequired -> {
+                            mfaCode = ""
+                            state = QrScanState.Mfa(handshakeToken, result.ticket, result.message)
+                        }
+                    }
+                }
                 .onFailure { e ->
                     state = QrScanState.Error(e.message ?: "Failed to approve login")
                 }
@@ -182,6 +193,31 @@ fun QrScanSettings(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+
+                is QrScanState.Mfa -> {
+                    Text("Two-factor authentication", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        s.message ?: "Enter your 2FA code to approve this login.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    OutlinedTextField(
+                        value = mfaCode,
+                        onValueChange = { mfaCode = it },
+                        label = { Text("2FA code") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = { finishSession(s.handshakeToken, code = mfaCode, ticket = s.ticket) },
+                        enabled = mfaCode.isNotBlank(),
+                        shapes = ButtonDefaults.shapes()
+                    ) { Text("Approve") }
+                    TextButton(onClick = { cancelSession(s.handshakeToken) }, shapes = ButtonDefaults.shapes()) {
+                        Text("Cancel")
+                    }
                 }
 
                 QrScanState.Success -> {

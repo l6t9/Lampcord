@@ -116,7 +116,7 @@ fun ChannelHeader(
                         me.lampu.lampcord.shared.ui.icons.IconsDiscord.BookCheck()
                     } else when (channel.type) {
                         15 -> Icons.Filled.Forum()
-                        2, 13 -> Icons.Filled.VoiceNormal()
+                        2, 13 -> Icons.Rounded.VolumeUp()
                         5 -> Icons.Filled.Announcements()
                         10, 11, 12 -> Icons.Filled.ChannelListMagnifyingGlass()
                         else -> Icons.Filled.Text()

@@ -310,16 +310,43 @@ class AuthApi(
         body["handshake_token"]?.jsonPrimitive?.content ?: error("Missing handshake token")
     }
 
-    suspend fun finishRemoteAuthSession(handshakeToken: String, temporaryToken: Boolean = false): Result<Unit> = runCatching {
+    sealed class RemoteAuthFinishResult {
+        data object Success : RemoteAuthFinishResult()
+        data class MfaRequired(val ticket: String? = null, val message: String? = null) : RemoteAuthFinishResult()
+    }
+
+    suspend fun finishRemoteAuthSession(
+        handshakeToken: String,
+        temporaryToken: Boolean = false,
+        mfaCode: String? = null,
+        mfaTicket: String? = null
+    ): Result<RemoteAuthFinishResult> = runCatching {
         val response = rest.httpClient.post("${rest.apiBase}/users/@me/remote-auth/finish") {
             standardHeaders(rest)
             contentType(ContentType.Application.Json)
             setBody(buildJsonObject {
                 put("handshake_token", handshakeToken)
                 put("temporary_token", temporaryToken)
+                if (!mfaCode.isNullOrBlank()) put("totp_code", mfaCode)
+                if (!mfaTicket.isNullOrBlank()) put("ticket", mfaTicket)
             })
         }
-        if (!response.status.isSuccess()) error("HTTP ${response.status.value}")
+        val body = response.bodyAsText()
+        if (response.status.isSuccess()) {
+            RemoteAuthFinishResult.Success
+        } else {
+            val obj = runCatching { rest.json.parseToJsonElement(body).jsonObject }.getOrNull()
+            val ticket = obj?.get("ticket")?.jsonPrimitive?.content
+            val mfa = obj?.get("mfa")?.jsonObject
+            val totp = mfa?.get("totp")?.jsonObject
+            val sms = mfa?.get("sms")?.jsonObject
+            val message = obj?.get("message")?.jsonPrimitive?.content
+            if (ticket != null || totp != null || sms != null || message?.contains("2FA", ignoreCase = true) == true || message?.contains("MFA", ignoreCase = true) == true) {
+                RemoteAuthFinishResult.MfaRequired(ticket = ticket, message = message)
+            } else {
+                error(message ?: "HTTP ${response.status.value}")
+            }
+        }
     }
 
     suspend fun cancelRemoteAuthSession(handshakeToken: String): Result<Unit> = runCatching {

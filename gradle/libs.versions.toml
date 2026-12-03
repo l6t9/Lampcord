@@ -37,7 +37,7 @@ navigationEvent = "1.2.0"
 compose-webview = "1.0.3"
 coil = "3.6.3"
 
-nucleus = "3.0.0-dev-202610272317"
+nucleus = "3.0.0-dev-202611222143"
 
 [libraries]
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }

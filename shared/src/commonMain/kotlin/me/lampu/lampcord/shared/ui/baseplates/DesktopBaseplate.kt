@@ -190,6 +190,7 @@ fun DesktopBaseplate(
                 modifier = Modifier
                     .fillMaxSize()
                     .weight(1f)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
                     .padding(end = 8.dp)
                     .systemBarsPadding(),
                 horizontalArrangement = Arrangement.spacedBy(0.dp)
@@ -206,6 +207,7 @@ fun DesktopBaseplate(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(12.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
                         .resizeCursor()
                     .pointerInput(Unit) {
                         awaitPointerEventScope {
@@ -246,7 +248,7 @@ fun DesktopBaseplate(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
                         .background(MaterialTheme.colorScheme.background),
                     verticalArrangement = Arrangement.Top
                 ) {
@@ -372,6 +374,7 @@ fun DesktopBaseplate(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .width(12.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .resizeCursor()
                             .pointerInput(Unit) {
                                 awaitPointerEventScope {

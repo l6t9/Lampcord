@@ -125,8 +125,8 @@ enum class SettingsSection(val title: String, val icon: @Composable () -> ImageV
     ACCOUNT("Account", { Icons.Rounded.AccountCircle() }, { Icons.Filled.AccountCircle() }),
     PROFILES("Profiles", { Icons.Rounded.Person() }, { Icons.Filled.Person() }),
     PRIVACY("Privacy & Safety", { Icons.Rounded.Security() }, { Icons.Filled.Security() }),
-    CONNECTIONS("Connections", { Icons.Rounded.Link() }, { Icons.Filled.Link() }),
     DEVICES("Devices", { Icons.Rounded.Tv() }, { Icons.Filled.Tv() }),
+    CONNECTIONS("Connections", { Icons.Rounded.Link() }, { Icons.Filled.Link() }),
     APPEARANCE("Appearance", { Icons.Rounded.Palette() }, { Icons.Filled.Palette() }),
     ACCESSIBILITY("Accessibility", { Icons.Rounded.Accessibility() }, { Icons.Filled.Accessibility() }),
     LANGUAGE("Language", { Icons.Rounded.Language() }, { Icons.Filled.Language() }),
@@ -276,8 +276,8 @@ fun SettingsScreen(
                         "ACCOUNT" -> onNavigateToAccount()
                         "PROFILES" -> onNavigateToProfiles()
                         "PRIVACY" -> onNavigateToPrivacy()
-                        "CONNECTIONS" -> onNavigateToConnections()
                         "DEVICES" -> onNavigateToDevices()
+                        "CONNECTIONS" -> onNavigateToConnections()
                         "APPEARANCE" -> onNavigateToAppearance()
                         "ACCESSIBILITY" -> onNavigateToAccessibility()
                         "LANGUAGE" -> onNavigateToLanguage()
@@ -327,8 +327,8 @@ fun SettingsScreen(
             when (entry.destination) {
                 SettingsSearchDestination.Account -> onNavigateToAccount()
                 SettingsSearchDestination.Profiles -> onNavigateToProfiles()
-                SettingsSearchDestination.Connections -> onNavigateToConnections()
                 SettingsSearchDestination.Devices -> onNavigateToDevices()
+                SettingsSearchDestination.Connections -> onNavigateToConnections()
                 SettingsSearchDestination.Appearance -> onNavigateToAppearance()
                 SettingsSearchDestination.Accessibility -> onNavigateToAccessibility()
                 SettingsSearchDestination.Language -> onNavigateToLanguage()
@@ -461,6 +461,11 @@ fun SettingsScreen(
                                                 onClick = onNavigateToPrivacy
                                             ))
                                             add(navigationSettingsItem(
+                                                icon = { if (useRounded) Icons.Rounded.Tv() else Icons.Filled.Tv() },
+                                                title = "Devices",
+                                                onClick = onNavigateToDevices
+                                            ))
+                                            add(navigationSettingsItem(
                                                 icon = { if (useRounded) Icons.Rounded.Link() else Icons.Filled.Link() },
                                                 title = stringResource(Res.string.connections),
                                                 onClick = onNavigateToConnections
@@ -469,11 +474,6 @@ fun SettingsScreen(
                                                 icon = { if (useRounded) Icons.Rounded.CropFree() else Icons.Filled.CropFree() },
                                                 title = "Scan QR Code",
                                                 onClick = onNavigateToQrScan
-                                            ))
-                                            add(navigationSettingsItem(
-                                                icon = { if (useRounded) Icons.Rounded.Tv() else Icons.Filled.Tv() },
-                                                title = "Devices",
-                                                onClick = onNavigateToDevices
                                             ))
                                         }
                                     )
@@ -783,8 +783,8 @@ fun SettingsDesktopOverlay(
                                     user?.let { ProfileSettingsContent(userVal = it) }
                                 }
                                 SettingsSection.PRIVACY -> PrivacySettingsContent()
-                                SettingsSection.CONNECTIONS -> ConnectionsSettingsContent()
                                 SettingsSection.DEVICES -> DevicesSettingsContent()
+                                SettingsSection.CONNECTIONS -> ConnectionsSettingsContent()
                                 SettingsSection.APPEARANCE -> AppearanceSettingsContent(
                                     onNavigateToTheming = onNavigateToTheming,
                                     onNavigateToNavigation = finalOnNavigateToNavigation
@@ -1012,8 +1012,8 @@ fun rememberSettingsSearchEntries(): List<SettingsSearchEntry> {
     return buildList {
         add(SettingsSearchEntry("root-account", "Account", "Manage your account details and security", "Account", "User Settings", "password email phone", { Icons.Rounded.AccountCircle() }, "blue", SettingsSearchDestination.Account))
         add(SettingsSearchEntry("root-profiles", "Profiles", "Customize your appearance across servers", "Profiles", "User Settings", "avatar banner bio", { Icons.Rounded.Person() }, "rose", SettingsSearchDestination.Profiles))
-        add(SettingsSearchEntry("root-connections", "Connections", "Connect your accounts from other platforms", "Connections", "User Settings", "spotify steam twitch github", { Icons.Rounded.Link() }, "cyan", SettingsSearchDestination.Connections))
         add(SettingsSearchEntry("root-devices", "Devices", "Manage your active sessions", "Devices", "User Settings", "login session security", { Icons.Rounded.Tv() }, "gold", SettingsSearchDestination.Devices))
+        add(SettingsSearchEntry("root-connections", "Connections", "Connect your accounts from other platforms", "Connections", "User Settings", "spotify steam twitch github", { Icons.Rounded.Link() }, "cyan", SettingsSearchDestination.Connections))
         add(SettingsSearchEntry("root-appearance", "Appearance", "Theme, colors, and message display", "Appearance", "App Settings", "dark mode light amoled color nitro compact", { Icons.Rounded.Palette() }, "orange", SettingsSearchDestination.Appearance))
         add(SettingsSearchEntry("root-accessibility", "Accessibility", "Visual and interactive adjustments", "Accessibility", "App Settings", "font size saturation reduce motion", { Icons.Rounded.Accessibility() }, "green", SettingsSearchDestination.Accessibility))
         add(SettingsSearchEntry("root-language", "Language", "Select your preferred language", "Language", "App Settings", "language locale translation region", { Icons.Rounded.Language() }, "blue", SettingsSearchDestination.Language))

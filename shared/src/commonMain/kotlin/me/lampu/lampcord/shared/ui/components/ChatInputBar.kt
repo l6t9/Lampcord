@@ -702,10 +702,10 @@ fun ChatInputBar(
                                                     .align(Alignment.TopEnd)
                                                     .padding(4.dp)
                                                     .size(28.dp)
+                                                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
                                                     .clickableCursor { messageStore.pendingFiles.removeAt(index) },
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                ContainedLoadingIndicator(modifier = Modifier.size(28.dp))
                                                 Icon(
                                                     Icons.Filled.Close(),
                                                     contentDescription = "Remove",
@@ -1331,7 +1331,9 @@ fun ChatInputBar(
                             onSwitchToKeyboard = ::switchToSystemKeyboard,
                             onSearchFocused = {
                                 expressionSheetState.expand()
-                                keyboardController?.hide()
+                                if (getPlatformName() != "ios") {
+                                    keyboardController?.hide()
+                                }
                             },
                             onEmojiSelected = { emoji ->
                                 insertEmoji(emoji)

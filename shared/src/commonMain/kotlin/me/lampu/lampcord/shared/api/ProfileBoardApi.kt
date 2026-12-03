@@ -47,6 +47,9 @@ data class ProfileBoard(
 }class ProfileBoardApi(private val rest: RestClient) {
 
     private val json = Json { ignoreUnknownKeys = true }
+    private val contentCache = mutableMapOf<String, Boolean>()
+
+    fun peekHasContent(userId: String): Boolean? = contentCache[userId]
 
     suspend fun load(userId: String): ProfileBoard? {
         val profile = try {
@@ -64,14 +67,19 @@ data class ProfileBoard(
         }
 
         val widgets = parseWidgets(profile["widgets"])
-        if (widgets.isEmpty()) return ProfileBoard()
+        if (widgets.isEmpty()) {
+            contentCache[userId] = false
+            return ProfileBoard()
+        }
 
         val gameIds = widgets.flatMap { it.games }.map { it.gameId }.distinct()
-        return ProfileBoard(
+        val board = ProfileBoard(
             widgets = widgets,
             games = resolveGames(gameIds),
             applications = resolveApplications(userId, widgets)
         )
+        contentCache[userId] = !board.isEmpty
+        return board
     }
 
     private suspend fun resolveGames(ids: List<String>): Map<String, BoardGameInfo> {

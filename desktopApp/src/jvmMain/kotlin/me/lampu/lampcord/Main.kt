@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
@@ -51,7 +52,51 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 
 @OptIn(FlowPreview::class)
+
+private fun preloadSkiko() {
+    val log = java.io.File(System.getProperty("java.io.tmpdir"), "lampcord-skiko-preload.log")
+    fun dbg(msg: String) { runCatching { log.appendText(msg + "\n") } }
+    try {
+        dbg("start")
+        val libName = "libskiko-linux-x64.so"
+        val tmp = java.nio.file.Files.createTempDirectory("lampcord-skiko")
+        tmp.toFile().deleteOnExit()
+        val target = tmp.resolve(libName)
+
+        // Try classloader resource
+        var stream = Thread.currentThread().contextClassLoader?.getResourceAsStream(libName)
+            ?: ClassLoader.getSystemResourceAsStream(libName)
+
+        // Try scanning classpath jars
+        if (stream == null) {
+            val cp = System.getProperty("java.class.path", "")
+            for (entry in cp.split(java.io.File.pathSeparator)) {
+                if (entry.endsWith(".jar") && entry.contains("skiko")) {
+                    runCatching {
+                        java.util.zip.ZipFile(entry).use { z ->
+                            val e = z.getEntry(libName) ?: return@use
+                            stream = z.getInputStream(e).readBytes().inputStream()
+                        }
+                    }
+                }
+                if (stream != null) break
+            }
+        }
+
+        val s = stream
+        if (s != null) {
+            s.use { input -> java.nio.file.Files.copy(input, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
+            System.setProperty("skiko.library.path", tmp.toString())
+            dbg("ok $target")
+        } else {
+            dbg("not found; cp=${System.getProperty("java.class.path")}")
+        }
+    } catch (t: Throwable) {
+        dbg("err ${t.stackTraceToString()}")
+    }
+}
 fun main() {
+    preloadSkiko()
     Logging.debugEnabled = Settings.shared.verboseLogging
 
     fun initApp() {
@@ -112,14 +157,23 @@ fun main() {
             animationSpec = if (Settings.shared.reduceMotion) snap() else androidx.compose.animation.core.spring()
         )
 
-        val discordPainter = rememberVectorPainter(Icons.Brand.Discord())
-        val dynamicIcon = remember(seedColor) {
-            object : Painter() {
-                override val intrinsicSize: Size = Size(256f, 256f)
-                override fun DrawScope.onDraw() {
-                    with(discordPainter) {
-                        draw(size, colorFilter = ColorFilter.tint(seedColor))
+        val dynamicIcon = remember {
+            object : androidx.compose.ui.graphics.painter.Painter() {
+                private var delegate: androidx.compose.ui.graphics.painter.Painter? = null
+                override val intrinsicSize: androidx.compose.ui.geometry.Size
+                    get() = delegate?.intrinsicSize ?: androidx.compose.ui.geometry.Size(512f, 512f)
+                override fun androidx.compose.ui.graphics.drawscope.DrawScope.onDraw() {
+                    val p = delegate ?: run {
+                        val loaded = try {
+                            val bytes = Thread.currentThread().contextClassLoader.getResourceAsStream("logo.png")?.use { it.readBytes() }
+                            if (bytes != null) androidx.compose.ui.graphics.painter.BitmapPainter(
+                                org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
+                            ) else null
+                        } catch (_: Throwable) { null }
+                        delegate = loaded
+                        loaded
                     }
+                    with(p ?: return) { draw(size) }
                 }
             }
         }
