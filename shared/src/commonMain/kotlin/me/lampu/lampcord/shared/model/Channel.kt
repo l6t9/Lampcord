@@ -34,6 +34,8 @@ data class Channel(
     val is_spam: Boolean? = null
 ) {
     fun lastMessageId(): String? = last_message_id?.jsonPrimitive?.contentOrNull
+
+    fun isPinned(): Boolean = ((flags ?: 0) and (1 shl 1)) != 0
 }
 
 @Serializable

@@ -75,28 +75,31 @@ fun DebugLogScreen(onBack: () -> Unit) {
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            Column(
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search logs") },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search logs") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Rounded.Search(), null) },
-                    trailingIcon = if (searchQuery.isNotEmpty()) {
-                        { IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Rounded.Close(), null) } }
-                    } else null
-                )
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Rounded.Search(), null) },
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    { IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Rounded.Close(), null) } }
+                } else null
+            )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                item {
                     FilterChip(
                         selected = autoScroll,
                         onClick = { autoScroll = !autoScroll },
                         label = { Text("Auto-scroll") }
                     )
+                }
+                item {
                     FilterChip(
                         selected = verboseLogging,
                         onClick = {
@@ -107,14 +110,9 @@ fun DebugLogScreen(onBack: () -> Unit) {
                         label = { Text("Verbose") }
                     )
                 }
-            }
-
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+                item { VerticalDivider(Modifier.height(24.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)) }
                 item {
-                    FilterChip(selected = filterLevel == null, onClick = { filterLevel = null }, label = { Text("All levels") })
+                    FilterChip(selected = filterLevel == null, onClick = { filterLevel = null }, label = { Text("All") })
                 }
                 items(listOf("D", "I", "W", "E", "WTF")) { level ->
                     FilterChip(
@@ -123,13 +121,8 @@ fun DebugLogScreen(onBack: () -> Unit) {
                         label = { Text(level) },
                     )
                 }
-            }
-
-            if (tags.isNotEmpty()) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                if (tags.isNotEmpty()) {
+                    item { VerticalDivider(Modifier.height(24.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)) }
                     item {
                         FilterChip(selected = filterTag == null, onClick = { filterTag = null }, label = { Text("All tags") })
                     }
@@ -141,7 +134,6 @@ fun DebugLogScreen(onBack: () -> Unit) {
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
@@ -149,8 +141,8 @@ fun DebugLogScreen(onBack: () -> Unit) {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 state = listState,
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 items(filteredLogs, key = { "${it.timestamp}-${it.tag}-${it.level}-${it.message.hashCode()}" }) { entry ->
                     LogEntryItem(entry)
@@ -172,54 +164,55 @@ private fun LogEntryItem(entry: Logging.LogEntry) {
         else -> MaterialTheme.colorScheme.onSurface
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickableCursor { expanded = !expanded },
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickableCursor { expanded = !expanded }
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(color.copy(alpha = 0.16f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(entry.level, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(entry.tag, style = MaterialTheme.typography.labelMedium, color = color, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    DateTimeUtils.formatLogTimestamp(entry.timestamp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                entry.level,
+                color = color,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(color.copy(alpha = 0.14f))
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(entry.tag, style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            Text(
+                DateTimeUtils.formatLogTimestamp(entry.timestamp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = entry.message,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = if (expanded) Int.MAX_VALUE else 3
+        )
+        if (expanded && entry.throwable != null) {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = entry.message,
+                text = entry.throwable,
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = if (expanded) Int.MAX_VALUE else 4
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f))
+                    .padding(8.dp)
             )
-            if (expanded && entry.throwable != null) {
-                Spacer(Modifier.height(8.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = entry.throwable,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
-            }
         }
     }
 }

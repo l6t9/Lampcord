@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import me.lampu.lampcord.shared.ui.icons.Icon
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
@@ -34,9 +33,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -70,8 +67,6 @@ fun DMList(
 ) {
     val scrollState = rememberLazyListState()
     var isHovered by remember { mutableStateOf(false) }
-    var showCreateCategoryDialog by remember { mutableStateOf(false) }
-    var newCategoryName by remember { mutableStateOf("") }
     val privateChannels by guildStore.privateChannels.collectAsState()
     val categories = dmCategoriesStore.categories
 
@@ -102,13 +97,6 @@ fun DMList(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { showCreateCategoryDialog = true }) {
-                Icon(
-                    imageVector = Icons.Filled.Add(),
-                    contentDescription = "Create DM category",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
             ButtonGroup(
                 modifier = Modifier.height(40.dp),
                 overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
@@ -190,11 +178,30 @@ fun DMList(
                     }
                 } else {
                     val distinctChannels = privateChannels.distinctBy { it.id }
+                    val pinnedChannels = distinctChannels.filter { it.isPinned() }
+                    val pinnedIds = pinnedChannels.map { it.id }.toSet()
                     val categorizedIds = categories.flatMap { it.channelIds }.toSet()
-                    val uncategorized = distinctChannels.filter { it.id !in categorizedIds }
+                    val uncategorized = distinctChannels.filter { it.id !in categorizedIds && it.id !in pinnedIds }
+
+                    if (pinnedChannels.isNotEmpty()) {
+                        item(key = "dm_category_pinned") {
+                            DmCategoryHeader(
+                                name = "Pinned",
+                                collapsed = false,
+                                count = pinnedChannels.size,
+                                onToggle = {},
+                                onDelete = null
+                            )
+                        }
+                        items(pinnedChannels, key = { "dm_category_pinned_${it.id}" }) { channel ->
+                            DMItem(channel)
+                        }
+                    }
 
                     categories.forEach { category ->
-                        val categoryChannels = category.channelIds.mapNotNull { id -> distinctChannels.firstOrNull { it.id == id } }
+                        val categoryChannels = category.channelIds
+                            .mapNotNull { id -> distinctChannels.firstOrNull { it.id == id } }
+                            .filter { it.id !in pinnedIds }
                         if (Settings.shared.dmCategoriesHideEmpty && categoryChannels.isEmpty()) return@forEach
 
                         item(key = "dm_category_${category.id}") {
@@ -223,7 +230,7 @@ fun DMList(
                         }
                     }
 
-                    if (categories.isNotEmpty()) {
+                    if ((pinnedChannels.isNotEmpty() || categories.isNotEmpty()) && uncategorized.isNotEmpty()) {
                         item(key = "dm_category_divider") {
                             Box(
                                 modifier = Modifier
@@ -252,35 +259,6 @@ fun DMList(
         }
     }
 
-    if (showCreateCategoryDialog) {
-        AlertDialog(
-            onDismissRequest = { showCreateCategoryDialog = false; newCategoryName = "" },
-            title = { Text("Create DM category") },
-            text = {
-                OutlinedTextField(
-                    value = newCategoryName,
-                    onValueChange = { newCategoryName = it },
-                    label = { Text("Category name") },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val name = newCategoryName.trim()
-                        if (name.isNotBlank()) {
-                            dmCategoriesStore.addCategory(name)
-                            showCreateCategoryDialog = false
-                            newCategoryName = ""
-                        }
-                    }
-                ) { Text("Create") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCreateCategoryDialog = false; newCategoryName = "" }) { Text("Cancel") }
-            }
-        )
-    }
 }
 
 @Composable
@@ -289,7 +267,7 @@ private fun DmCategoryHeader(
     collapsed: Boolean,
     count: Int,
     onToggle: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -319,13 +297,15 @@ private fun DmCategoryHeader(
             )
             Spacer(Modifier.width(4.dp))
         }
-        IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-            Icon(
-                imageVector = Icons.Filled.Close(),
-                contentDescription = "Remove category",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp)
-            )
+        if (onDelete != null) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Close(),
+                    contentDescription = "Remove category",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
