@@ -26,6 +26,7 @@ data class GitHubRelease(
 ) {
     val version: String get() = tagName.removePrefix("v")
     val isRollingNightly: Boolean get() = tagName == "nightly"
+    val isNumericNightly: Boolean get() = tagName != "nightly" && "nightly." in tagName
 }
 
 internal fun List<GitHubRelease>.latestNightlyFor(target: UpdateTarget): GitHubRelease? =

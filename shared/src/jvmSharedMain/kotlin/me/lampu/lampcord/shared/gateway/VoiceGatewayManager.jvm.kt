@@ -266,8 +266,9 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                     if (!gatewayReady) throw VoiceFailure("Voice reconnection timed out. Rejoin the call.")
                 } else null
                 try {
+                    val wsEndpoint = endpoint.removePrefix("wss://").removePrefix("ws://").removeSuffix(":80").removeSuffix("/")
                     client.webSocket(
-                        urlString = "wss://${endpoint.removeSuffix(":80")}/?v=8",
+                        urlString = "wss://$wsEndpoint/?v=8",
                         request = {
                             timeout {
                                 socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS

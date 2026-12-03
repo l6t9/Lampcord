@@ -89,16 +89,20 @@ class UpdateManager(
         val feed = runCatching { fetchReleaseFeed() }.getOrNull()
         val releases = feed.orEmpty()
             .filter { !it.draft }
+            .filterNot { it.isNumericNightly }
             .sortedByDescending { SemanticVersion.parse(it.version) ?: SemanticVersion(0, 0, 0, emptyList()) }
-        mutableReleases.value = releases.filter { it.prerelease == channel.isPrerelease }
+        mutableReleases.value = when (channel) {
+            UpdateChannel.STABLE -> releases.filterNot { it.prerelease || it.isRollingNightly }
+            UpdateChannel.NIGHTLY -> releases.filter { it.prerelease || it.isRollingNightly }
+        }
         val release = when (channel) {
             UpdateChannel.STABLE ->
-                releases.firstOrNull { !it.prerelease && SemanticVersion.parse(it.version) != null }
-                    ?: runCatching { fetchLatestStable() }.getOrNull()
+                releases.firstOrNull { !it.prerelease && !it.isRollingNightly && SemanticVersion.parse(it.version) != null }
+                    ?: runCatching { fetchLatestStable() }.getOrNull()?.takeIf { !it.isNumericNightly }
 
             UpdateChannel.NIGHTLY ->
                 runCatching { fetchReleaseByTag("nightly") }.getOrNull()?.takeIf { !it.draft }
-                    ?: releases.latestNightlyFor(target)
+                    ?: releases.firstOrNull { it.isRollingNightly }
         }
         if (release == null) {
             return@withLock fail("Could not reach the release feed", null)

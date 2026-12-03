@@ -494,8 +494,9 @@ fun GuildChannelList(
                 }
 
                 items(rootChannels, key = { it.id }) { channel ->
-                    Box((if (Settings.shared.reduceMotion) Modifier else Modifier.animateItem()).padding(vertical = if (settingsStore.messageSpacingMode == me.lampu.lampcord.shared.settings.MessageSpacingMode.DEFAULT) 1.dp else 0.dp)) {
+                    Column((if (Settings.shared.reduceMotion) Modifier else Modifier.animateItem()).padding(vertical = if (settingsStore.messageSpacingMode == me.lampu.lampcord.shared.settings.MessageSpacingMode.DEFAULT) 1.dp else 0.dp)) {
                         ChannelItem(channel)
+                        ChannelThreadBranch(channel, guildChannels)
                     }
                 }
                 

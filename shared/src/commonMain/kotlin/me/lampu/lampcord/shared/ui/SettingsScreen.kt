@@ -108,6 +108,7 @@ import me.lampu.lampcord.shared.ui.settings.ThemeEditorScreen
 import me.lampu.lampcord.shared.ui.settings.UpdatesContent
 import me.lampu.lampcord.shared.ui.settings.VoiceSettingsContent
 import me.lampu.lampcord.shared.ui.settings.DebugLogScreen
+import me.lampu.lampcord.shared.ui.settings.DevToolsSettingsScreen
 import me.lampu.lampcord.shared.generated.resources.Res
 import me.lampu.lampcord.shared.generated.resources.app_settings
 import me.lampu.lampcord.shared.generated.resources.back
@@ -175,6 +176,7 @@ fun SettingsScreen(
     var showLogoutConfirmation by remember { mutableStateOf(false) }
     var showOptionsMenu by remember { mutableStateOf(false) }
     var showDebugLogs by remember { mutableStateOf(false) }
+    var showDevTools by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
 
@@ -182,6 +184,7 @@ fun SettingsScreen(
         searchQuery = ""
         selectedCategory = null
         showDebugLogs = false
+        showDevTools = false
         showTheme = false
         editingThemeJson = null
         onDismiss()
@@ -191,6 +194,7 @@ fun SettingsScreen(
         val unregister = navigationStore.backInterceptor.register {
             when {
                 showDebugLogs -> showDebugLogs = false
+                showDevTools -> showDevTools = false
                 editingThemeJson != null -> editingThemeJson = null
                 showTheme -> showTheme = false
                 searchQuery.isNotEmpty() -> searchQuery = ""
@@ -400,6 +404,14 @@ fun SettingsScreen(
                                                 leadingIcon = { Icon(Icons.Rounded.Refresh(), null) }
                                             )
                                             androidx.compose.material3.DropdownMenuItem(
+                                                text = { Text("DevTools") },
+                                                onClick = {
+                                                    showOptionsMenu = false
+                                                    showDevTools = true
+                                                },
+                                                leadingIcon = { Icon(Icons.Rounded.Settings(), null) }
+                                            )
+                                            androidx.compose.material3.DropdownMenuItem(
                                                 text = { Text("View Debug Logs") },
                                                 onClick = {
                                                     showOptionsMenu = false
@@ -579,6 +591,7 @@ fun SettingsScreen(
                         showTheme = showTheme,
                         editingThemeJson = editingThemeJson,
                         showDebugLogs = showDebugLogs,
+                showDevTools = showDevTools,
                         searchQuery = searchQuery,
                         searchResults = searchResults,
                         onSearchQueryChange = { searchQuery = it },
@@ -593,6 +606,7 @@ fun SettingsScreen(
                         onShowThemeChanged = { showTheme = it },
                         onEditingThemeJsonChanged = { editingThemeJson = it },
                         onShowDebugLogsChanged = { showDebugLogs = it },
+                            onShowDevToolsChanged = { showDevTools = it },
                         onNavigateToTheming = finalOnNavigateToTheming,
                         onNavigateToNavigation = finalOnNavigateToNavigation,
                         onDismiss = onDismiss,
@@ -611,6 +625,7 @@ fun SettingsDesktopOverlay(
     showTheme: Boolean,
     editingThemeJson: String?,
     showDebugLogs: Boolean,
+    showDevTools: Boolean,
     searchQuery: String,
     searchResults: List<SettingsSearchEntry>,
     onSearchQueryChange: (String) -> Unit,
@@ -619,6 +634,7 @@ fun SettingsDesktopOverlay(
     onShowThemeChanged: (Boolean) -> Unit,
     onEditingThemeJsonChanged: (String?) -> Unit,
     onShowDebugLogsChanged: (Boolean) -> Unit,
+    onShowDevToolsChanged: (Boolean) -> Unit,
     onNavigateToTheming: () -> Unit = {},
     onNavigateToNavigation: () -> Unit = {},
     onDismiss: () -> Unit,
@@ -636,6 +652,7 @@ fun SettingsDesktopOverlay(
             showTheme = showTheme,
             editingThemeJson = editingThemeJson,
             showDebugLogs = showDebugLogs,
+                showDevTools = showDevTools,
             searchQuery = searchQuery,
             searchResults = searchResults,
             onSearchQueryChange = onSearchQueryChange,
@@ -645,6 +662,7 @@ fun SettingsDesktopOverlay(
             onShowThemeChanged = onShowThemeChanged,
             onEditingThemeJsonChanged = onEditingThemeJsonChanged,
             onShowDebugLogsChanged = onShowDebugLogsChanged,
+                onShowDevToolsChanged = onShowDevToolsChanged,
             onLogoutConfirmationChanged = onLogoutConfirmationChanged,
             modifier = Modifier.width(360.dp).fillMaxHeight()
         )
@@ -665,6 +683,7 @@ fun SettingsDesktopOverlay(
                 val title = when {
                     editingThemeJson != null -> "Theme Editor"
                     showTheme -> "Theme"
+                    showDevTools -> "DevTools"
                     showDebugLogs -> "Debug Logs"
                     else -> activeCategory.title
                 }
@@ -707,6 +726,14 @@ fun SettingsDesktopOverlay(
                             leadingIcon = { Icon(Icons.Rounded.Refresh(), null) }
                         )
                         androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("DevTools") },
+                            onClick = {
+                                optionsMenuOpen = false
+                                onShowDevToolsChanged(true)
+                            },
+                            leadingIcon = { Icon(Icons.Rounded.Settings(), null) }
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
                             text = { Text("View Debug Logs") },
                             onClick = {
                                 optionsMenuOpen = false
@@ -734,10 +761,11 @@ fun SettingsDesktopOverlay(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer
             ) {
-                val navigationState = remember(editingThemeJson, showTheme, showDebugLogs, activeCategory) {
+                val navigationState = remember(editingThemeJson, showTheme, showDebugLogs, showDevTools, activeCategory) {
                     when {
                         editingThemeJson != null -> "editor" to editingThemeJson
                         showTheme -> "theme" to null
+                        showDevTools -> "devtools" to null
                         showDebugLogs -> "logs" to null
                         else -> activeCategory.name to null
                     }
@@ -761,6 +789,8 @@ fun SettingsDesktopOverlay(
                         ThemeEditorScreen(themeJson = data!!, onBack = { onEditingThemeJsonChanged(null) })
                     } else if (target == "theme") {
                         ThemeSettingsPanel(onNavigateToEditor = { onEditingThemeJsonChanged(it) })
+                    } else if (target == "devtools") {
+                        DevToolsSettingsScreen(onBack = { onShowDevToolsChanged(false) }, onOpenDebugLogs = { onShowDevToolsChanged(false); onShowDebugLogsChanged(true) })
                     } else if (target == "logs") {
                         DebugLogScreen(onBack = { onShowDebugLogsChanged(false) })
                     } else {
@@ -816,6 +846,7 @@ private fun SettingsDesktopNavigationPane(
     showTheme: Boolean,
     editingThemeJson: String?,
     showDebugLogs: Boolean,
+    showDevTools: Boolean,
     searchQuery: String,
     searchResults: List<SettingsSearchEntry>,
     onSearchQueryChange: (String) -> Unit,
@@ -825,6 +856,7 @@ private fun SettingsDesktopNavigationPane(
     onShowThemeChanged: (Boolean) -> Unit,
     onEditingThemeJsonChanged: (String?) -> Unit,
     onShowDebugLogsChanged: (Boolean) -> Unit,
+    onShowDevToolsChanged: (Boolean) -> Unit,
     onLogoutConfirmationChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -836,7 +868,7 @@ private fun SettingsDesktopNavigationPane(
         )
         Spacer(Modifier.height(16.dp))
         if (searchQuery.isBlank()) {
-            val active = !showTheme && editingThemeJson == null && !showDebugLogs
+            val active = !showTheme && editingThemeJson == null && !showDebugLogs && !showDevTools
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

@@ -131,6 +131,7 @@ fun GuildCategoryItem(
             Column {
                 categoryChannels.forEach { channel ->
                     ChannelItem(channel)
+                    ChannelThreadBranch(channel, channels)
                 }
             }
         }
