@@ -58,13 +58,21 @@ class UserApi(private val rest: RestClient) {
         return getUserSettingsProto(type = 2)?.let(::decodeFavoriteGifs).orEmpty()
     }
 
-    suspend fun getUserProfile(userId: String, guildId: String? = null): UserProfile? {
+    suspend fun getUserProfile(
+        userId: String,
+        guildId: String? = null,
+        withMutualGuilds: Boolean = true,
+        withMutualFriends: Boolean = true,
+        withMutualFriendsCount: Boolean = true,
+    ): UserProfile? {
         return try {
-            val url = if (guildId != null) {
-                "${rest.apiBase}/users/$userId/profile?guild_id=$guildId&with_mutual_guilds=true&with_mutual_friends=true&with_mutual_friends_count=true"
-            } else {
-                "${rest.apiBase}/users/$userId/profile?with_mutual_guilds=true&with_mutual_friends=true&with_mutual_friends_count=true"
-            }
+            val params = buildList {
+                if (guildId != null) add("guild_id=$guildId")
+                if (withMutualGuilds) add("with_mutual_guilds=true")
+                if (withMutualFriends) add("with_mutual_friends=true")
+                if (withMutualFriendsCount) add("with_mutual_friends_count=true")
+            }.joinToString("&")
+            val url = "${rest.apiBase}/users/$userId/profile${if (params.isNotEmpty()) "?$params" else ""}"
             val response = rest.httpClient.get(url) {
                 standardHeaders(rest)
             }

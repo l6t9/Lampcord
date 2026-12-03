@@ -389,6 +389,21 @@ class ChannelApi(private val rest: RestClient) {
         }
     }
 
+    suspend fun getPinnedMessagesPage(channelId: String, limit: Int = 50, before: String? = null): JsonElement? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/channels/$channelId/messages/pins") {
+                standardHeaders(rest)
+                parameter("limit", limit.coerceIn(1, 50))
+                if (before != null) parameter("before", before)
+            }
+            if (response.status.isSuccess()) response.body() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Pinned", "Error fetching pinned messages page: ${e.message}")
+            null
+        }
+    }
+
     suspend fun pinMessage(channelId: String, messageId: String): Boolean {
         return try {
             val response = rest.httpClient.put("${rest.apiBase}/channels/$channelId/pins/$messageId") {
@@ -426,14 +441,23 @@ class ChannelApi(private val rest: RestClient) {
         }
     }
 
-    suspend fun ackMessage(channelId: String, messageId: String): Boolean {
+    suspend fun ackMessage(
+        channelId: String,
+        messageId: String,
+        manual: Boolean = true,
+        mentionCount: Int = 0,
+        lastViewed: Int? = null,
+        flags: Int? = null,
+    ): Boolean {
         return try {
             val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages/$messageId/ack") {
                 standardHeaders(rest)
                 contentType(ContentType.Application.Json)
                 setBody(buildJsonObject {
-                    put("manual", true)
-                    put("mention_count", 0)
+                    put("manual", manual)
+                    put("mention_count", mentionCount)
+                    if (lastViewed != null) put("last_viewed", lastViewed)
+                    if (flags != null) put("flags", flags)
                 })
             }
             response.status.isSuccess()

@@ -14,6 +14,7 @@ data class Channel(
     val topic: String? = null,
     val nsfw: Boolean? = null,
     var last_message_id: JsonElement? = null,
+    val last_pin_timestamp: String? = null,
     val parent_id: String? = null,
     val recipients: List<User>? = null,
     val recipient_ids: List<String>? = null,
