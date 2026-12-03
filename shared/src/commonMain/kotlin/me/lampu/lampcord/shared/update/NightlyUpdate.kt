@@ -1,10 +1,24 @@
 package me.lampu.lampcord.shared.update
 
+const val UPDATE_CHANNEL_STABLE = "stable"
+const val UPDATE_CHANNEL_NIGHTLY = "nightly"
+
 /** The short commit in a nightly version such as `1.0.8+d0f23f1`. */
 fun nightlyBuildCommit(version: String): String? =
     version
         .substringAfter('+', "")
         .takeIf { commit -> commit.length >= 7 && commit.all { it in '0'..'9' || it in 'a'..'f' } }
+
+/** An unset channel follows the kind of build that is running. */
+fun followsNightlyUpdates(
+    channel: String,
+    currentVersion: String = APP_VERSION,
+): Boolean =
+    when (channel) {
+        UPDATE_CHANNEL_NIGHTLY -> true
+        UPDATE_CHANNEL_STABLE -> false
+        else -> nightlyBuildCommit(currentVersion) != null
+    }
 
 data class NightlyCheck(
     val available: Boolean,
