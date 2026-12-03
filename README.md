@@ -26,12 +26,14 @@
 
 ## <img src="assets/readme/icons/features.svg" width="32" height="32" align="absmiddle" alt="" /> Features
 
-- **Multiplatform** — Native, fast Discord experience built with Compose Multiplatform for Android, iOS, Windows, macOS, and Linux. No Electron, no WebView.
-- **Material 3 Expressive** — Custom themes, Matugen color sync, font selection, and an M3E-first interface.
-- **Chat & sync** — Real-time gateway sync, markdown, code highlighting, reactions, replies, edits, pins, and threads.
-- **Voice & media** — Native DAVE voice protocol, voice channels, in-call controls, video calling, screen share rendering, image/video viewer, and audio player.
-- **Notifications** — Android system notifications/conversation bubbles, desktop notifications/toasts, and background FCM push sync.
-- **Accounts & extras** — QR remote login, multi-account switcher, custom status/rich presence, client-side free Nitro emojis, and local message deletion logger.
+- Native, fast Discord experience built with Compose Multiplatform — no Electron, no WebView
+- Android, iOS, Windows, macOS, and Linux support
+- Material 3 Expressive design with custom themes, Matugen color sync, and font selection
+- Real-time chat, gateway sync, markdown, code highlighting, reactions, replies, edits, pins, and threads
+- Native DAVE voice protocol, voice channels, in-call controls, video calling, and screen share rendering
+- Image/video viewer, audio player, custom status, rich presence, and client-side free Nitro emojis
+- Android system notifications/conversation bubbles and desktop notifications/toasts
+- QR remote login, multi-account switcher, and local message deletion logger
 
 ## <img src="assets/readme/icons/download.svg" width="32" height="32" align="absmiddle" alt="" /> Download
 
