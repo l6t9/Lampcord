@@ -193,7 +193,7 @@ fun ChannelHeader(
                         if (!isDesktop) {
                             Spacer(Modifier.width(4.dp))
                             Icon(
-                                imageVector = me.lampu.lampcord.shared.ui.icons.IconsDiscord.ChevronSmallRight(),
+                                imageVector = Icons.Rounded.ChevronRight(),
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant

@@ -33,6 +33,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -275,6 +276,7 @@ private fun SearchScreenContent(
                     PrimaryScrollableTabRow(
                         selectedTabIndex = selectedTabIndex,
                         edgePadding = 12.dp,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
                         divider = {}
                     ) {
                         SEARCH_TABS.forEachIndexed { index, tab ->

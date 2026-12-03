@@ -320,23 +320,30 @@ private fun BrowseChannelsTab(
     guildId: String?,
     channelApi: ChannelApi = koinInject(),
     guildStore: GuildStore = koinInject(),
-    navigationStore: NavigationStore = koinInject()
+    navigationStore: NavigationStore = koinInject(),
+    userGuildSettingsStore: UserGuildSettingsStore = koinInject()
 ) {
     val onboarding = navigationStore.selectedGuildOnboarding
     val prompts = onboarding?.prompts.orEmpty()
-    val channelOptions = prompts.flatMap { it.options }
-        .filter { it.channel_ids.isNotEmpty() }
-        .associateBy { it.channel_ids.first() }
-    var selectedOptions by remember(guildId, prompts) {
-        mutableStateOf(
-            channelOptions.values
-                .filter { option -> option.channel_ids.all { guildId != null && guildStore.isChannelOptedIn(guildId, it) } }
-                .map { it.id }
-                .toSet()
-        )
+    val channelOptions = remember(prompts) {
+        prompts.flatMap { it.options }
+            .filter { it.channel_ids.isNotEmpty() }
+            .associateBy { it.channel_ids.first() }
     }
     val scope = rememberCoroutineScope()
-    // Reflect the live guild channel list (same source the sidebar uses).
+    val guildSettings by userGuildSettingsStore.userGuildSettings.collectAsState()
+    val effectiveGuildId = guildId?.let { if (it == "@me") null else it }
+    val selectedOptions = remember(guildId, prompts, guildSettings[effectiveGuildId]) {
+        channelOptions.values
+            .filter { option ->
+                option.channel_ids.all { cid ->
+                    guildId != null && guildStore.isChannelOptedIn(guildId, cid)
+                }
+            }
+            .map { it.id }
+            .toSet()
+    }
+
     val channels by remember(guildId) {
         if (guildId == null) kotlinx.coroutines.flow.MutableStateFlow(emptyList<Channel>())
         else guildStore.channelsForGuild(guildId)
@@ -380,21 +387,23 @@ private fun BrowseChannelsTab(
             when (row) {
                 is Row.Header -> ChannelGroupHeader(row.title)
                 is Row.ChannelRow -> {
-                    val option = channelOptions[row.channel.id]
+                    val channel = row.channel
+                    val option = channelOptions[channel.id]
+                    val checked = if (option != null) {
+                        option.id in selectedOptions
+                    } else {
+                        guildId != null && guildStore.isChannelOptedIn(guildId, channel.id)
+                    }
                     BrowseChannelItem(
-                        channel = row.channel,
-                        initiallyOptedIn = if (option != null) option.id in selectedOptions else true,
-                        onOptInChange = { wanted ->
-                            val id = guildId
-                            if (id != null) {
-                                val updated = if (wanted) selectedOptions + option!!.id
-                                else selectedOptions - option!!.id
-                                selectedOptions = updated
-                                // Discord applies channel-browser selections through
-                                // the onboarding responses API.
+                        channel = channel,
+                        checked = checked,
+                        onCheckedChange = { wanted ->
+                            val id = guildId ?: return@BrowseChannelItem
+                            if (option != null) {
+                                val updated = if (wanted) selectedOptions + option.id else selectedOptions - option.id
                                 scope.launch {
-                                    withContext(Dispatchers.IO) {
-                                        runCatching {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
                                             channelApi.saveOnboardingResponses(
                                                 guildId = id,
                                                 optionIds = updated,
@@ -404,6 +413,8 @@ private fun BrowseChannelsTab(
                                         }
                                     }
                                 }
+                            } else {
+                                guildStore.setChannelOptIn(id, channel.id, wanted)
                             }
                         }
                     )
@@ -438,17 +449,12 @@ private fun ChannelGroupHeader(text: String) {
 @Composable
 private fun BrowseChannelItem(
     channel: Channel,
-    initiallyOptedIn: Boolean,
-    onOptInChange: (Boolean) -> Unit
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
 ) {
-    var optedIn by remember(channel.id, initiallyOptedIn) { mutableStateOf(initiallyOptedIn) }
-    fun toggle(to: Boolean) {
-        optedIn = to
-        onOptInChange(to)
-    }
     Surface(
-        onClick = { toggle(!optedIn) },
-        shape = RoundedCornerShape(8.dp),
+        onClick = { onCheckedChange(!checked) },
+        shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -478,7 +484,7 @@ private fun BrowseChannelItem(
                     )
                 }
             }
-            Checkbox(checked = optedIn, onCheckedChange = ::toggle)
+            Checkbox(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
 }

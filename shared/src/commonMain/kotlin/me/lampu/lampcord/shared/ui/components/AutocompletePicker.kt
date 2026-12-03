@@ -67,10 +67,10 @@ fun AutocompletePicker(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(max = 320.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 6.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
     ) {
         Column {
             Row(
@@ -119,8 +119,8 @@ fun AutocompletePicker(
                     Surface(
                         onClick = { onItemSelected(item) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -135,8 +135,8 @@ fun AutocompletePicker(
                                     if (item.icon != null) {
                                         val imageShape = when(type) {
                                             AutocompleteType.MENTION, AutocompleteType.USER -> CircleShape
-                                            AutocompleteType.EMOJI -> androidx.compose.ui.graphics.RectangleShape
-                                            else -> RoundedCornerShape(4.dp)
+                                            AutocompleteType.EMOJI -> RoundedCornerShape(8.dp)
+                                            else -> RoundedCornerShape(8.dp)
                                         }
                                         AsyncImage(
                                             model = item.icon,
@@ -188,14 +188,14 @@ fun AutocompletePicker(
                                     if (item.isBot) {
                                         Spacer(Modifier.width(6.dp))
                                         Surface(
-                                            shape = RoundedCornerShape(4.dp),
-                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                                         ) {
                                             Text(
                                                 text = "BOT",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                                 color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
                                         }
                                     }
