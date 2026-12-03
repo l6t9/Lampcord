@@ -144,6 +144,12 @@ Lampcord is free and open-source under GPL-3.0. Donations support development.
 - **[Nucleus](https://github.com/NucleusFramework/Nucleus)**: Provides proper support for Wayland.
 - **[Metrolist](https://github.com/MetrolistGroup/Metrolist)**: Inspiration for a lot of the ui, another project I work on :].
 
+## <img src="assets/readme/icons/contributors.svg" width="32" height="32" align="absmiddle" alt="" /> Contributors
+
+<a href="https://github.com/l6t9/Lampcord/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=l6t9/Lampcord" alt="Contributors" />
+</a>
+
 ## <img src="assets/readme/icons/legal.svg" width="32" height="32" align="absmiddle" alt="" /> Legal disclaimer
 
 > [!WARNING]
