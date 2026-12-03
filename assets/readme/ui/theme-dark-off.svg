@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="40" viewBox="0 0 108 40">
+  <path d="M20,0 H108 V40 H20 A20,20 0 0 1 0,20 V20 A20,20 0 0 1 20,0 Z" fill="#f5ece4" stroke="#d2c4b4" stroke-width="1"/>
+  <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z" fill="#4e4539" transform="translate(14,10) scale(0.833)"/>
+  <text x="40" y="25.0" fill="#4e4539" font-size="14" font-family="Google Sans Flex,Google Sans,Inter,Roboto,Arial,sans-serif" font-weight="700">Dark</text>
+</svg>

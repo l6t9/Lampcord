@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="96" viewBox="0 0 360 96" role="img" aria-label="View releases">
+<title>View releases</title>
+<defs><clipPath id="c"><rect width="360" height="96" rx="48.0"/></clipPath></defs>
+<g clip-path="url(#c)">
+  <rect width="360" height="96" fill="#ffba38"/>
+  <g transform="translate(52,34.0) scale(1.1666666666666667)">
+    <path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z" fill="#432c00"/>
+  </g>
+  <text x="170.0" y="57.0" text-anchor="middle" fill="#432c00" font-size="28" font-family="Google Sans Flex,Google Sans,Inter,Roboto,Arial,sans-serif" font-weight="600">View releases</text>
+</g></svg>

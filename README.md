@@ -19,6 +19,10 @@
   <a href="https://github.com/sponsors/l6t9"><img src="https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor" height="32" /></a>
 </p>
 
+<p align="center">
+  <a href="README.md"><img src="assets/readme/ui/theme-dark-on.svg" height="40" alt="Dark theme" /></a><a href="README.light.md"><img src="assets/readme/ui/theme-light-off.svg" height="40" alt="Light theme" /></a>
+</p>
+
 > [!WARNING]
 > **Lampcord is in beta.** It is still in development and may not be ready for day-to-day use.
 >
@@ -80,7 +84,7 @@
 
 <h3>All releases</h3>
 <p>
-  <a href="https://github.com/l6t9/Lampcord/releases"><img alt="View all Lampcord releases" src="https://img.shields.io/badge/GitHub-View_Releases-181717?style=for-the-badge&logo=github&logoColor=white" /></a>
+  <a href="https://github.com/l6t9/Lampcord/releases"><img src="assets/readme/ui/releases-dark.svg" height="56" alt="View releases" /></a>
 </p>
 
 </div>
