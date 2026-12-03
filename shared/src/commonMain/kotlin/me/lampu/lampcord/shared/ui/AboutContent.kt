@@ -102,7 +102,7 @@ object AboutContributors {
         AboutContributor(name = "dino", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "dinocdx", avatarShape = AboutAvatarShape.COOKIE_12_SIDED),
         AboutContributor(name = "Importantamigo", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "Importantamigo", avatarShape = AboutAvatarShape.CLOVER_4_LEAF),
         AboutContributor(name = "Juniper", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "juni-purr", avatarShape = AboutAvatarShape.COOKIE_9_SIDED),
-        AboutContributor(name = "Khofhisho", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "secp192k1", avatarShape = AboutAvatarShape.COOKIE_6_SIDED),
+        AboutContributor(name = "Kofhisho", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "secp192k1", avatarShape = AboutAvatarShape.COOKIE_6_SIDED),
         AboutContributor(name = "NotKwei", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "notkwei", avatarShape = AboutAvatarShape.COOKIE_9_SIDED),
         AboutContributor(name = "nyxiereal", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "nyxiereal", avatarShape = AboutAvatarShape.SUNNY),
         AboutContributor(name = "resucutie", role = AboutContributorRole.CONTRIBUTOR, githubHandle = "resucutie", avatarShape = AboutAvatarShape.CLOVER_4_LEAF),
@@ -127,11 +127,16 @@ fun AboutContent(
     val onLogoClick: () -> Unit = {
         if (Settings.shared.devtoolsUnlocked) {
             scope.launch { snackbarHostState.showSnackbar("DevTools already enabled") }
-        } else if (++logoClickCount >= DEVTOOLS_TAP_COUNT) {
-            logoClickCount = 0
-            Settings.shared.devtoolsUnlocked = true
-            onDevtoolsUnlocked()
-            scope.launch { snackbarHostState.showSnackbar("DevTools enabled. Find it below About.") }
+        } else {
+            val remaining = DEVTOOLS_TAP_COUNT - (++logoClickCount)
+            if (remaining <= 0) {
+                logoClickCount = 0
+                Settings.shared.devtoolsUnlocked = true
+                onDevtoolsUnlocked()
+                scope.launch { snackbarHostState.showSnackbar("DevTools enabled. Find it below About.") }
+            } else if (remaining <= 3) {
+                scope.launch { snackbarHostState.showSnackbar("$remaining more taps to enable DevTools") }
+            }
         }
     }
 
@@ -397,4 +402,4 @@ private fun roleLabel(role: AboutContributorRole): String = when (role) {
     AboutContributorRole.CONTRIBUTOR -> "Contributor"
 }
 
-private const val DEVTOOLS_TAP_COUNT = 3
+private const val DEVTOOLS_TAP_COUNT = 7
