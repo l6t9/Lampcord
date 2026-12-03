@@ -33,6 +33,7 @@ sealed interface UpdateState {
     data class Downloading(
         val version: String,
         val release: GitHubRelease? = null,
+        val progress: Float? = null,
     ) : UpdateState
     data class ReadyToInstall(
         val release: GitHubRelease,
@@ -157,7 +158,7 @@ class UpdateManager(
         return@withLock try {
             cancelRequested.value = false
             mutableDownloadProgress.value = 0f
-            mutableState.value = UpdateState.Downloading(release.version, release)
+            mutableState.value = UpdateState.Downloading(release.version, release, 0f)
             val channel = downloadClient.get(asset.downloadUrl) {
                 header("User-Agent", "Lampcord/${currentVersion()}")
             }.bodyAsChannel()
@@ -175,7 +176,9 @@ class UpdateManager(
                             val percent = ((written * 100) / asset.size).toInt().coerceIn(0, 100)
                             if (percent != lastPercent) {
                                 lastPercent = percent
-                                mutableDownloadProgress.value = percent / 100f
+                                val progress = percent / 100f
+                                mutableDownloadProgress.value = progress
+                                mutableState.value = UpdateState.Downloading(release.version, release, progress)
                             }
                         }
                     },

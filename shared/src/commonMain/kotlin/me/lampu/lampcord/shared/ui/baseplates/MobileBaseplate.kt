@@ -440,7 +440,8 @@ private fun MobileBaseplateContentRoot(
         currentRoute == Screen.AdvancedSettings ||
         currentRoute == Screen.AdditionalSettings ||
         currentRoute == Screen.AboutSettings ||
-        currentRoute == Screen.UpdatesSettings
+        currentRoute == Screen.UpdatesSettings ||
+        currentRoute == Screen.UpdateDetails
     val isTabRoute = currentRoute in setOf(
         Screen.Chat, Screen.Mentions, Screen.GlobalSearch
     )
@@ -705,9 +706,15 @@ private fun MobileBaseplateContentRoot(
                 AdditionalSettings(onBack = { navigator.goBack() })
             }
             entry<Screen.UpdatesSettings> {
-                SettingsSubScreen(title = "Updates", onNavigateBack = { navigator.goBack() }) {
-                    me.lampu.lampcord.shared.ui.settings.UpdatesContent()
-                }
+                me.lampu.lampcord.shared.ui.settings.UpdatesSettingsScreen(
+                    onBack = { navigator.goBack() },
+                    onOpenDetails = { navigator.navigate(Screen.UpdateDetails) },
+                )
+            }
+            entry<Screen.UpdateDetails> {
+                me.lampu.lampcord.shared.ui.settings.UpdateDetailsScreen(
+                    onBack = { navigator.goBack() },
+                )
             }
             entry<Screen.AboutSettings> {
                 val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current

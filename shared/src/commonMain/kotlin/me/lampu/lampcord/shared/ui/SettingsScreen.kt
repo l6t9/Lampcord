@@ -105,6 +105,7 @@ import me.lampu.lampcord.shared.ui.settings.NotificationsSettingsContent
 import me.lampu.lampcord.shared.ui.settings.PrivacySettingsContent
 import me.lampu.lampcord.shared.ui.settings.ProfileSettingsContent
 import me.lampu.lampcord.shared.ui.settings.ThemeEditorScreen
+import me.lampu.lampcord.shared.ui.settings.UpdateDetailsContent
 import me.lampu.lampcord.shared.ui.settings.UpdatesContent
 import me.lampu.lampcord.shared.ui.settings.VoiceSettingsContent
 import me.lampu.lampcord.shared.ui.settings.DebugLogScreen
@@ -638,6 +639,7 @@ fun SettingsDesktopOverlay(
     val activeCategory = selectedCategory ?: SettingsSection.ACCOUNT
     val reduceMotion = Settings.shared.reduceMotion
     val uriHandler = LocalUriHandler.current
+    var showUpdateDetails by remember { mutableStateOf(false) }
 
     Row(modifier = Modifier.fillMaxSize()) {
         SettingsDesktopNavigationPane(
@@ -675,28 +677,37 @@ fun SettingsDesktopOverlay(
                     editingThemeJson != null -> "Theme Editor"
                     showTheme -> "Theme"
                     showDebugLogs -> "Debug Logs"
+                    activeCategory == SettingsSection.UPDATES && showUpdateDetails -> "Update details"
                     else -> activeCategory.title
                 }
-                AnimatedContent(
-                    targetState = title,
-                    transitionSpec = {
-                        if (reduceMotion) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            fadeIn(tween(150)) togetherWith fadeOut(tween(100))
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    if (activeCategory == SettingsSection.UPDATES && showUpdateDetails) {
+                        IconButton(onClick = { showUpdateDetails = false }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack(), contentDescription = stringResource(Res.string.back))
                         }
-                    },
-                    contentAlignment = Alignment.CenterStart,
-                    label = "desktopSettingsTitle",
-                    modifier = Modifier.weight(1f)
-                ) { currentTitle ->
-                    Text(
-                        text = currentTitle,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    AnimatedContent(
+                        targetState = title,
+                        transitionSpec = {
+                            if (reduceMotion) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                fadeIn(tween(150)) togetherWith fadeOut(tween(100))
+                            }
+                        },
+                        contentAlignment = Alignment.CenterStart,
+                        label = "desktopSettingsTitle",
+                        modifier = Modifier.weight(1f)
+                    ) { currentTitle ->
+                        Text(
+                            text = currentTitle,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 var optionsMenuOpen by remember { mutableStateOf(false) }
                 Box {
@@ -805,7 +816,11 @@ fun SettingsDesktopOverlay(
                                 SettingsSection.NOTIFICATIONS -> NotificationsSettingsContent()
                                 SettingsSection.ADVANCED -> AdvancedSettingsContent()
                                 SettingsSection.ADDITIONAL -> AdditionalSettingsContent()
-                                SettingsSection.UPDATES -> UpdatesContent()
+                                SettingsSection.UPDATES -> if (showUpdateDetails) {
+                                    UpdateDetailsContent()
+                                } else {
+                                    UpdatesContent(onOpenDetails = { showUpdateDetails = true })
+                                }
                                 SettingsSection.ABOUT -> AboutContent(
                                     version = me.lampu.lampcord.shared.update.APP_VERSION,
                                     onOpenUrl = { uriHandler.openUri(it) }

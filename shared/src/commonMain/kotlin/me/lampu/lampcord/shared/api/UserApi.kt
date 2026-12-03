@@ -18,6 +18,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
 import me.lampu.lampcord.shared.model.ActivityMetadata
 import me.lampu.lampcord.shared.model.ConnectedAccount
+import me.lampu.lampcord.shared.model.OAuth2Authorization
 import me.lampu.lampcord.shared.model.Gif
 import me.lampu.lampcord.shared.model.GuildFolder
 import me.lampu.lampcord.shared.model.RecentAvatar
@@ -401,6 +402,29 @@ class UserApi(private val rest: RestClient) {
         } catch (e: Exception) {
             Logging.e("Auth", "Error fetching connections: ${e.message}")
             emptyList()
+        }
+    }
+
+    suspend fun getAuthorizedApps(): List<OAuth2Authorization> {
+        return try {
+            rest.httpClient.get("${rest.apiBase}/oauth2/tokens") {
+                standardHeaders(rest)
+            }.body<List<OAuth2Authorization>>()
+        } catch (e: Exception) {
+            Logging.e("Auth", "Error fetching authorized apps: ${e.message}")
+            emptyList()
+        }
+    }
+
+    suspend fun deauthorizeApp(id: String): Boolean {
+        return try {
+            val response = rest.httpClient.delete("${rest.apiBase}/oauth2/tokens/$id") {
+                standardHeaders(rest)
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            Logging.e("Auth", "Error deauthorizing app $id: ${e.message}")
+            false
         }
     }
 

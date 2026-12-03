@@ -21,7 +21,14 @@ import io.ktor.http.encodeURLQueryComponent
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import me.lampu.lampcord.shared.model.AllowedMentions
 import me.lampu.lampcord.shared.model.Message
 import me.lampu.lampcord.shared.model.MessageReference
@@ -30,29 +37,76 @@ import me.lampu.lampcord.shared.model.SearchResponse
 import me.lampu.lampcord.shared.model.customEmojiCdnUrl
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.utils.Logging
-
-@Serializable
-data class MessageRequest(
-    val content: String,
-    val message_reference: MessageReference? = null,
-    val tts: Boolean = false,
-    val nonce: String? = null,
-    val attachments: List<AttachmentRequest>? = null,
-    val sticker_ids: List<String>? = null,
-    val allowed_mentions: AllowedMentions? = null,
-    val poll: Poll? = null
-)
-
-@Serializable
-data class AttachmentRequest(
-    val id: String,
-    val filename: String,
-    val description: String? = null
-)
+import me.lampu.lampcord.shared.utils.Snowflake
+import kotlin.random.Random
 
 private val RETRY_AFTER_REGEX = Regex("\"retry_after\"\\s*:\\s*([0-9.]+)")
 
 class MessageApi(private val rest: RestClient) {
+
+    private fun newNonce(): String = Snowflake.nextId()
+
+    private suspend fun <T> retryTransient(
+        attempts: Int = 3,
+        block: suspend () -> T?
+    ): T? {
+        var last: T? = null
+        repeat(attempts) { attempt ->
+            last = block()
+            if (last != null) return last
+            if (attempt < attempts - 1) delay((250L * (attempt + 1)).coerceAtMost(1500L))
+        }
+        return last
+    }
+
+    private fun buildAllowedMentions(
+        replyTo: String?,
+        allowedMentions: AllowedMentions?
+    ): AllowedMentions? {
+        if (allowedMentions != null) return allowedMentions
+        return if (replyTo != null) AllowedMentions(parse = listOf("users", "roles", "everyone"), replied_user = false) else null
+    }
+
+    private fun messageBody(
+        content: String,
+        messageReference: MessageReference?,
+        tts: Boolean,
+        nonce: String?,
+        stickerIds: List<String>?,
+        allowedMentions: AllowedMentions?,
+        poll: Poll?,
+        attachments: List<AttachmentRequest>? = null
+    ): JsonObject = buildJsonObject {
+        put("mobile_network_type", "unknown")
+        put("content", content)
+        put("nonce", nonce ?: newNonce())
+        put("tts", tts)
+        put("flags", 0)
+        messageReference?.let { ref ->
+            put("message_reference", buildJsonObject {
+                ref.guild_id?.let { put("guild_id", it) }
+                ref.channel_id?.let { put("channel_id", it) }
+                ref.message_id?.let { put("message_id", it) }
+                ref.type?.let { put("type", it) }
+                ref.fail_if_not_exists?.let { put("fail_if_not_exists", it) }
+            })
+        }
+        allowedMentions?.let { am ->
+            put("allowed_mentions", buildJsonObject {
+                putJsonArray("parse") { am.parse.forEach { add(JsonPrimitive(it)) } }
+                if (am.roles.isNotEmpty()) putJsonArray("roles") { am.roles.forEach { add(JsonPrimitive(it)) } }
+                if (am.users.isNotEmpty()) putJsonArray("users") { am.users.forEach { add(JsonPrimitive(it)) } }
+                put("replied_user", am.replied_user)
+            })
+        }
+        attachments?.let { list ->
+            put("attachments", rest.json.encodeToJsonElement(kotlinx.serialization.builtins.ListSerializer(AttachmentRequest.serializer()), list))
+        }
+        stickerIds?.takeIf { it.isNotEmpty() }?.let { ids ->
+            putJsonArray("sticker_ids") { ids.forEach { add(JsonPrimitive(it)) } }
+        }
+        poll?.let { put("poll", rest.json.encodeToJsonElement(Poll.serializer(), it)) }
+    }
 
     suspend fun sendMessage(
         channelId: String,
@@ -93,7 +147,11 @@ class MessageApi(private val rest: RestClient) {
         }
 
         val messageReference = when {
-            replyTo != null -> MessageReference(message_id = replyTo)
+            replyTo != null -> MessageReference(
+                type = 0,
+                message_id = replyTo,
+                channel_id = channelId,
+            )
             forwardFrom != null -> MessageReference(
                 type = 1,
                 message_id = forwardFrom.id,
@@ -102,55 +160,45 @@ class MessageApi(private val rest: RestClient) {
             )
             else -> null
         }
+        val effectiveMentions = buildAllowedMentions(replyTo, allowedMentions)
 
         return try {
-            if (remainingFiles.isEmpty()) {
-                val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages") {
-                    standardHeaders(rest)
-                    contentType(ContentType.Application.Json)
-
-                    val request = MessageRequest(
-                        content = finalContent,
-                        message_reference = messageReference,
-                        tts = tts,
-                        nonce = nonce,
-                        sticker_ids = stickerIds,
-                        allowed_mentions = allowedMentions,
-                        poll = poll
-                    )
-                    setBody(request)
-                }
-                if (response.status.isSuccess()) response.body() else null
-            } else {
-                val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages") {
-                    standardHeaders(rest)
-
+            retryTransient(attempts = 3) {
+                if (remainingFiles.isEmpty()) {
+                    val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages") {
+                        standardHeaders(rest)
+                        contentType(ContentType.Application.Json)
+                        setBody(messageBody(finalContent, messageReference, tts, nonce, stickerIds, effectiveMentions, poll))
+                    }
+                    if (response.status.isSuccess()) response.body<Message>() else {
+                        Logging.e("Messages", "Send failed ${response.status}: ${runCatching { response.bodyAsText() }.getOrDefault("")}")
+                        null
+                    }
+                } else {
                     val attachmentMetadata = remainingFiles.mapIndexed { index, (name, _) ->
                         AttachmentRequest(id = index.toString(), filename = name)
                     }
-
-                    setBody(MultiPartFormDataContent(
-                        formData {
-                            append("payload_json", rest.json.encodeToString(MessageRequest(
-                                content = finalContent,
-                                message_reference = messageReference,
-                                nonce = nonce,
-                                attachments = attachmentMetadata,
-                                sticker_ids = stickerIds,
-                                allowed_mentions = allowedMentions,
-                                poll = poll
-                            )), Headers.build {
-                                append(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-                            })
-                            remainingFiles.forEachIndexed { index, (name, bytes) ->
-                                append("files[$index]", name, getContentTypeForFile(name), bytes.size.toLong()) {
-                                    write(bytes, 0, bytes.size)
+                    val payload = messageBody(finalContent, messageReference, tts, nonce, stickerIds, effectiveMentions, poll, attachmentMetadata)
+                    val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages") {
+                        standardHeaders(rest)
+                        setBody(MultiPartFormDataContent(
+                            formData {
+                                append("payload_json", payload.toString(), Headers.build {
+                                    append(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                                })
+                                remainingFiles.forEachIndexed { index, (name, bytes) ->
+                                    append("files[$index]", name, getContentTypeForFile(name), bytes.size.toLong()) {
+                                        write(bytes, 0, bytes.size)
+                                    }
                                 }
                             }
-                        }
-                    ))
+                        ))
+                    }
+                    if (response.status.isSuccess()) response.body<Message>() else {
+                        Logging.e("Messages", "Send multipart failed ${response.status}: ${runCatching { response.bodyAsText() }.getOrDefault("")}")
+                        null
+                    }
                 }
-                if (response.status.isSuccess()) response.body() else null
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -160,8 +208,8 @@ class MessageApi(private val rest: RestClient) {
     }
 
     suspend fun uploadFile(name: String, bytes: ByteArray): String? {
-        val catboxEnabled = me.lampu.lampcord.shared.settings.Settings.shared.catboxUploadEnabled
-        val litterboxEnabled = me.lampu.lampcord.shared.settings.Settings.shared.litterboxUploadEnabled
+        val catboxEnabled = Settings.shared.catboxUploadEnabled
+        val litterboxEnabled = Settings.shared.litterboxUploadEnabled
         if (catboxEnabled) uploadToCatbox(name, bytes)?.let { return it }
         if (litterboxEnabled) uploadToLitterbox(name, bytes)?.let { return it }
         if (!catboxEnabled && !litterboxEnabled) Logging.w("Upload", "No upload providers enabled")
@@ -234,14 +282,14 @@ class MessageApi(private val rest: RestClient) {
 
     suspend fun getChannelMessagesPage(channelId: String, limit: Int = 50, before: String? = null): List<Message>? {
         return try {
-            val response = rest.httpClient.get("${rest.apiBase}/channels/$channelId/messages") {
-                standardHeaders(rest)
-                parameter("limit", limit)
-                if (before != null) {
-                    parameter("before", before)
+            retryTransient(attempts = 2) {
+                val response = rest.httpClient.get("${rest.apiBase}/channels/$channelId/messages") {
+                    standardHeaders(rest)
+                    parameter("limit", limit.coerceIn(1, 100))
+                    if (before != null) parameter("before", before)
                 }
+                if (response.status.isSuccess()) response.body<List<Message>>() else null
             }
-            if (response.status.isSuccess()) response.body() else null
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Messages", "Error fetching messages: ${e.message}")
@@ -251,12 +299,14 @@ class MessageApi(private val rest: RestClient) {
 
     suspend fun getMessagesAround(channelId: String, messageId: String, limit: Int = 50): List<Message> {
         return try {
-            val response = rest.httpClient.get("${rest.apiBase}/channels/$channelId/messages") {
-                standardHeaders(rest)
-                parameter("around", messageId)
-                parameter("limit", limit)
-            }
-            if (response.status.isSuccess()) response.body() else emptyList()
+            retryTransient(attempts = 2) {
+                val response = rest.httpClient.get("${rest.apiBase}/channels/$channelId/messages") {
+                    standardHeaders(rest)
+                    parameter("around", messageId)
+                    parameter("limit", limit.coerceIn(1, 100))
+                }
+                if (response.status.isSuccess()) response.body<List<Message>>() else null
+            } ?: emptyList()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Messages", "Error fetching messages around $messageId: ${e.message}")
@@ -269,7 +319,7 @@ class MessageApi(private val rest: RestClient) {
             val response = rest.httpClient.patch("${rest.apiBase}/channels/$channelId/messages/$messageId") {
                 standardHeaders(rest)
                 contentType(ContentType.Application.Json)
-                setBody(MessageRequest(transformContent(content)))
+                setBody(buildJsonObject { put("content", transformContent(content)) })
             }
             response.status.isSuccess()
         } catch (e: Exception) {
@@ -287,9 +337,7 @@ class MessageApi(private val rest: RestClient) {
             val animated = match.groupValues[1] == "a"
             val name = match.groupValues[2]
             val id = match.groupValues[3]
-
             val url = customEmojiCdnUrl(id, animated, size = 48) + "&name=$name"
-
             if (settings.realmojis) "[$name]($url)" else url
         }
     }
@@ -442,9 +490,7 @@ class MessageApi(private val rest: RestClient) {
             val response = rest.httpClient.get("${rest.apiBase}/users/@me/mentions") {
                 standardHeaders(rest)
                 parameter("limit", limit)
-                if (before != null) {
-                    parameter("before", before)
-                }
+                if (before != null) parameter("before", before)
             }
             if (response.status.isSuccess()) response.body() else emptyList()
         } catch (e: Exception) {
@@ -492,3 +538,10 @@ class MessageApi(private val rest: RestClient) {
         }
     }
 }
+
+@kotlinx.serialization.Serializable
+data class AttachmentRequest(
+    val id: String,
+    val filename: String,
+    val description: String? = null
+)
