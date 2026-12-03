@@ -73,7 +73,8 @@ data class Message(
     val sendError: String? = null,
     val hit: Boolean = false,
     val isDeleted: Boolean = false,
-    val oldContent: String? = null
+    val oldContent: String? = null,
+    @kotlinx.serialization.Transient val pendingAttachments: List<PendingFile> = emptyList()
 ) {
 
     val isComponentsV2: Boolean get() = ((flags ?: 0) and COMPONENTS_V2_FLAG) != 0

@@ -695,7 +695,8 @@ class MessageStore(
             nonce = nonce,
             isPending = true,
             guild_id = guildId,
-            poll = poll
+            poll = poll,
+            pendingAttachments = files
         )
 
         handleMessageCreate(tempMessage)

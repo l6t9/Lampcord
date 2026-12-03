@@ -1,14 +1,34 @@
 package me.lampu.lampcord.shared.ui.components.messagebody
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import me.lampu.lampcord.shared.model.PendingFile
+import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.model.Attachment
 import me.lampu.lampcord.shared.model.Embed
 import me.lampu.lampcord.shared.model.EmbedImage
@@ -51,6 +71,7 @@ fun MessageAttachments(
     message: Message? = null,
     navigationStore: NavigationStore = koinInject()
 ) {
+    val pending = message?.pendingAttachments.orEmpty()
     val hasLinkContent = remember(content) {
         content?.let {
             it.contains("discord.gg", ignoreCase = true) ||
@@ -63,9 +84,13 @@ fun MessageAttachments(
         } == true
     }
     if (attachments.isEmpty() && embeds.isEmpty() && stickerItems.isNullOrEmpty() &&
-        stickers.isNullOrEmpty() && poll == null && components.isNullOrEmpty() && !hasLinkContent
+        stickers.isNullOrEmpty() && poll == null && components.isNullOrEmpty() && !hasLinkContent && pending.isEmpty()
     ) {
         return
+    }
+
+    if (pending.isNotEmpty()) {
+        PendingAttachmentsView(pending, isUploading = message?.isPending == true)
     }
 
     val referencedAttachmentKeys = remember(components) { collectReferencedAttachments(components.orEmpty()) }
@@ -206,3 +231,74 @@ private fun String.isGifUrl(): Boolean {
 }
 
 private fun String.normalizedMediaUrl(): String = trimEnd('.', ',', '!', '?', ';', ':')
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PendingAttachmentsView(
+    files: List<PendingFile>,
+    isUploading: Boolean,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+        files.forEach { file ->
+            val isImage = file.name.lowercase().let { it.endsWith(".png") || it.endsWith(".jpg") || it.endsWith(".jpeg") || it.endsWith(".webp") || it.endsWith(".gif") }
+            val isVideo = file.name.lowercase().let { it.endsWith(".mp4") || it.endsWith(".mov") || it.endsWith(".webm") || it.endsWith(".mkv") }
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 320.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            ) {
+                if (isImage) {
+                    AsyncImage(
+                        model = file.data,
+                        contentDescription = file.name,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            if (isVideo) Icons.Filled.Videocam() else Icons.Filled.Description(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            file.name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (isUploading) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(48.dp)
+                            .background(Color.Black.copy(alpha = 0.35f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularWavyProgressIndicator(
+                            modifier = Modifier.size(44.dp),
+                            color = Color.White,
+                            trackColor = Color.White.copy(alpha = 0.2f)
+                        )
+                        Icon(
+                            Icons.Filled.Close(),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
