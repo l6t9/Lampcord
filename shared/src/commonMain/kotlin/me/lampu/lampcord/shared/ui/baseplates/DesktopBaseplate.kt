@@ -268,7 +268,7 @@ fun DesktopBaseplate(
                                     )
                                 }
                             },
-                            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer),
                             label = "MainContentTransition"
                         ) { target ->
                             if (activeChannel != null && target == activeChannel.id) {
