@@ -146,7 +146,7 @@ fun AccountPanel(
             .fillMaxWidth()
             .onGloballyPositioned { panelPosition = it.positionInRoot() },
         shape = if (floating) {
-            RoundedCornerShape(28.dp)
+            RoundedCornerShape(32.dp)
         } else {
             RoundedCornerShape(
                 topStart = topCorner,
@@ -155,10 +155,16 @@ fun AccountPanel(
                 bottomEnd = 16.dp
             )
         },
-        color = if (floating) MaterialTheme.colorScheme.surfaceContainerHigh
+        color = if (floating) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainerHighest,
         tonalElevation = if (floating) 3.dp else 0.dp,
-        shadowElevation = if (floating) 8.dp else 0.dp
+        shadowElevation = if (floating) 6.dp else 0.dp,
+        border = if (floating) {
+            androidx.compose.foundation.BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
+            )
+        } else null
     ) {
         val member = navigationStore.selectedGuild?.let { userStore.getMember(it.id, user.id) }
         val nameplate = if (Settings.shared.showNameplates) member?.collectibles?.nameplate ?: user.collectibles?.nameplate else null
@@ -268,7 +274,13 @@ fun AccountPanel(
                             style = if (Settings.shared.showDisplayNameStyles) member?.display_name_styles ?: user.display_name_styles else null,
                             baseStyle = MaterialTheme.typography.titleSmall,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                            color = if (roleColor != Color.Unspecified) roleColor else MaterialTheme.colorScheme.onSurface,
+                            color = if (roleColor != Color.Unspecified) {
+                                roleColor
+                            } else if (floating) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
                             roleGradient = roleGradient,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -289,7 +301,8 @@ fun AccountPanel(
                                 Text(
                                     text = if (isHovered) user.username ?: statusLabel else statusLabel,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (floating) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false)
@@ -297,7 +310,8 @@ fun AccountPanel(
                                 Icon(
                                     Icons.Rounded.ExpandMore(),
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (floating) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -321,7 +335,8 @@ fun AccountPanel(
                             inputVolume = it
                             Settings.shared.voiceInputVolume = it
                         },
-                        onOpenVoiceSettings = { navigationStore.navigateToSettings("VOICE_VIDEO") }
+                        onOpenVoiceSettings = { navigationStore.navigateToSettings("VOICE_VIDEO") },
+                        floating = floating
                     )
                     AccountVoiceSplitToggle(
                         icon = deafenIcon,
@@ -339,10 +354,11 @@ fun AccountPanel(
                             outputVolume = it
                             Settings.shared.voiceOutputVolume = it
                         },
-                        onOpenVoiceSettings = { navigationStore.navigateToSettings("VOICE_VIDEO") }
+                        onOpenVoiceSettings = { navigationStore.navigateToSettings("VOICE_VIDEO") },
+                        floating = floating
                     )
                 }
-                AccountPanelButton(Icons.Rounded.Settings(), settingsLabel) {
+                AccountPanelButton(Icons.Rounded.Settings(), settingsLabel, floating = floating) {
                     navigationStore.isSettingsVisible = true
                 }
             }
@@ -551,13 +567,18 @@ private fun AccountPanelButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     active: Boolean = false,
+    floating: Boolean = false,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = if (active) MaterialTheme.colorScheme.errorContainer else Color.Transparent,
-        contentColor = if (active) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (active) MaterialTheme.colorScheme.errorContainer
+        else if (floating) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
+        else Color.Transparent,
+        contentColor = if (active) MaterialTheme.colorScheme.onErrorContainer
+        else if (floating) MaterialTheme.colorScheme.onPrimaryContainer
+        else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(40.dp).handCursor()
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -581,7 +602,8 @@ private fun AccountVoiceSplitToggle(
     onSelectDevice: (String) -> Unit,
     volume: Float,
     onVolumeChange: (Float) -> Unit,
-    onOpenVoiceSettings: () -> Unit
+    onOpenVoiceSettings: () -> Unit,
+    floating: Boolean = false
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val outer = 20.dp
@@ -594,8 +616,12 @@ private fun AccountVoiceSplitToggle(
     // edges of both segments, inner corner only where the chevron meets it.
     val mainShape = RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner)
     val chevronShape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = outer, bottomEnd = outer)
-    val container = if (active) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
-    val content = if (active) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+    val container = if (active) MaterialTheme.colorScheme.errorContainer
+    else if (floating) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
+    else MaterialTheme.colorScheme.secondaryContainer
+    val content = if (active) MaterialTheme.colorScheme.onErrorContainer
+    else if (floating) MaterialTheme.colorScheme.onPrimaryContainer
+    else MaterialTheme.colorScheme.onSecondaryContainer
 
     Box {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {

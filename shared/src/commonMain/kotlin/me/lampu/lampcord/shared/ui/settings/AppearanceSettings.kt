@@ -61,6 +61,9 @@ fun AppearanceSettingsContent(
     val platform = remember { me.lampu.lampcord.shared.utils.getPlatformName() }
     val isDesktop = platform != "android" && platform != "ios"
     val isMobile = !isDesktop
+    var useSystemWindowFrame by remember { mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.enableSystemWindowFrame) }
+    var minimizeToTrayOnClose by remember { mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.minimizeToTrayOnClose) }
+    var desktopTrayToggleOnClick by remember { mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.desktopTrayToggleOnClick) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Material3SettingsGroup(
@@ -176,6 +179,41 @@ fun AppearanceSettingsContent(
                 )
             }
         )
+
+        if (isDesktop) {
+            Material3SettingsGroup(
+                title = "Window",
+                items = listOf(
+                    switchSettingsItem(
+                        title = "Use system window frame",
+                        description = "Use the operating system title bar and window controls. Requires an app restart.",
+                        checked = useSystemWindowFrame,
+                        onCheckedChange = {
+                            useSystemWindowFrame = it
+                            me.lampu.lampcord.shared.settings.Settings.shared.enableSystemWindowFrame = it
+                        }
+                    ),
+                    switchSettingsItem(
+                        title = "Minimize to tray on close",
+                        description = "Closing the window keeps Lampcord running in the system tray.",
+                        checked = minimizeToTrayOnClose,
+                        onCheckedChange = {
+                            minimizeToTrayOnClose = it
+                            me.lampu.lampcord.shared.settings.Settings.shared.minimizeToTrayOnClose = it
+                        }
+                    ),
+                    switchSettingsItem(
+                        title = "Toggle window on tray click",
+                        description = "Clicking the tray icon hides or restores Lampcord.",
+                        checked = desktopTrayToggleOnClick,
+                        onCheckedChange = {
+                            desktopTrayToggleOnClick = it
+                            me.lampu.lampcord.shared.settings.Settings.shared.desktopTrayToggleOnClick = it
+                        }
+                    )
+                )
+            )
+        }
 
         Material3SettingsGroup(
             title = "Typography",

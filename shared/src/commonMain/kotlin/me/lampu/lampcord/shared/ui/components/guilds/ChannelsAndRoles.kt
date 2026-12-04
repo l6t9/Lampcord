@@ -324,39 +324,20 @@ private fun BrowseChannelsTab(
     navigationStore: NavigationStore = koinInject(),
     userGuildSettingsStore: UserGuildSettingsStore = koinInject()
 ) {
-    val onboarding = navigationStore.selectedGuildOnboarding
-    val prompts = onboarding?.prompts.orEmpty()
-    val channelOptions = remember(prompts) {
-        prompts.flatMap { it.options }
-            .filter { it.channel_ids.isNotEmpty() }
-            .associateBy { it.channel_ids.first() }
-    }
-    val scope = rememberCoroutineScope()
     val guildSettings by userGuildSettingsStore.userGuildSettings.collectAsState()
-    val effectiveGuildId = guildId?.let { if (it == "@me") null else it }
-    val selectedOptions = remember(guildId, prompts, guildSettings[effectiveGuildId]) {
-        channelOptions.values
-            .filter { option ->
-                option.channel_ids.all { cid ->
-                    guildId != null && guildStore.isChannelOptedIn(guildId, cid)
-                }
-            }
-            .map { it.id }
-            .toSet()
-    }
-
     val channels by remember(guildId) {
         if (guildId == null) kotlinx.coroutines.flow.MutableStateFlow(emptyList<Channel>())
         else guildStore.channelsForGuild(guildId)
     }.collectAsState()
 
-    if (channels.isEmpty()) {
+    if (guildId == null || channels.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             ContainedLoadingIndicator()
         }
         return
     }
 
+    val showAllChannels = !guildStore.isOptInChannelsEnabled(guildId)
     val browsable = channels.filter { it.type != CATEGORY && it.type != 1 && it.type != 3 }
     val order = compareBy<Channel>(
         { if (it.type in VOICE_TYPES || it.type in FORUM_TYPES) 1 else 0 },
@@ -373,10 +354,15 @@ private fun BrowseChannelsTab(
             .forEach { category ->
                 val children = browsable.filter { it.parent_id == category.id }.sortedWith(order)
                 if (children.isNotEmpty()) {
-                    add(Row.Header(category.name ?: "Channels", category.id))
+                    add(Row.CategoryHeader(category))
                     children.forEach { add(Row.ChannelRow(it)) }
                 }
             }
+    }
+
+    fun setFollowed(channel: Channel, wanted: Boolean, parentId: String? = null) {
+        if (!wanted && showAllChannels) guildStore.setShowAllChannels(guildId, false)
+        guildStore.setChannelOptIn(guildId, channel.id, wanted)
     }
 
     LazyColumn(
@@ -384,40 +370,49 @@ private fun BrowseChannelsTab(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        item(key = "show_all_channels") {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Show all channels", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "When off, only followed channels appear in the server sidebar.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = showAllChannels,
+                        onCheckedChange = { guildStore.setShowAllChannels(guildId, it) }
+                    )
+                }
+            }
+        }
+
         items(rows, key = { it.id }) { row ->
             when (row) {
                 is Row.Header -> ChannelGroupHeader(row.title)
+                is Row.CategoryHeader -> {
+                    val category = row.category
+                    BrowseCategoryHeader(
+                        category = category,
+                        checked = guildStore.isChannelOptedIn(guildId, category.id),
+                        onCheckedChange = { wanted -> setFollowed(category, wanted) }
+                    )
+                }
                 is Row.ChannelRow -> {
                     val channel = row.channel
-                    val option = channelOptions[channel.id]
-                    val checked = if (option != null) {
-                        option.id in selectedOptions
-                    } else {
-                        guildId != null && guildStore.isChannelOptedIn(guildId, channel.id)
-                    }
                     BrowseChannelItem(
                         channel = channel,
-                        checked = checked,
-                        onCheckedChange = { wanted ->
-                            val id = guildId ?: return@BrowseChannelItem
-                            if (option != null) {
-                                val updated = if (wanted) selectedOptions + option.id else selectedOptions - option.id
-                                scope.launch {
-                                    runCatching {
-                                        withContext(Dispatchers.IO) {
-                                            channelApi.saveOnboardingResponses(
-                                                guildId = id,
-                                                optionIds = updated,
-                                                prompts = prompts,
-                                                initial = false
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                guildStore.setChannelOptIn(id, channel.id, wanted)
-                            }
-                        }
+                        checked = guildStore.isChannelOptedIn(guildId, channel.id, channel.parent_id),
+                        onCheckedChange = { wanted -> setFollowed(channel, wanted, channel.parent_id) }
                     )
                 }
             }
@@ -430,6 +425,10 @@ private sealed interface Row {
 
     data class Header(val title: String, val key: String = title) : Row {
         override val id: String get() = "header:$key"
+    }
+
+    data class CategoryHeader(val category: Channel) : Row {
+        override val id: String get() = "category:${category.id}"
     }
 
     data class ChannelRow(val channel: Channel) : Row {
@@ -445,6 +444,39 @@ private fun ChannelGroupHeader(text: String) {
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+}
+
+@Composable
+private fun BrowseCategoryHeader(
+    category: Channel,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                Icons.Rounded.Folder(),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = category.name ?: "Category",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        }
+    }
 }
 
 @Composable

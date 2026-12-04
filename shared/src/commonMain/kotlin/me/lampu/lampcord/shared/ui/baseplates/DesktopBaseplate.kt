@@ -158,15 +158,11 @@ fun DesktopBaseplate(
             if (isDesktopSystem) {
                 val guild = navigationStore.selectedGuild
                 val title = when {
-                    navigationStore.isChannelsAndRolesVisible -> "Channels & Roles"
-                    navigationStore.isFriendsSelected -> "Friends"
                     guild != null -> guild.name ?: "Server"
+                    navigationStore.isFriendsSelected -> "Friends"
                     else -> "Direct Messages"
                 }
-                val guildIconUrl = if (!navigationStore.isChannelsAndRolesVisible &&
-                    !navigationStore.isFriendsSelected &&
-                    guild != null
-                ) {
+                val guildIconUrl = if (!navigationStore.isFriendsSelected && guild != null) {
                     CdnUrls.getGuildIconUrl(guild.id, guild.icon, 64)
                 } else null
                 DesktopTopBar(
@@ -186,10 +182,6 @@ fun DesktopBaseplate(
                             historyIndex += 1
                             restoreLocation(history[historyIndex])
                         }
-                    },
-                    onSearch = {
-                        navigationStore.searchScopeToChannel = false
-                        navigationStore.isSearchVisible = true
                     }
                 )
             }
@@ -293,7 +285,7 @@ fun DesktopBaseplate(
 
                                     Surface(
                                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                                        shape = RoundedCornerShape(16.dp),
                                         color = MaterialTheme.colorScheme.surfaceContainer
                                     ) {
                                         Box(modifier = Modifier.fillMaxSize()) {
@@ -701,8 +693,7 @@ private fun DesktopTopBar(
     canGoBack: Boolean,
     canGoForward: Boolean,
     onBack: () -> Unit,
-    onForward: () -> Unit,
-    onSearch: () -> Unit
+    onForward: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -743,17 +734,6 @@ private fun DesktopTopBar(
                     tint = if (canGoForward) MaterialTheme.colorScheme.onSurfaceVariant
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
                     modifier = Modifier.size(18.dp)
-                )
-            }
-            IconButton(
-                onClick = onSearch,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Search(),
-                    contentDescription = "Search",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(17.dp)
                 )
             }
         }

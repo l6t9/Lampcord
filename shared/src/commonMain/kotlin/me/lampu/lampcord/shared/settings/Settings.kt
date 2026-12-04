@@ -14,6 +14,12 @@ class Settings(private val settings: KmpSettings) {
     var rustCoreSecrets by preference("rust_core_secrets", "")
     var language by preference("language", me.lampu.lampcord.shared.i18n.LANGUAGE_SYSTEM)
     var pureBlack by preferenceBoolean("pure_black", false)
+    var enableSystemWindowFrame by preferenceBoolean("enable_system_window_frame", false)
+    var minimizeToTrayOnClose by preferenceBoolean(
+        "minimize_to_tray_on_close",
+        me.lampu.lampcord.shared.utils.getPlatformName() == "macos"
+    )
+    var desktopTrayToggleOnClick by preferenceBoolean("desktop_tray_toggle_on_click", true)
     var themeMode by preferenceEnum("theme_mode", ThemeMode.AUTO)
     var discordThemeVariant by preferenceEnum("discord_theme_variant", DiscordThemeVariant.DARK)
     var themePaletteStyle by preferenceEnum("theme_palette_style", ThemePaletteStyle.TONAL_SPOT)

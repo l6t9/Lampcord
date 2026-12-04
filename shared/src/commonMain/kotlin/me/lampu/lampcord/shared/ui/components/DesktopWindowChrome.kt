@@ -9,14 +9,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.ui.icons.Icon
 import me.lampu.lampcord.shared.ui.icons.Icons
+import me.lampu.lampcord.shared.utils.getPlatformName
 
 class DesktopWindowChromeActions(
     val minimize: () -> Unit,
     val toggleMaximize: () -> Unit,
     val close: () -> Unit,
     val isMaximized: Boolean,
+    val isFullscreen: Boolean,
 )
 
 val LocalDesktopWindowChrome = staticCompositionLocalOf<DesktopWindowChromeActions?> { null }
@@ -25,6 +28,7 @@ val LocalDesktopWindowDragModifier = staticCompositionLocalOf<Modifier> { Modifi
 @Composable
 fun DesktopWindowTitleBarControls(modifier: Modifier = Modifier) {
     val chrome = LocalDesktopWindowChrome.current ?: return
+    if (chrome.isFullscreen || Settings.shared.enableSystemWindowFrame || getPlatformName() == "macos") return
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = chrome.minimize,

@@ -238,19 +238,37 @@ fun main() {
             Tray(
                 icon = dynamicIcon,
                 tooltip = "Lampcord",
-                primaryAction = { scope.launch { windowState.isMinimized = false } }
+                primaryAction = {
+                    if (Settings.shared.desktopTrayToggleOnClick) {
+                        windowState.isMinimized = !windowState.isMinimized
+                    } else {
+                        windowState.isMinimized = false
+                    }
+                }
             ) {
-                Item("Open") { scope.launch { windowState.isMinimized = false } }
+                Item(if (windowState.isMinimized) "Show Lampcord" else "Hide Lampcord") {
+                    windowState.isMinimized = !windowState.isMinimized
+                }
+                Item("Settings") {
+                    windowState.isMinimized = false
+                    navigationStore.isSettingsVisible = true
+                }
                 Divider()
                 Item("Quit") { exitApplication() }
             }
 
             Window(
-                onCloseRequest = { exitApplication() },
+                onCloseRequest = {
+                    if (Settings.shared.minimizeToTrayOnClose) {
+                        windowState.isMinimized = true
+                    } else {
+                        exitApplication()
+                    }
+                },
                 title = "Lampcord",
                 icon = dynamicIcon,
                 state = windowState,
-                undecorated = true,
+                undecorated = !Settings.shared.enableSystemWindowFrame && getPlatformName() != "macos",
                 onPreviewKeyEvent = { event ->
                     if (event.type == KeyEventType.KeyDown &&
                         (event.isCtrlPressed || event.isMetaPressed) &&
@@ -266,6 +284,7 @@ fun main() {
             ) {
                 val nucleusWindow = LocalNucleusWindow.current
                 val maximized by nucleusWindow.maximizedFlow.collectAsState()
+                val fullscreen by nucleusWindow.fullscreenFlow.collectAsState()
                 LaunchedEffect(nucleusWindow) {
                     nucleusWindow.focusFlow.collect { AppVisibilityStore.setVisible(it) }
                 }
@@ -279,7 +298,8 @@ fun main() {
                             minimize = { nucleusWindow.setMinimized(true) },
                             toggleMaximize = { nucleusWindow.setMaximized(!maximized) },
                             close = { nucleusWindow.close() },
-                            isMaximized = maximized
+                            isMaximized = maximized,
+                            isFullscreen = fullscreen
                         ),
                         LocalDesktopWindowDragModifier provides Modifier.windowDragArea()
                     ) {

@@ -94,7 +94,8 @@ fun GuildChannelList(
     settingsStore: SettingsStore = koinInject(),
     userStore: UserStore = koinInject(),
     guildStore: GuildStore = koinInject(),
-    profileStore: ProfileStore = koinInject()
+    profileStore: ProfileStore = koinInject(),
+    userGuildSettingsStore: me.lampu.lampcord.shared.state.UserGuildSettingsStore = koinInject()
 ) {
     val selectedGuild = navigationStore.selectedGuild
     val storeGuilds by guildStore.guilds.collectAsState()
@@ -168,7 +169,8 @@ fun GuildChannelList(
         val guildChannels by remember(guild?.id) {
             guild?.id?.let { guildStore.channelsForGuild(it) } ?: MutableStateFlow(emptyList())
         }.collectAsState()
-        val visibleChannels = remember(guild, member, showHidden, guildChannels) {
+        val userGuildSettings by userGuildSettingsStore.userGuildSettings.collectAsState()
+        val visibleChannels = remember(guild, member, showHidden, guildChannels, userGuildSettings) {
             val g = guild
             val u = currentUser
             if (g == null) emptyList()
@@ -178,7 +180,12 @@ fun GuildChannelList(
 
                 val currentMember = member
                 if (currentMember == null) return@filter true
-                PermissionHelper.canViewChannel(currentMember, g, channel, u?.id)
+                if (!PermissionHelper.canViewChannel(currentMember, g, channel, u?.id)) return@filter false
+                val optIn = guildStore.isOptInChannelsEnabled(g.id)
+                if (optIn && channel.type in setOf(0, 5, 10, 11, 12, 15, 16) &&
+                    !guildStore.isChannelOptedIn(g.id, channel.id, channel.parent_id)
+                ) return@filter false
+                true
             }
         }
 
