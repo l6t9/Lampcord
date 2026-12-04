@@ -79,12 +79,11 @@ fun Sidebar(
         )
     }
 
-    Column(
-        modifier = modifier.fillMaxHeight(),
-        verticalArrangement = Arrangement.Top
+    Box(
+        modifier = modifier.fillMaxHeight()
     ) {
         Row(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.Start
         ) {
             Surface(
@@ -135,18 +134,22 @@ fun Sidebar(
         if (showAccountPanel) {
             Column(
                 modifier = Modifier
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = voiceStore.activeChannel != null,
-                    enter = androidx.compose.animation.expandVertically(expandFrom = androidx.compose.ui.Alignment.Top) + androidx.compose.animation.fadeIn(),
-                    exit = androidx.compose.animation.shrinkVertically(shrinkTowards = androidx.compose.ui.Alignment.Top) + androidx.compose.animation.fadeOut()
+                    enter = androidx.compose.animation.expandVertically(expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.shrinkVertically(shrinkTowards = Alignment.Top) + androidx.compose.animation.fadeOut()
                 ) {
                     SidebarVoicePanel(voiceStore, userStore)
                 }
-                AccountPanel(joinedAbove = voiceStore.activeChannel != null)
+                AccountPanel(
+                    joinedAbove = voiceStore.activeChannel != null,
+                    floating = true
+                )
             }
         }
     }

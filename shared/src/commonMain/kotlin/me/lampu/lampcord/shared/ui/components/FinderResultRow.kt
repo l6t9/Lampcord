@@ -27,7 +27,8 @@ fun FinderResultRow(
     result: FinderResult,
     onClick: () -> Unit,
     userStore: UserStore = koinInject(),
-    presenceStore: PresenceStore = koinInject()
+    presenceStore: PresenceStore = koinInject(),
+    selected: Boolean = false
 ) {
     val user = when (result) {
         is FinderResult.UserResult -> result.user
@@ -45,7 +46,8 @@ fun FinderResultRow(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),

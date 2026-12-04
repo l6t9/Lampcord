@@ -83,6 +83,7 @@ import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 import me.lampu.lampcord.shared.ui.components.DesktopWindowTitleBarControls
 import me.lampu.lampcord.shared.ui.components.LocalDesktopWindowDragModifier
 import me.lampu.lampcord.shared.ui.components.DiscordBottomSheet
+import me.lampu.lampcord.shared.ui.components.FloatingGlobalSearchOverlay
 import me.lampu.lampcord.shared.ui.components.DiscordSheetCornerRadius
 import me.lampu.lampcord.shared.ui.components.rememberDiscordSheetState
 import me.lampu.lampcord.shared.ui.components.AsyncImage
@@ -290,25 +291,31 @@ fun DesktopBaseplate(
                                     )
                                     DmCallStage(activeChannel)
 
-                                    Box(modifier = Modifier.weight(1f)) {
-                                        if (isVoice) {
-                                            if (voiceStore.isVoiceChatTextVisible && widthBreakpoint >= WindowWidthBreakpoint.LARGE) {
-                                                Row(Modifier.fillMaxSize()) {
-                                                    VoiceArea(activeChannel, modifier = Modifier.weight(1f))
-                                                    Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                                                    Box(modifier = Modifier.width(400.dp).fillMaxHeight()) {
-                                                        DesktopFloatingChat(activeChannel)
+                                    Surface(
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainer
+                                    ) {
+                                        Box(modifier = Modifier.fillMaxSize()) {
+                                            if (isVoice) {
+                                                if (voiceStore.isVoiceChatTextVisible && widthBreakpoint >= WindowWidthBreakpoint.LARGE) {
+                                                    Row(Modifier.fillMaxSize()) {
+                                                        VoiceArea(activeChannel, modifier = Modifier.weight(1f))
+                                                        Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                                                        Box(modifier = Modifier.width(400.dp).fillMaxHeight()) {
+                                                            DesktopFloatingChat(activeChannel)
+                                                        }
                                                     }
+                                                } else if (voiceStore.isVoiceChatTextVisible) {
+                                                    DesktopFloatingChat(activeChannel)
+                                                } else {
+                                                    VoiceArea(activeChannel)
                                                 }
-                                            } else if (voiceStore.isVoiceChatTextVisible) {
-                                                DesktopFloatingChat(activeChannel)
+                                            } else if (activeChannel.type == 15 && selectedThread == null) {
+                                                ForumPostList()
                                             } else {
-                                                VoiceArea(activeChannel)
+                                                DesktopFloatingChat(activeChannel)
                                             }
-                                        } else if (activeChannel.type == 15 && selectedThread == null) {
-                                            ForumPostList()
-                                        } else {
-                                            DesktopFloatingChat(activeChannel)
                                         }
                                     }
                                 }
@@ -571,6 +578,12 @@ fun DesktopBaseplate(
         if (profileStore.isProfileLoading || profileStore.selectedProfile != null) {
             TabletProfileSheet(profileStore)
         }
+    }
+
+    if (navigationStore.isFloatingSearchVisible) {
+        FloatingGlobalSearchOverlay(
+            onDismiss = { navigationStore.isFloatingSearchVisible = false }
+        )
     }
 
     // Search is rendered as a right-side drawer in the main desktop row.

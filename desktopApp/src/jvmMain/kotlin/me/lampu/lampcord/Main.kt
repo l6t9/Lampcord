@@ -7,6 +7,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -38,6 +44,7 @@ import me.lampu.lampcord.shared.gateway.GatewayManager
 import me.lampu.lampcord.shared.oauth.OAuthAuthorizationHandler
 import me.lampu.lampcord.shared.rpc.DesktopRPCServer
 import me.lampu.lampcord.shared.state.AppVisibilityStore
+import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.SessionManager
 import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.settings.Settings
@@ -117,6 +124,7 @@ fun main() {
     NotificationManager.initialize()
 
     val koin = get()
+    val navigationStore = koin.get<NavigationStore>()
     val rpcServer = DesktopRPCServer(
         gatewayManager = koin.get<GatewayManager>(),
         oauthAuthorizationHandler = koin.get<OAuthAuthorizationHandler>(),
@@ -243,6 +251,18 @@ fun main() {
                 icon = dynamicIcon,
                 state = windowState,
                 undecorated = true,
+                onPreviewKeyEvent = { event ->
+                    if (event.type == KeyEventType.KeyDown &&
+                        (event.isCtrlPressed || event.isMetaPressed) &&
+                        event.key == Key.K
+                    ) {
+                        navigationStore.isFloatingSearchVisible =
+                            !navigationStore.isFloatingSearchVisible
+                        true
+                    } else {
+                        false
+                    }
+                },
             ) {
                 val nucleusWindow = LocalNucleusWindow.current
                 val maximized by nucleusWindow.maximizedFlow.collectAsState()

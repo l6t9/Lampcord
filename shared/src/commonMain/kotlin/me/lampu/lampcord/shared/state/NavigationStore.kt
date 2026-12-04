@@ -105,6 +105,7 @@ class NavigationStore(
     var isSettingsVisible by mutableStateOf(false)
     var isQuickSwitcherVisible by mutableStateOf(false)
     var isSearchVisible by mutableStateOf(false)
+    var isFloatingSearchVisible by mutableStateOf(false)
     /** Requests the server-wide GlobalSearch screen (DM header search). */
     var requestGlobalSearch by mutableStateOf(false)
     /** When false, the channel search opens server-wide (no in:channel filter). */

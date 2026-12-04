@@ -97,6 +97,7 @@ import androidx.compose.ui.draw.clip
 @Composable
 fun AccountPanel(
     joinedAbove: Boolean = false,
+    floating: Boolean = false,
     userStore: UserStore = koinInject(),
     settingsStore: SettingsStore = koinInject(),
     voiceStore: VoiceStore = koinInject(),
@@ -144,13 +145,20 @@ fun AccountPanel(
         modifier = Modifier
             .fillMaxWidth()
             .onGloballyPositioned { panelPosition = it.positionInRoot() },
-        shape = RoundedCornerShape(
-            topStart = topCorner,
-            topEnd = topCorner,
-            bottomStart = 16.dp,
-            bottomEnd = 16.dp
-        ),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest
+        shape = if (floating) {
+            RoundedCornerShape(28.dp)
+        } else {
+            RoundedCornerShape(
+                topStart = topCorner,
+                topEnd = topCorner,
+                bottomStart = 16.dp,
+                bottomEnd = 16.dp
+            )
+        },
+        color = if (floating) MaterialTheme.colorScheme.surfaceContainerHigh
+        else MaterialTheme.colorScheme.surfaceContainerHighest,
+        tonalElevation = if (floating) 3.dp else 0.dp,
+        shadowElevation = if (floating) 8.dp else 0.dp
     ) {
         val member = navigationStore.selectedGuild?.let { userStore.getMember(it.id, user.id) }
         val nameplate = if (Settings.shared.showNameplates) member?.collectibles?.nameplate ?: user.collectibles?.nameplate else null
