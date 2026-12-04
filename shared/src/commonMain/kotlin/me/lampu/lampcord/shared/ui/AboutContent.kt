@@ -2,7 +2,6 @@
 
 package me.lampu.lampcord.shared.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
@@ -69,9 +69,6 @@ import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
-import me.lampu.lampcord.shared.generated.resources.Res
-import me.lampu.lampcord.shared.generated.resources.logo
 
 enum class AboutContributorRole { CREATOR, MAIN_DEVELOPER, CONTRIBUTOR }
 
@@ -206,7 +203,7 @@ private fun AppHeaderCard(
     colorScheme: androidx.compose.material3.ColorScheme,
     onLogoClick: () -> Unit,
 ) {
-    val logo = painterResource(Res.drawable.logo)
+    val logo = rememberVectorPainter(Icons.Brand.Discord())
     Card(
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer),
@@ -225,11 +222,11 @@ private fun AppHeaderCard(
                 color = colorScheme.primaryContainer,
                 modifier = Modifier.size(112.dp),
             ) {
-                Image(
-                    painter = logo,
+                Icon(
+                    imageVector = Icons.Brand.Discord(),
                     contentDescription = "Lampcord",
-                    colorFilter = ColorFilter.tint(colorScheme.onPrimaryContainer, BlendMode.SrcIn),
-                    modifier = Modifier.fillMaxSize().padding(12.dp)
+                    tint = colorScheme.primary,
+                    modifier = Modifier.fillMaxSize().padding(18.dp)
                 )
             }
             Spacer(Modifier.height(16.dp))
