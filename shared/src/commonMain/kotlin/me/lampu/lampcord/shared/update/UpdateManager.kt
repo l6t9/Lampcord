@@ -159,11 +159,13 @@ class UpdateManager(
             cancelRequested.value = false
             mutableDownloadProgress.value = 0f
             mutableState.value = UpdateState.Downloading(release.version, release, 0f)
-            val channel = downloadClient.get(asset.downloadUrl) {
+            val response = downloadClient.get(asset.downloadUrl) {
                 header("User-Agent", "Lampcord/${currentVersion()}")
-            }.bodyAsChannel()
+            }
+            val channel = response.bodyAsChannel()
+            val contentLength = response.headers["Content-Length"]?.toLongOrNull()?.takeIf { it > 0 } ?: -1L
+            val total = asset.size.takeIf { it > 0 } ?: contentLength
 
-            var lastPercent = -1
             when (
                 val outcome = storeDownload(
                     version = release.version,
@@ -172,14 +174,13 @@ class UpdateManager(
                     advertisedDigest = asset.digest,
                     source = channel,
                     onProgress = { written ->
-                        if (asset.size > 0) {
-                            val percent = ((written * 100) / asset.size).toInt().coerceIn(0, 100)
-                            if (percent != lastPercent) {
-                                lastPercent = percent
-                                val progress = percent / 100f
-                                mutableDownloadProgress.value = progress
-                                mutableState.value = UpdateState.Downloading(release.version, release, progress)
-                            }
+                        if (total > 0) {
+                            val progress = (written.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
+                            mutableDownloadProgress.value = progress
+                            mutableState.value = UpdateState.Downloading(release.version, release, progress)
+                        } else {
+                            mutableDownloadProgress.value = null
+                            mutableState.value = UpdateState.Downloading(release.version, release, null)
                         }
                     },
                     shouldCancel = { cancelRequested.value },

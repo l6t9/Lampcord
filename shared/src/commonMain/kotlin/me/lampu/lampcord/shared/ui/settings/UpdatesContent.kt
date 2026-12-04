@@ -159,14 +159,14 @@ fun UpdatesContent(
                         progress = { progress.coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Text(
-                        stringResource(Res.string.lampcord_settings_download_progress_fmt, (progress * 100).roundToInt()),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 } else {
                     LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
+                Text(
+                    progress?.let { stringResource(Res.string.lampcord_settings_download_progress_fmt, (it * 100).roundToInt()) } ?: "Downloading…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 TextButton(
                     onClick = { updateManager.cancelDownload() },
                     shapes = ButtonDefaults.shapes()
@@ -271,10 +271,14 @@ fun UpdateDetailsContent(
 
         if (state is UpdateState.Checking || installing) {
             val progress = downloadProgress ?: (state as? UpdateState.Downloading)?.progress
-            if (installing && progress != null) {
-                LinearWavyProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+            if (installing) {
+                if (progress != null) {
+                    LinearWavyProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
                 Text(
-                    stringResource(Res.string.lampcord_settings_download_progress_fmt, (progress * 100).roundToInt()),
+                    progress?.let { stringResource(Res.string.lampcord_settings_download_progress_fmt, (it * 100).roundToInt()) } ?: "Downloading…",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

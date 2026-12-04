@@ -132,6 +132,8 @@ class Settings(private val settings: KmpSettings) {
     var lastUpdateCheckTimestamp by preferenceLong("last_update_check_timestamp", 0L)
     var updateNotifications by preferenceBoolean("update_notifications", true)
     var updateChannel by preference("update_channel", "")
+    var updateInstallMethod by preference("update_install_method", "SYSTEM")
+    var autoInstallUpdates by preferenceBoolean("auto_install_updates", false)
     var slimNavBar by preferenceBoolean("hide_nav_labels", false)
     var showChatSearch by preferenceBoolean("show_chat_search", true)
     var showChatPins by preferenceBoolean("show_chat_pins", false)
