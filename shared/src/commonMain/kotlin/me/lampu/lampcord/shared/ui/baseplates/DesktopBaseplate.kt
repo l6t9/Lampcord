@@ -596,14 +596,15 @@ private fun DesktopFloatingChat(channel: Channel) {
     Box(modifier = Modifier.fillMaxSize()) {
         ChatArea(
             modifier = Modifier.fillMaxSize(),
-            bottomContentPadding = composerBottomPadding + 10.dp
+            bottomContentPadding = composerBottomPadding + 10.dp,
+            backgroundColor = MaterialTheme.colorScheme.surfaceContainer
         )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
         ) {
-            val scrimColor = MaterialTheme.colorScheme.background
+            val scrimColor = MaterialTheme.colorScheme.surfaceContainer
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

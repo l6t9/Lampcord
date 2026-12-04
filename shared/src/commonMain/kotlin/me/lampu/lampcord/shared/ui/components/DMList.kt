@@ -135,7 +135,7 @@ fun DMList(
                 customItem(
                     buttonGroupContent = {
                         Button(
-                            onClick = { navigationStore.isQuickSwitcherVisible = true },
+                            onClick = { navigationStore.selectFriends() },
                             modifier = Modifier.width(44.dp).height(40.dp),
                             shapes = ButtonDefaults.shapes(
                                 shape = ButtonGroupDefaults.connectedTrailingButtonShape,
@@ -144,18 +144,18 @@ fun DMList(
                             contentPadding = PaddingValues(0.dp)
                         ) {
                             Icon(
-                                imageVector = me.lampu.lampcord.shared.ui.icons.Icons.Filled.Add(),
-                                contentDescription = "New DM",
+                                imageVector = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Group(),
+                                contentDescription = "Friends",
                                 modifier = Modifier.size(18.dp)
                             )
                         }
                     },
                     menuContent = { menuState ->
                         DropdownMenuItem(
-                            text = { Text("New DM") },
-                            leadingIcon = { Icon(me.lampu.lampcord.shared.ui.icons.Icons.Filled.Add(), null) },
+                            text = { Text("Friends") },
+                            leadingIcon = { Icon(me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Group(), null) },
                             onClick = {
-                                navigationStore.isQuickSwitcherVisible = true
+                                navigationStore.selectFriends()
                                 menuState.dismiss()
                             }
                         )
