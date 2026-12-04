@@ -222,6 +222,7 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
         @Volatile private var lastRtpAt = 0L
         @Volatile private var secure = false
         @Volatile private var gatewayReady = false
+        @Volatile private var daveProtocolVersion = 0
         private var verificationCode = ""
         private val users = mutableSetOf(userId)
         private val sources = ConcurrentHashMap<Int, String>()
@@ -332,14 +333,22 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                                             3 -> send(3, buildJsonObject { put("t", System.currentTimeMillis()); put("seq_ack", sequence) })
                                             4 -> {
                                                 if (mediaStarted) throw VoiceFailure("Unexpected voice session replacement")
-                                                requireE2EE(data["dave_protocol_version"]?.jsonPrimitive?.intOrNull ?: 0)
+                                                val protocol = data["dave_protocol_version"]?.jsonPrimitive?.intOrNull ?: 0
+                                                daveProtocolVersion = protocol
+                                                if (protocol > 0) requireE2EE(protocol)
                                                 if (data["mode"]?.jsonPrimitive?.content != mode) throw VoiceFailure("Voice encryption mode mismatch")
                                                 val key = data.getValue("secret_key").jsonArray.map {
                                                     it.jsonPrimitive.int.also { value -> require(value in 0..255) }.toByte()
                                                 }.toByteArray()
                                                 synchronized(lock) { packets = VoicePackets(key, mode == AES_MODE, ssrc, setOf(OPUS_PAYLOAD_TYPE) + VideoCodec.payloadTypes) }
-                                                Logging.i("Voice", "Session description mode=$mode dave=${data["dave_protocol_version"]?.jsonPrimitive?.intOrNull} video=${data["video_codec"]?.jsonPrimitive?.contentOrNull}")
-                                                initializeDave()
+                                                Logging.i("Voice", "Session description mode=$mode dave=$protocol video=${data["video_codec"]?.jsonPrimitive?.contentOrNull}")
+                                                if (protocol > 0) {
+                                                    initializeDave()
+                                                } else {
+                                                    secure = false
+                                                    verificationCode = ""
+                                                    Logging.i("Voice", "DAVE disabled for this call; media stays transport-encrypted")
+                                                }
                                                 sendSpeaking(0)
                                                 send(12, buildJsonObject {
                                                     put("audio_ssrc", ssrc.toLong() and 0xffffffffL); put("video_ssrc", 0); put("rtx_ssrc", 0)
@@ -402,21 +411,39 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                                                 update()
                                             }
                                             21 -> {
-                                                requireE2EE(data.getValue("protocol_version").jsonPrimitive.int)
+                                                val protocol = data.getValue("protocol_version").jsonPrimitive.int
                                                 val id = data.getValue("transition_id").jsonPrimitive.int
-                                                synchronized(lock) { NativeVoice.transition(handle, id, true) }
-                                                Logging.i("Voice", "DAVE prepare transition=$id")
-                                                transitionReady(id)
+                                                if (protocol > 0) {
+                                                    requireE2EE(protocol)
+                                                    synchronized(lock) { NativeVoice.transition(handle, id, true) }
+                                                    Logging.i("Voice", "DAVE prepare transition=$id")
+                                                    transitionReady(id)
+                                                } else {
+                                                    daveProtocolVersion = 0
+                                                    secure = false
+                                                    verificationCode = ""
+                                                    Logging.i("Voice", "DAVE prepare downgrade transition=$id; media stays transport-encrypted")
+                                                    if (id != 0) send(23, buildJsonObject { put("transition_id", id) })
+                                                    update()
+                                                }
                                             }
                                             22 -> {
                                                 val id = data.getValue("transition_id").jsonPrimitive.int
-                                                val applied = synchronized(lock) { NativeVoice.transition(handle, id, false) } != 0
-                                                Logging.i("Voice", "DAVE execute transition=$id applied=$applied")
-                                                if (applied) markSecure() else recoverDave()
+                                                if (daveProtocolVersion > 0) {
+                                                    val applied = synchronized(lock) { NativeVoice.transition(handle, id, false) } != 0
+                                                    Logging.i("Voice", "DAVE execute transition=$id applied=$applied")
+                                                    if (applied) markSecure() else recoverDave()
+                                                } else {
+                                                    Logging.i("Voice", "DAVE execute transition=$id ignored while disabled")
+                                                }
                                             }
                                             24 -> {
-                                                requireE2EE(data.getValue("protocol_version").jsonPrimitive.int)
-                                                if (data.getValue("epoch").jsonPrimitive.content == "1") initializeDave()
+                                                val protocol = data.getValue("protocol_version").jsonPrimitive.int
+                                                if (protocol > 0 && data.getValue("epoch").jsonPrimitive.content == "1") {
+                                                    daveProtocolVersion = protocol
+                                                    requireE2EE(protocol)
+                                                    initializeDave()
+                                                }
                                             }
                                         }
                                     }
@@ -529,6 +556,10 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
             if (frameSequence > sequence) sequence = frameSequence
             val op = bytes[2].toInt() and 255
             val body = bytes.copyOfRange(3, bytes.size)
+            if (daveProtocolVersion == 0) {
+                Logging.d("Voice", "DAVE binary opcode $op ignored while disabled")
+                return
+            }
             when (op) {
                 25 -> {
                     Logging.i("Voice", "DAVE external sender ${body.size} bytes")
@@ -640,7 +671,8 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                     val user = sources[packet.ssrc] ?: run { unknownSsrc.incrementAndGet(); return@synchronized }
                     if (user == userId || deafened) return@synchronized
                     if (packet.frame.contentEquals(OPUS_SILENCE)) return@synchronized
-                    val opus = NativeVoice.decrypt(handle, user, packet.frame, false) ?: return@synchronized
+                    val opus = if (daveProtocolVersion == 0) packet.frame
+                        else NativeVoice.decrypt(handle, user, packet.frame, false) ?: return@synchronized
                     val now = System.nanoTime()
                     playout.getOrPut(user) { VoicePlayout() }.offer(packet.sequence, opus, now)
                     speaking[user] = now
@@ -724,7 +756,8 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
             if (poll.lost) feed.waitingForKeyframe = true
             for (frame in poll.frames) {
                 val plain = depacketize(frame.codec, frame.packets)?.let { encrypted ->
-                    runCatching { NativeVoice.decrypt(handle, feed.user, encrypted, true) }.getOrNull()
+                    if (daveProtocolVersion == 0) encrypted
+                    else runCatching { NativeVoice.decrypt(handle, feed.user, encrypted, true) }.getOrNull()
                 }
                 if (plain == null) {
                     feed.waitingForKeyframe = true
@@ -845,6 +878,7 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
 
         fun stopIO() {
             secure = false
+            daveProtocolVersion = 0
             socket?.close()
             socket = null
             audio?.close()
