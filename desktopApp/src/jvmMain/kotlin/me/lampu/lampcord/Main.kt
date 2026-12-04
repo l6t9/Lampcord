@@ -254,7 +254,7 @@ fun main() {
                 onPreviewKeyEvent = { event ->
                     if (event.type == KeyEventType.KeyDown &&
                         (event.isCtrlPressed || event.isMetaPressed) &&
-                        event.key == Key.K
+                        (event.key == Key.K || event.key == Key.F)
                     ) {
                         navigationStore.isFloatingSearchVisible =
                             !navigationStore.isFloatingSearchVisible
