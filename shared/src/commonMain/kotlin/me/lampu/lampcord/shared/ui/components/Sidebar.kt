@@ -45,9 +45,9 @@ import me.lampu.lampcord.shared.state.VoiceStore
 import me.lampu.lampcord.shared.state.UserStore
 import me.lampu.lampcord.shared.state.GuildStore
 import me.lampu.lampcord.shared.state.SettingsStore
+import me.lampu.lampcord.shared.ui.components.guilds.AddServerPage
 import me.lampu.lampcord.shared.ui.components.guilds.GuildChannelList
 import me.lampu.lampcord.shared.ui.components.guilds.GuildRail
-import me.lampu.lampcord.shared.ui.components.guilds.JoinServerDialog
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.theme.RequiemColors
 import me.lampu.lampcord.shared.utils.getPlatformName
@@ -64,21 +64,9 @@ fun Sidebar(
 ) {
 
     val isDesktop = getPlatformName() != "android" && getPlatformName() != "ios"
-    var showJoinDialog by remember { mutableStateOf(false) }
+    var showAddServer by remember { mutableStateOf(false) }
     val guildStore: GuildStore = koinInject()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-
-    if (showJoinDialog) {
-        JoinServerDialog(
-            onDismiss = { showJoinDialog = false },
-            onJoined = { joined ->
-                guildStore.joinCompleted(joined)
-                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                showJoinDialog = false
-            }
-        )
-    }
 
     Box(
         modifier = modifier.fillMaxHeight()
@@ -94,8 +82,7 @@ fun Sidebar(
             ) {
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
                     GuildRail(
-                        onAddServer = { showJoinDialog = true },
-                        onDiscover = { uriHandler.openUri("https://discord.com/guild-discovery") }
+                        onAddServer = { showAddServer = true }
                     )
                 }
             }
@@ -116,6 +103,16 @@ fun Sidebar(
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         when {
+                            showAddServer -> {
+                                AddServerPage(
+                                    onBack = { showAddServer = false },
+                                    onJoined = { joined ->
+                                        guildStore.joinCompleted(joined)
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                        showAddServer = false
+                                    }
+                                )
+                            }
                             navigationStore.isFavoritesSelected && me.lampu.lampcord.shared.settings.Settings.shared.favoritesServerEnabled -> {
                                 FavoritesChannelList()
                             }

@@ -100,8 +100,7 @@ fun GuildRail(
     readStateStore: ReadStateStore = koinInject(),
     relationshipStore: RelationshipStore = koinInject(),
     modifier: Modifier = Modifier,
-    onAddServer: (() -> Unit)? = null,
-    onDiscover: (() -> Unit)? = null
+    onAddServer: (() -> Unit)? = null
 ) {
     val railScrollState = rememberLazyListState()
     val guilds by guildStore.guilds.collectAsState()
@@ -394,27 +393,6 @@ fun GuildRail(
                         assetName = "PlusLargeIcon",
                         fallback = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Add(),
                         contentDescription = stringResource(Res.string.join_server_button_cta),
-                        tint = androidx.compose.material3.LocalContentColor.current,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        }
-        item(key = "rail-discover") {
-            Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                RegularGuildItem(
-                    isSelected = false,
-                    isMonogram = true,
-                    onClick = { onDiscover?.invoke() },
-                    selectedColor = MaterialTheme.colorScheme.primary,
-                    unselectedColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
-                    monogramUnselectedColor = MaterialTheme.colorScheme.onSurface
-                ) {
-                    me.lampu.lampcord.shared.ui.icons.PackIcon(
-                        assetName = "CompassIcon",
-                        fallback = me.lampu.lampcord.shared.ui.icons.IconsDiscord.Compass(),
-                        contentDescription = "Discover",
                         tint = androidx.compose.material3.LocalContentColor.current,
                         modifier = Modifier.size(24.dp)
                     )

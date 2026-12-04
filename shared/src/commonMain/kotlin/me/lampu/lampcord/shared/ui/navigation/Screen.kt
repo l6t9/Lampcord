@@ -81,6 +81,9 @@ sealed class Screen : NavKey {
     data object DevicesSettings : Screen()
 
     @Serializable
+    data object AddServer : Screen()
+
+    @Serializable
     data object VoiceSettings : Screen()
 
     @Serializable

@@ -298,7 +298,22 @@ fun UpdateDetailsContent(
     val channel = if (nightlyBuilds) UpdateChannel.NIGHTLY else UpdateChannel.STABLE
     val target = remember { currentUpdateTarget() }
     var installNote by remember { mutableStateOf<String?>(null) }
+    var autoInstallAttemptedFor by remember { mutableStateOf<String?>(null) }
     val pending = pendingRelease(state, target)
+
+    LaunchedEffect(state, settingsStore.autoInstallUpdates) {
+        val ready = state as? UpdateState.ReadyToInstall ?: return@LaunchedEffect
+        if (!settingsStore.autoInstallUpdates) return@LaunchedEffect
+        if (autoInstallAttemptedFor == ready.file) return@LaunchedEffect
+        val updateTarget = target ?: return@LaunchedEffect
+        autoInstallAttemptedFor = ready.file
+        val result = installUpdate(updateTarget, ready.file, ready.version)
+        installNote = when (result) {
+            is InstallResult.Unsupported -> result.reason
+            is InstallResult.Failed -> result.reason
+            InstallResult.Started -> null
+        }
+    }
 
     val installing = state is UpdateState.Downloading
     val title = when {
