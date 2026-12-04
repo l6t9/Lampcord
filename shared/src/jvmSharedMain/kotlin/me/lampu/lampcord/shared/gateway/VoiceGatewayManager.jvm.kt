@@ -22,6 +22,7 @@ import java.net.DatagramSocket
 import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -242,6 +243,7 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
         private var mediaStarted = false
         private var resetCount = 0
         private var pingSequence = 0
+        private val rtcConnectionId: String = UUID.randomUUID().toString()
 
         private fun update(phase: VoicePhase = if (!gatewayReady) VoicePhase.CONNECTING else if (secure) VoicePhase.SECURE else VoicePhase.CONNECTED) {
             if (isCurrent) statusFlow.value = VoiceConnectionStatus(channelId, phase, verificationCode = verificationCode, speaking = speaking.keys.toSet())
@@ -268,7 +270,7 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                 try {
                     val wsEndpoint = endpoint.removePrefix("wss://").removePrefix("ws://").removeSuffix(":80").removeSuffix("/")
                     client.webSocket(
-                        urlString = "wss://$wsEndpoint/?v=8",
+                        urlString = "wss://$wsEndpoint/?v=10",
                         request = {
                             timeout {
                                 socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
@@ -296,6 +298,7 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                                                     put("server_id", serverId); put("user_id", userId)
                                                     put("session_id", sessionId); put("token", token)
                                                     if (mediaStarted) put("seq_ack", sequence) else {
+                                                        put("channel_id", channelId)
                                                         put("video", true); put("max_dave_protocol_version", 1)
                                                         putJsonArray("streams") {
                                                             add(buildJsonObject {
@@ -357,7 +360,11 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                                                 if (sources.size < 1000 || sources.containsKey(source)) sources[source] = user
                                                 Logging.i("Voice", "Speaking user=$user ssrc=$source flags=${data["speaking"]?.jsonPrimitive?.intOrNull}")
                                             }
-                                            6 -> acknowledged = true
+                                            6 -> {
+                                                acknowledged = true
+                                                val t = data["t"]?.jsonPrimitive?.longOrNull
+                                                if (t != null) Logging.d("Voice", "heartbeat ack rtt=${(System.currentTimeMillis() - t).coerceAtLeast(0)}ms")
+                                            }
                                             9 -> {
                                                 attempts = 0
                                                 gatewayReady = true
@@ -480,6 +487,7 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
             send(1, buildJsonObject {
                 put("protocol", "udp")
                 putJsonObject("data") { put("address", address); put("port", externalPort); put("mode", mode) }
+                put("address", address); put("port", externalPort); put("mode", mode)
                 putJsonArray("codecs") {
                     add(buildJsonObject { put("name", "opus"); put("type", "audio"); put("priority", 1000); put("payload_type", OPUS_PAYLOAD_TYPE) })
                     VideoCodec.entries.forEach { codec ->
@@ -490,6 +498,7 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                         })
                     }
                 }
+                put("rtc_connection_id", rtcConnectionId)
             })
         }
 
