@@ -38,6 +38,7 @@ import me.lampu.lampcord.shared.model.OnboardingPromptOption
 import me.lampu.lampcord.shared.model.customEmojiCdnUrl
 import me.lampu.lampcord.shared.state.*
 import me.lampu.lampcord.shared.ui.components.AsyncImage
+import me.lampu.lampcord.shared.ui.components.ExpressiveSwitch
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
@@ -391,7 +392,7 @@ private fun BrowseChannelsTab(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(
+                    ExpressiveSwitch(
                         checked = showAllChannels,
                         onCheckedChange = { guildStore.setShowAllChannels(guildId, it) }
                     )
@@ -491,7 +492,7 @@ private fun BrowseCategoryHeader(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = (category.name ?: "Category").uppercase(),
+                text = category.name ?: "Category",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -505,7 +506,6 @@ private fun BrowseCategoryHeader(
                 enabled = enabled
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
     }
 }
 
