@@ -26,6 +26,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import io.ktor.http.encodeURLQueryComponent
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -541,10 +542,44 @@ class GuildApi(
 
     suspend fun updateUserGuildSettings(guildId: String, settings: UserGuildSettings.Partial): Boolean {
         return try {
+            val body = buildJsonObject {
+                settings.muted?.let { put("muted", it) }
+                settings.hide_muted_channels?.let { put("hide_muted_channels", it) }
+                settings.suppress_everyone?.let { put("suppress_everyone", it) }
+                settings.suppress_roles?.let { put("suppress_roles", it) }
+                settings.message_notifications?.let { put("message_notifications", it) }
+                settings.mobile_push?.let { put("mobile_push", it) }
+                settings.notify_highlights?.let { put("notify_highlights", it) }
+                settings.flags?.let { put("flags", it) }
+                settings.mute_config?.let { mute ->
+                    putJsonObject("mute_config") {
+                        mute.end_time?.let { put("end_time", it) } ?: put("end_time", JsonNull)
+                        mute.selected_time_window?.let { put("selected_time_window", it) }
+                    }
+                }
+                settings.channel_overrides?.let { overrides ->
+                    putJsonObject("channel_overrides") {
+                        overrides.forEach { override ->
+                            putJsonObject(override.channel_id) {
+                                put("muted", override.muted)
+                                put("message_notifications", override.message_notifications)
+                                put("collapsed", override.collapsed)
+                                put("flags", override.flags)
+                                override.mute_config?.let { mute ->
+                                    putJsonObject("mute_config") {
+                                        mute.end_time?.let { put("end_time", it) } ?: put("end_time", JsonNull)
+                                        mute.selected_time_window?.let { put("selected_time_window", it) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             val response = rest.httpClient.patch("${rest.apiBase}/users/@me/guilds/$guildId/settings") {
                 standardHeaders(rest)
                 contentType(ContentType.Application.Json)
-                setBody(settings.toPatch())
+                setBody(body)
             }
             if (!response.status.isSuccess()) {
                 Logging.e(
@@ -559,29 +594,6 @@ class GuildApi(
             false
         }
     }
-
-    private fun UserGuildSettings.Partial.toPatch(): me.lampu.lampcord.shared.model.UserGuildSettingsPatch =
-        me.lampu.lampcord.shared.model.UserGuildSettingsPatch(
-            guild_id = guild_id,
-            muted = muted,
-            hide_muted_channels = hide_muted_channels,
-            suppress_everyone = suppress_everyone,
-            suppress_roles = suppress_roles,
-            message_notifications = message_notifications,
-            mobile_push = mobile_push,
-            channel_overrides = channel_overrides?.associate { override ->
-                override.channel_id to me.lampu.lampcord.shared.model.ChannelOverridePatch(
-                    muted = override.muted,
-                    message_notifications = override.message_notifications,
-                    collapsed = override.collapsed,
-                    flags = override.flags,
-                    mute_config = override.mute_config
-                )
-            },
-            mute_config = mute_config,
-            notify_highlights = notify_highlights,
-            flags = flags
-        )
 
     suspend fun modifyGuildMemberRoles(guildId: String, userId: String, roles: List<String>): Boolean {
         return try {

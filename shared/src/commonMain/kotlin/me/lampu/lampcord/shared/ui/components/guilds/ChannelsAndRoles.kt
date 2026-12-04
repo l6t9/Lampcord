@@ -337,6 +337,9 @@ private fun BrowseChannelsTab(
         return
     }
 
+    val scope = rememberCoroutineScope()
+    var savingCategoryId by remember { mutableStateOf<String?>(null) }
+    var categoryError by remember { mutableStateOf<String?>(null) }
     val showAllChannels = !guildStore.isOptInChannelsEnabled(guildId)
     val browsable = channels.filter { it.type != CATEGORY && it.type != 1 && it.type != 3 }
     val order = compareBy<Channel>(
@@ -396,6 +399,17 @@ private fun BrowseChannelsTab(
             }
         }
 
+        categoryError?.let { message ->
+            item(key = "category_error") {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+        }
+
         items(rows, key = { it.id }) { row ->
             when (row) {
                 is Row.Header -> ChannelGroupHeader(row.title)
@@ -404,14 +418,31 @@ private fun BrowseChannelsTab(
                     BrowseCategoryHeader(
                         category = category,
                         checked = guildStore.isChannelOptedIn(guildId, category.id),
-                        onCheckedChange = { wanted -> setFollowed(category, wanted) }
+                        enabled = savingCategoryId == null,
+                        onCheckedChange = { wanted ->
+                            if (savingCategoryId == null) {
+                                savingCategoryId = category.id
+                                categoryError = null
+                                scope.launch {
+                                    val ok = guildStore.setCategoryFollowed(guildId, category.id, wanted)
+                                    savingCategoryId = null
+                                    if (!ok) {
+                                        categoryError = "Discord rejected the category update. Check the debug logs for the response."
+                                    }
+                                }
+                            }
+                        }
                     )
                 }
                 is Row.ChannelRow -> {
                     val channel = row.channel
+                    val categoryFollowed = channel.parent_id?.let {
+                        guildStore.isChannelOptedIn(guildId, it)
+                    } == true
                     BrowseChannelItem(
                         channel = channel,
-                        checked = guildStore.isChannelOptedIn(guildId, channel.id, channel.parent_id),
+                        checked = categoryFollowed || guildStore.isChannelOptedIn(guildId, channel.id, channel.parent_id),
+                        enabled = !categoryFollowed,
                         onCheckedChange = { wanted -> setFollowed(channel, wanted, channel.parent_id) }
                     )
                 }
@@ -450,43 +481,31 @@ private fun ChannelGroupHeader(text: String) {
 private fun BrowseCategoryHeader(
     category: Channel,
     checked: Boolean,
+    enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer
-    ) {
+    Column {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                Icons.Rounded.Folder(),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
             Text(
-                text = category.name ?: "Category",
-                style = MaterialTheme.typography.titleSmall,
+                text = (category.name ?: "Category").uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
-            FilterChip(
-                selected = checked,
-                onClick = { onCheckedChange(!checked) },
-                label = { Text(if (checked) "Following" else "Follow") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = if (checked) Icons.Rounded.Visibility() else Icons.Rounded.VisibilityOff(),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+            Checkbox(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled
             )
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
     }
 }
 
@@ -494,10 +513,11 @@ private fun BrowseCategoryHeader(
 private fun BrowseChannelItem(
     channel: Channel,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Surface(
-        onClick = { onCheckedChange(!checked) },
+        onClick = { if (enabled) onCheckedChange(!checked) },
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -517,7 +537,12 @@ private fun BrowseChannelItem(
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(channel.name ?: "unnamed", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    channel.name ?: "unnamed",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                )
                 if (!channel.topic.isNullOrBlank()) {
                     Text(
                         channel.topic,
@@ -528,7 +553,7 @@ private fun BrowseChannelItem(
                     )
                 }
             }
-            Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+            Checkbox(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
         }
     }
 }
