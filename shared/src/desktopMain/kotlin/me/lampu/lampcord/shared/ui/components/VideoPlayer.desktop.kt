@@ -83,6 +83,7 @@ actual fun VideoPlayer(
     compact: Boolean,
     autoPlay: Boolean,
     showSeekBar: Boolean,
+    muted: Boolean,
     onFullscreenClick: (() -> Unit)?
 ) {
     var videoFrame by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -144,7 +145,7 @@ actual fun VideoPlayer(
         isResolving = false
         if (success) {
             duration = player.getDuration()
-            player.setVolume(volume)
+            player.setVolume(if (muted) 0f else volume)
             player.play(startPaused = !autoPlay)
             isPlaying = autoPlay
         } else {
@@ -156,8 +157,8 @@ actual fun VideoPlayer(
         if (isPlaying) player.resume() else player.pause()
     }
 
-    LaunchedEffect(volume) {
-        player.setVolume(volume)
+    LaunchedEffect(volume, muted) {
+        player.setVolume(if (muted) 0f else volume)
     }
 
     val togglePlayback = {

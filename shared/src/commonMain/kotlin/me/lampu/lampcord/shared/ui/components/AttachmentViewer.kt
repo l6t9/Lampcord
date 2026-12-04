@@ -115,6 +115,7 @@ fun AttachmentViewer(
                         showControls = !isGifv,
                         showSeekBar = !isGifv,
                         autoPlay = !isGifv || !reduceMotion,
+                        muted = isGifv,
                         title = (item as? Attachment)?.filename,
                         subtitle = (item as? Attachment)?.content_type,
                         onFullscreenClick = if (isGifv) null else onDismiss,

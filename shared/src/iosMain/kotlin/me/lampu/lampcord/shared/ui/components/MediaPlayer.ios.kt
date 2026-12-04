@@ -132,9 +132,11 @@ actual fun VideoPlayer(
     compact: Boolean,
     autoPlay: Boolean,
     showSeekBar: Boolean,
+    muted: Boolean,
     onFullscreenClick: (() -> Unit)?,
 ) {
-    val player = rememberPlayer(url, loop, muted = compact)
+    val shouldMute = muted || compact
+    val player = rememberPlayer(url, loop, muted = shouldMute)
 
     LaunchedEffect(player, autoPlay) {
         if (player == null) return@LaunchedEffect

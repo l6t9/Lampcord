@@ -76,6 +76,7 @@ fun GifvView(
                 showSeekBar = false,
                 compact = true,
                 autoPlay = !Settings.shared.reduceMotion,
+                muted = true,
                 onFullscreenClick = null,
                 modifier = Modifier.fillMaxSize()
             )

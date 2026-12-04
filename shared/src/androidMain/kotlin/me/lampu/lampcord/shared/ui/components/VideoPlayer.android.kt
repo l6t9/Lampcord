@@ -42,14 +42,16 @@ actual fun VideoPlayer(
     compact: Boolean,
     autoPlay: Boolean,
     showSeekBar: Boolean,
+    muted: Boolean,
     onFullscreenClick: (() -> Unit)?,
 ) {
     val context = LocalContext.current
-    val exoPlayer = remember(url, loop, autoPlay) {
+    val exoPlayer = remember(url, loop, autoPlay, muted) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(url))
             repeatMode = if (loop) ExoPlayer.REPEAT_MODE_ALL else ExoPlayer.REPEAT_MODE_OFF
             playWhenReady = autoPlay
+            volume = if (muted) 0f else 1f
             prepare()
         }
     }
@@ -63,10 +65,15 @@ actual fun VideoPlayer(
     var areControlsVisible by remember { mutableStateOf(showControls) }
     var isDraggingSlider by remember { mutableStateOf(false) }
 
+    LaunchedEffect(exoPlayer, muted) {
+        exoPlayer.volume = if (muted) 0f else 1f
+    }
+
     fun retry() {
         playerError = false
         isBuffering = true
         exoPlayer.seekTo(0L)
+        exoPlayer.volume = if (muted) 0f else 1f
         exoPlayer.prepare()
         exoPlayer.playWhenReady = autoPlay
     }

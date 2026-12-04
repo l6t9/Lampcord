@@ -14,5 +14,6 @@ expect fun VideoPlayer(
     compact: Boolean = false,
     autoPlay: Boolean = true,
     showSeekBar: Boolean = true,
+    muted: Boolean = false,
     onFullscreenClick: (() -> Unit)? = null
 )

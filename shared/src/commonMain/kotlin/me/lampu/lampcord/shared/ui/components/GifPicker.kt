@@ -276,7 +276,8 @@ private fun GifPreviewImage(
             loop = false,
             showControls = false,
             compact = true,
-            autoPlay = false
+            autoPlay = false,
+            muted = true
         )
     } else if (animatedVideoUrl != null) {
         VideoPlayer(
@@ -285,7 +286,8 @@ private fun GifPreviewImage(
             loop = true,
             showControls = false,
             compact = true,
-            autoPlay = true
+            autoPlay = true,
+            muted = true
         )
     } else if (imageUrl != null) {
         CoilAsyncImage(
@@ -312,7 +314,8 @@ private fun GifPreviewImage(
             loop = animated,
             showControls = false,
             compact = true,
-            autoPlay = animated
+            autoPlay = animated,
+            muted = true
         )
     }
 }

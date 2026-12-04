@@ -104,6 +104,7 @@ fun AttachmentImage(
                         subtitle = subtitle ?: (media as? Attachment)?.content_type,
                         compact = true,
                         autoPlay = !reduceMotion,
+                        muted = true,
                         onFullscreenClick = inlineFullscreenClick,
                         modifier = Modifier.fillMaxSize()
                     )
