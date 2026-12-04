@@ -11,3 +11,5 @@ expect fun installUpdate(
     downloadedFile: String,
     version: String,
 ): InstallResult
+
+expect suspend fun selectUpdateInstallMethod(method: String): String

@@ -86,3 +86,5 @@ private fun installLinux(source: File, version: String): InstallResult = runCatc
 }.getOrElse { InstallResult.Failed(it.message ?: "The update could not be staged") }
 
 internal fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+
+actual suspend fun selectUpdateInstallMethod(method: String): String = "UNSUPPORTED"

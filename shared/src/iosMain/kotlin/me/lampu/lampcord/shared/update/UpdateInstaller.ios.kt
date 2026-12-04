@@ -5,3 +5,5 @@ actual fun installUpdate(
     downloadedFile: String,
     version: String,
 ): InstallResult = InstallResult.Unsupported("iOS installs through the App Store")
+
+actual suspend fun selectUpdateInstallMethod(method: String): String = "UNSUPPORTED"

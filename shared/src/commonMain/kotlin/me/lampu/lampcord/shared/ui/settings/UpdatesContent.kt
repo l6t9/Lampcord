@@ -72,8 +72,10 @@ import me.lampu.lampcord.shared.update.currentUpdateTarget
 import me.lampu.lampcord.shared.update.followsNightlyUpdates
 import me.lampu.lampcord.shared.update.installUpdate
 import me.lampu.lampcord.shared.update.releaseNotes
+import me.lampu.lampcord.shared.update.selectUpdateInstallMethod
 import me.lampu.lampcord.shared.utils.DateTimeUtils
 import me.lampu.lampcord.shared.utils.getPlatformName
+import me.lampu.lampcord.shared.utils.showToast
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -207,7 +209,16 @@ fun UpdatesContent(
                         title = { Text("Install method") },
                         description = { Text(installMethodLabel(settingsStore.updateInstallMethod)) },
                         onClick = {
-                            settingsStore.updateInstallMethod = nextInstallMethod(settingsStore.updateInstallMethod)
+                            val next = nextInstallMethod(settingsStore.updateInstallMethod)
+                            scope.launch {
+                                val result = selectUpdateInstallMethod(next)
+                                when {
+                                    result == "OK" -> settingsStore.updateInstallMethod = next
+                                    result.startsWith("DENIED") -> showToast("Install method unavailable: $result")
+                                    result == "UNSUPPORTED" -> settingsStore.updateInstallMethod = next
+                                    else -> showToast(result)
+                                }
+                            }
                         },
                     )
                 )

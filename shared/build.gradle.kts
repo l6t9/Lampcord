@@ -203,6 +203,8 @@ kotlin {
                 implementation(libs.androidx.security.crypto)
                 implementation(libs.androidx.core.ktx)
                 implementation(libs.coil.gif)
+                implementation(libs.shizuku.api)
+                implementation(libs.shizuku.provider)
 
                 implementation(libs.androidx.navigation3.ui)
             }
