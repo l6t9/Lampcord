@@ -216,7 +216,7 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
         @Volatile private var ws: DefaultClientWebSocketSession? = null
         private var ssrc = 0
         private var mode = ""
-        private var sequence = -1
+        private var sequence = -1L
         @Volatile private var acknowledged = true
         @Volatile private var missedAcks = 0
         @Volatile private var lastRtpAt = 0L
@@ -286,28 +286,34 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                                     is Frame.Binary -> binary(frame.data)
                                     is Frame.Text -> {
                                         val payload = json.parseToJsonElement(frame.readText()).jsonObject
-                                        payload["seq"]?.jsonPrimitive?.intOrNull?.let { sequence = it }
+                                        payload["s"]?.jsonPrimitive?.longOrNull?.let { if (it > sequence) sequence = it }
                                         val data = payload["d"] as? JsonObject ?: JsonObject(emptyMap())
                                         when (payload.getValue("op").jsonPrimitive.int) {
                                             8 -> {
-                                                val interval = data.getValue("heartbeat_interval").jsonPrimitive.double.toLong().coerceIn(1000, 5000)
+                                                val interval = data["heartbeat_interval"]?.jsonPrimitive?.longOrNull ?: 13_750L
                                                 acknowledged = true
                                                 missedAcks = 0
                                                 heartbeat?.cancel()
-                                                send(if (mediaStarted) 7 else 0, buildJsonObject {
-                                                    put("server_id", serverId); put("user_id", userId)
-                                                    put("session_id", sessionId); put("token", token)
-                                                    if (mediaStarted) put("seq_ack", sequence) else {
-                                                        put("channel_id", channelId)
-                                                        put("video", true); put("max_dave_protocol_version", 1)
+                                                if (mediaStarted) {
+                                                    send(7, buildJsonObject {
+                                                        put("server_id", serverId); put("channel_id", channelId)
+                                                        put("session_id", sessionId); put("token", token)
+                                                        put("seq_ack", sequence)
+                                                    })
+                                                } else {
+                                                    send(0, buildJsonObject {
+                                                        put("server_id", serverId); put("channel_id", channelId)
+                                                        put("user_id", userId); put("session_id", sessionId)
+                                                        put("token", token); put("video", true)
+                                                        put("max_dave_protocol_version", 1)
                                                         putJsonArray("streams") {
                                                             add(buildJsonObject {
                                                                 put("type", if (isStream) "screen" else "video")
                                                                 put("rid", "100"); put("quality", 100)
                                                             })
                                                         }
-                                                    }
-                                                })
+                                                    })
+                                                }
                                                 heartbeat = launch {
                                                     delay(interval)
                                                     while (isActive) {
@@ -499,6 +505,7 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                     }
                 }
                 put("rtc_connection_id", rtcConnectionId)
+                putJsonArray("experiments") { }
             })
         }
 
@@ -518,7 +525,8 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
 
         private suspend fun binary(bytes: ByteArray) {
             require(bytes.size >= 3)
-            sequence = unsignedShort(bytes, 0)
+            val frameSequence = unsignedShort(bytes, 0).toLong()
+            if (frameSequence > sequence) sequence = frameSequence
             val op = bytes[2].toInt() and 255
             val body = bytes.copyOfRange(3, bytes.size)
             when (op) {
