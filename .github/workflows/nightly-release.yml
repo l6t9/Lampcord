@@ -162,6 +162,7 @@ jobs:
   publish:
     name: Publish nightly prerelease
     needs: [version, notes, android, linux, windows, macos]
+    if: always() && needs.version.result == 'success' && needs.notes.result == 'success' && (needs.android.result == 'success' || needs.linux.result == 'success' || needs.windows.result == 'success' || needs.macos.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -174,24 +175,28 @@ jobs:
           path: artifacts/notes
 
       - name: Download Android APK
+        if: needs.android.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: nightly-android
           path: artifacts/android
 
       - name: Download Linux packages
+        if: needs.linux.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: nightly-desktop-linux
           path: artifacts/linux
 
       - name: Download Windows package
+        if: needs.windows.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: nightly-desktop-windows
           path: artifacts/windows
 
       - name: Download macOS package
+        if: needs.macos.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: nightly-desktop-macos
