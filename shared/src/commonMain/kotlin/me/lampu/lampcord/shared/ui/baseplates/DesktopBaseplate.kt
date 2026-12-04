@@ -248,7 +248,7 @@ fun DesktopBaseplate(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
-                        .background(MaterialTheme.colorScheme.background),
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
                     verticalArrangement = Arrangement.Top
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
@@ -286,7 +286,7 @@ fun DesktopBaseplate(
                                     Surface(
                                         modifier = Modifier.weight(1f).fillMaxWidth(),
                                         shape = RoundedCornerShape(16.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainer
+                                        color = MaterialTheme.colorScheme.background
                                     ) {
                                         Box(modifier = Modifier.fillMaxSize()) {
                                             if (isVoice) {
@@ -596,15 +596,14 @@ private fun DesktopFloatingChat(channel: Channel) {
     Box(modifier = Modifier.fillMaxSize()) {
         ChatArea(
             modifier = Modifier.fillMaxSize(),
-            bottomContentPadding = composerBottomPadding + 10.dp,
-            backgroundColor = MaterialTheme.colorScheme.surfaceContainer
+            bottomContentPadding = composerBottomPadding + 10.dp
         )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
         ) {
-            val scrimColor = MaterialTheme.colorScheme.surfaceContainer
+            val scrimColor = MaterialTheme.colorScheme.background
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

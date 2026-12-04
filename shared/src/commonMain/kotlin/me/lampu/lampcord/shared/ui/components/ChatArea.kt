@@ -86,7 +86,6 @@ private const val MIN_SCROLLBACK = 15
 fun ChatArea(
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 10.dp,
-    backgroundColor: Color? = null,
     messageStore: MessageStore = koinInject(),
     relationshipStore: RelationshipStore = koinInject(),
     navigationStore: NavigationStore = koinInject(),
@@ -245,11 +244,10 @@ fun ChatArea(
         messageStore.scrollToMessageId = null
     }
 
-    val baseBackground = backgroundColor ?: MaterialTheme.colorScheme.background
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(baseBackground)
+            .background(MaterialTheme.colorScheme.background)
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -272,7 +270,7 @@ fun ChatArea(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(baseBackground.copy(alpha = if (themeBackgroundUrl.isNotEmpty()) themeBackgroundAlpha else 0.6f))
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = if (themeBackgroundUrl.isNotEmpty()) themeBackgroundAlpha else 0.6f))
             )
         }
 
