@@ -600,7 +600,7 @@ private fun AccountPanelButton(
 
 @Composable
 private fun VoiceMenuToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
     val backgroundColor = if (isHovered) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
     Row(

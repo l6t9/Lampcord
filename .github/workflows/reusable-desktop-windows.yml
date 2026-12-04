@@ -76,7 +76,7 @@ jobs:
           if [[ "$NIGHTLY_COMMIT" =~ ^[0-9A-Fa-f]+$ ]]; then
             extra_args+=(-PnightlyCommit="$NIGHTLY_COMMIT")
           fi
-          ./gradlew :desktopApp:createDistributable --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand "${extra_args[@]}"
+          ./gradlew :desktopApp:createDistributable --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand ${extra_args[@]+"${extra_args[@]}"}
 
       - name: Package Windows ZIP
         shell: pwsh
@@ -113,7 +113,7 @@ jobs:
             extra_args+=(-PnightlyCommit="$NIGHTLY_COMMIT")
           fi
           ./gradlew :desktopApp:packageDistributionForCurrentOS \
-            --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand "${extra_args[@]}"
+            --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand ${extra_args[@]+"${extra_args[@]}"}
           installer=$(find desktopApp/build/compose/binaries/main/nsis -maxdepth 1 -name '*.exe' | head -1)
           [[ -n "$installer" ]] || { echo "No NSIS installer was produced" >&2; exit 1; }
           mkdir -p dist/native

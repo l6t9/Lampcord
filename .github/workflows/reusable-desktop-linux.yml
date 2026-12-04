@@ -96,7 +96,7 @@ jobs:
           if [[ "$NIGHTLY_COMMIT" =~ ^[0-9A-Fa-f]+$ ]]; then
             extra_args+=(-PnightlyCommit="$NIGHTLY_COMMIT")
           fi
-          ./gradlew :desktopApp:createAppImageLocal --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand "${extra_args[@]}"
+          ./gradlew :desktopApp:createAppImageLocal --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand ${extra_args[@]+"${extra_args[@]}"}
 
       - name: Collect Linux AppImage
         id: package
@@ -135,7 +135,7 @@ jobs:
           fi
 
           ./gradlew :desktopApp:packageUberJarForCurrentOS :desktopApp:createLinuxRuntimeImage \
-            --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand "${extra_args[@]}"
+            --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand ${extra_args[@]+"${extra_args[@]}"}
 
           jar=$(find desktopApp/build/compose/jars -maxdepth 1 -name '*.jar' -type f | head -n 1)
           [[ -n "$jar" ]] || { echo "No uber jar was produced" >&2; exit 1; }

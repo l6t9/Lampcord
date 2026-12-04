@@ -169,7 +169,7 @@ jobs:
           if [[ "$NIGHTLY_COMMIT" =~ ^[0-9A-Fa-f]+$ ]]; then
             extra_args+=(-PnightlyCommit="$NIGHTLY_COMMIT")
           fi
-          ./gradlew "$task" --no-daemon "${extra_args[@]}"
+          ./gradlew "$task" --no-daemon ${extra_args[@]+"${extra_args[@]}"}
 
       - name: Collect APK
         id: apk

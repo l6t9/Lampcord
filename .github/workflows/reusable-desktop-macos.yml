@@ -84,7 +84,7 @@ jobs:
             --no-daemon \
             --no-build-cache \
             --no-configuration-cache \
-            --configure-on-demand "${extra_args[@]}"
+            --configure-on-demand ${extra_args[@]+"${extra_args[@]}"}
 
       - name: Verify macOS app bundle
         shell: bash
