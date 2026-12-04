@@ -16,6 +16,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
@@ -44,10 +46,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import me.lampu.lampcord.shared.gateway.GatewayManager
 import me.lampu.lampcord.shared.model.Guild
 import me.lampu.lampcord.shared.model.GuildFolder
@@ -157,6 +164,11 @@ fun GuildFolderItem(
     , onDragCancel: () -> Unit = {}
     , isDragging: Boolean = false
     , dragOffset: Float = 0f
+    , expandAsOverlay: Boolean = false
+    , overlayExpanded: Boolean = false
+    , onOverlayExpandedChange: (Boolean) -> Unit = {}
+    , horizontalDrag: Boolean = false
+    , tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End
 ) {
     val canArrange = getPlatformName() == "android"
     var contextMenuRequest by remember { mutableStateOf(0) }
@@ -164,9 +176,10 @@ fun GuildFolderItem(
         folder.id?.jsonPrimitive?.contentOrNull
             ?: folder.guild_ids.mapNotNull { it.jsonPrimitive.contentOrNull }.joinToString("|")
     }
-    var expanded by remember(folderKey) {
+    var persistedExpanded by remember(folderKey) {
         mutableStateOf(Settings.shared.isGuildFolderOpen(folderKey))
     }
+    val expanded = if (expandAsOverlay) overlayExpanded else persistedExpanded
     var showFolderSettings by remember { mutableStateOf(false) }
     val folderColor = folder.color?.let { Color(it.toLong() or 0xFF000000L) } ?: MaterialTheme.colorScheme.primary
 
@@ -198,27 +211,19 @@ fun GuildFolderItem(
 
     val haptic = LocalHapticFeedback.current
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                if (expansionProgress > 0f) {
-                    val wellWidth = FolderIconSize.toPx()
-                    val x = (size.width - wellWidth) / 2
-                    drawRoundRect(
-                        color = surfaceColor,
-                        topLeft = Offset(x, 0f),
-                        size = Size(wellWidth, size.height * expansionProgress),
-                        cornerRadius = CornerRadius(FolderCornerRadius.toPx())
-                    )
-                }
-            }
-    ) {
+    // Window-space position of the overlay anchor cell, used to keep the
+    // folder popup inside the screen when the folder sits near an edge.
+    var overlayAnchorX by remember { mutableStateOf(0f) }
+    var overlayWindowWidth by remember { mutableStateOf(0f) }
+
+    val cell: @Composable () -> Unit = {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(FolderIconSize)
+            modifier = (if (expandAsOverlay) Modifier.size(FolderIconSize).onGloballyPositioned { coords ->
+                overlayAnchorX = coords.positionInWindow().x
+                var root = coords
+                while (root.parentLayoutCoordinates != null) root = root.parentLayoutCoordinates!!
+                overlayWindowWidth = root.size.width.toFloat()
+            } else Modifier.fillMaxWidth().height(FolderIconSize))
                 .graphicsLayer(clip = false),
             contentAlignment = Alignment.Center
         ) {
@@ -245,7 +250,7 @@ fun GuildFolderItem(
             )
 
             ExpressiveTooltip(
-                anchorPosition = TooltipAnchorPosition.End,
+                anchorPosition = tooltipAnchor,
                 content = tooltipText(folder.name ?: "Folder"),
                 interactionSource = interactionSource,
                 anchor = {
@@ -253,7 +258,10 @@ fun GuildFolderItem(
                         Box(
                             modifier = Modifier
                                 .size(FolderIconSize)
-                                .graphicsLayer { translationY = if (isDragging) dragOffset else 0f }
+                                .graphicsLayer {
+                                    if (horizontalDrag) translationX = if (isDragging) dragOffset else 0f
+                                    else translationY = if (isDragging) dragOffset else 0f
+                                }
                                 .pointerInput(canArrange) {
                                     if (canArrange) {
                                         awaitPointerEventScope {
@@ -289,7 +297,10 @@ fun GuildFolderItem(
                                                         break
                                                     }
                                                     change.consume()
-                                                    onDrag((change.position - change.previousPosition).y)
+                                                    onDrag(
+                                                        (change.position - change.previousPosition)
+                                                            .let { if (horizontalDrag) it.x else it.y }
+                                                    )
                                                 }
                                             }
                                         }
@@ -299,8 +310,12 @@ fun GuildFolderItem(
                                     interactionSource = interactionSource,
                                     indication = null,
                                     onClick = {
-                                        expanded = !expanded
-                                        Settings.shared.setGuildFolderOpen(folderKey, expanded)
+                                        if (expandAsOverlay) {
+                                            onOverlayExpandedChange(!overlayExpanded)
+                                        } else {
+                                            persistedExpanded = !persistedExpanded
+                                            Settings.shared.setGuildFolderOpen(folderKey, persistedExpanded)
+                                        }
                                         haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                                     }
                                 ),
@@ -355,31 +370,67 @@ fun GuildFolderItem(
             }
         }
 
-        AnimatedVisibility(
-            visible = expanded,
-            enter = if (reduceMotion) EnterTransition.None else expandVertically(animationSpec = spring(stiffness = 300f)) + fadeIn(),
-            exit = if (reduceMotion) ExitTransition.None else shrinkVertically(animationSpec = spring(stiffness = 300f)) + fadeOut()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Spacer(Modifier.height(4.dp))
-                val guilds by guildStore.guilds.collectAsState()
-                folder.guild_ids.forEach { el ->
-                    val guildId = el.jsonPrimitive.contentOrNull ?: return@forEach
-                    val guild = guilds.find { it.id == guildId }
-                    if (guild != null) {
-                        GuildIcon(
-                            guild = guild,
-                            isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == guild.id,
-                            onClick = {
-                                navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
-                                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                            }
+        if (expandAsOverlay && overlayExpanded) {
+            FolderOverlayPopup(
+                folder = folder,
+                folderColor = folderColor,
+                anchorWindowX = overlayAnchorX,
+                windowWidth = overlayWindowWidth,
+                onDismiss = { onOverlayExpandedChange(false) }
+            )
+        }
+    }
+
+    if (expandAsOverlay) {
+        // Horizontal bar layout: folders never expand inline; tapping the
+        // button opens the guild list as an overlay anchored above it.
+        cell()
+    } else {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    if (expansionProgress > 0f) {
+                        val wellWidth = FolderIconSize.toPx()
+                        val x = (size.width - wellWidth) / 2
+                        drawRoundRect(
+                            color = surfaceColor,
+                            topLeft = Offset(x, 0f),
+                            size = Size(wellWidth, size.height * expansionProgress),
+                            cornerRadius = CornerRadius(FolderCornerRadius.toPx())
                         )
+                    }
+                }
+        ) {
+            cell()
+
+            AnimatedVisibility(
+                visible = expanded,
+                enter = if (reduceMotion) EnterTransition.None else expandVertically(animationSpec = spring(stiffness = 300f)) + fadeIn(),
+                exit = if (reduceMotion) ExitTransition.None else shrinkVertically(animationSpec = spring(stiffness = 300f)) + fadeOut()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Spacer(Modifier.height(4.dp))
+                    val guilds by guildStore.guilds.collectAsState()
+                    folder.guild_ids.forEach { el ->
+                        val guildId = el.jsonPrimitive.contentOrNull ?: return@forEach
+                        val guild = guilds.find { it.id == guildId }
+                        if (guild != null) {
+                            GuildIcon(
+                                guild = guild,
+                                isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == guild.id,
+                                onClick = {
+                                    navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
+                                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -391,5 +442,85 @@ fun GuildFolderItem(
             folder = folder,
             onDismiss = { showFolderSettings = false }
         )
+    }
+}
+
+@Composable
+private fun FolderOverlayPopup(
+    folder: GuildFolder,
+    folderColor: Color,
+    anchorWindowX: Float,
+    windowWidth: Float,
+    onDismiss: () -> Unit,
+    navigationStore: NavigationStore = koinInject(),
+    guildStore: GuildStore = koinInject(),
+    gatewayManager: GatewayManager = koinInject()
+) {
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val guilds by guildStore.guilds.collectAsState()
+
+    // Keep the popup (a 48dp column plus 8dp padding on each side) inside the
+    // screen even when the folder button is scrolled near a screen edge.
+    val popupWidthPx = with(density) { (FolderIconSize + 16.dp).roundToPx() }
+    val marginPx = with(density) { 8.dp.roundToPx() }
+    val offsetX = if (windowWidth > 0f) {
+        val popupRightLimit = windowWidth - popupWidthPx.toFloat() - marginPx.toFloat()
+        anchorWindowX.coerceIn(
+            marginPx.toFloat(),
+            popupRightLimit.coerceAtLeast(marginPx.toFloat())
+        ) - anchorWindowX
+    } else 0f
+    val popupOffset = with(density) {
+        IntOffset(offsetX.roundToInt(), -(FolderIconSize + 8.dp).roundToPx())
+    }
+
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.BottomStart,
+        offset = popupOffset,
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.PopupProperties(
+            focusable = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true
+        )
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = androidx.compose.ui.graphics.lerp(
+                MaterialTheme.colorScheme.surfaceContainer,
+                folderColor,
+                0.12f
+            ),
+            shadowElevation = 8.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, folderColor.copy(alpha = 0.25f)),
+            modifier = Modifier.widthIn(min = FolderIconSize + 16.dp)
+        ) {
+            Box(modifier = Modifier.heightIn(max = 320.dp)) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    folder.guild_ids.forEach { el ->
+                        val guildId = el.jsonPrimitive.contentOrNull ?: return@forEach
+                        val guild = guilds.find { it.id == guildId }
+                        if (guild != null) {
+                            GuildIcon(
+                                guild = guild,
+                                isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == guild.id,
+                                onClick = {
+                                    navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
+                                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                    onDismiss()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

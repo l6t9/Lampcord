@@ -82,13 +82,45 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.abs
 import me.lampu.lampcord.shared.utils.getPlatformName
 
-private data class GuildRailEntry(
+internal data class GuildRailEntry(
     val key: String,
     val guild: Guild? = null,
     val folder: GuildFolder? = null
 )
 
-private fun GuildFolder.guildIds(): List<String> = guild_ids.mapNotNull { it.jsonPrimitive.contentOrNull }
+internal fun GuildFolder.guildIds(): List<String> = guild_ids.mapNotNull { it.jsonPrimitive.contentOrNull }
+
+internal fun buildGuildRailEntries(
+    guilds: List<Guild>,
+    folders: List<GuildFolder>
+): List<GuildRailEntry> {
+    val guildsById = guilds.distinctBy { it.id }.associateBy { it.id }
+    val entries = if (folders.isNotEmpty()) {
+        folders.mapIndexedNotNull { index, folder ->
+            val guildIds = folder.guildIds()
+            if (folder.id == null && guildIds.size == 1) {
+                guildsById[guildIds.first()]?.let { guild ->
+                    GuildRailEntry(key = "guild:${guild.id}", guild = guild)
+                }
+            } else {
+                GuildRailEntry(key = folder.railKey(index), folder = folder)
+            }
+        }.toMutableList()
+    } else {
+        guilds.map { it.id }.distinct().mapNotNull { guildsById[it] }
+            .map { guild -> GuildRailEntry(key = "guild:${guild.id}", guild = guild) }
+            .toMutableList()
+    }
+
+    val representedGuildIds = folders.flatMap { it.guildIds() }.toSet()
+    val missingGuilds = guilds.filter { guild ->
+        guild.id !in representedGuildIds && entries.none { it.guild?.id == guild.id }
+    }
+    missingGuilds.asReversed().forEach { guild ->
+        entries.add(0, GuildRailEntry(key = "guild:${guild.id}", guild = guild))
+    }
+    return entries
+}
 
 @Composable
 fun GuildRail(
@@ -127,49 +159,15 @@ fun GuildRail(
     var draggingKey by remember { mutableStateOf<String?>(null) }
     var dragOffsetPx by remember { mutableFloatStateOf(0f) }
 
-    val railEntries = remember(guilds, folders) {
-        val guildsById = guilds.distinctBy { it.id }.associateBy { it.id }
-        val entries = if (folders.isNotEmpty()) {
-            folders.mapIndexedNotNull { index, folder ->
-                val guildIds = folder.guildIds()
-                if (folder.id == null && guildIds.size == 1) {
-                    guildsById[guildIds.first()]?.let { guild ->
-                        GuildRailEntry(key = "guild:${guild.id}", guild = guild)
-                    }
-                } else {
-                    GuildRailEntry(key = folder.railKey(index), folder = folder)
-                }
-            }.toMutableList()
-        } else {
-            guilds.map { it.id }.distinct().mapNotNull { guildsById[it] }
-                .map { guild -> GuildRailEntry(key = "guild:${guild.id}", guild = guild) }
-                .toMutableList()
-        }
-
-        val representedGuildIds = folders.flatMap { it.guildIds() }.toSet()
-        val missingGuilds = guilds.filter { guild ->
-            guild.id !in representedGuildIds && entries.none { it.guild?.id == guild.id }
-        }
-        missingGuilds.asReversed().forEach { guild ->
-            entries.add(0, GuildRailEntry(key = "guild:${guild.id}", guild = guild))
-        }
-        entries
-    }
+    val railEntries = remember(guilds, folders) { buildGuildRailEntries(guilds, folders) }
 
     fun finishDrag() {
-        val sourceKey = draggingKey ?: return
-        val sourceInfo = railScrollState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == sourceKey }
-        val targetKey = sourceInfo?.let { info ->
-            val draggedCenter = info.offset + dragOffsetPx + info.size / 2
-            railScrollState.layoutInfo.visibleItemsInfo
-                .filter { it.key != sourceKey && (it.key.toString().startsWith("guild:") || it.key.toString().startsWith("folder:")) }
-                .minByOrNull { abs(it.offset + it.size / 2 - draggedCenter) }
-                ?.key as? String
-        }
-        if (canArrange && targetKey != null && targetKey != sourceKey) {
-            val partial = UserSettings.Partial(guild_folders = rearrangeGuildFolders(railEntries, sourceKey, targetKey))
-            settingsStore.handlePartialUpdate(partial)
-            settingsStore.updateUserSettings(partial)
+        if (canArrange) {
+            commitRailDrag(railEntries, railScrollState, draggingKey, dragOffsetPx) { folderList ->
+                val partial = UserSettings.Partial(guild_folders = folderList)
+                settingsStore.handlePartialUpdate(partial)
+                settingsStore.updateUserSettings(partial)
+            }
         }
         draggingKey = null
         dragOffsetPx = 0f
@@ -210,73 +208,12 @@ fun GuildRail(
                 val isHomeSelected = navigationStore.selectedGuild == null &&
                     !(navigationStore.isFavoritesSelected && favoritesVisible)
 
-
-                ExpressiveTooltip(
-                    anchorPosition = TooltipAnchorPosition.End,
-                    content = tooltipText("Direct Messages"),
-                    anchor = {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.graphicsLayer(clip = false)) {
-                            RegularGuildItem(
-                                isSelected = isHomeSelected,
-                                isMonogram = true,
-                                onClick = {
-                                    navigationStore.selectHome()
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                },
-                                selectedColor = MaterialTheme.colorScheme.primary,
-                                unselectedColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
-                                monogramUnselectedColor = MaterialTheme.colorScheme.onSurface
-                            ) {
-                                val platform = me.lampu.lampcord.shared.utils.getPlatformName()
-                                if (platform == "android" || platform == "ios") {
-                                    me.lampu.lampcord.shared.ui.icons.PackIcon(
-                                        assetName = "ChatIcon",
-                                        fallback = Icons.Filled.Chat(),
-                                        contentDescription = stringResource(Res.string.messages),
-                                        tint = androidx.compose.material3.LocalContentColor.current,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Brand.Discord(),
-                                        contentDescription = stringResource(Res.string.messages),
-                                        tint = androidx.compose.material3.LocalContentColor.current,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                }
-                            }
-
-                            if (pendingRequestCount > 0) {
-                                Box(modifier = Modifier.size(48.dp)) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.error,
-                                        shape = CircleShape,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .offset(x = 3.dp, y = 3.dp)
-                                            .height(20.dp)
-                                            .widthIn(min = 20.dp),
-                                        shadowElevation = 2.dp,
-                                        border = if (isHomeSelected) null else androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.surface)
-                                    ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier.padding(horizontal = 5.dp)
-                                        ) {
-                                            Text(
-                                                text = if (pendingRequestCount > 99) "99+" else pendingRequestCount.toString(),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onError,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 11.sp,
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                RailHomeItem(
+                    isSelected = isHomeSelected,
+                    pendingRequestCount = pendingRequestCount,
+                    onClick = {
+                        navigationStore.selectHome()
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
                 )
             }
@@ -299,30 +236,11 @@ fun GuildRail(
 
         if (me.lampu.lampcord.shared.settings.Settings.shared.favoritesServerEnabled) {
             item(key = "favorites-server") {
-                ExpressiveTooltip(
-                    anchorPosition = TooltipAnchorPosition.End,
-                    content = tooltipText("Favorites"),
-                    anchor = {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.graphicsLayer(clip = false)) {
-                            RegularGuildItem(
-                                isSelected = navigationStore.isFavoritesSelected,
-                                isMonogram = true,
-                                onClick = {
-                                    navigationStore.selectFavorites()
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                },
-                                selectedColor = MaterialTheme.colorScheme.primary,
-                                unselectedColor = MaterialTheme.colorScheme.surfaceVariant,
-                                monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
-                                monogramUnselectedColor = MaterialTheme.colorScheme.primary
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Star(),
-                                    contentDescription = "Favorites",
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
+                RailFavoritesItem(
+                    isSelected = navigationStore.isFavoritesSelected,
+                    onClick = {
+                        navigationStore.selectFavorites()
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
                 )
             }
@@ -379,30 +297,161 @@ fun GuildRail(
         }
 
         item(key = "rail-add-server") {
-            Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            RailAddServerItem(onClick = { onAddServer?.invoke() })
+        }
+    }
+}
+
+@Composable
+internal fun RailHomeItem(
+    isSelected: Boolean,
+    pendingRequestCount: Int,
+    onClick: () -> Unit,
+    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End
+) {
+    ExpressiveTooltip(
+        anchorPosition = tooltipAnchor,
+        content = tooltipText("Direct Messages"),
+        anchor = {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.graphicsLayer(clip = false)) {
                 RegularGuildItem(
-                    isSelected = false,
+                    isSelected = isSelected,
                     isMonogram = true,
-                    onClick = { onAddServer?.invoke() },
+                    onClick = onClick,
                     selectedColor = MaterialTheme.colorScheme.primary,
                     unselectedColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
                     monogramUnselectedColor = MaterialTheme.colorScheme.onSurface
                 ) {
-                    me.lampu.lampcord.shared.ui.icons.PackIcon(
-                        assetName = "PlusLargeIcon",
-                        fallback = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Add(),
-                        contentDescription = stringResource(Res.string.join_server_button_cta),
-                        tint = androidx.compose.material3.LocalContentColor.current,
-                        modifier = Modifier.size(24.dp)
+                    val platform = me.lampu.lampcord.shared.utils.getPlatformName()
+                    if (platform == "android" || platform == "ios") {
+                        me.lampu.lampcord.shared.ui.icons.PackIcon(
+                            assetName = "ChatIcon",
+                            fallback = Icons.Filled.Chat(),
+                            contentDescription = stringResource(Res.string.messages),
+                            tint = androidx.compose.material3.LocalContentColor.current,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Brand.Discord(),
+                            contentDescription = stringResource(Res.string.messages),
+                            tint = androidx.compose.material3.LocalContentColor.current,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                }
+
+                if (pendingRequestCount > 0) {
+                    Box(modifier = Modifier.size(48.dp)) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.error,
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .offset(x = 3.dp, y = 3.dp)
+                                .height(20.dp)
+                                .widthIn(min = 20.dp),
+                            shadowElevation = 2.dp,
+                            border = if (isSelected) null else androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.surface)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 5.dp)
+                            ) {
+                                Text(
+                                    text = if (pendingRequestCount > 99) "99+" else pendingRequestCount.toString(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onError,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 11.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    )
+}
+
+@Composable
+internal fun RailFavoritesItem(
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End
+) {
+    ExpressiveTooltip(
+        anchorPosition = tooltipAnchor,
+        content = tooltipText("Favorites"),
+        anchor = {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.graphicsLayer(clip = false)) {
+                RegularGuildItem(
+                    isSelected = isSelected,
+                    isMonogram = true,
+                    onClick = onClick,
+                    selectedColor = MaterialTheme.colorScheme.primary,
+                    unselectedColor = MaterialTheme.colorScheme.surfaceVariant,
+                    monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
+                    monogramUnselectedColor = MaterialTheme.colorScheme.primary
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star(),
+                        contentDescription = "Favorites",
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
         }
+    )
+}
+
+@Composable
+internal fun RailAddServerItem(onClick: () -> Unit) {
+    Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        RegularGuildItem(
+            isSelected = false,
+            isMonogram = true,
+            onClick = onClick,
+            selectedColor = MaterialTheme.colorScheme.primary,
+            unselectedColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
+            monogramUnselectedColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            me.lampu.lampcord.shared.ui.icons.PackIcon(
+                assetName = "PlusLargeIcon",
+                fallback = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Add(),
+                contentDescription = stringResource(Res.string.join_server_button_cta),
+                tint = androidx.compose.material3.LocalContentColor.current,
+                modifier = Modifier.size(24.dp)
+            )
+        }
     }
 }
 
-private fun rearrangeGuildFolders(
+internal fun commitRailDrag(
+    entries: List<GuildRailEntry>,
+    railScrollState: androidx.compose.foundation.lazy.LazyListState,
+    draggingKey: String?,
+    dragOffsetPx: Float,
+    onCommit: (List<GuildFolder>) -> Unit
+) {
+    val sourceKey = draggingKey ?: return
+    val sourceInfo = railScrollState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == sourceKey }
+    val targetKey = sourceInfo?.let { info ->
+        val draggedCenter = info.offset + dragOffsetPx + info.size / 2
+        railScrollState.layoutInfo.visibleItemsInfo
+            .filter { it.key != sourceKey && (it.key.toString().startsWith("guild:") || it.key.toString().startsWith("folder:")) }
+            .minByOrNull { abs(it.offset + it.size / 2 - draggedCenter) }
+            ?.key as? String
+    }
+    if (targetKey != null && targetKey != sourceKey) {
+        onCommit(rearrangeGuildFolders(entries, sourceKey, targetKey))
+    }
+}
+
+internal fun rearrangeGuildFolders(
     entries: List<GuildRailEntry>,
     sourceKey: String,
     targetKey: String
@@ -447,15 +496,31 @@ private fun rearrangeGuildFolders(
     return current.filter { it.guild_ids.isNotEmpty() }
 }
 
-private fun GuildFolder.railKey(index: Int): String = id?.let { "folder:$it" } ?: "folder:$index:${guildIds().joinToString(",")}"
+internal fun GuildFolder.railKey(index: Int): String = id?.let { "folder:$it" } ?: "folder:$index:${guildIds().joinToString(",")}"
+
+/**
+ * Extra bottom padding for channel lists living under the mobile bottom
+ * chrome, needed when the horizontal guild bar floats above the nav bar
+ * (guild bar 64dp + 8dp gap) so the last rows stay reachable.
+ */
+@Composable
+internal fun horizontalGuildBarOverlayPadding(
+    settingsStore: SettingsStore = koinInject()
+): androidx.compose.ui.unit.Dp =
+    if ((getPlatformName() == "android" || getPlatformName() == "ios") && settingsStore.horizontalGuildBar) {
+        72.dp
+    } else {
+        0.dp
+    }
 
 @Composable
-private fun UnreadDmRailItem(
+internal fun UnreadDmRailItem(
     channel: Channel,
     mentionCount: Int,
     isSelected: Boolean,
     userStore: UserStore,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End
 ) {
     val currentUserId = userStore.currentUser.collectAsState().value?.id
     val recipient by remember(channel.recipients, channel.recipient_ids, currentUserId) {
@@ -474,7 +539,7 @@ private fun UnreadDmRailItem(
     else recipient?.let { it.global_name ?: it.username } ?: "Direct Message"
 
     ExpressiveTooltip(
-        anchorPosition = TooltipAnchorPosition.End,
+        anchorPosition = tooltipAnchor,
         content = tooltipText(name),
         anchor = {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.graphicsLayer(clip = false)) {

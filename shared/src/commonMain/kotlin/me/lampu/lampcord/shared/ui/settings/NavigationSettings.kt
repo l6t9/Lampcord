@@ -24,6 +24,8 @@ import me.lampu.lampcord.shared.generated.resources.lampcord_settings_slim_nav_b
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_slim_nav_bar_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_floating_nav_bar
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_floating_nav_bar_desc
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_horizontal_guild_bar
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_horizontal_guild_bar_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_nav_dm
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_nav_home
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_nav_you
@@ -124,6 +126,12 @@ private fun NavigationSettingsContent(
                     description = stringResource(Res.string.lampcord_settings_floating_nav_bar_desc),
                     checked = settingsStore.floatingNavBar,
                     onCheckedChange = { settingsStore.floatingNavBar = it }
+                ),
+                switchSettingsItem(
+                    title = stringResource(Res.string.lampcord_settings_horizontal_guild_bar),
+                    description = stringResource(Res.string.lampcord_settings_horizontal_guild_bar_desc),
+                    checked = settingsStore.horizontalGuildBar,
+                    onCheckedChange = { settingsStore.horizontalGuildBar = it }
                 )
             )
         )

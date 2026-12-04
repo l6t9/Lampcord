@@ -213,7 +213,7 @@ fun GuildChannelList(
             state = scrollState,
             modifier = Modifier
                 .fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 88.dp)
+            contentPadding = PaddingValues(bottom = 88.dp + horizontalGuildBarOverlayPadding(settingsStore))
         ) {
             if (allChannelsForThisGuild.isEmpty() && navigationStore.selectedGuild != null) {
                 items(15) {

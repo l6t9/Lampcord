@@ -266,6 +266,14 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.floatingNavBar = value
         }
 
+    private var _horizontalGuildBar by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.horizontalGuildBar)
+    var horizontalGuildBar: Boolean
+        get() = _horizontalGuildBar
+        set(value) {
+            _horizontalGuildBar = value
+            me.lampu.lampcord.shared.settings.Settings.shared.horizontalGuildBar = value
+        }
+
     private var _navTabsOrderJson by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.navTabsOrderJson)
     var navTabsOrderJson: String
         get() = _navTabsOrderJson

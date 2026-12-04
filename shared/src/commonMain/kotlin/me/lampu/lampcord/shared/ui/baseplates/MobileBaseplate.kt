@@ -69,6 +69,8 @@ import me.lampu.lampcord.shared.ui.components.GlobalSnackbarHost
 import me.lampu.lampcord.shared.ui.components.chat.ChannelSettingsScreen
 import me.lampu.lampcord.shared.ui.components.chat.PinnedMessagesScreen
 import me.lampu.lampcord.shared.ui.components.chat.SearchScreen
+import me.lampu.lampcord.shared.ui.components.guilds.AddServerPage
+import me.lampu.lampcord.shared.ui.components.guilds.FloatingGuildBar
 import me.lampu.lampcord.shared.ui.components.guilds.ServerBottomSheet
 import me.lampu.lampcord.shared.ui.components.guilds.ServerSettings
 import me.lampu.lampcord.shared.ui.components.members.MemberHeader
@@ -211,6 +213,7 @@ private fun MobileBaseplateContentRoot(
     var suppressYouNavClick by remember { mutableStateOf(false) }
     var showCustomStatusDialog by remember { mutableStateOf(false) }
     var showAddAccountDialog by remember { mutableStateOf(false) }
+    var showFloatingAddServer by remember { mutableStateOf(false) }
 
     val initialStartRoute = remember {
         if (navigationStore.isFriendsSelected) Screen.Friends else Screen.Chat
@@ -949,7 +952,7 @@ private fun MobileBaseplateContentRoot(
             if (items.isEmpty()) listOf(BottomNavItem("easter", Screen.EasterEgg)) else items
         }
 
-        if (isTabRoute && navBarVisibleAmount > 0.001f && !settingsStore.useYouBar) {
+        if (isTabRoute && navBarVisibleAmount > 0.001f) {
             val navItemSelected: (BottomNavItem) -> Boolean = { item ->
                 when (item.key) {
                     "home" -> currentRoute == Screen.Chat
@@ -997,113 +1000,156 @@ private fun MobileBaseplateContentRoot(
                 )
             }
 
-            if (settingsStore.floatingNavBar) {
-                me.lampu.lampcord.shared.ui.components.FloatingNavigation(
-                    items = navItems.map { item ->
-                        me.lampu.lampcord.shared.ui.components.FloatingNavItem(
-                            key = item.key,
-                            label = item.key.replaceFirstChar { it.uppercase() },
-                            icon = { selected -> navIcon(item, selected) },
-                            modifier = if (item.key == "you") {
-                                Modifier.pointerInput(Unit) {
-                                    awaitEachGesture {
-                                        awaitFirstDown(requireUnconsumed = false)
-                                        suppressYouNavClick = false
-                                        val releasedInTime = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                                            do { val event = awaitPointerEvent(PointerEventPass.Final) } while (event.changes.any { it.pressed })
-                                            true
-                                        }
-                                        if (releasedInTime == null) {
-                                            showUserStatusSheet = true
-                                            suppressYouNavClick = true
-                                            do { val event = awaitPointerEvent(PointerEventPass.Final) } while (event.changes.any { it.pressed })
-                                        }
-                                    }
-                                }
-                            } else Modifier
-                        )
-                    },
-                    selectedKey = navItems.firstOrNull { navItemSelected(it) }?.key,
-                    onSelect = { key -> navItems.firstOrNull { it.key == key }?.let(onNavItemClick) },
-                    navigationVisible = navBarVisibleAmount > 0.001f,
-                    showLabels = !settingsStore.slimNavBar,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .graphicsLayer {
-                            translationY = (1f - navBarVisibleAmount) * 120.dp.toPx()
-                            alpha = navBarVisibleAmount
-                        }
-                )
-            } else if (settingsStore.slimNavBar) {
-                NavigationBar(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(56.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
-                        .graphicsLayer {
-                            translationY = (1f - navBarVisibleAmount) * navBarHeight.toPx()
-                            alpha = navBarVisibleAmount
-                        },
-                    containerColor = MaterialTheme.colorScheme.background,
-                    tonalElevation = 0.dp,
-                    windowInsets = WindowInsets.navigationBars
-                ) {
-                    navItems.forEach { item ->
-                        val selected = navItemSelected(item)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onNavItemClick(item) },
-                            icon = { navIcon(item, selected) },
-                            label = null,
-                            alwaysShowLabel = false
-                        )
-                    }
+            if (settingsStore.useYouBar) {
+                // The You bar replaces the navigation bar inside the sidebar;
+                // the horizontal guild bar still floats above it.
+                if (settingsStore.horizontalGuildBar) {
+                    val youBarBottomOffset = maxOf(16.dp, bottomInset) + 56.dp + 8.dp
+                    FloatingGuildBar(
+                        onAddServer = { showFloatingAddServer = true },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = youBarBottomOffset)
+                            .graphicsLayer {
+                                translationY = (1f - navBarVisibleAmount) * 120.dp.toPx()
+                                alpha = navBarVisibleAmount
+                            }
+                    )
                 }
             } else {
-                NavigationBar(
+                // The navigation bar and the optional horizontal guild bar
+                // stacked above it slide down and fade out together.
+                val showHorizontalGuildBar = settingsStore.horizontalGuildBar
+                val navColumnHeight = if (settingsStore.floatingNavBar) 80.dp + bottomInset else navBarHeight
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .graphicsLayer {
-                            translationY = (1f - navBarVisibleAmount) * navBarHeight.toPx()
+                            translationY = (1f - navBarVisibleAmount) *
+                                (navColumnHeight + if (showHorizontalGuildBar) 72.dp else 0.dp).toPx()
                             alpha = navBarVisibleAmount
                         },
-                    containerColor = MaterialTheme.colorScheme.background,
-                    tonalElevation = 0.dp,
-                    windowInsets = WindowInsets.navigationBars
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    navItems.forEach { item ->
-                        val selected = navItemSelected(item)
-                        NavigationBarItem(
-                            selected = selected,
-                            modifier = if (item.key == "you") {
-                                Modifier.pointerInput(Unit) {
-                                    awaitEachGesture {
-                                        awaitFirstDown(requireUnconsumed = false)
-                                        suppressYouNavClick = false
-                                        val releasedInTime = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                                            do {
-                                                val event = awaitPointerEvent(PointerEventPass.Final)
-                                            } while (event.changes.any { it.pressed })
-                                            true
-                                        }
-                                        if (releasedInTime == null) {
-                                            showUserStatusSheet = true
-                                            suppressYouNavClick = true
-                                            do {
-                                                val event = awaitPointerEvent(PointerEventPass.Final)
-                                            } while (event.changes.any { it.pressed })
-                                        }
-                                    }
-                                }
-                            } else Modifier,
-                            onClick = { onNavItemClick(item) },
-                            icon = { navIcon(item, selected) },
-                            label = { Text(item.key.replaceFirstChar { it.uppercase() }) },
-                            alwaysShowLabel = true
+                    if (showHorizontalGuildBar) {
+                        FloatingGuildBar(
+                            onAddServer = { showFloatingAddServer = true },
+                            modifier = Modifier.padding(bottom = 8.dp)
                         )
                     }
+
+                    if (settingsStore.floatingNavBar) {
+                        me.lampu.lampcord.shared.ui.components.FloatingNavigation(
+                            items = navItems.map { item ->
+                                me.lampu.lampcord.shared.ui.components.FloatingNavItem(
+                                    key = item.key,
+                                    label = item.key.replaceFirstChar { it.uppercase() },
+                                    icon = { selected -> navIcon(item, selected) },
+                                    modifier = if (item.key == "you") {
+                                        Modifier.pointerInput(Unit) {
+                                            awaitEachGesture {
+                                                awaitFirstDown(requireUnconsumed = false)
+                                                suppressYouNavClick = false
+                                                val releasedInTime = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                                    do { val event = awaitPointerEvent(PointerEventPass.Final) } while (event.changes.any { it.pressed })
+                                                    true
+                                                }
+                                                if (releasedInTime == null) {
+                                                    showUserStatusSheet = true
+                                                    suppressYouNavClick = true
+                                                    do { val event = awaitPointerEvent(PointerEventPass.Final) } while (event.changes.any { it.pressed })
+                                                }
+                                            }
+                                        }
+                                    } else Modifier
+                                )
+                            },
+                            selectedKey = navItems.firstOrNull { navItemSelected(it) }?.key,
+                            onSelect = { key -> navItems.firstOrNull { it.key == key }?.let(onNavItemClick) },
+                            navigationVisible = navBarVisibleAmount > 0.001f,
+                            showLabels = !settingsStore.slimNavBar,
+                            modifier = Modifier
+                        )
+                    } else if (settingsStore.slimNavBar) {
+                        NavigationBar(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                            containerColor = MaterialTheme.colorScheme.background,
+                            tonalElevation = 0.dp,
+                            windowInsets = WindowInsets.navigationBars
+                        ) {
+                            navItems.forEach { item ->
+                                val selected = navItemSelected(item)
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { onNavItemClick(item) },
+                                    icon = { navIcon(item, selected) },
+                                    label = null,
+                                    alwaysShowLabel = false
+                                )
+                            }
+                        }
+                    } else {
+                        NavigationBar(
+                            modifier = Modifier
+                                .fillMaxWidth(),
+                            containerColor = MaterialTheme.colorScheme.background,
+                            tonalElevation = 0.dp,
+                            windowInsets = WindowInsets.navigationBars
+                        ) {
+                            navItems.forEach { item ->
+                                val selected = navItemSelected(item)
+                                NavigationBarItem(
+                                    selected = selected,
+                                    modifier = if (item.key == "you") {
+                                        Modifier.pointerInput(Unit) {
+                                            awaitEachGesture {
+                                                awaitFirstDown(requireUnconsumed = false)
+                                                suppressYouNavClick = false
+                                                val releasedInTime = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                                    do {
+                                                        val event = awaitPointerEvent(PointerEventPass.Final)
+                                                    } while (event.changes.any { it.pressed })
+                                                    true
+                                                }
+                                                if (releasedInTime == null) {
+                                                    showUserStatusSheet = true
+                                                    suppressYouNavClick = true
+                                                    do {
+                                                        val event = awaitPointerEvent(PointerEventPass.Final)
+                                                    } while (event.changes.any { it.pressed })
+                                                }
+                                            }
+                                        }
+                                    } else Modifier,
+                                    onClick = { onNavItemClick(item) },
+                                    icon = { navIcon(item, selected) },
+                                    label = { Text(item.key.replaceFirstChar { it.uppercase() }) },
+                                    alwaysShowLabel = true
+                                )
+                            }
+                        }
+                    }
                 }
+            }
+        }
+
+        if (showFloatingAddServer) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(2f)
+            ) {
+                AddServerPage(
+                    onBack = { showFloatingAddServer = false },
+                    onJoined = { joined ->
+                        guildStore.joinCompleted(joined)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        showFloatingAddServer = false
+                    }
+                )
             }
         }
 

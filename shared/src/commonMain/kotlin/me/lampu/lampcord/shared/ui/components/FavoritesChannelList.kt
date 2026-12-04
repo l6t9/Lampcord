@@ -34,6 +34,7 @@ import me.lampu.lampcord.shared.gateway.GatewayManager
 import me.lampu.lampcord.shared.state.FavoritesStore
 import me.lampu.lampcord.shared.state.GuildStore
 import me.lampu.lampcord.shared.state.NavigationStore
+import me.lampu.lampcord.shared.ui.components.guilds.horizontalGuildBarOverlayPadding
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
 
@@ -124,7 +125,7 @@ fun FavoritesChannelList(
                         .fillMaxSize()
                         .padding(top = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
-                    contentPadding = PaddingValues(bottom = 68.dp)
+                    contentPadding = PaddingValues(bottom = 68.dp + horizontalGuildBarOverlayPadding())
                 ) {
                     items(channels, key = { it.first.id }) { (channel, guild) ->
                         ChannelItem(

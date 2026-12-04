@@ -54,6 +54,7 @@ import me.lampu.lampcord.shared.state.GuildStore
 import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.ReadStateStore
 import me.lampu.lampcord.shared.state.UserGuildSettingsStore
+import me.lampu.lampcord.shared.ui.components.guilds.horizontalGuildBarOverlayPadding
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
 
@@ -170,7 +171,7 @@ fun DMList(
                 modifier = Modifier
                     .fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)
+                contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp + horizontalGuildBarOverlayPadding())
             ) {
                 if (privateChannels.isEmpty()) {
                     items(10) {

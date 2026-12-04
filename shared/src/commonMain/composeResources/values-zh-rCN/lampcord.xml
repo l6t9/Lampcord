@@ -60,6 +60,8 @@
     <string name="lampcord_settings_slim_nav_bar_desc">隐藏标签并减小导航栏高度。</string>
     <string name="lampcord_settings_floating_nav_bar">悬浮导航栏</string>
     <string name="lampcord_settings_floating_nav_bar_desc">将导航栏显示为悬浮胶囊。</string>
+    <string name="lampcord_settings_horizontal_guild_bar">横向服务器栏</string>
+    <string name="lampcord_settings_horizontal_guild_bar_desc">将服务器列表显示为导航栏上方的横向悬浮栏。文件夹以弹出窗口形式展开。</string>
     <string name="lampcord_settings_incoming_call_sound">来电铃声</string>
     <string name="lampcord_settings_incoming_call_sound_desc">收到来电时播放铃声。</string>
     <string name="lampcord_settings_install_restart">安装并重启</string>

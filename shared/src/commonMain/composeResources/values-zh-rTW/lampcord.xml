@@ -60,6 +60,8 @@
     <string name="lampcord_settings_slim_nav_bar_desc">隱藏標籤並縮小導覽列高度。</string>
     <string name="lampcord_settings_floating_nav_bar">浮動導覽列</string>
     <string name="lampcord_settings_floating_nav_bar_desc">將導覽列顯示為浮動膠囊。</string>
+    <string name="lampcord_settings_horizontal_guild_bar">橫向伺服器列</string>
+    <string name="lampcord_settings_horizontal_guild_bar_desc">將伺服器清單顯示為導覽列上方的橫向浮動欄。資料夾以彈出視窗展開。</string>
     <string name="lampcord_settings_incoming_call_sound">來電音效</string>
     <string name="lampcord_settings_incoming_call_sound_desc">有來電時播放音效。</string>
     <string name="lampcord_settings_install_restart">安裝並重新啟動</string>
