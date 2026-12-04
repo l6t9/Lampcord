@@ -262,6 +262,12 @@ private fun GifPreviewImage(
     val imageUrl = candidates.getOrNull(candidateIndex)
 
     val stillVideoUrl = if (!animated && (stillsExhausted || imageUrl == null)) videoFallback else null
+    val animatedVideoUrl = when {
+        stillVideoUrl != null -> null
+        imageUrl != null && animated && (forceVideo || isVideoMediaUrl(imageUrl)) -> imageUrl
+        animated && (stillsExhausted || imageUrl == null) -> videoFallback
+        else -> null
+    }
 
     if (stillVideoUrl != null) {
         VideoPlayer(
@@ -272,9 +278,9 @@ private fun GifPreviewImage(
             compact = true,
             autoPlay = false
         )
-    } else if (imageUrl != null && animated && (forceVideo || isVideoMediaUrl(imageUrl))) {
+    } else if (animatedVideoUrl != null) {
         VideoPlayer(
-            url = imageUrl,
+            url = animatedVideoUrl,
             modifier = modifier,
             loop = true,
             showControls = false,
@@ -298,6 +304,15 @@ private fun GifPreviewImage(
                     if (candidateIndex < candidates.lastIndex) candidateIndex++ else stillsExhausted = true
                 }
             }
+        )
+    } else if (videoFallback != null) {
+        VideoPlayer(
+            url = videoFallback,
+            modifier = modifier,
+            loop = animated,
+            showControls = false,
+            compact = true,
+            autoPlay = animated
         )
     }
 }
@@ -399,14 +414,14 @@ private fun animatedMediaSuffix(url: String): Pair<Int, String>? {
 }
 
 private fun gifAnimatedCandidates(gif: Gif): List<String> {
-    val animatedSources = if (getPlatformName() == "windows") {
-        listOfNotNull(gif.src, gif.gifSrc)
-    } else {
-        listOfNotNull(gif.gifSrc, gif.src)
-    }
-    return (animatedSources + listOfNotNull(gif.preview))
+    val raw = listOfNotNull(gif.gifSrc, gif.src, gif.url, gif.preview)
+        .map(String::trim)
         .filter(String::isNotBlank)
-        .distinct()
+    val preferred = when (getPlatformName()) {
+        "windows", "macos", "linux" -> raw.filter(::isVideoMediaUrl) + raw
+        else -> raw.filter { it.contains(".gif", ignoreCase = true) } + raw.filterNot(::isVideoMediaUrl) + raw
+    }
+    return preferred.distinct()
 }
 
 private fun tenorStaticVariant(url: String): String? {
