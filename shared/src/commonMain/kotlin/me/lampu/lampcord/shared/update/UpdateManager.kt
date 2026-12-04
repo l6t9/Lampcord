@@ -157,8 +157,8 @@ class UpdateManager(
 
         return@withLock try {
             cancelRequested.value = false
-            mutableDownloadProgress.value = 0f
-            mutableState.value = UpdateState.Downloading(release.version, release, 0f)
+            mutableDownloadProgress.value = null
+            mutableState.value = UpdateState.Downloading(release.version, release, null)
             val response = downloadClient.get(asset.downloadUrl) {
                 header("User-Agent", "Lampcord/${currentVersion()}")
             }

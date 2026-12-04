@@ -73,6 +73,7 @@ import me.lampu.lampcord.shared.update.followsNightlyUpdates
 import me.lampu.lampcord.shared.update.installUpdate
 import me.lampu.lampcord.shared.update.releaseNotes
 import me.lampu.lampcord.shared.utils.DateTimeUtils
+import me.lampu.lampcord.shared.utils.getPlatformName
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -178,31 +179,54 @@ fun UpdatesContent(
 
         Material3SettingsGroup(
             title = stringResource(Res.string.lampcord_settings_general),
-            items = listOf(
-                switchSettingsItem(
-                    title = stringResource(Res.string.lampcord_settings_check_for_updates),
-                    checked = settingsStore.checkForUpdates,
-                    onCheckedChange = {
-                        settingsStore.checkForUpdates = it
-                        if (it) scope.launch { updateManager.check(channel, force = true) }
-                        else updateManager.reset()
-                    }
-                ),
-                switchSettingsItem(
-                    title = "Nightly builds",
-                    description = "Get a new build after every change. Nightly builds may be unstable.",
-                    checked = nightlyBuilds,
-                    onCheckedChange = { enabled ->
-                        settingsStore.updateChannel = if (enabled) "nightly" else "stable"
-                        scope.launch { updateManager.check(if (enabled) UpdateChannel.NIGHTLY else UpdateChannel.STABLE, force = true) }
-                    }
-                ),
-                switchSettingsItem(
-                    title = stringResource(Res.string.lampcord_settings_update_notifications),
-                    checked = settingsStore.updateNotifications,
-                    onCheckedChange = { settingsStore.updateNotifications = it }
-                ),
-            )
+            items = buildList {
+                add(
+                    switchSettingsItem(
+                        title = stringResource(Res.string.lampcord_settings_check_for_updates),
+                        checked = settingsStore.checkForUpdates,
+                        onCheckedChange = {
+                            settingsStore.checkForUpdates = it
+                            if (it) scope.launch { updateManager.check(channel, force = true) }
+                            else updateManager.reset()
+                        }
+                    )
+                )
+                add(
+                    switchSettingsItem(
+                        title = "Nightly builds",
+                        description = "Get a new build after every change. Nightly builds may be unstable.",
+                        checked = nightlyBuilds,
+                        onCheckedChange = { enabled ->
+                            settingsStore.updateChannel = if (enabled) "nightly" else "stable"
+                            scope.launch { updateManager.check(if (enabled) UpdateChannel.NIGHTLY else UpdateChannel.STABLE, force = true) }
+                        }
+                    )
+                )
+                add(
+                    Material3SettingsItem(
+                        title = { Text("Install method") },
+                        description = { Text(installMethodLabel(settingsStore.updateInstallMethod)) },
+                        onClick = {
+                            settingsStore.updateInstallMethod = nextInstallMethod(settingsStore.updateInstallMethod)
+                        },
+                    )
+                )
+                add(
+                    switchSettingsItem(
+                        title = "Auto-install updates",
+                        description = "Downloads updates and installs them after you stop playback or when safe.",
+                        checked = settingsStore.autoInstallUpdates,
+                        onCheckedChange = { settingsStore.autoInstallUpdates = it }
+                    )
+                )
+                add(
+                    switchSettingsItem(
+                        title = stringResource(Res.string.lampcord_settings_update_notifications),
+                        checked = settingsStore.updateNotifications,
+                        onCheckedChange = { settingsStore.updateNotifications = it }
+                    )
+                )
+            }
         )
 
         if (releases.isNotEmpty()) {
@@ -412,6 +436,18 @@ private fun ReleaseNotesDialog(release: GitHubRelease, onDismiss: () -> Unit) {
             TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
+}
+
+private fun installMethodLabel(value: String): String = when (value.uppercase()) {
+    "ROOT" -> "Root"
+    "SHIZUKU" -> "Shizuku"
+    else -> "System (default)"
+}
+
+private fun nextInstallMethod(value: String): String = when (value.uppercase()) {
+    "SYSTEM" -> "ROOT"
+    "ROOT" -> "SHIZUKU"
+    else -> "SYSTEM"
 }
 
 private fun pendingRelease(state: UpdateState, target: me.lampu.lampcord.shared.update.UpdateTarget?): GitHubRelease? = when (state) {
