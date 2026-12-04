@@ -330,6 +330,22 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.updateChannel = value
         }
 
+    private var _updateInstallMethod by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.updateInstallMethod)
+    var updateInstallMethod: String
+        get() = _updateInstallMethod
+        set(value) {
+            _updateInstallMethod = value
+            me.lampu.lampcord.shared.settings.Settings.shared.updateInstallMethod = value
+        }
+
+    private var _autoInstallUpdates by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.autoInstallUpdates)
+    var autoInstallUpdates: Boolean
+        get() = _autoInstallUpdates
+        set(value) {
+            _autoInstallUpdates = value
+            me.lampu.lampcord.shared.settings.Settings.shared.autoInstallUpdates = value
+        }
+
     private var _chatboxBackgroundOpacity by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.chatboxBackgroundOpacity)
     var chatboxBackgroundOpacity: Float
         get() = _chatboxBackgroundOpacity
