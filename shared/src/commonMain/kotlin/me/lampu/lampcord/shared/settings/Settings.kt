@@ -153,6 +153,18 @@ class Settings(private val settings: KmpSettings) {
     var onboardingCompleted by preferenceBoolean("onboarding_completed", false)
 
     var noiseCancellation by preferenceBoolean("noise_cancellation", true)
+    var voiceEchoCancellation by preferenceBoolean("voice_echo_cancellation", true)
+    var voiceAutomaticGainControl by preferenceBoolean("voice_automatic_gain_control", true)
+    var voiceNoiseSuppression by preferenceBoolean("voice_noise_suppression", false)
+    var voiceInputProfile by preferenceEnum("voice_input_profile", VoiceInputProfile.VOICE_ISOLATION)
+    var voiceInputMode by preferenceEnum("voice_input_mode", VoiceInputMode.VOICE_ACTIVITY)
+    var voiceVadAutoThreshold by preferenceBoolean("voice_vad_auto_threshold", true)
+    var voiceVadThreshold by preferenceFloat("voice_vad_threshold", -60f)
+    var voiceVadUseKrisp by preferenceBoolean("voice_vad_use_krisp", true)
+    var voicePttReleaseDelay by preferenceInt("voice_ptt_release_delay", 20)
+    var voiceAttenuation by preferenceInt("voice_attenuation", 0)
+    var voiceAttenuateWhileSpeakingSelf by preferenceBoolean("voice_attenuate_self", false)
+    var voiceAttenuateWhileSpeakingOthers by preferenceBoolean("voice_attenuate_others", true)
     var voiceInputDevice by preference("voice_input_device", "")
     var voiceOutputDevice by preference("voice_output_device", "")
     var voiceInputVolume by preferenceFloat("voice_input_volume", 1.0f)
@@ -297,4 +309,15 @@ enum class MessageSpacingMode {
     COMPACT,
     DEFAULT,
     SPACIOUS
+}
+
+enum class VoiceInputMode {
+    VOICE_ACTIVITY,
+    PUSH_TO_TALK
+}
+
+enum class VoiceInputProfile {
+    VOICE_ISOLATION,
+    STUDIO,
+    CUSTOM
 }

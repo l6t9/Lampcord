@@ -614,6 +614,22 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.noiseCancellation = value
         }
 
+    private var _voiceEchoCancellation by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.voiceEchoCancellation)
+    var voiceEchoCancellation: Boolean
+        get() = _voiceEchoCancellation
+        set(value) {
+            _voiceEchoCancellation = value
+            me.lampu.lampcord.shared.settings.Settings.shared.voiceEchoCancellation = value
+        }
+
+    private var _voiceAutomaticGainControl by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.voiceAutomaticGainControl)
+    var voiceAutomaticGainControl: Boolean
+        get() = _voiceAutomaticGainControl
+        set(value) {
+            _voiceAutomaticGainControl = value
+            me.lampu.lampcord.shared.settings.Settings.shared.voiceAutomaticGainControl = value
+        }
+
     private var _httpProxyUrl by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.httpProxyUrl)
     var httpProxyUrl: String
         get() = _httpProxyUrl

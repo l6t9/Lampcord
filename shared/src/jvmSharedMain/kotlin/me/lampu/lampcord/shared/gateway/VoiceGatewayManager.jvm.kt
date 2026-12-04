@@ -629,7 +629,8 @@ actual class VoiceGatewayManager actual constructor(private val client: HttpClie
                         transmitting = true
                     }
                     silence = 5
-                    val denoise = Settings.shared.noiseCancellation
+                    val s = Settings.shared
+                    val denoise = s.noiseCancellation || s.voiceNoiseSuppression
                     val packet = synchronized(lock) {
                         NativeVoice.encrypt(handle, ssrc, NativeVoice.encode(handle, pcm, denoise))?.let { packets?.encrypt(it) }
                     }

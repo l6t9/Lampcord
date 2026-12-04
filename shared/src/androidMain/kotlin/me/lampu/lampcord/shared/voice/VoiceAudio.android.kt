@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.media.*
 import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import android.os.Build
 import android.os.Handler
@@ -30,6 +31,7 @@ private class AndroidVoiceAudio : VoiceAudio {
     private var output: AudioTrack? = null
     private var echo: AcousticEchoCanceler? = null
     private var noise: NoiseSuppressor? = null
+    private var agc: AutomaticGainControl? = null
     private val mono = ShortArray(960)
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         when (change) {
@@ -153,8 +155,16 @@ private class AndroidVoiceAudio : VoiceAudio {
         preferredDevice(Settings.shared.voiceInputDevice, AudioManager.GET_DEVICES_INPUTS)?.let(recorder::setPreferredDevice)
         input = recorder
         val session = recorder.audioSessionId
-        if (AcousticEchoCanceler.isAvailable()) echo = AcousticEchoCanceler.create(session)?.also { it.enabled = true }
-        if (NoiseSuppressor.isAvailable()) noise = NoiseSuppressor.create(session)?.also { it.enabled = true }
+        val settings = Settings.shared
+        if (settings.voiceEchoCancellation && AcousticEchoCanceler.isAvailable()) {
+            echo = AcousticEchoCanceler.create(session)?.also { it.enabled = true }
+        }
+        if ((settings.noiseCancellation || settings.voiceNoiseSuppression) && NoiseSuppressor.isAvailable()) {
+            noise = NoiseSuppressor.create(session)?.also { it.enabled = true }
+        }
+        if (settings.voiceAutomaticGainControl && AutomaticGainControl.isAvailable()) {
+            agc = AutomaticGainControl.create(session)?.also { it.enabled = true }
+        }
         recorder.startRecording()
         check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone did not start" }
     }
@@ -168,8 +178,10 @@ private class AndroidVoiceAudio : VoiceAudio {
         input = null
         echo?.release()
         noise?.release()
+        agc?.release()
         echo = null
         noise = null
+        agc = null
         openInput()
     }
 
@@ -202,7 +214,7 @@ private class AndroidVoiceAudio : VoiceAudio {
         manager.unregisterAudioDeviceCallback(devices)
         runCatching { input?.stop() }
         runCatching { output?.stop() }
-        echo?.release(); noise?.release()
+        echo?.release(); noise?.release(); agc?.release()
         input?.release(); output?.release()
         if (Build.VERSION.SDK_INT >= 31) manager.clearCommunicationDevice() else manager.isSpeakerphoneOn = oldSpeaker
         manager.mode = oldMode
