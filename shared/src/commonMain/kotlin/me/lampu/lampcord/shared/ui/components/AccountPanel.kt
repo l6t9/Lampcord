@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
@@ -41,7 +42,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.HorizontalDivider
 import me.lampu.lampcord.shared.ui.components.rememberDiscordSheetState
 import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
@@ -339,6 +339,41 @@ fun AccountPanel(
                 }
             }
 
+            fun statusMenuItem(status: String, label: String) = ContextMenuItem(
+                label = label,
+                onClick = {
+                    scope.launch { presenceStore.updateStatus(status) }
+                    showStatusMenu = false
+                },
+                group = "Status",
+                leadingContent = {
+                    StatusIndicator(status = status, size = 12.dp, borderWidth = 0.dp)
+                }
+            )
+
+            val accountMenuItems = listOf(
+                ContextMenuItem("View Profile", { Icons.Rounded.Person() }, onClick = {
+                    showStatusMenu = false
+                    profileStore.showProfile(user.id, navigationStore.selectedGuild?.id, panelPosition)
+                }, group = "Account"),
+                ContextMenuItem("Edit Custom Status", { Icons.Rounded.Edit() }, onClick = {
+                    showStatusMenu = false
+                    showCustomStatusDialog = true
+                }, group = "Account"),
+                ContextMenuItem("Switch Account", { Icons.Rounded.Groups() }, onClick = {
+                    showStatusMenu = false
+                    showAccountPicker = true
+                }, group = "Account"),
+                ContextMenuItem(stringResource(Res.string.settings), { Icons.Rounded.Settings() }, onClick = {
+                    showStatusMenu = false
+                    navigationStore.isSettingsVisible = true
+                }, group = "Account"),
+                statusMenuItem("online", stringResource(Res.string.status_online)),
+                statusMenuItem("idle", stringResource(Res.string.status_idle)),
+                statusMenuItem("dnd", stringResource(Res.string.status_dnd)),
+                statusMenuItem("invisible", stringResource(Res.string.status_invisible))
+            )
+
             if (showStatusMenu && isTouchPlatform) {
                 DiscordBottomSheet(
                     onDismissRequest = { showStatusMenu = false },
@@ -347,40 +382,7 @@ fun AccountPanel(
                     dragHandle = { BottomSheetDefaults.DragHandle() }
                 ) {
                     ContextMenuSheetContent(
-                        items = listOf(
-                            ContextMenuItem("View Profile", { Icons.Rounded.Person() }, onClick = {
-                                showStatusMenu = false
-                                profileStore.showProfile(user.id, navigationStore.selectedGuild?.id, panelPosition)
-                            }, group = "Account"),
-                            ContextMenuItem("Edit Custom Status", { Icons.Rounded.Edit() }, onClick = {
-                                showStatusMenu = false
-                                showCustomStatusDialog = true
-                            }, group = "Account"),
-                            ContextMenuItem("Switch Account", { Icons.Rounded.Groups() }, onClick = {
-                                showStatusMenu = false
-                                showAccountPicker = true
-                            }, group = "Account"),
-                            ContextMenuItem(stringResource(Res.string.settings), { Icons.Rounded.Settings() }, onClick = {
-                                showStatusMenu = false
-                                navigationStore.isSettingsVisible = true
-                            }, group = "Account"),
-                            ContextMenuItem(stringResource(Res.string.status_online), onClick = {
-                                scope.launch { presenceStore.updateStatus("online") }
-                                showStatusMenu = false
-                            }, group = "Status"),
-                            ContextMenuItem(stringResource(Res.string.status_idle), onClick = {
-                                scope.launch { presenceStore.updateStatus("idle") }
-                                showStatusMenu = false
-                            }, group = "Status"),
-                            ContextMenuItem(stringResource(Res.string.status_dnd), onClick = {
-                                scope.launch { presenceStore.updateStatus("dnd") }
-                                showStatusMenu = false
-                            }, group = "Status"),
-                            ContextMenuItem(stringResource(Res.string.status_invisible), onClick = {
-                                scope.launch { presenceStore.updateStatus("invisible") }
-                                showStatusMenu = false
-                            }, group = "Status")
-                        ),
+                        items = accountMenuItems,
                         header = null,
                         reactions = null,
                         onDismiss = { showStatusMenu = false },
@@ -391,97 +393,17 @@ fun AccountPanel(
             DropdownMenu(
                 expanded = showStatusMenu && !isTouchPlatform,
                 onDismissRequest = { showStatusMenu = false },
-                modifier = Modifier.width(220.dp)
+                shape = RoundedCornerShape(28.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                shadowElevation = 8.dp,
+                tonalElevation = 0.dp,
+                modifier = Modifier.widthIn(min = 220.dp, max = 380.dp)
             ) {
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Text("View Profile") },
-                    onClick = {
-                        showStatusMenu = false
-                        profileStore.showProfile(user.id, navigationStore.selectedGuild?.id, panelPosition)
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.Person(), null) }
-                )
-                
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Text("Edit Custom Status") },
-                    onClick = {
-                        showStatusMenu = false
-                        showCustomStatusDialog = true
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.Edit(), null) }
-                )
-
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Text("Switch Account") },
-                    onClick = {
-                        showStatusMenu = false
-                        showAccountPicker = true
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.Groups(), null) }
-                )
-
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Text(stringResource(Res.string.settings)) },
-                    onClick = {
-                        showStatusMenu = false
-                        navigationStore.isSettingsVisible = true
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.Settings(), null) }
-                )
-                
-                HorizontalDivider()
-                
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusIndicator(status = "online", size = 12.dp, borderWidth = 0.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.status_online))
-                    }},
-                    onClick = {
-                        scope.launch { presenceStore.updateStatus("online") }
-                        showStatusMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusIndicator(status = "idle", size = 12.dp, borderWidth = 0.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.status_idle))
-                    }},
-                    onClick = {
-                        scope.launch { presenceStore.updateStatus("idle") }
-                        showStatusMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusIndicator(status = "dnd", size = 12.dp, borderWidth = 0.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.status_dnd))
-                    }},
-                    onClick = {
-                        scope.launch { presenceStore.updateStatus("dnd") }
-                        showStatusMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusIndicator(status = "invisible", size = 12.dp, borderWidth = 0.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.status_invisible))
-                    }},
-                    onClick = {
-                        scope.launch { presenceStore.updateStatus("invisible") }
-                        showStatusMenu = false
-                    }
+                ContextMenuDropdownContent(
+                    items = accountMenuItems,
+                    header = null,
+                    reactions = null,
+                    onDismiss = { showStatusMenu = false }
                 )
             }
 

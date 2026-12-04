@@ -752,7 +752,7 @@ fun SettingsDesktopOverlay(
             Surface(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 val navigationState = remember(editingThemeJson, showTheme, showDebugLogs, activeCategory) {
                     when {

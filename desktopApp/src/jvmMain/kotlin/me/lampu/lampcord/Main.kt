@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -26,6 +27,10 @@ import dev.nucleusframework.application.Window
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.composenativetray.tray.api.Tray
 import dev.nucleusframework.energymanager.EnergyManager
+import dev.nucleusframework.window.windowDragArea
+import me.lampu.lampcord.shared.ui.components.DesktopWindowChromeActions
+import me.lampu.lampcord.shared.ui.components.LocalDesktopWindowChrome
+import me.lampu.lampcord.shared.ui.components.LocalDesktopWindowDragModifier
 import dev.nucleusframework.notification.common.NotificationManager
 import dev.nucleusframework.systemcolor.systemAccentColor
 import me.lampu.lampcord.shared.di.appModule
@@ -116,12 +121,6 @@ fun main() {
         gatewayManager = koin.get<GatewayManager>(),
         oauthAuthorizationHandler = koin.get<OAuthAuthorizationHandler>(),
     )
-
-    val isLinux = getPlatformName() == "linux"
-    val isHyprland = isLinux && (
-        System.getenv("HYPRLAND_INSTANCE_SIGNATURE") != null ||
-            System.getenv("XDG_CURRENT_DESKTOP")?.contains("hyprland", ignoreCase = true) == true
-        )
 
     nucleusApplication {
         LaunchedEffect(Unit) {
@@ -243,9 +242,10 @@ fun main() {
                 title = "Lampcord",
                 icon = dynamicIcon,
                 state = windowState,
-                undecorated = isHyprland,
+                undecorated = true,
             ) {
                 val nucleusWindow = LocalNucleusWindow.current
+                val maximized by nucleusWindow.maximizedFlow.collectAsState()
                 LaunchedEffect(nucleusWindow) {
                     nucleusWindow.focusFlow.collect { AppVisibilityStore.setVisible(it) }
                 }
@@ -254,11 +254,21 @@ fun main() {
                     typography = windowTypography,
                     shapes = windowShapes,
                 ) {
-                    DisposableEffect(Unit) {
-                        EnergyManager.keepAwake()
-                        onDispose { EnergyManager.releaseAwake() }
+                    CompositionLocalProvider(
+                        LocalDesktopWindowChrome provides DesktopWindowChromeActions(
+                            minimize = { nucleusWindow.setMinimized(true) },
+                            toggleMaximize = { nucleusWindow.setMaximized(!maximized) },
+                            close = { nucleusWindow.close() },
+                            isMaximized = maximized
+                        ),
+                        LocalDesktopWindowDragModifier provides Modifier.windowDragArea()
+                    ) {
+                        DisposableEffect(Unit) {
+                            EnergyManager.keepAwake()
+                            onDispose { EnergyManager.releaseAwake() }
+                        }
+                        App()
                     }
-                    App()
                 }
             }
         }

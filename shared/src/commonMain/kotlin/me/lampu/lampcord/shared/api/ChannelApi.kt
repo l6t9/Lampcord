@@ -11,13 +11,16 @@ import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.http.HttpMethod
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.JsonElement
@@ -448,7 +451,7 @@ class ChannelApi(private val rest: RestClient) {
         mentionCount: Int = 0,
         lastViewed: Int? = null,
         flags: Int? = null,
-    ): Boolean {
+    ): String? {
         return try {
             val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages/$messageId/ack") {
                 standardHeaders(rest)
@@ -460,11 +463,18 @@ class ChannelApi(private val rest: RestClient) {
                     if (flags != null) put("flags", flags)
                 })
             }
-            response.status.isSuccess()
+            if (!response.status.isSuccess()) return null
+            runCatching {
+                response.bodyAsText()
+                    .takeIf { it.isNotBlank() }
+                    ?.let { json.parseToJsonElement(it).jsonObject["token"] }
+                    ?.let { it as? JsonPrimitive }
+                    ?.contentOrNull
+            }.getOrNull()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Message", "Error acking message: ${e.message}")
-            false
+            null
         }
     }
 

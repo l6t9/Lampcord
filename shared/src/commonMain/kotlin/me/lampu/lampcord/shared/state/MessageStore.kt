@@ -17,7 +17,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import me.lampu.lampcord.shared.model.AllowedMentions
 import me.lampu.lampcord.shared.api.ChannelApi
 import me.lampu.lampcord.shared.api.MessageApi
@@ -89,6 +95,13 @@ class MessageStore(
     val pendingFiles = mutableStateListOf<PendingFile>()
     val loadingMessages = mutableStateListOf<String>()
     val pinnedMessages = mutableStateListOf<Message>()
+    var pinnedHasMore by mutableStateOf(false)
+        private set
+    var pinnedLoading by mutableStateOf(false)
+        private set
+    private var pinnedBefore: String? = null
+    private var pinnedChannelId: String? = null
+    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
     var scrollToMessageId by mutableStateOf<String?>(null)
     var highlightedMessageId by mutableStateOf<String?>(null)
@@ -203,12 +216,66 @@ class MessageStore(
 
     fun showPinnedMessages() {
         val channel = selectionStore.selectedChannel ?: return
+        if (pinnedChannelId != channel.id) {
+            pinnedChannelId = channel.id
+            pinnedMessages.clear()
+            pinnedBefore = null
+            pinnedHasMore = false
+        }
+        loadPinnedPage(reset = true)
+    }
+
+    fun loadMorePinned() {
+        if (!pinnedHasMore || pinnedLoading) return
+        loadPinnedPage(reset = false)
+    }
+
+    private fun loadPinnedPage(reset: Boolean) {
+        val channel = selectionStore.selectedChannel ?: return
+        if (pinnedLoading) return
+        pinnedLoading = true
         scope.launch {
             try {
-                val msgs = channelApi.getPinnedMessages(channel.id)
-                pinnedMessages.clear()
-                pinnedMessages.addAll(msgs)
-            } catch (e: Exception) { }
+                if (reset) {
+                    pinnedMessages.clear()
+                    pinnedBefore = null
+                    pinnedHasMore = false
+                }
+                val page = channelApi.getPinnedMessagesPage(
+                    channelId = channel.id,
+                    limit = 50,
+                    before = if (reset) null else pinnedBefore
+                )
+                if (page == null) {
+                    if (reset) {
+                        val messages = channelApi.getPinnedMessages(channel.id)
+                        pinnedMessages.clear()
+                        pinnedMessages.addAll(messages)
+                        pinnedHasMore = false
+                    }
+                    return@launch
+                }
+                val root = page.jsonObject
+                var lastPinnedAt = pinnedBefore
+                root["items"]?.jsonArray?.forEach { item ->
+                    val itemObject = item.jsonObject
+                    itemObject["pinned_at"]?.jsonPrimitive?.contentOrNull?.let { lastPinnedAt = it }
+                    val messageElement = itemObject["message"] ?: return@forEach
+                    val message = runCatching {
+                        json.decodeFromJsonElement<Message>(messageElement)
+                    }.getOrNull() ?: return@forEach
+                    if (pinnedMessages.none { it.id == message.id }) {
+                        pinnedMessages.add(message)
+                    }
+                }
+                pinnedBefore = lastPinnedAt
+                pinnedHasMore = root["has_more"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Logging.e("Pinned", "Error loading pinned page: ${e.message}")
+            } finally {
+                pinnedLoading = false
+            }
         }
     }
 

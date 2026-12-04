@@ -154,6 +154,7 @@ private fun SearchScreenContent(
     userStore: UserStore = koinInject(),
     memberListStore: MemberListStore = koinInject(),
 ) {
+    val isMobilePlatform = getPlatformName() == "android" || getPlatformName() == "ios"
     val searchInput = remember {
         val scoped = if (navigationStore.searchScopeToChannel) withChannelScope(
             searchStore.searchQuery,
@@ -245,11 +246,16 @@ private fun SearchScreenContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 4.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                    .padding(start = if (isMobilePlatform) 4.dp else 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack(), contentDescription = stringResource(Res.string.back))
+                if (isMobilePlatform) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack(),
+                            contentDescription = stringResource(Res.string.back)
+                        )
+                    }
                 }
                 SearchInputBar(
                     state = searchInput,
@@ -264,6 +270,11 @@ private fun SearchScreenContent(
                 )
                 Spacer(Modifier.width(4.dp))
                 SearchFilterButton(searchInput)
+                if (!isMobilePlatform) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close(), contentDescription = "Close")
+                    }
+                }
             }
 
             val suggestions = searchInput.suggestions()

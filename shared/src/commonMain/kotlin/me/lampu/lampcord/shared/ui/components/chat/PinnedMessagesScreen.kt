@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.lampu.lampcord.shared.state.*
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
 
@@ -41,7 +42,11 @@ fun PinnedMessagesScreen(
     ) { padding ->
         if (messageStore.pinnedMessages.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("No pinned messages", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (messageStore.pinnedLoading) {
+                    ContainedLoadingIndicator()
+                } else {
+                    Text("No pinned messages", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         } else {
             LazyColumn(
@@ -51,6 +56,26 @@ fun PinnedMessagesScreen(
             ) {
                 items(messageStore.pinnedMessages, key = { it.id }) { message ->
                     MessageItem(message)
+                }
+                item(key = "pinned_footer") {
+                    if (messageStore.pinnedHasMore) {
+                        LaunchedEffect(messageStore.pinnedMessages.size, messageStore.pinnedHasMore) {
+                            messageStore.loadMorePinned()
+                        }
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ContainedLoadingIndicator()
+                        }
+                    } else {
+                        Text(
+                            text = "End of pins",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(16.dp)
+                        )
+                    }
                 }
             }
         }

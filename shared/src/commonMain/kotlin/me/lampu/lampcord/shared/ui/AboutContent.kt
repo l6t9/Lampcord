@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
@@ -68,6 +69,9 @@ import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
+import me.lampu.lampcord.shared.generated.resources.Res
+import me.lampu.lampcord.shared.generated.resources.logo
 
 enum class AboutContributorRole { CREATOR, MAIN_DEVELOPER, CONTRIBUTOR }
 
@@ -202,6 +206,7 @@ private fun AppHeaderCard(
     colorScheme: androidx.compose.material3.ColorScheme,
     onLogoClick: () -> Unit,
 ) {
+    val logo = painterResource(Res.drawable.logo)
     Card(
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer),
@@ -211,6 +216,7 @@ private fun AppHeaderCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
+                .logoStripes(logo, colorScheme.primary.copy(alpha = 0.08f))
                 .padding(horizontal = 24.dp, vertical = 28.dp),
         ) {
             Surface(
@@ -219,14 +225,12 @@ private fun AppHeaderCard(
                 color = colorScheme.primaryContainer,
                 modifier = Modifier.size(112.dp),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Brand.Discord(),
-                        contentDescription = "Lampcord",
-                        tint = colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(56.dp)
-                    )
-                }
+                Image(
+                    painter = logo,
+                    contentDescription = "Lampcord",
+                    colorFilter = ColorFilter.tint(colorScheme.onPrimaryContainer, BlendMode.SrcIn),
+                    modifier = Modifier.fillMaxSize().padding(12.dp)
+                )
             }
             Spacer(Modifier.height(16.dp))
             Text(
@@ -243,6 +247,36 @@ private fun AppHeaderCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 InfoBadge(version, colorScheme.surfaceContainerHighest, colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+private fun Modifier.logoStripes(
+    logo: Painter,
+    tint: Color,
+): Modifier = drawWithCache {
+    val iconSize = 20.dp.toPx()
+    val columnSpacing = 36.dp.toPx()
+    val rowSpacing = 56.dp.toPx()
+    val colorFilter = ColorFilter.tint(tint, BlendMode.SrcIn)
+    val reach = size.width + size.height
+    onDrawBehind {
+        clipRect {
+            rotate(-45f) {
+                var row = 0
+                var y = center.y - reach
+                while (y < center.y + reach) {
+                    var x = center.x - reach + if (row % 2 == 0) 0f else columnSpacing / 2
+                    while (x < center.x + reach) {
+                        translate(x, y) {
+                            with(logo) { draw(Size(iconSize, iconSize), colorFilter = colorFilter) }
+                        }
+                        x += columnSpacing
+                    }
+                    y += rowSpacing
+                    row++
+                }
             }
         }
     }

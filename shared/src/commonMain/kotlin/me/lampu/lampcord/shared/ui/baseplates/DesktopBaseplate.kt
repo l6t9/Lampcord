@@ -80,6 +80,8 @@ import me.lampu.lampcord.shared.ui.components.ChatInputBar
 import me.lampu.lampcord.shared.ui.components.ChatSkeleton
 import me.lampu.lampcord.shared.ui.components.DmCallStage
 import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
+import me.lampu.lampcord.shared.ui.components.DesktopWindowTitleBarControls
+import me.lampu.lampcord.shared.ui.components.LocalDesktopWindowDragModifier
 import me.lampu.lampcord.shared.ui.components.DiscordBottomSheet
 import me.lampu.lampcord.shared.ui.components.DiscordSheetCornerRadius
 import me.lampu.lampcord.shared.ui.components.rememberDiscordSheetState
@@ -183,6 +185,10 @@ fun DesktopBaseplate(
                             historyIndex += 1
                             restoreLocation(history[historyIndex])
                         }
+                    },
+                    onSearch = {
+                        navigationStore.searchScopeToChannel = false
+                        navigationStore.isSearchVisible = true
                     }
                 )
             }
@@ -345,22 +351,67 @@ fun DesktopBaseplate(
                     }
                 }
 
+                var searchWidth by remember { mutableStateOf(400.dp) }
+                var searchHandleHovered by remember { mutableStateOf(false) }
+                val defaultSearchWidth = 400.dp
                 AnimatedVisibility(
                     visible = navigationStore.isSearchVisible,
                     enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
                     exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut()
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .width(400.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                    ) {
-                        SearchScreen(
-                            onDismiss = { navigationStore.isSearchVisible = false },
-                            embedded = true
-                        )
+                    Row(modifier = Modifier.fillMaxHeight()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(12.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .resizeCursor()
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            when (awaitPointerEvent().type) {
+                                                PointerEventType.Enter -> searchHandleHovered = true
+                                                PointerEventType.Exit -> searchHandleHovered = false
+                                            }
+                                        }
+                                    }
+                                }
+                                .pointerInput(Unit) {
+                                    detectTapGestures(onDoubleTap = { searchWidth = defaultSearchWidth })
+                                }
+                                .draggable(
+                                    orientation = Orientation.Horizontal,
+                                    state = rememberDraggableState { deltaPx ->
+                                        val deltaDp = with(density) { deltaPx.toDp() }
+                                        searchWidth = (searchWidth - deltaDp).coerceIn(320.dp, 720.dp)
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!isDesktopSystem) {
+                                VerticalDragHandle()
+                            } else {
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = searchHandleHovered,
+                                    enter = fadeIn(),
+                                    exit = fadeOut()
+                                ) {
+                                    VerticalDragHandle()
+                                }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(searchWidth)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                        ) {
+                            SearchScreen(
+                                onDismiss = { navigationStore.isSearchVisible = false },
+                                embedded = true
+                            )
+                        }
                     }
                 }
 
@@ -464,7 +515,9 @@ fun DesktopBaseplate(
     }
 
     if (navigationStore.isSettingsVisible) {
-        SettingsScreen(onDismiss = { navigationStore.isSettingsVisible = false })
+        Box(modifier = Modifier.fillMaxSize().padding(top = 48.dp)) {
+            SettingsScreen(onDismiss = { navigationStore.isSettingsVisible = false })
+        }
     }
 
     if (navigationStore.isServerSettingsVisible) {
@@ -635,18 +688,19 @@ private fun DesktopTopBar(
     canGoBack: Boolean,
     canGoForward: Boolean,
     onBack: () -> Unit,
-    onForward: () -> Unit
+    onForward: () -> Unit,
+    onSearch: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            modifier = Modifier.width(80.dp),
+            modifier = Modifier.width(120.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -678,9 +732,20 @@ private fun DesktopTopBar(
                     modifier = Modifier.size(18.dp)
                 )
             }
+            IconButton(
+                onClick = onSearch,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Search(),
+                    contentDescription = "Search",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
         }
         Row(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(LocalDesktopWindowDragModifier.current),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -725,7 +790,7 @@ private fun DesktopTopBar(
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
         }
-        Spacer(Modifier.width(80.dp))
+        DesktopWindowTitleBarControls()
     }
 }
 

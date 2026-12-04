@@ -50,8 +50,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import me.lampu.lampcord.shared.settings.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -119,6 +121,13 @@ fun GuildChannelList(
     val scrollState = rememberLazyListState()
     var isHovered by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var savedScrollIndex by remember { mutableIntStateOf(0) }
+    var savedScrollOffset by remember { mutableIntStateOf(0) }
+    LaunchedEffect(menuExpanded) {
+        if (menuExpanded) {
+            scrollState.scrollToItem(savedScrollIndex, savedScrollOffset)
+        }
+    }
     var showLeaveDialog by remember { mutableStateOf(false) }
     var showInviteDialog by remember { mutableStateOf(false) }
 
@@ -243,6 +252,8 @@ fun GuildChannelList(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                     onClick = {
+                                        savedScrollIndex = scrollState.firstVisibleItemIndex
+                                        savedScrollOffset = scrollState.firstVisibleItemScrollOffset
                                         if (getPlatformName() == "android" || getPlatformName() == "ios") {
                                             navigationStore.isServerMenuVisible = true
                                         } else {

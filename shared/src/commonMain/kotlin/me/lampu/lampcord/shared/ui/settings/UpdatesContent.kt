@@ -101,6 +101,7 @@ fun UpdatesContent(
 ) {
     val state by updateManager.state.collectAsState()
     val releases by updateManager.releases.collectAsState()
+    val downloadProgress by updateManager.downloadProgress.collectAsState()
     val scope = rememberCoroutineScope()
     val nightlyBuilds = followsNightlyUpdates(settingsStore.updateChannel)
     val channel = if (nightlyBuilds) UpdateChannel.NIGHTLY else UpdateChannel.STABLE
@@ -146,6 +147,34 @@ fun UpdatesContent(
                 )
             )
         )
+
+        if (state is UpdateState.Downloading) {
+            val progress = downloadProgress ?: (state as UpdateState.Downloading).progress
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (progress != null) {
+                    LinearWavyProgressIndicator(
+                        progress = { progress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        stringResource(Res.string.lampcord_settings_download_progress_fmt, (progress * 100).roundToInt()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                TextButton(
+                    onClick = { updateManager.cancelDownload() },
+                    shapes = ButtonDefaults.shapes()
+                ) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            }
+        }
 
         Material3SettingsGroup(
             title = stringResource(Res.string.lampcord_settings_general),
@@ -241,7 +270,7 @@ fun UpdateDetailsContent(
         Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
         if (state is UpdateState.Checking || installing) {
-            val progress = (state as? UpdateState.Downloading)?.progress ?: downloadProgress
+            val progress = downloadProgress ?: (state as? UpdateState.Downloading)?.progress
             if (installing && progress != null) {
                 LinearWavyProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                 Text(
