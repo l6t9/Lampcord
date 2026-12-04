@@ -225,7 +225,7 @@ private fun AppHeaderCard(
                 Icon(
                     imageVector = Icons.Brand.Discord(),
                     contentDescription = "Lampcord",
-                    tint = colorScheme.primary,
+                    tint = colorScheme.onPrimaryContainer,
                     modifier = Modifier.fillMaxSize().padding(18.dp)
                 )
             }
