@@ -1,6 +1,9 @@
 package me.lampu.lampcord.shared.update
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.utils.AndroidContextProvider
 
 actual fun installUpdate(
