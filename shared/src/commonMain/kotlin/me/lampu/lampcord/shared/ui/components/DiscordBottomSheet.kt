@@ -59,7 +59,7 @@ fun DiscordBottomSheet(
         topStart = DiscordSheetCornerRadius,
         topEnd = DiscordSheetCornerRadius
     ),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor: Color = contentColorFor(containerColor),
     dragHandle: @Composable (() -> Unit)? = null,
     scrimColor: Color = DiscordSheetScrimColor,

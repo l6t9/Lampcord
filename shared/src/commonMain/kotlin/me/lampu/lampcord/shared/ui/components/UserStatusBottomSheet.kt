@@ -150,7 +150,7 @@ fun UserStatusBottomSheet(
                     listOf(
                         SheetAction(
                             label = "Set Custom Status",
-                            icon = { Icon(Icons.Rounded.EmojiEmotions(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            icon = { Icon(Icons.Rounded.Mood(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                             onClick = {
                                 onSetCustomStatus()
                                 onDismiss()
@@ -158,7 +158,7 @@ fun UserStatusBottomSheet(
                         ),
                         SheetAction(
                             label = "Switch Account",
-                            icon = { Icon(Icons.Rounded.Groups(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            icon = { Icon(Icons.Rounded.SwitchAccount(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                             onClick = { showAccountSwitcher = true },
                             trailingContent = if (accounts.size > 1) {
                                 {

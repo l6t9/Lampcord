@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -18,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -110,6 +112,7 @@ fun UpdatesContent(
     val channel = if (nightlyBuilds) UpdateChannel.NIGHTLY else UpdateChannel.STABLE
     val target = remember { currentUpdateTarget() }
     var expandedRelease by remember { mutableStateOf<GitHubRelease?>(null) }
+    var showInstallMethodDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(channel) {
         if (settingsStore.checkForUpdates) updateManager.check(channel)
@@ -208,18 +211,7 @@ fun UpdatesContent(
                     Material3SettingsItem(
                         title = { Text("Install method") },
                         description = { Text(installMethodLabel(settingsStore.updateInstallMethod)) },
-                        onClick = {
-                            val next = nextInstallMethod(settingsStore.updateInstallMethod)
-                            scope.launch {
-                                val result = selectUpdateInstallMethod(next)
-                                when {
-                                    result == "OK" -> settingsStore.updateInstallMethod = next
-                                    result.startsWith("DENIED") -> showToast("Install method unavailable: $result")
-                                    result == "UNSUPPORTED" -> settingsStore.updateInstallMethod = next
-                                    else -> showToast(result)
-                                }
-                            }
-                        },
+                        onClick = { showInstallMethodDialog = true },
                     )
                 )
                 add(
@@ -258,6 +250,25 @@ fun UpdatesContent(
 
     expandedRelease?.let { release ->
         ReleaseNotesDialog(release = release, onDismiss = { expandedRelease = null })
+    }
+
+    if (showInstallMethodDialog) {
+        InstallMethodDialog(
+            current = settingsStore.updateInstallMethod,
+            onDismiss = { showInstallMethodDialog = false },
+            onSelect = { method ->
+                showInstallMethodDialog = false
+                scope.launch {
+                    val result = selectUpdateInstallMethod(method)
+                    when {
+                        result == "OK" -> settingsStore.updateInstallMethod = method
+                        result.startsWith("DENIED") -> showToast("Install method unavailable: ${result.removePrefix("DENIED:")}")
+                        result == "UNSUPPORTED" -> settingsStore.updateInstallMethod = method
+                        else -> showToast(result)
+                    }
+                }
+            }
+        )
     }
 }
 
@@ -455,10 +466,38 @@ private fun installMethodLabel(value: String): String = when (value.uppercase())
     else -> "System (default)"
 }
 
-private fun nextInstallMethod(value: String): String = when (value.uppercase()) {
-    "SYSTEM" -> "ROOT"
-    "ROOT" -> "SHIZUKU"
-    else -> "SYSTEM"
+@Composable
+private fun InstallMethodDialog(
+    current: String,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    val options = listOf("SYSTEM" to "System (default)", "ROOT" to "Root", "SHIZUKU" to "Shizuku")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Install method") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                options.forEach { (value, label) ->
+                    androidx.compose.material3.Surface(
+                        onClick = { onSelect(value) },
+                        shape = MaterialTheme.shapes.medium,
+                        color = androidx.compose.ui.graphics.Color.Transparent
+                    ) {
+                        androidx.compose.foundation.layout.Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = current.uppercase() == value, onClick = { onSelect(value) })
+                            Text(label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 private fun pendingRelease(state: UpdateState, target: me.lampu.lampcord.shared.update.UpdateTarget?): GitHubRelease? = when (state) {
