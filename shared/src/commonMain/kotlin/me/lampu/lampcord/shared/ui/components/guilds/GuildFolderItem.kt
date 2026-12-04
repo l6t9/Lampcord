@@ -87,19 +87,19 @@ fun FolderPreviewGrid(
             )
         } else {
             val fanShape = MaterialShapes.Fan.toShape()
-            val size = 20.dp
-            val gap = 1.dp
+            val size = 21.dp
+            val gap = 0.dp
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    FanPreviewIcon(guildsInFolder.getOrNull(0), fanShape, -45f, size)
-                    FanPreviewIcon(guildsInFolder.getOrNull(1), fanShape, 45f, size)
+                    FanPreviewIcon(guildsInFolder.getOrNull(0), fanShape, 270f, size)
+                    FanPreviewIcon(guildsInFolder.getOrNull(1), fanShape, 0f, size)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    FanPreviewIcon(guildsInFolder.getOrNull(2), fanShape, -135f, size)
-                    FanPreviewIcon(guildsInFolder.getOrNull(3), fanShape, 135f, size)
+                    FanPreviewIcon(guildsInFolder.getOrNull(2), fanShape, 180f, size)
+                    FanPreviewIcon(guildsInFolder.getOrNull(3), fanShape, 90f, size)
                 }
             }
         }
