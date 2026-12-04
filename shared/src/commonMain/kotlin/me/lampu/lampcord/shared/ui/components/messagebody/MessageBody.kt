@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import me.lampu.lampcord.shared.model.PendingFile
+import me.lampu.lampcord.shared.ui.components.VideoThumbnail
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.model.Attachment
 import me.lampu.lampcord.shared.model.Embed
@@ -249,52 +250,64 @@ private fun PendingAttachmentsView(
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
-                if (isImage) {
-                    AsyncImage(
-                        model = file.data,
-                        contentDescription = file.name,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            if (isVideo) Icons.Filled.Videocam() else Icons.Filled.Description(),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                when {
+                    isImage -> {
+                        AsyncImage(
+                            model = file.data,
+                            contentDescription = file.name,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+                            contentScale = ContentScale.Crop
                         )
-                        Text(
-                            file.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    }
+                    isVideo && file.uri != null -> {
+                        VideoThumbnail(
+                            uri = file.uri!!,
+                            contentDescription = file.name,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
                         )
+                    }
+                    isVideo -> {
+                        AsyncImage(
+                            model = file.data,
+                            contentDescription = file.name,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    else -> {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Description(),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                file.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
 
                 if (isUploading) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(48.dp)
-                            .background(Color.Black.copy(alpha = 0.35f), CircleShape),
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .size(28.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularWavyProgressIndicator(
-                            modifier = Modifier.size(44.dp),
+                            modifier = Modifier.size(28.dp),
                             color = Color.White,
                             trackColor = Color.White.copy(alpha = 0.2f)
-                        )
-                        Icon(
-                            Icons.Filled.Close(),
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

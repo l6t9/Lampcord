@@ -50,8 +50,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import me.lampu.lampcord.shared.settings.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -92,7 +94,8 @@ fun GuildChannelList(
     settingsStore: SettingsStore = koinInject(),
     userStore: UserStore = koinInject(),
     guildStore: GuildStore = koinInject(),
-    profileStore: ProfileStore = koinInject()
+    profileStore: ProfileStore = koinInject(),
+    userGuildSettingsStore: me.lampu.lampcord.shared.state.UserGuildSettingsStore = koinInject()
 ) {
     val selectedGuild = navigationStore.selectedGuild
     val storeGuilds by guildStore.guilds.collectAsState()
@@ -119,6 +122,13 @@ fun GuildChannelList(
     val scrollState = rememberLazyListState()
     var isHovered by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var savedScrollIndex by remember { mutableIntStateOf(0) }
+    var savedScrollOffset by remember { mutableIntStateOf(0) }
+    LaunchedEffect(menuExpanded) {
+        if (menuExpanded) {
+            scrollState.scrollToItem(savedScrollIndex, savedScrollOffset)
+        }
+    }
     var showLeaveDialog by remember { mutableStateOf(false) }
     var showInviteDialog by remember { mutableStateOf(false) }
 
@@ -159,7 +169,8 @@ fun GuildChannelList(
         val guildChannels by remember(guild?.id) {
             guild?.id?.let { guildStore.channelsForGuild(it) } ?: MutableStateFlow(emptyList())
         }.collectAsState()
-        val visibleChannels = remember(guild, member, showHidden, guildChannels) {
+        val userGuildSettings by userGuildSettingsStore.userGuildSettings.collectAsState()
+        val visibleChannels = remember(guild, member, showHidden, guildChannels, userGuildSettings) {
             val g = guild
             val u = currentUser
             if (g == null) emptyList()
@@ -169,7 +180,12 @@ fun GuildChannelList(
 
                 val currentMember = member
                 if (currentMember == null) return@filter true
-                PermissionHelper.canViewChannel(currentMember, g, channel, u?.id)
+                if (!PermissionHelper.canViewChannel(currentMember, g, channel, u?.id)) return@filter false
+                val optIn = guildStore.isOptInChannelsEnabled(g.id)
+                if (optIn && channel.type in setOf(0, 5, 10, 11, 12, 15, 16) &&
+                    !guildStore.isChannelOptedIn(g.id, channel.id, channel.parent_id)
+                ) return@filter false
+                true
             }
         }
 
@@ -243,6 +259,8 @@ fun GuildChannelList(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                     onClick = {
+                                        savedScrollIndex = scrollState.firstVisibleItemIndex
+                                        savedScrollOffset = scrollState.firstVisibleItemScrollOffset
                                         if (getPlatformName() == "android" || getPlatformName() == "ios") {
                                             navigationStore.isServerMenuVisible = true
                                         } else {
@@ -494,8 +512,9 @@ fun GuildChannelList(
                 }
 
                 items(rootChannels, key = { it.id }) { channel ->
-                    Box((if (Settings.shared.reduceMotion) Modifier else Modifier.animateItem()).padding(vertical = if (settingsStore.messageSpacingMode == me.lampu.lampcord.shared.settings.MessageSpacingMode.DEFAULT) 1.dp else 0.dp)) {
+                    Column((if (Settings.shared.reduceMotion) Modifier else Modifier.animateItem()).padding(vertical = if (settingsStore.messageSpacingMode == me.lampu.lampcord.shared.settings.MessageSpacingMode.DEFAULT) 1.dp else 0.dp)) {
                         ChannelItem(channel)
+                        ChannelThreadBranch(channel, guildChannels)
                     }
                 }
                 

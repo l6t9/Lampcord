@@ -507,7 +507,7 @@ fun LoginScreen(
                     false
                 }
             },
-        color = RequiemColors.AuthBackground
+        color = MaterialTheme.colorScheme.background
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             IconButton(

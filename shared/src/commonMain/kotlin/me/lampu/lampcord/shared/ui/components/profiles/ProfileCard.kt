@@ -352,14 +352,24 @@ fun ProfileCard(
                 var boardData by remember(profile.user.id) { mutableStateOf<ProfileBoard?>(null) }
                 var boardResolved by remember(profile.user.id) { mutableStateOf(false) }
                 val profileBoardApi: ProfileBoardApi = koinInject()
+                val cachedBoardState = remember(profile.user.id) { profileBoardApi.peekHasContent(profile.user.id) }
+                val knownBoardState = profile.widgets?.isNotEmpty() ?: cachedBoardState
 
-                LaunchedEffect(profile.user.id, showBoardTab) {
+                LaunchedEffect(profile.user.id, showBoardTab, knownBoardState) {
                     if (!showBoardTab) return@LaunchedEffect
+                    if (knownBoardState == false) {
+                        boardResolved = true
+                        return@LaunchedEffect
+                    }
                     boardData = profileBoardApi.load(profile.user.id)
                     boardResolved = true
                 }
 
-                val boardHasContent = boardResolved && boardData?.isEmpty == false
+                val boardHasContent = when (knownBoardState) {
+                    true -> !boardResolved || boardData?.isEmpty == false
+                    false -> false
+                    null -> boardResolved && boardData?.isEmpty == false
+                }
 
                 Column(
                     modifier = Modifier

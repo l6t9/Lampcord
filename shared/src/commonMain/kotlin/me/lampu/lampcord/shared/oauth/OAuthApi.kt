@@ -1,6 +1,7 @@
 package me.lampu.lampcord.shared.oauth
 
 import io.ktor.client.call.body
+import io.ktor.client.statement.bodyAsText
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.parameter
@@ -44,12 +45,16 @@ class OAuthApi(private val rest: RestClient) {
                 buildJsonObject {
                     put("authorize", approve)
                     request.integrationType?.let { put("integration_type", it) }
+                    request.permissions?.let { put("permissions", it) }
+                    request.guildId?.let { put("guild_id", it) }
+                    request.channelId?.takeIf { request.scopes.contains("webhook.incoming") }?.let { put("webhook_channel_id", it) }
                 }
             )
             timeout { requestTimeoutMillis = 15_000 }
         }
         if (!response.status.isSuccess()) {
-            throw IllegalStateException("Authorize failed (${response.status.value})")
+            val body = runCatching { response.bodyAsText() }.getOrDefault("")
+            throw IllegalStateException("Authorize failed (${response.status.value})${if (body.isNotBlank()) ": $body" else ""}")
         }
         val url = response.body<OAuthAuthorizeResponse>().url
         if (url.isNullOrBlank()) throw IllegalStateException("Authorize returned no redirect URL")
@@ -71,6 +76,9 @@ class OAuthApi(private val rest: RestClient) {
         request.codeChallenge?.let { builder.parameter("code_challenge", it) }
         request.codeChallengeMethod?.let { builder.parameter("code_challenge_method", it) }
         request.integrationType?.let { builder.parameter("integration_type", it) }
+        request.permissions?.let { builder.parameter("permissions", it) }
+        request.guildId?.let { builder.parameter("guild_id", it) }
+        request.channelId?.let { builder.parameter("channel_id", it) }
     }
 
     private companion object {

@@ -15,6 +15,7 @@ import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,9 +48,11 @@ fun GuildCategoryItem(
     userStore: UserStore = koinInject(),
     navigationStore: NavigationStore = koinInject(),
     settingsStore: SettingsStore = koinInject(),
-    guildStore: GuildStore = koinInject()
+    guildStore: GuildStore = koinInject(),
+    userGuildSettingsStore: me.lampu.lampcord.shared.state.UserGuildSettingsStore = koinInject()
 ) {
     var collapsed by remember { mutableStateOf(false) }
+    val userGuildSettings by userGuildSettingsStore.userGuildSettings.collectAsState()
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
 
@@ -82,8 +85,18 @@ fun GuildCategoryItem(
 
     if (categoryChannels.isEmpty() && !showHidden) return
 
-    val categoryContextMenuItems = remember(category, settingsStore.userSettings) {
+    val guildId = guild?.id
+    val followed = guildId?.let { guildStore.isChannelOptedIn(it, category.id) } ?: true
+    val categoryContextMenuItems = remember(category, settingsStore.userSettings, guildId, followed, userGuildSettings) {
         val items = mutableListOf<ContextMenuItem>()
+        items.add(
+            ContextMenuItem(
+                label = if (followed) "Unfollow Category" else "Follow Category",
+                icon = { if (followed) Icons.Rounded.VisibilityOff() else Icons.Rounded.Visibility() },
+                onClick = { guildId?.let { guildStore.setChannelOptIn(it, category.id, !followed) } },
+                group = "Primary"
+            )
+        )
         items.add(ContextMenuItem("Mark As Read", { Icons.Filled.Check() }, onClick = { guildStore.markCategoryAsRead(category.id) }, group = "Primary"))
         if (settingsStore.userSettings?.developer_mode == true) {
             items.add(ContextMenuItem("Copy ID", { Icons.Filled.Dns() }, onClick = { setClipboardText(category.id) }, group = "Developer"))
@@ -131,6 +144,7 @@ fun GuildCategoryItem(
             Column {
                 categoryChannels.forEach { channel ->
                     ChannelItem(channel)
+                    ChannelThreadBranch(channel, channels)
                 }
             }
         }

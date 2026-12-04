@@ -99,7 +99,13 @@ sealed class Screen : NavKey {
     data object UpdatesSettings : Screen()
 
     @Serializable
+    data object UpdateDetails : Screen()
+
+    @Serializable
     data object AboutSettings : Screen()
+
+    @Serializable
+    data object DevToolsSettings : Screen()
 
     @Serializable
     data object Theming : Screen()

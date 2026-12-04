@@ -18,13 +18,17 @@ class UserEventHandler(
     private val settingsStore: SettingsStore,
     private val guildStore: GuildStore
 ) : GatewayEventHandler {
-    override val supportedEvents = setOf("USER_UPDATE", "USER_SETTINGS_UPDATE", "USER_NOTE_UPDATE", "GUILD_MEMBER_UPDATE")
+    override val supportedEvents = setOf(
+        "USER_UPDATE", "USER_SETTINGS_UPDATE", "USER_SETTINGS_PROTO_UPDATE",
+        "USER_NOTIFICATION_SETTINGS_UPDATE", "USER_NOTE_UPDATE", "GUILD_MEMBER_UPDATE"
+    )
 
     override fun handleEvent(type: String, data: JsonElement?) {
         if (data == null) return
         when (type) {
             "USER_UPDATE" -> handleUserUpdate(data)
             "USER_SETTINGS_UPDATE" -> handleUserSettingsUpdate(data)
+            "USER_SETTINGS_PROTO_UPDATE", "USER_NOTIFICATION_SETTINGS_UPDATE" -> { /* acknowledged; proto parsing handled separately */ }
             "USER_NOTE_UPDATE" -> handleUserNoteUpdate(data)
             "GUILD_MEMBER_UPDATE" -> handleGuildMemberUpdate(data)
         }

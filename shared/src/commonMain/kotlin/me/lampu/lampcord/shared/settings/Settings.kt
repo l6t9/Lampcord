@@ -14,6 +14,12 @@ class Settings(private val settings: KmpSettings) {
     var rustCoreSecrets by preference("rust_core_secrets", "")
     var language by preference("language", me.lampu.lampcord.shared.i18n.LANGUAGE_SYSTEM)
     var pureBlack by preferenceBoolean("pure_black", false)
+    var enableSystemWindowFrame by preferenceBoolean("enable_system_window_frame", false)
+    var minimizeToTrayOnClose by preferenceBoolean(
+        "minimize_to_tray_on_close",
+        me.lampu.lampcord.shared.utils.getPlatformName() == "macos"
+    )
+    var desktopTrayToggleOnClick by preferenceBoolean("desktop_tray_toggle_on_click", true)
     var themeMode by preferenceEnum("theme_mode", ThemeMode.AUTO)
     var discordThemeVariant by preferenceEnum("discord_theme_variant", DiscordThemeVariant.DARK)
     var themePaletteStyle by preferenceEnum("theme_palette_style", ThemePaletteStyle.TONAL_SPOT)
@@ -51,6 +57,7 @@ class Settings(private val settings: KmpSettings) {
 
     val marqueeEnabled: Boolean get() = marqueeText && !reduceMotion
     var verboseLogging by preferenceBoolean("verbose_logging", false)
+    var devtoolsUnlocked by preferenceBoolean("devtools_unlocked", false)
     var windowWidth by preferenceInt("window_width", 1200)
     var windowHeight by preferenceInt("window_height", 800)
     var windowPlacement by preference("window_placement", "floating")
@@ -75,15 +82,19 @@ class Settings(private val settings: KmpSettings) {
     var catboxUploadEnabled by preferenceBoolean("catbox_upload_enabled", true)
     var litterboxUploadEnabled by preferenceBoolean("litterbox_upload_enabled", true)
     var favoriteChannelsJson by preference("favorite_channels_v1", "[]")
+    var dmCategoriesJson by preference("dm_categories_v1", "[]")
+    var dmCategoriesShowSelected by preferenceBoolean("dm_categories_show_selected", true)
+    var dmCategoriesShowUnread by preferenceBoolean("dm_categories_show_unread", false)
+    var dmCategoriesHideEmpty by preferenceBoolean("dm_categories_hide_empty", false)
     var freeNitroEmojis by preferenceBoolean("free_nitro_emojis", false)
     var realmojis by preferenceBoolean("realmojis", false)
     var compoundRealmojis by preferenceBoolean("compound_realmojis", true)
     var useWebpEmojis by preferenceBoolean("use_webp_emojis", true)
 
-    var cleanChannelsRemoveEmojis by preferenceBoolean("clean_channels_remove_emojis", true)
-    var cleanChannelsHideSymbols by preferenceBoolean("clean_channels_hide_symbols", true)
-    var cleanChannelsNormalizeLetters by preferenceBoolean("clean_channels_normalize_letters", true)
-    var cleanChannelsCapitalizeCategories by preferenceBoolean("clean_channels_capitalize_categories", true)
+    var cleanChannelsRemoveEmojis by preferenceBoolean("clean_channels_remove_emojis", false)
+    var cleanChannelsHideSymbols by preferenceBoolean("clean_channels_hide_symbols", false)
+    var cleanChannelsNormalizeLetters by preferenceBoolean("clean_channels_normalize_letters", false)
+    var cleanChannelsCapitalizeCategories by preferenceBoolean("clean_channels_capitalize_categories", false)
 
     var messageLoggerEnabled by preferenceBoolean("message_logger_enabled", false)
     var messageLoggerIgnoreBots by preferenceBoolean("message_logger_ignore_bots", false)
@@ -118,6 +129,7 @@ class Settings(private val settings: KmpSettings) {
     var userPfp by preferenceBoolean("user_pfp", false)
     var checkForUpdates by preferenceBoolean("check_for_updates", true)
     var lastAnnouncedUpdateVersion by preference("last_announced_update_version", "")
+    var installedNightlyDigest by preference("installed_nightly_digest", "")
     var lastUpdateCheckTimestamp by preferenceLong("last_update_check_timestamp", 0L)
     var updateNotifications by preferenceBoolean("update_notifications", true)
     var updateChannel by preference("update_channel", "")

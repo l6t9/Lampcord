@@ -18,6 +18,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
 import me.lampu.lampcord.shared.model.ActivityMetadata
 import me.lampu.lampcord.shared.model.ConnectedAccount
+import me.lampu.lampcord.shared.model.OAuth2Authorization
 import me.lampu.lampcord.shared.model.Gif
 import me.lampu.lampcord.shared.model.GuildFolder
 import me.lampu.lampcord.shared.model.RecentAvatar
@@ -57,13 +58,21 @@ class UserApi(private val rest: RestClient) {
         return getUserSettingsProto(type = 2)?.let(::decodeFavoriteGifs).orEmpty()
     }
 
-    suspend fun getUserProfile(userId: String, guildId: String? = null): UserProfile? {
+    suspend fun getUserProfile(
+        userId: String,
+        guildId: String? = null,
+        withMutualGuilds: Boolean = true,
+        withMutualFriends: Boolean = true,
+        withMutualFriendsCount: Boolean = true,
+    ): UserProfile? {
         return try {
-            val url = if (guildId != null) {
-                "${rest.apiBase}/users/$userId/profile?guild_id=$guildId&with_mutual_guilds=true&with_mutual_friends=true&with_mutual_friends_count=true"
-            } else {
-                "${rest.apiBase}/users/$userId/profile?with_mutual_guilds=true&with_mutual_friends=true&with_mutual_friends_count=true"
-            }
+            val params = buildList {
+                if (guildId != null) add("guild_id=$guildId")
+                if (withMutualGuilds) add("with_mutual_guilds=true")
+                if (withMutualFriends) add("with_mutual_friends=true")
+                if (withMutualFriendsCount) add("with_mutual_friends_count=true")
+            }.joinToString("&")
+            val url = "${rest.apiBase}/users/$userId/profile${if (params.isNotEmpty()) "?$params" else ""}"
             val response = rest.httpClient.get(url) {
                 standardHeaders(rest)
             }
@@ -404,6 +413,29 @@ class UserApi(private val rest: RestClient) {
         }
     }
 
+    suspend fun getAuthorizedApps(): List<OAuth2Authorization> {
+        return try {
+            rest.httpClient.get("${rest.apiBase}/oauth2/tokens") {
+                standardHeaders(rest)
+            }.body<List<OAuth2Authorization>>()
+        } catch (e: Exception) {
+            Logging.e("Auth", "Error fetching authorized apps: ${e.message}")
+            emptyList()
+        }
+    }
+
+    suspend fun deauthorizeApp(id: String): Boolean {
+        return try {
+            val response = rest.httpClient.delete("${rest.apiBase}/oauth2/tokens/$id") {
+                standardHeaders(rest)
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            Logging.e("Auth", "Error deauthorizing app $id: ${e.message}")
+            false
+        }
+    }
+
     suspend fun registerPushToken(token: String): Boolean {
         if (rest.token == null || token.isBlank()) return false
         return try {
@@ -459,6 +491,62 @@ class UserApi(private val rest: RestClient) {
         } catch (e: Exception) {
             Logging.e("Devices", "Error fetching devices: ${e.message}")
             emptyList()
+        }
+    }
+
+    suspend fun getNote(userId: String): String? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/users/@me/notes/$userId") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body<JsonObject>()["note"]?.jsonPrimitive?.contentOrNull else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("User", "Error fetching note: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun setNote(userId: String, note: String?): Boolean {
+        return try {
+            val response = rest.httpClient.put("${rest.apiBase}/users/@me/notes/$userId") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject { put("note", note ?: "") })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("User", "Error setting note: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun ignoreRelationship(userId: String): Boolean {
+        return try {
+            val response = rest.httpClient.put("${rest.apiBase}/users/@me/relationships/$userId/ignore") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {})
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Relationship", "Error ignoring relationship: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun getCollectiblesCatalog(): JsonElement? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/collectibles-categories") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body<JsonElement>() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Profile", "Error fetching collectibles catalog: ${e.message}")
+            null
         }
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
@@ -41,7 +42,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.HorizontalDivider
 import me.lampu.lampcord.shared.ui.components.rememberDiscordSheetState
 import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
@@ -97,6 +97,7 @@ import androidx.compose.ui.draw.clip
 @Composable
 fun AccountPanel(
     joinedAbove: Boolean = false,
+    floating: Boolean = false,
     userStore: UserStore = koinInject(),
     settingsStore: SettingsStore = koinInject(),
     voiceStore: VoiceStore = koinInject(),
@@ -144,13 +145,26 @@ fun AccountPanel(
         modifier = Modifier
             .fillMaxWidth()
             .onGloballyPositioned { panelPosition = it.positionInRoot() },
-        shape = RoundedCornerShape(
-            topStart = topCorner,
-            topEnd = topCorner,
-            bottomStart = 16.dp,
-            bottomEnd = 16.dp
-        ),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest
+        shape = if (floating) {
+            RoundedCornerShape(32.dp)
+        } else {
+            RoundedCornerShape(
+                topStart = topCorner,
+                topEnd = topCorner,
+                bottomStart = 16.dp,
+                bottomEnd = 16.dp
+            )
+        },
+        color = if (floating) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerHighest,
+        tonalElevation = if (floating) 3.dp else 0.dp,
+        shadowElevation = if (floating) 6.dp else 0.dp,
+        border = if (floating) {
+            androidx.compose.foundation.BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
+            )
+        } else null
     ) {
         val member = navigationStore.selectedGuild?.let { userStore.getMember(it.id, user.id) }
         val nameplate = if (Settings.shared.showNameplates) member?.collectibles?.nameplate ?: user.collectibles?.nameplate else null
@@ -260,7 +274,13 @@ fun AccountPanel(
                             style = if (Settings.shared.showDisplayNameStyles) member?.display_name_styles ?: user.display_name_styles else null,
                             baseStyle = MaterialTheme.typography.titleSmall,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                            color = if (roleColor != Color.Unspecified) roleColor else MaterialTheme.colorScheme.onSurface,
+                            color = if (roleColor != Color.Unspecified) {
+                                roleColor
+                            } else if (floating) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
                             roleGradient = roleGradient,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -281,7 +301,8 @@ fun AccountPanel(
                                 Text(
                                     text = if (isHovered) user.username ?: statusLabel else statusLabel,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (floating) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false)
@@ -289,7 +310,8 @@ fun AccountPanel(
                                 Icon(
                                     Icons.Rounded.ExpandMore(),
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (floating) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -313,7 +335,8 @@ fun AccountPanel(
                             inputVolume = it
                             Settings.shared.voiceInputVolume = it
                         },
-                        onOpenVoiceSettings = { navigationStore.navigateToSettings("VOICE_VIDEO") }
+                        onOpenVoiceSettings = { navigationStore.navigateToSettings("VOICE_VIDEO") },
+                        floating = floating
                     )
                     AccountVoiceSplitToggle(
                         icon = deafenIcon,
@@ -331,13 +354,49 @@ fun AccountPanel(
                             outputVolume = it
                             Settings.shared.voiceOutputVolume = it
                         },
-                        onOpenVoiceSettings = { navigationStore.navigateToSettings("VOICE_VIDEO") }
+                        onOpenVoiceSettings = { navigationStore.navigateToSettings("VOICE_VIDEO") },
+                        floating = floating
                     )
                 }
-                AccountPanelButton(Icons.Rounded.Settings(), settingsLabel) {
+                AccountPanelButton(Icons.Rounded.Settings(), settingsLabel, floating = floating) {
                     navigationStore.isSettingsVisible = true
                 }
             }
+
+            fun statusMenuItem(status: String, label: String) = ContextMenuItem(
+                label = label,
+                onClick = {
+                    scope.launch { presenceStore.updateStatus(status) }
+                    showStatusMenu = false
+                },
+                group = "Status",
+                leadingContent = {
+                    StatusIndicator(status = status, size = 12.dp, borderWidth = 0.dp)
+                }
+            )
+
+            val accountMenuItems = listOf(
+                ContextMenuItem("View Profile", { Icons.Rounded.Person() }, onClick = {
+                    showStatusMenu = false
+                    profileStore.showProfile(user.id, navigationStore.selectedGuild?.id, panelPosition)
+                }, group = "Account"),
+                ContextMenuItem("Edit Custom Status", { Icons.Rounded.Edit() }, onClick = {
+                    showStatusMenu = false
+                    showCustomStatusDialog = true
+                }, group = "Account"),
+                ContextMenuItem("Switch Account", { Icons.Rounded.Groups() }, onClick = {
+                    showStatusMenu = false
+                    showAccountPicker = true
+                }, group = "Account"),
+                ContextMenuItem(stringResource(Res.string.settings), { Icons.Rounded.Settings() }, onClick = {
+                    showStatusMenu = false
+                    navigationStore.isSettingsVisible = true
+                }, group = "Account"),
+                statusMenuItem("online", stringResource(Res.string.status_online)),
+                statusMenuItem("idle", stringResource(Res.string.status_idle)),
+                statusMenuItem("dnd", stringResource(Res.string.status_dnd)),
+                statusMenuItem("invisible", stringResource(Res.string.status_invisible))
+            )
 
             if (showStatusMenu && isTouchPlatform) {
                 DiscordBottomSheet(
@@ -347,40 +406,7 @@ fun AccountPanel(
                     dragHandle = { BottomSheetDefaults.DragHandle() }
                 ) {
                     ContextMenuSheetContent(
-                        items = listOf(
-                            ContextMenuItem("View Profile", { Icons.Rounded.Person() }, onClick = {
-                                showStatusMenu = false
-                                profileStore.showProfile(user.id, navigationStore.selectedGuild?.id, panelPosition)
-                            }, group = "Account"),
-                            ContextMenuItem("Edit Custom Status", { Icons.Rounded.Edit() }, onClick = {
-                                showStatusMenu = false
-                                showCustomStatusDialog = true
-                            }, group = "Account"),
-                            ContextMenuItem("Switch Account", { Icons.Rounded.Groups() }, onClick = {
-                                showStatusMenu = false
-                                showAccountPicker = true
-                            }, group = "Account"),
-                            ContextMenuItem(stringResource(Res.string.settings), { Icons.Rounded.Settings() }, onClick = {
-                                showStatusMenu = false
-                                navigationStore.isSettingsVisible = true
-                            }, group = "Account"),
-                            ContextMenuItem(stringResource(Res.string.status_online), onClick = {
-                                scope.launch { presenceStore.updateStatus("online") }
-                                showStatusMenu = false
-                            }, group = "Status"),
-                            ContextMenuItem(stringResource(Res.string.status_idle), onClick = {
-                                scope.launch { presenceStore.updateStatus("idle") }
-                                showStatusMenu = false
-                            }, group = "Status"),
-                            ContextMenuItem(stringResource(Res.string.status_dnd), onClick = {
-                                scope.launch { presenceStore.updateStatus("dnd") }
-                                showStatusMenu = false
-                            }, group = "Status"),
-                            ContextMenuItem(stringResource(Res.string.status_invisible), onClick = {
-                                scope.launch { presenceStore.updateStatus("invisible") }
-                                showStatusMenu = false
-                            }, group = "Status")
-                        ),
+                        items = accountMenuItems,
                         header = null,
                         reactions = null,
                         onDismiss = { showStatusMenu = false },
@@ -391,97 +417,17 @@ fun AccountPanel(
             DropdownMenu(
                 expanded = showStatusMenu && !isTouchPlatform,
                 onDismissRequest = { showStatusMenu = false },
-                modifier = Modifier.width(220.dp)
+                shape = RoundedCornerShape(28.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                shadowElevation = 8.dp,
+                tonalElevation = 0.dp,
+                modifier = Modifier.widthIn(min = 220.dp, max = 380.dp)
             ) {
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Text("View Profile") },
-                    onClick = {
-                        showStatusMenu = false
-                        profileStore.showProfile(user.id, navigationStore.selectedGuild?.id, panelPosition)
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.Person(), null) }
-                )
-                
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Text("Edit Custom Status") },
-                    onClick = {
-                        showStatusMenu = false
-                        showCustomStatusDialog = true
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.Edit(), null) }
-                )
-
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Text("Switch Account") },
-                    onClick = {
-                        showStatusMenu = false
-                        showAccountPicker = true
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.Groups(), null) }
-                )
-
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Text(stringResource(Res.string.settings)) },
-                    onClick = {
-                        showStatusMenu = false
-                        navigationStore.isSettingsVisible = true
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.Settings(), null) }
-                )
-                
-                HorizontalDivider()
-                
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusIndicator(status = "online", size = 12.dp, borderWidth = 0.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.status_online))
-                    }},
-                    onClick = {
-                        scope.launch { presenceStore.updateStatus("online") }
-                        showStatusMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusIndicator(status = "idle", size = 12.dp, borderWidth = 0.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.status_idle))
-                    }},
-                    onClick = {
-                        scope.launch { presenceStore.updateStatus("idle") }
-                        showStatusMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusIndicator(status = "dnd", size = 12.dp, borderWidth = 0.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.status_dnd))
-                    }},
-                    onClick = {
-                        scope.launch { presenceStore.updateStatus("dnd") }
-                        showStatusMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    modifier = Modifier.handCursor(),
-                    text = { Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusIndicator(status = "invisible", size = 12.dp, borderWidth = 0.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.status_invisible))
-                    }},
-                    onClick = {
-                        scope.launch { presenceStore.updateStatus("invisible") }
-                        showStatusMenu = false
-                    }
+                ContextMenuDropdownContent(
+                    items = accountMenuItems,
+                    header = null,
+                    reactions = null,
+                    onDismiss = { showStatusMenu = false }
                 )
             }
 
@@ -621,13 +567,18 @@ private fun AccountPanelButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     active: Boolean = false,
+    floating: Boolean = false,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = if (active) MaterialTheme.colorScheme.errorContainer else Color.Transparent,
-        contentColor = if (active) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (active) MaterialTheme.colorScheme.errorContainer
+        else if (floating) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
+        else Color.Transparent,
+        contentColor = if (active) MaterialTheme.colorScheme.onErrorContainer
+        else if (floating) MaterialTheme.colorScheme.onPrimaryContainer
+        else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(40.dp).handCursor()
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -651,7 +602,8 @@ private fun AccountVoiceSplitToggle(
     onSelectDevice: (String) -> Unit,
     volume: Float,
     onVolumeChange: (Float) -> Unit,
-    onOpenVoiceSettings: () -> Unit
+    onOpenVoiceSettings: () -> Unit,
+    floating: Boolean = false
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val outer = 20.dp
@@ -664,8 +616,12 @@ private fun AccountVoiceSplitToggle(
     // edges of both segments, inner corner only where the chevron meets it.
     val mainShape = RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner)
     val chevronShape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = outer, bottomEnd = outer)
-    val container = if (active) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
-    val content = if (active) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+    val container = if (active) MaterialTheme.colorScheme.errorContainer
+    else if (floating) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
+    else MaterialTheme.colorScheme.secondaryContainer
+    val content = if (active) MaterialTheme.colorScheme.onErrorContainer
+    else if (floating) MaterialTheme.colorScheme.onPrimaryContainer
+    else MaterialTheme.colorScheme.onSecondaryContainer
 
     Box {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {

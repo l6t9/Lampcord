@@ -23,13 +23,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.IconButton
@@ -85,6 +85,8 @@ import me.lampu.lampcord.shared.state.canonicalSearchKey
 import me.lampu.lampcord.shared.state.parseSearchQuery
 import me.lampu.lampcord.shared.state.searchFilterDef
 import me.lampu.lampcord.shared.ui.components.AsyncImage
+import me.lampu.lampcord.shared.ui.components.ContextMenuItem
+import me.lampu.lampcord.shared.ui.components.ContextMenuDropdownContent
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -664,28 +666,37 @@ fun SearchFilterMenu(
     onDismiss: () -> Unit,
     onPick: (SearchFilterDef) -> Unit,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        Text(
-            text = stringResource(Res.string.search_filter_menu_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    val items = SEARCH_FILTER_DEFS.map { def ->
+        ContextMenuItem(
+            label = def.label,
+            icon = { searchFilterIcon(def.key) },
+            onClick = {
+                onDismiss()
+                onPick(def)
+            },
+            group = "Filters"
         )
-        SEARCH_FILTER_DEFS.forEach { def ->
-            DropdownMenuItem(
-                text = { Text(def.label) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = searchFilterIcon(def.key),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                onClick = {
-                    onDismiss()
-                    onPick(def)
-                }
-            )
-        }
+    }
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 8.dp,
+        tonalElevation = 0.dp,
+        modifier = Modifier.widthIn(min = 220.dp, max = 380.dp)
+    ) {
+        ContextMenuDropdownContent(
+            items = items,
+            header = {
+                Text(
+                    text = stringResource(Res.string.search_filter_menu_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            },
+            reactions = null,
+            onDismiss = onDismiss
+        )
     }
 }

@@ -33,6 +33,7 @@ sealed interface UpdateState {
     data class Downloading(
         val version: String,
         val release: GitHubRelease? = null,
+        val progress: Float? = null,
     ) : UpdateState
     data class ReadyToInstall(
         val release: GitHubRelease,
@@ -89,16 +90,20 @@ class UpdateManager(
         val feed = runCatching { fetchReleaseFeed() }.getOrNull()
         val releases = feed.orEmpty()
             .filter { !it.draft }
+            .filterNot { it.isNumericNightly }
             .sortedByDescending { SemanticVersion.parse(it.version) ?: SemanticVersion(0, 0, 0, emptyList()) }
-        mutableReleases.value = releases.filter { it.prerelease == channel.isPrerelease }
+        mutableReleases.value = when (channel) {
+            UpdateChannel.STABLE -> releases.filterNot { it.prerelease || it.isRollingNightly }
+            UpdateChannel.NIGHTLY -> releases.filter { it.prerelease || it.isRollingNightly }
+        }
         val release = when (channel) {
             UpdateChannel.STABLE ->
-                releases.firstOrNull { !it.prerelease && SemanticVersion.parse(it.version) != null }
-                    ?: runCatching { fetchLatestStable() }.getOrNull()
+                releases.firstOrNull { !it.prerelease && !it.isRollingNightly && SemanticVersion.parse(it.version) != null }
+                    ?: runCatching { fetchLatestStable() }.getOrNull()?.takeIf { !it.isNumericNightly }
 
             UpdateChannel.NIGHTLY ->
                 runCatching { fetchReleaseByTag("nightly") }.getOrNull()?.takeIf { !it.draft }
-                    ?: releases.latestNightlyFor(target)
+                    ?: releases.firstOrNull { it.isRollingNightly }
         }
         if (release == null) {
             return@withLock fail("Could not reach the release feed", null)
@@ -112,13 +117,18 @@ class UpdateManager(
 
         val offered = release.offeredVersion(asset, target)
         val current = currentVersion()
-        val isNewer = if (release.isRollingNightly && SemanticVersion.parse(offered) == null) {
-            // Rolling nightly tag: compare by commit in release body/target, fall back to always offering.
-            val currentCommit = current.substringAfter('+', "").takeIf { it.length >= 7 }
-            val targetCommit = release.targetCommitish?.takeIf { it.length >= 7 }
+        val isNewer = if (release.isRollingNightly) {
+            // The nightly tag is reused, so its asset digest identifies each build.
+            val targetCommit = release.targetCommitish
                 ?: Regex("""built from \[([0-9a-f]{40})\]""").find(release.body.orEmpty())?.groupValues?.get(1)
-            if (currentCommit != null && targetCommit != null) !targetCommit.startsWith(currentCommit)
-            else true
+            val result = checkNightly(
+                currentVersion = current,
+                targetCommit = targetCommit,
+                assetDigest = asset.digest,
+                installedDigest = Settings.shared.installedNightlyDigest,
+            )
+            Settings.shared.installedNightlyDigest = result.installedDigest
+            result.available
         } else {
             SemanticVersion.isNewer(offered, current)
         }
@@ -148,7 +158,7 @@ class UpdateManager(
         return@withLock try {
             cancelRequested.value = false
             mutableDownloadProgress.value = 0f
-            mutableState.value = UpdateState.Downloading(release.version, release)
+            mutableState.value = UpdateState.Downloading(release.version, release, 0f)
             val channel = downloadClient.get(asset.downloadUrl) {
                 header("User-Agent", "Lampcord/${currentVersion()}")
             }.bodyAsChannel()
@@ -166,7 +176,9 @@ class UpdateManager(
                             val percent = ((written * 100) / asset.size).toInt().coerceIn(0, 100)
                             if (percent != lastPercent) {
                                 lastPercent = percent
-                                mutableDownloadProgress.value = percent / 100f
+                                val progress = percent / 100f
+                                mutableDownloadProgress.value = progress
+                                mutableState.value = UpdateState.Downloading(release.version, release, progress)
                             }
                         }
                     },

@@ -250,10 +250,13 @@ fun ProfileSections(
                                     Material3SettingsItem(
                                         icon = { Icons.Rounded.Person() },
                                         iconTint = profileTextColor,
-                                        containerColor = theme.cardColor.copy(alpha = 0.3f),
+                                        containerColor = theme.primaryAccent.copy(alpha = 0.14f),
                                         title = { Text(stringResource(Res.string.mutual_friends), color = profileTextColor) },
                                         description = { Text("$mutualFriendsCount Mutual Friends", color = profileSecondaryTextColor) },
-                                        onClick = { showMutualFriends = true }
+                                        onClick = { showMutualFriends = true },
+                                        trailingContent = {
+                                            Icon(Icons.Rounded.KeyboardArrowRight(), contentDescription = null, tint = profileSecondaryTextColor)
+                                        }
                                     )
                                 )
                             }
@@ -263,10 +266,13 @@ fun ProfileSections(
                                     Material3SettingsItem(
                                         icon = { Icons.Rounded.Group() },
                                         iconTint = profileTextColor,
-                                        containerColor = theme.cardColor.copy(alpha = 0.3f),
+                                        containerColor = theme.primaryAccent.copy(alpha = 0.14f),
                                         title = { Text(stringResource(Res.string.mutual_guilds), color = profileTextColor) },
                                         description = { Text("${guilds.size} Mutual Servers", color = profileSecondaryTextColor) },
-                                        onClick = { showMutualServers = true }
+                                        onClick = { showMutualServers = true },
+                                        trailingContent = {
+                                            Icon(Icons.Rounded.KeyboardArrowRight(), contentDescription = null, tint = profileSecondaryTextColor)
+                                        }
                                     )
                                 )
                             }
@@ -276,7 +282,7 @@ fun ProfileSections(
                                     Material3SettingsItem(
                                         icon = { getConnectionIcon(account.type, account.name) },
                                         iconTint = profileTextColor,
-                                        containerColor = theme.cardColor.copy(alpha = 0.3f),
+                                        containerColor = theme.primaryAccent.copy(alpha = 0.14f),
                                         title = { Text(account.name, color = profileTextColor) },
                                         description = if (account.type == "facebook" || account.type == "contacts") {
                                             { Text("Mutual Friend", color = profileSecondaryTextColor) }
@@ -317,7 +323,7 @@ fun ProfileSections(
                             Material3SettingsItem(
                                 icon = { Icons.Rounded.Person() },
                                 iconTint = profileTextColor,
-                                containerColor = theme.cardColor.copy(alpha = 0.3f),
+                                containerColor = theme.primaryAccent.copy(alpha = 0.14f),
                                 title = { Text(stringResource(Res.string.friends), color = profileTextColor) },
                                 onClick = openFriends,
                                 trailingContent = {
@@ -368,37 +374,34 @@ private fun RoleBadge(role: me.lampu.lampcord.shared.model.Role) {
         0f
     }
 
+    val pInt = role.colors?.primary_color ?: role.color
+    val baseColor = if (pInt != 0) Color(pInt or -0x1000000) else MaterialTheme.colorScheme.primary
+    val brush = remember(roleColors, animValue) {
+        val rc = roleColors
+        if (rc != null && rc.size > 1) {
+            val animatedColors = when {
+                rc.size >= 3 -> listOf(rc[0], rc[1], rc[2], rc[0])
+                rc.size == 2 -> listOf(rc[0], rc[1], rc[0])
+                else -> rc
+            }
+            val offset = animValue * 100f
+            Brush.linearGradient(
+                colors = animatedColors,
+                start = Offset(offset - 100f, 0f),
+                end = Offset(offset, 0f),
+                tileMode = TileMode.Repeated
+            )
+        } else null
+    }
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = baseColor.copy(alpha = 0.16f),
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+        border = BorderStroke(1.dp, baseColor.copy(alpha = 0.28f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val pInt = role.colors?.primary_color ?: role.color
-            val baseColor = if (pInt != 0) Color(pInt or -0x1000000) else MaterialTheme.colorScheme.primary
-
-            val brush = remember(roleColors, animValue) {
-                val rc = roleColors
-                if (rc != null && rc.size > 1) {
-                    val animatedColors = when {
-                        rc.size >= 3 -> listOf(rc[0], rc[1], rc[2], rc[0])
-                        rc.size == 2 -> listOf(rc[0], rc[1], rc[0])
-                        else -> rc
-                    }
-
-                    val offset = animValue * 100f
-                    Brush.linearGradient(
-                        colors = animatedColors,
-                        start = Offset(offset - 100f, 0f),
-                        end = Offset(offset, 0f),
-                        tileMode = TileMode.Repeated
-                    )
-                } else null
-            }
-
             Box(
                 modifier = Modifier
                     .size(12.dp)

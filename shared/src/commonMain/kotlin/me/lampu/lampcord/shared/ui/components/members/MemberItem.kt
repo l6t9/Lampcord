@@ -274,18 +274,48 @@ fun MemberItem(
                         val otherActivity = activities.find { it.type != 4 }
 
                         if (customStatus != null) {
-                            val statusText = listOfNotNull(
-                                customStatus.emoji?.name,
-                                customStatus.state
-                            ).joinToString(" ").ifBlank { customStatus.name ?: "" }
-                            androidx.compose.material3.Text(
-                                text = statusText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.alpha(0.75f)
-                            )
+                            val emoji = customStatus.emoji
+                            val emojiName = emoji?.name
+                            val emojiId = emoji?.id
+                            val stateText = customStatus.state
+                            Row(
+                                modifier = Modifier.alpha(0.75f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (emojiId != null) {
+                                    AsyncImage(
+                                        model = me.lampu.lampcord.shared.model.customEmojiCdnUrl(emojiId, emoji?.animated == true, 32),
+                                        contentDescription = emojiName,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                } else if (!emojiName.isNullOrBlank()) {
+                                    androidx.compose.material3.Text(
+                                        text = emojiName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                                if (!stateText.isNullOrBlank()) {
+                                    androidx.compose.material3.Text(
+                                        text = stateText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                } else if (emojiId == null && emojiName.isNullOrBlank()) {
+                                    androidx.compose.material3.Text(
+                                        text = customStatus.name ?: "",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         } else if (otherActivity != null) {
                             UserActivity(otherActivity, compact = true, modifier = Modifier.alpha(0.75f))
                         }

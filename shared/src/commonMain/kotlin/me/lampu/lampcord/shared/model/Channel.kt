@@ -14,6 +14,7 @@ data class Channel(
     val topic: String? = null,
     val nsfw: Boolean? = null,
     var last_message_id: JsonElement? = null,
+    val last_pin_timestamp: String? = null,
     val parent_id: String? = null,
     val recipients: List<User>? = null,
     val recipient_ids: List<String>? = null,
@@ -33,6 +34,8 @@ data class Channel(
     val is_spam: Boolean? = null
 ) {
     fun lastMessageId(): String? = last_message_id?.jsonPrimitive?.contentOrNull
+
+    fun isPinned(): Boolean = ((flags ?: 0) and (1 shl 1)) != 0
 }
 
 @Serializable

@@ -58,7 +58,13 @@ private fun badgeLabel(badge: ProfileBadge): String =
         ?: badge.id.replace('_', ' ').replaceFirstChar { it.uppercaseChar() }
 
 @Composable
-fun UserBadges(userId: String, badges: List<ProfileBadge>, roleIds: Collection<String> = emptyList()) {
+fun UserBadges(
+    userId: String,
+    badges: List<ProfileBadge>,
+    roleIds: Collection<String> = emptyList(),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+) {
     val badgeStore: me.lampu.lampcord.shared.state.BadgeStore = org.koin.compose.koinInject()
     val lampcordBadges by badgeStore.lampcordBadges.collectAsState()
     val customBadges = remember(userId, roleIds, lampcordBadges) {
@@ -78,7 +84,11 @@ fun UserBadges(userId: String, badges: List<ProfileBadge>, roleIds: Collection<S
         }
     }
     if (entries.isEmpty()) return
-    me.lampu.lampcord.shared.ui.components.ConnectedBadgeStrip(badges = entries)
+    me.lampu.lampcord.shared.ui.components.ConnectedBadgeStrip(
+        badges = entries,
+        containerColor = containerColor,
+        contentColor = contentColor
+    )
 }
 
 @Composable

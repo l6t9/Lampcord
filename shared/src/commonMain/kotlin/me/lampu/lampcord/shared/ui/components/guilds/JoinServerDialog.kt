@@ -29,6 +29,7 @@ import me.lampu.lampcord.shared.ui.baseplates.RegularGuildItem
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.DiscordUrl
 import org.koin.compose.koinInject
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,7 +100,7 @@ fun JoinServerDialog(
                 onClick = { scope.launch { join() } }
             ) {
                 if (busy) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    ContainedLoadingIndicator(Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(stringResource(Res.string.join_guild))

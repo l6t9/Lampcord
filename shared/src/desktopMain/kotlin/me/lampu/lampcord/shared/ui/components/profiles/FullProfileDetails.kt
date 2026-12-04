@@ -23,7 +23,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -293,7 +293,7 @@ private fun MutualFriendsTab(
 
     when {
         isLoading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+            ContainedLoadingIndicator()
         }
         friends.isNullOrEmpty() -> EmptyTabState("No mutual friends", modifier)
         else -> LazyColumn(state = listState, modifier = modifier.fillMaxWidth()) {

@@ -160,20 +160,21 @@ internal fun rememberProfileTheme(
                 val cardS = (s1 * 0.85).coerceIn(0.0, 1.0)
                 val cardColor = Color(ModernProfileColors.hslToRgb(h1, cardS, cardL))
 
+                val resolvedTextColor = if (isLightMode) Color.Black else Color.White
                 ProfileTheme(
                     backgroundBrush = Brush.verticalGradient(0.0f to bg1, 0.35f to bg1, 1.0f to bg2),
                     outerBorderBrush = Brush.verticalGradient(listOf(b1, b2)),
                     bodyOverlayColor = bodyOverlayColor,
                     cardColor = cardColor,
                     tagColor = profileSeed.copy(alpha = 0.4f),
-                    contentColor = profileScheme.onSurface,
+                    contentColor = resolvedTextColor,
                     cutoutColor = bg1,
                     pfpBorderBrush = Brush.verticalGradient(listOf(Color(primary or 0xFF000000.toInt()), Color(accent or 0xFF000000.toInt()))),
                     primaryAccent = Color(primary or 0xFF000000.toInt()),
                     buttonColor = profileScheme.secondary,
                     buttonTextColor = profileScheme.onSecondary,
                     isCustom = true,
-                    customTextColor = if (isLightMode) Color.Black else Color.White,
+                    customTextColor = resolvedTextColor,
                     themeColors = listOf(Color(primary or 0xFF000000.toInt()), Color(accent or 0xFF000000.toInt()))
                 )
             } else {

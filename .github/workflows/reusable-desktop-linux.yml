@@ -44,6 +44,11 @@ on:
         required: false
         default: ''
         type: string
+      nightly-commit:
+        description: Short commit hash embedded in APP_VERSION for nightly builds
+        required: false
+        default: ''
+        type: string
     secrets:
       GRADLE_ENCRYPTION_KEY:
         required: false
@@ -83,7 +88,15 @@ jobs:
 
       - name: Build Linux AppImage
         shell: bash
-        run: ./gradlew :desktopApp:createAppImageLocal --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand
+        env:
+          NIGHTLY_COMMIT: ${{ inputs.nightly-commit }}
+        run: |
+          set -euo pipefail
+          extra_args=()
+          if [[ "$NIGHTLY_COMMIT" =~ ^[0-9A-Fa-f]+$ ]]; then
+            extra_args+=(-PnightlyCommit="$NIGHTLY_COMMIT")
+          fi
+          ./gradlew :desktopApp:createAppImageLocal --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand "${extra_args[@]}"
 
       - name: Collect Linux AppImage
         id: package
@@ -108,6 +121,7 @@ jobs:
         shell: bash
         env:
           VERSION_OVERRIDE: ${{ inputs.version }}
+          NIGHTLY_COMMIT: ${{ inputs.nightly-commit }}
         run: |
           set -euo pipefail
           version=""
@@ -115,9 +129,13 @@ jobs:
             if [[ "$key" == "appVersion" ]]; then version="$value"; break; fi
           done < gradle.properties
           [[ -n "$VERSION_OVERRIDE" ]] && version="$VERSION_OVERRIDE"
+          extra_args=()
+          if [[ "$NIGHTLY_COMMIT" =~ ^[0-9A-Fa-f]+$ ]]; then
+            extra_args+=(-PnightlyCommit="$NIGHTLY_COMMIT")
+          fi
 
           ./gradlew :desktopApp:packageUberJarForCurrentOS :desktopApp:createLinuxRuntimeImage \
-            --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand
+            --no-daemon --no-build-cache --no-configuration-cache --configure-on-demand "${extra_args[@]}"
 
           jar=$(find desktopApp/build/compose/jars -maxdepth 1 -name '*.jar' -type f | head -n 1)
           [[ -n "$jar" ]] || { echo "No uber jar was produced" >&2; exit 1; }

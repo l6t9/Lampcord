@@ -294,6 +294,7 @@ private val discordAssetOverrides: Map<String, String> = mapOf(
     "Keyboard" to "KeyboardIcon",
     "Backspace" to "BackspaceIcon",
     "Gif" to "GifIcon",
+    "GifBox" to "GifIcon",
     "Sticker" to "StickerIcon",
     "StickyNote2" to "StickerIcon",
     "Camera" to "CameraIcon",

@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       value: ${{ steps.version.outputs.value }}
+      commit: ${{ steps.version.outputs.commit }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -37,8 +38,10 @@ jobs:
         run: |
           set -euo pipefail
           version="$(sed -n 's/^appVersion=//p' gradle.properties)"
+          commit="${GITHUB_SHA:0:7}"
           # Build metadata keeps nightlies equal to their base release in update checks, unlike a prerelease suffix.
-          echo "value=${version%%+*}+${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+          echo "value=${version%%+*}+${commit}" >> "$GITHUB_OUTPUT"
+          echo "commit=${commit}" >> "$GITHUB_OUTPUT"
 
   android:
     needs: version
@@ -50,6 +53,7 @@ jobs:
       upload-artifact: true
       artifact-name: nightly-android
       version: ${{ needs.version.outputs.value }}
+      nightly-commit: ${{ needs.version.outputs.commit }}
       require-signing: false
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
@@ -68,6 +72,8 @@ jobs:
       artifact-prefix: nightly-
       package-native: true
       package-aur: false
+      version: ${{ needs.version.outputs.value }}
+      nightly-commit: ${{ needs.version.outputs.commit }}
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
@@ -79,6 +85,8 @@ jobs:
     with:
       upload-artifact: true
       artifact-prefix: nightly-
+      version: ${{ needs.version.outputs.value }}
+      nightly-commit: ${{ needs.version.outputs.commit }}
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
@@ -90,6 +98,8 @@ jobs:
     with:
       upload-artifact: true
       artifact-prefix: nightly-
+      version: ${{ needs.version.outputs.value }}
+      nightly-commit: ${{ needs.version.outputs.commit }}
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
@@ -102,6 +112,7 @@ jobs:
       upload-artifact: true
       artifact-prefix: nightly-
       build-ipa: true
+      nightly-commit: ${{ needs.version.outputs.commit }}
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
@@ -150,7 +161,7 @@ jobs:
 
   publish:
     name: Publish nightly prerelease
-    needs: [version, notes, android, linux, windows, macos, ios]
+    needs: [version, notes, android, linux, windows, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -186,19 +197,13 @@ jobs:
           name: nightly-desktop-macos
           path: artifacts/macos
 
-      - name: Download iOS IPA
-        uses: actions/download-artifact@v4
-        with:
-          name: nightly-ios-ipa
-          path: artifacts/ios
-
       - name: Prepare nightly assets
         shell: bash
         run: |
           set -euo pipefail
           shopt -s nullglob
           mkdir -p nightly-assets
-          cp artifacts/android/*.apk artifacts/linux/* artifacts/windows/* artifacts/macos/* artifacts/ios/*.ipa nightly-assets/ 2>/dev/null || true
+          cp artifacts/android/*.apk artifacts/linux/* artifacts/windows/* artifacts/macos/* nightly-assets/ 2>/dev/null || true
           files=(nightly-assets/*)
           [[ ${#files[@]} -gt 0 ]] || { echo "No nightly assets found" >&2; exit 1; }
           for f in "${files[@]}"; do
@@ -227,3 +232,30 @@ jobs:
           gh release edit nightly --target "$GITHUB_SHA" \
             --title "Lampcord Nightly" --notes-file artifacts/notes/nightly-notes.md \
             --draft=false --prerelease --latest=false
+
+  attach-ios:
+    name: Attach iOS nightly asset
+    needs: [publish, ios]
+    if: always() && needs.publish.result == 'success' && needs.ios.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download iOS IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: nightly-ios-ipa
+          path: artifacts/ios
+
+      - name: Attach iOS IPA to nightly prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(artifacts/ios/*.ipa)
+          [[ ${#files[@]} -gt 0 ]] || { echo "No iOS IPA found" >&2; exit 1; }
+          gh release upload nightly "${files[@]}" --clobber

@@ -80,7 +80,10 @@ import me.lampu.lampcord.shared.ui.components.ChatInputBar
 import me.lampu.lampcord.shared.ui.components.ChatSkeleton
 import me.lampu.lampcord.shared.ui.components.DmCallStage
 import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
+import me.lampu.lampcord.shared.ui.components.DesktopWindowTitleBarControls
+import me.lampu.lampcord.shared.ui.components.LocalDesktopWindowDragModifier
 import me.lampu.lampcord.shared.ui.components.DiscordBottomSheet
+import me.lampu.lampcord.shared.ui.components.FloatingGlobalSearchOverlay
 import me.lampu.lampcord.shared.ui.components.DiscordSheetCornerRadius
 import me.lampu.lampcord.shared.ui.components.rememberDiscordSheetState
 import me.lampu.lampcord.shared.ui.components.AsyncImage
@@ -155,15 +158,11 @@ fun DesktopBaseplate(
             if (isDesktopSystem) {
                 val guild = navigationStore.selectedGuild
                 val title = when {
-                    navigationStore.isChannelsAndRolesVisible -> "Channels & Roles"
-                    navigationStore.isFriendsSelected -> "Friends"
                     guild != null -> guild.name ?: "Server"
+                    navigationStore.isFriendsSelected -> "Friends"
                     else -> "Direct Messages"
                 }
-                val guildIconUrl = if (!navigationStore.isChannelsAndRolesVisible &&
-                    !navigationStore.isFriendsSelected &&
-                    guild != null
-                ) {
+                val guildIconUrl = if (!navigationStore.isFriendsSelected && guild != null) {
                     CdnUrls.getGuildIconUrl(guild.id, guild.icon, 64)
                 } else null
                 DesktopTopBar(
@@ -190,6 +189,7 @@ fun DesktopBaseplate(
                 modifier = Modifier
                     .fillMaxSize()
                     .weight(1f)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
                     .padding(end = 8.dp)
                     .systemBarsPadding(),
                 horizontalArrangement = Arrangement.spacedBy(0.dp)
@@ -206,6 +206,7 @@ fun DesktopBaseplate(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(12.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
                         .resizeCursor()
                     .pointerInput(Unit) {
                         awaitPointerEventScope {
@@ -246,8 +247,8 @@ fun DesktopBaseplate(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.background),
+                        .clip(RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
                     verticalArrangement = Arrangement.Top
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
@@ -267,7 +268,7 @@ fun DesktopBaseplate(
                                     )
                                 }
                             },
-                            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer),
                             label = "MainContentTransition"
                         ) { target ->
                             if (activeChannel != null && target == activeChannel.id) {
@@ -282,25 +283,31 @@ fun DesktopBaseplate(
                                     )
                                     DmCallStage(activeChannel)
 
-                                    Box(modifier = Modifier.weight(1f)) {
-                                        if (isVoice) {
-                                            if (voiceStore.isVoiceChatTextVisible && widthBreakpoint >= WindowWidthBreakpoint.LARGE) {
-                                                Row(Modifier.fillMaxSize()) {
-                                                    VoiceArea(activeChannel, modifier = Modifier.weight(1f))
-                                                    Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                                                    Box(modifier = Modifier.width(400.dp).fillMaxHeight()) {
-                                                        DesktopFloatingChat(activeChannel)
+                                    Surface(
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = MaterialTheme.colorScheme.background
+                                    ) {
+                                        Box(modifier = Modifier.fillMaxSize()) {
+                                            if (isVoice) {
+                                                if (voiceStore.isVoiceChatTextVisible && widthBreakpoint >= WindowWidthBreakpoint.LARGE) {
+                                                    Row(Modifier.fillMaxSize()) {
+                                                        VoiceArea(activeChannel, modifier = Modifier.weight(1f))
+                                                        Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                                                        Box(modifier = Modifier.width(400.dp).fillMaxHeight()) {
+                                                            DesktopFloatingChat(activeChannel)
+                                                        }
                                                     }
+                                                } else if (voiceStore.isVoiceChatTextVisible) {
+                                                    DesktopFloatingChat(activeChannel)
+                                                } else {
+                                                    VoiceArea(activeChannel)
                                                 }
-                                            } else if (voiceStore.isVoiceChatTextVisible) {
-                                                DesktopFloatingChat(activeChannel)
+                                            } else if (activeChannel.type == 15 && selectedThread == null) {
+                                                ForumPostList()
                                             } else {
-                                                VoiceArea(activeChannel)
+                                                DesktopFloatingChat(activeChannel)
                                             }
-                                        } else if (activeChannel.type == 15 && selectedThread == null) {
-                                            ForumPostList()
-                                        } else {
-                                            DesktopFloatingChat(activeChannel)
                                         }
                                     }
                                 }
@@ -343,22 +350,67 @@ fun DesktopBaseplate(
                     }
                 }
 
+                var searchWidth by remember { mutableStateOf(400.dp) }
+                var searchHandleHovered by remember { mutableStateOf(false) }
+                val defaultSearchWidth = 400.dp
                 AnimatedVisibility(
                     visible = navigationStore.isSearchVisible,
                     enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
                     exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut()
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .width(400.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                    ) {
-                        SearchScreen(
-                            onDismiss = { navigationStore.isSearchVisible = false },
-                            embedded = true
-                        )
+                    Row(modifier = Modifier.fillMaxHeight()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(12.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .resizeCursor()
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            when (awaitPointerEvent().type) {
+                                                PointerEventType.Enter -> searchHandleHovered = true
+                                                PointerEventType.Exit -> searchHandleHovered = false
+                                            }
+                                        }
+                                    }
+                                }
+                                .pointerInput(Unit) {
+                                    detectTapGestures(onDoubleTap = { searchWidth = defaultSearchWidth })
+                                }
+                                .draggable(
+                                    orientation = Orientation.Horizontal,
+                                    state = rememberDraggableState { deltaPx ->
+                                        val deltaDp = with(density) { deltaPx.toDp() }
+                                        searchWidth = (searchWidth - deltaDp).coerceIn(320.dp, 720.dp)
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!isDesktopSystem) {
+                                VerticalDragHandle()
+                            } else {
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = searchHandleHovered,
+                                    enter = fadeIn(),
+                                    exit = fadeOut()
+                                ) {
+                                    VerticalDragHandle()
+                                }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(searchWidth)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                        ) {
+                            SearchScreen(
+                                onDismiss = { navigationStore.isSearchVisible = false },
+                                embedded = true
+                            )
+                        }
                     }
                 }
 
@@ -372,6 +424,7 @@ fun DesktopBaseplate(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .width(12.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .resizeCursor()
                             .pointerInput(Unit) {
                                 awaitPointerEventScope {
@@ -461,7 +514,9 @@ fun DesktopBaseplate(
     }
 
     if (navigationStore.isSettingsVisible) {
-        SettingsScreen(onDismiss = { navigationStore.isSettingsVisible = false })
+        Box(modifier = Modifier.fillMaxSize().padding(top = 48.dp)) {
+            SettingsScreen(onDismiss = { navigationStore.isSettingsVisible = false })
+        }
     }
 
     if (navigationStore.isServerSettingsVisible) {
@@ -515,6 +570,12 @@ fun DesktopBaseplate(
         if (profileStore.isProfileLoading || profileStore.selectedProfile != null) {
             TabletProfileSheet(profileStore)
         }
+    }
+
+    if (navigationStore.isFloatingSearchVisible) {
+        FloatingGlobalSearchOverlay(
+            onDismiss = { navigationStore.isFloatingSearchVisible = false }
+        )
     }
 
     // Search is rendered as a right-side drawer in the main desktop row.
@@ -637,13 +698,13 @@ private fun DesktopTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            modifier = Modifier.width(80.dp),
+            modifier = Modifier.width(120.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -677,7 +738,7 @@ private fun DesktopTopBar(
             }
         }
         Row(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(LocalDesktopWindowDragModifier.current),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -722,7 +783,7 @@ private fun DesktopTopBar(
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
         }
-        Spacer(Modifier.width(80.dp))
+        DesktopWindowTitleBarControls()
     }
 }
 

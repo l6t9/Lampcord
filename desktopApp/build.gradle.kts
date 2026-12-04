@@ -15,7 +15,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
-    id("dev.nucleusframework") version "3.0.0-dev-202610272317"
+    id("dev.nucleusframework") version "3.0.0-dev-202611222143"
 }
 
 val appVersion = providers.gradleProperty("appVersion").get()
@@ -58,7 +58,7 @@ kotlin {
                 implementation("dev.nucleusframework:nucleus.notification-linux:${libs.versions.nucleus.get()}")
                 implementation("dev.nucleusframework:nucleus.notification-macos:${libs.versions.nucleus.get()}")
                 implementation("dev.nucleusframework:nucleus.notification-windows:${libs.versions.nucleus.get()}")
-                implementation("dev.nucleusframework:composenativetray:2.1.6")
+                implementation("dev.nucleusframework:composenativetray:2.1.7")
                 implementation("dev.nucleusframework:nucleus.system-color:${libs.versions.nucleus.get()}")
                 implementation("dev.nucleusframework:nucleus.native-http-ktor:${libs.versions.nucleus.get()}")
                 implementation("dev.nucleusframework:nucleus.energy-manager:${libs.versions.nucleus.get()}")

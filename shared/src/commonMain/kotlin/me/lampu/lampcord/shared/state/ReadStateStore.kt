@@ -20,6 +20,9 @@ class ReadStateStore(
     private val _recentIds = MutableStateFlow<Map<String, String>>(emptyMap())
     val recentIds: StateFlow<Map<String, String>> = _recentIds.asStateFlow()
 
+    private val _ackTokens = MutableStateFlow<Map<String, String>>(emptyMap())
+    val ackTokens: StateFlow<Map<String, String>> = _ackTokens.asStateFlow()
+
     private val settings get() = me.lampu.lampcord.shared.settings.Settings.shared
     private val json = kotlinx.serialization.json.Json
 
@@ -69,6 +72,7 @@ class ReadStateStore(
         _readStates.value = emptyMap()
         mentionedMessageIds.clear()
         _recentIds.value = emptyMap()
+        _ackTokens.value = emptyMap()
     }
 
     private fun updateMostRecentId(channelId: String, messageId: String) {
@@ -218,8 +222,13 @@ class ReadStateStore(
                 current + (channelId to ReadState(id = channelId, last_message_id = JsonPrimitive(messageId), mention_count = 0))
             }
         }
-        channelApi.ackMessage(channelId, messageId)
+        val token = channelApi.ackMessage(channelId, messageId)
+        if (token != null) {
+            _ackTokens.update { it + (channelId to token) }
+        }
     }
+
+    fun ackToken(channelId: String): String? = _ackTokens.value[channelId]
 
     suspend fun ackBulk(readStates: Map<String, String>): Boolean {
         val validStates = readStates.filterValues { it.toLongOrNull()?.let { id -> id > 0L } == true }

@@ -17,7 +17,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import me.lampu.lampcord.shared.model.AllowedMentions
 import me.lampu.lampcord.shared.api.ChannelApi
 import me.lampu.lampcord.shared.api.MessageApi
@@ -70,6 +76,9 @@ class MessageStore(
 
     val messages: StateFlow<List<Message>> = _activeMessages.asStateFlow()
 
+    private val _uploadProgress = MutableStateFlow<Float?>(null)
+    val uploadProgress: StateFlow<Float?> = _uploadProgress.asStateFlow()
+
     private val _loadingHistoryChannels = MutableStateFlow<Set<String>>(emptySet())
     val isLoadingHistory: StateFlow<Boolean> = combine(_loadingHistoryChannels, selectionStore.activeChannelIdFlow) { loading, activeId ->
         activeId != null && activeId in loading
@@ -86,6 +95,13 @@ class MessageStore(
     val pendingFiles = mutableStateListOf<PendingFile>()
     val loadingMessages = mutableStateListOf<String>()
     val pinnedMessages = mutableStateListOf<Message>()
+    var pinnedHasMore by mutableStateOf(false)
+        private set
+    var pinnedLoading by mutableStateOf(false)
+        private set
+    private var pinnedBefore: String? = null
+    private var pinnedChannelId: String? = null
+    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
     var scrollToMessageId by mutableStateOf<String?>(null)
     var highlightedMessageId by mutableStateOf<String?>(null)
@@ -200,12 +216,66 @@ class MessageStore(
 
     fun showPinnedMessages() {
         val channel = selectionStore.selectedChannel ?: return
+        if (pinnedChannelId != channel.id) {
+            pinnedChannelId = channel.id
+            pinnedMessages.clear()
+            pinnedBefore = null
+            pinnedHasMore = false
+        }
+        loadPinnedPage(reset = true)
+    }
+
+    fun loadMorePinned() {
+        if (!pinnedHasMore || pinnedLoading) return
+        loadPinnedPage(reset = false)
+    }
+
+    private fun loadPinnedPage(reset: Boolean) {
+        val channel = selectionStore.selectedChannel ?: return
+        if (pinnedLoading) return
+        pinnedLoading = true
         scope.launch {
             try {
-                val msgs = channelApi.getPinnedMessages(channel.id)
-                pinnedMessages.clear()
-                pinnedMessages.addAll(msgs)
-            } catch (e: Exception) { }
+                if (reset) {
+                    pinnedMessages.clear()
+                    pinnedBefore = null
+                    pinnedHasMore = false
+                }
+                val page = channelApi.getPinnedMessagesPage(
+                    channelId = channel.id,
+                    limit = 50,
+                    before = if (reset) null else pinnedBefore
+                )
+                if (page == null) {
+                    if (reset) {
+                        val messages = channelApi.getPinnedMessages(channel.id)
+                        pinnedMessages.clear()
+                        pinnedMessages.addAll(messages)
+                        pinnedHasMore = false
+                    }
+                    return@launch
+                }
+                val root = page.jsonObject
+                var lastPinnedAt = pinnedBefore
+                root["items"]?.jsonArray?.forEach { item ->
+                    val itemObject = item.jsonObject
+                    itemObject["pinned_at"]?.jsonPrimitive?.contentOrNull?.let { lastPinnedAt = it }
+                    val messageElement = itemObject["message"] ?: return@forEach
+                    val message = runCatching {
+                        json.decodeFromJsonElement<Message>(messageElement)
+                    }.getOrNull() ?: return@forEach
+                    if (pinnedMessages.none { it.id == message.id }) {
+                        pinnedMessages.add(message)
+                    }
+                }
+                pinnedBefore = lastPinnedAt
+                pinnedHasMore = root["has_more"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Logging.e("Pinned", "Error loading pinned page: ${e.message}")
+            } finally {
+                pinnedLoading = false
+            }
         }
     }
 
@@ -683,7 +753,8 @@ class MessageStore(
         forwardFrom: Message? = null,
         stickerIds: List<String>? = null,
         allowedMentions: AllowedMentions? = null,
-        poll: Poll? = null
+        poll: Poll? = null,
+        tts: Boolean = false
     ) {
         val nonce = Snowflake.nextId()
         val tempMessage = Message(
@@ -701,7 +772,7 @@ class MessageStore(
 
         handleMessageCreate(tempMessage)
 
-        val task = MessageTask(nonce, channelId, content, replyTo, files, forwardFrom, stickerIds, allowedMentions, poll)
+        val task = MessageTask(nonce, channelId, content, replyTo, files, forwardFrom, stickerIds, allowedMentions, poll, tts)
         messageTasks[nonce] = task
         if (messageTasks.size > CACHE_MAX_MESSAGES_ACTIVE_CHANNEL) {
             messageTasks.keys.firstOrNull()?.let { messageTasks.remove(it) }
@@ -742,6 +813,7 @@ class MessageStore(
                             val contentToSend = transformOutgoingContent(task.content)
                             Logging.d("MessageStore", "Sending message: nonce=${task.nonce} channel=${task.channelId}")
 
+                            if (task.files.isNotEmpty()) _uploadProgress.value = 0f
                             val message = withTimeoutOrNull(60000.milliseconds) {
                                 messageApi.sendMessage(
                                     channelId = task.channelId,
@@ -752,9 +824,12 @@ class MessageStore(
                                     files = task.files.map { f -> f.name to f.data },
                                     stickerIds = task.stickerIds,
                                     allowedMentions = task.allowedMentions,
-                                    poll = task.poll
+                                    poll = task.poll,
+                                    tts = task.tts,
+                                    onUploadProgress = { p -> _uploadProgress.value = p }
                                 )
                             }
+                            _uploadProgress.value = null
 
                             if (message != null) {
                                 handleMessageCreate(message)
@@ -1093,5 +1168,6 @@ internal data class MessageTask(
     val forwardFrom: Message?,
     val stickerIds: List<String>? = null,
     val allowedMentions: AllowedMentions? = null,
-    val poll: Poll? = null
+    val poll: Poll? = null,
+    val tts: Boolean = false
 )

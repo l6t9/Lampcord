@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import me.lampu.lampcord.shared.ui.icons.Icon
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -172,23 +174,42 @@ fun AttachmentViewer(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val scope = rememberCoroutineScope()
-                        ViewerRoundButton(onClick = {
-                            scope.launch {
-                                val url = item.url ?: item.proxy_url ?: ""
-                                val filename = (item as? Attachment)?.filename ?: "image.png"
-                                val ok = downloadToDownloads(url, filename)
-                                if (ok) showToast("Saved to Downloads") else showToast("Download failed")
-                            }
-                        }) {
-                            Icon(Icons.Filled.Download(), "Download", tint = Color.White, modifier = Modifier.size(20.dp))
+                        FilledTonalIconButton(
+                            onClick = {
+                                scope.launch {
+                                    val url = item.url ?: item.proxy_url ?: ""
+                                    val filename = (item as? Attachment)?.filename ?: "image.png"
+                                    val ok = downloadToDownloads(url, filename)
+                                    if (ok) showToast("Saved to Downloads") else showToast("Download failed")
+                                }
+                            },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = Color.White.copy(alpha = 0.14f),
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(Icons.Filled.Download(), "Download", modifier = Modifier.size(20.dp))
                         }
-                        ViewerRoundButton(onClick = {
-                            setClipboardText(item.url ?: item.proxy_url ?: "")
-                        }) {
-                            Icon(Icons.Filled.ContentCopy(), "Copy URL", tint = Color.White, modifier = Modifier.size(20.dp))
+                        FilledTonalIconButton(
+                            onClick = { setClipboardText(item.url ?: item.proxy_url ?: "") },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = Color.White.copy(alpha = 0.14f),
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(Icons.Filled.ContentCopy(), "Copy URL", modifier = Modifier.size(20.dp))
                         }
-                        ViewerRoundButton(onClick = onDismiss) {
-                            Icon(Icons.Filled.Close(), "Close", tint = Color.White, modifier = Modifier.size(20.dp))
+                        FilledTonalIconButton(
+                            onClick = onDismiss,
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = Color.White.copy(alpha = 0.14f),
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(Icons.Filled.Close(), "Close", modifier = Modifier.size(20.dp))
                         }
                     }
                 }

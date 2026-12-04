@@ -541,20 +541,33 @@ fun ChatInputBar(
 
     fun onSendClick() {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        val currentText = textFieldState.text.toString()
         if (commandStore.activeCommand != null) {
             val options = commandStore.buildInteractionOptions()
             commandStore.sendInteraction(
                 command = commandStore.activeCommand!!,
                 guildId = navigationStore.selectedGuild?.id,
                 channelId = channel.id,
-                options = options
+                options = options,
+                channel = channel,
+                currentUser = currentUser
             )
             commandStore.clearActiveCommand()
         } else if (messageStore.editingMessage != null) {
-            messageStore.editMessage(messageStore.editingMessage!!, resolveContent(textFieldState.text.toString()))
+            messageStore.editMessage(messageStore.editingMessage!!, resolveContent(currentText))
             messageStore.editingMessage = null
+        } else if (currentText.trimStart().startsWith('/') &&
+            commandStore.trySendSlashCommand(
+                text = currentText,
+                channel = channel,
+                guild = navigationStore.selectedGuild,
+                member = member,
+                currentUser = currentUser
+            )
+        ) {
+            // Slash command handled, including built-in commands.
         } else {
-            messageStore.sendMessageDraft(resolveContent(textFieldState.text.toString()), allowedMentions = allowedMentions)
+            messageStore.sendMessageDraft(resolveContent(currentText), allowedMentions = allowedMentions)
         }
         lastHandledText = ""
         lastHandledSelection = TextRange.Zero
@@ -702,10 +715,10 @@ fun ChatInputBar(
                                                     .align(Alignment.TopEnd)
                                                     .padding(4.dp)
                                                     .size(28.dp)
+                                                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
                                                     .clickableCursor { messageStore.pendingFiles.removeAt(index) },
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                ContainedLoadingIndicator(modifier = Modifier.size(28.dp))
                                                 Icon(
                                                     Icons.Filled.Close(),
                                                     contentDescription = "Remove",
@@ -1331,7 +1344,9 @@ fun ChatInputBar(
                             onSwitchToKeyboard = ::switchToSystemKeyboard,
                             onSearchFocused = {
                                 expressionSheetState.expand()
-                                keyboardController?.hide()
+                                if (getPlatformName() != "ios") {
+                                    keyboardController?.hide()
+                                }
                             },
                             onEmojiSelected = { emoji ->
                                 insertEmoji(emoji)

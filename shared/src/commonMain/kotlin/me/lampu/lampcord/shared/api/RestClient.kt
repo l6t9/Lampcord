@@ -52,7 +52,9 @@ class RestClient(
             // A 401 from a login/MFA request must not log out the account already in use.
             // Emit the rejected token so a stale request cannot log out a newer session.
             val authHeader = response.call.request.headers[HttpHeaders.Authorization]
-            if (response.status == HttpStatusCode.Unauthorized && authHeader != null) {
+            val path = response.call.request.url.encodedPath
+            val isRemoteAuth = path.contains("/users/@me/remote-auth")
+            if (response.status == HttpStatusCode.Unauthorized && authHeader != null && !isRemoteAuth) {
                 unauthorizedEvents.emit(authHeader)
             }
             proceedWith(response)

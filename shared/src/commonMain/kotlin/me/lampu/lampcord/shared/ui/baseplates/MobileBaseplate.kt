@@ -440,7 +440,8 @@ private fun MobileBaseplateContentRoot(
         currentRoute == Screen.AdvancedSettings ||
         currentRoute == Screen.AdditionalSettings ||
         currentRoute == Screen.AboutSettings ||
-        currentRoute == Screen.UpdatesSettings
+        currentRoute == Screen.UpdatesSettings ||
+        currentRoute == Screen.UpdateDetails
     val isTabRoute = currentRoute in setOf(
         Screen.Chat, Screen.Mentions, Screen.GlobalSearch
     )
@@ -637,6 +638,7 @@ private fun MobileBaseplateContentRoot(
                         onNavigateToAdvanced = { navigator.navigate(Screen.AdvancedSettings) },
                         onNavigateToAdditional = { navigator.navigate(Screen.AdditionalSettings) },
                         onNavigateToAbout = { navigator.navigate(Screen.AboutSettings) },
+                        onNavigateToDevTools = { navigator.navigate(Screen.DevToolsSettings) },
                         onNavigateToUpdates = { navigator.navigate(Screen.UpdatesSettings) },
                         onNavigateToTheming = { navigator.navigate(Screen.Theming) },
                         onNavigateToNavigation = { navigator.navigate(Screen.NavigationSettings) },
@@ -704,15 +706,24 @@ private fun MobileBaseplateContentRoot(
                 AdditionalSettings(onBack = { navigator.goBack() })
             }
             entry<Screen.UpdatesSettings> {
-                SettingsSubScreen(title = "Updates", onNavigateBack = { navigator.goBack() }) {
-                    me.lampu.lampcord.shared.ui.settings.UpdatesContent()
-                }
+                me.lampu.lampcord.shared.ui.settings.UpdatesSettingsScreen(
+                    onBack = { navigator.goBack() },
+                    onOpenDetails = { navigator.navigate(Screen.UpdateDetails) },
+                )
+            }
+            entry<Screen.UpdateDetails> {
+                me.lampu.lampcord.shared.ui.settings.UpdateDetailsScreen(
+                    onBack = { navigator.goBack() },
+                )
             }
             entry<Screen.AboutSettings> {
                 val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                 SettingsSubScreen(title = "About", onNavigateBack = { navigator.goBack() }) {
                     AboutContent(version = me.lampu.lampcord.shared.update.APP_VERSION, onOpenUrl = { uriHandler.openUri(it) })
                 }
+            }
+            entry<Screen.DevToolsSettings> {
+                me.lampu.lampcord.shared.ui.settings.DevToolsSettingsScreen(onBack = { navigator.goBack() })
             }
             entry<Screen.EasterEgg> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

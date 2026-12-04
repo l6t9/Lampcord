@@ -22,8 +22,13 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import io.ktor.http.encodeURLQueryComponent
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -341,6 +346,21 @@ class GuildApi(
         }
     }
 
+    suspend fun getInvitePreview(code: String): kotlinx.serialization.json.JsonObject? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/invites/$code") {
+                standardHeaders(rest)
+                parameter("with_counts", true)
+                parameter("with_expiration", true)
+            }
+            if (response.status.isSuccess()) response.body() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Invite", "Error fetching invite preview $code: ${e.message}")
+            null
+        }
+    }
+
     private val inviteCache = LinkedHashMap<String, Invite>()
     private val inviteCacheLock = Mutex()
 
@@ -522,10 +542,50 @@ class GuildApi(
 
     suspend fun updateUserGuildSettings(guildId: String, settings: UserGuildSettings.Partial): Boolean {
         return try {
+            val body = buildJsonObject {
+                settings.muted?.let { put("muted", it) }
+                settings.hide_muted_channels?.let { put("hide_muted_channels", it) }
+                settings.suppress_everyone?.let { put("suppress_everyone", it) }
+                settings.suppress_roles?.let { put("suppress_roles", it) }
+                settings.message_notifications?.let { put("message_notifications", it) }
+                settings.mobile_push?.let { put("mobile_push", it) }
+                settings.notify_highlights?.let { put("notify_highlights", it) }
+                settings.flags?.let { put("flags", it) }
+                settings.mute_config?.let { mute ->
+                    putJsonObject("mute_config") {
+                        mute.end_time?.let { put("end_time", it) } ?: put("end_time", JsonNull)
+                        mute.selected_time_window?.let { put("selected_time_window", it) }
+                    }
+                }
+                settings.channel_overrides?.let { overrides ->
+                    putJsonObject("channel_overrides") {
+                        overrides.forEach { override ->
+                            putJsonObject(override.channel_id) {
+                                put("muted", override.muted)
+                                put("message_notifications", override.message_notifications)
+                                put("collapsed", override.collapsed)
+                                put("flags", override.flags)
+                                override.mute_config?.let { mute ->
+                                    putJsonObject("mute_config") {
+                                        mute.end_time?.let { put("end_time", it) } ?: put("end_time", JsonNull)
+                                        mute.selected_time_window?.let { put("selected_time_window", it) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             val response = rest.httpClient.patch("${rest.apiBase}/users/@me/guilds/$guildId/settings") {
                 standardHeaders(rest)
                 contentType(ContentType.Application.Json)
-                setBody(settings)
+                setBody(body)
+            }
+            if (!response.status.isSuccess()) {
+                Logging.e(
+                    "Guild",
+                    "Error updating guild settings ${response.status.value}: ${response.bodyAsText()}"
+                )
             }
             response.status.isSuccess()
         } catch (e: Exception) {
@@ -550,6 +610,84 @@ class GuildApi(
         }
     }
 
+    suspend fun updateNickname(guildId: String, nick: String?): Boolean {
+        return try {
+            val response = rest.httpClient.patch("${rest.apiBase}/guilds/$guildId/members/@me") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {
+                    put("nick", nick?.let(::JsonPrimitive) ?: JsonNull)
+                })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error updating nickname: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun kickMember(guildId: String, userId: String, reason: String? = null): Boolean {
+        return try {
+            val response = rest.httpClient.delete("${rest.apiBase}/guilds/$guildId/members/$userId") {
+                standardHeaders(rest)
+                reason?.takeIf { it.isNotBlank() }?.let { header("X-Audit-Log-Reason", it.encodeURLQueryComponent()) }
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error kicking member: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun banMember(
+        guildId: String,
+        userId: String,
+        deleteMessageSeconds: Long = 0,
+        reason: String? = null
+    ): Boolean {
+        return try {
+            val response = rest.httpClient.put("${rest.apiBase}/guilds/$guildId/bans/$userId") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                reason?.takeIf { it.isNotBlank() }?.let { header("X-Audit-Log-Reason", it.encodeURLQueryComponent()) }
+                setBody(buildJsonObject {
+                    put("delete_message_seconds", deleteMessageSeconds)
+                })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error banning member: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun timeoutMember(
+        guildId: String,
+        userId: String,
+        durationSeconds: Long,
+        reason: String? = null
+    ): Boolean {
+        return try {
+            val until = (kotlin.time.Clock.System.now() + durationSeconds.seconds).toString()
+            val response = rest.httpClient.patch("${rest.apiBase}/guilds/$guildId/members/$userId") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                reason?.takeIf { it.isNotBlank() }?.let { header("X-Audit-Log-Reason", it.encodeURLQueryComponent()) }
+                setBody(buildJsonObject {
+                    put("communication_disabled_until", until)
+                })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error timing out member: ${e.message}")
+            false
+        }
+    }
+
     suspend fun updateSelfMember(guildId: String, partial: Member.Partial): Member? {
         return try {
             val response = rest.httpClient.patch("${rest.apiBase}/guilds/$guildId/members/@me") {
@@ -562,6 +700,114 @@ class GuildApi(
             if (e is CancellationException) throw e
             Logging.e("Guild", "Error updating self member: ${e.message}")
             null
+        }
+    }
+
+    suspend fun createGuild(name: String, icon: String? = null, template: String? = null): Guild? {
+        return try {
+            val body = buildJsonObject {
+                put("name", name)
+                if (icon != null) put("icon", icon)
+                if (template != null) put("guild_template_code", template)
+                put("channels", buildJsonArray {})
+                put("system_channel_id", JsonNull)
+            }
+            val response = rest.httpClient.post("${rest.apiBase}/guilds") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
+            if (response.status.isSuccess()) response.body<Guild>() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error creating guild: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun deleteGuild(guildId: String): Boolean {
+        return try {
+            val response = rest.httpClient.post("${rest.apiBase}/guilds/$guildId/delete") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {})
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error deleting guild: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun getGuildProfile(guildId: String): kotlinx.serialization.json.JsonObject? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/guilds/$guildId/profile") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error fetching guild profile: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun updateGuildProfile(guildId: String, profile: kotlinx.serialization.json.JsonObject): Boolean {
+        return try {
+            val response = rest.httpClient.patch("${rest.apiBase}/guilds/$guildId/profile") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(profile)
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error updating guild profile: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun getTopEmojis(guildId: String): kotlinx.serialization.json.JsonElement? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/guilds/$guildId/top-emojis") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error fetching top emojis: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun getRoleMemberIds(guildId: String, roleId: String): List<String> {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/guilds/$guildId/roles/$roleId/member-ids") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body() else emptyList()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error fetching role member ids: ${e.message}")
+            emptyList()
+        }
+    }
+
+    suspend fun addRoleMembers(guildId: String, roleId: String, memberIds: List<String>): Boolean {
+        return try {
+            val response = rest.httpClient.patch("${rest.apiBase}/guilds/$guildId/roles/$roleId/members") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {
+                    put("member_ids", buildJsonArray { memberIds.forEach { add(it) } })
+                })
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error adding role members: ${e.message}")
+            false
         }
     }
 }

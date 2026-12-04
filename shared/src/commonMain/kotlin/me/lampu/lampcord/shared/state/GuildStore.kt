@@ -28,7 +28,9 @@ class GuildStore(
     private val scope: CoroutineScope
 ) {
     private companion object {
-        const val CHANNEL_OPT_IN_FLAG = 1 shl 10
+        const val CHANNEL_OPT_IN_FLAG = 1 shl 12
+        const val GUILD_OPT_IN_CHANNELS_OFF = 1 shl 13
+        const val GUILD_OPT_IN_CHANNELS_ON = 1 shl 14
         val NON_UNREAD_CHANNEL_TYPES = setOf(2, 4, 10, 11, 12, 13, 14)
     }
 
@@ -311,16 +313,76 @@ class GuildStore(
             guildApi.updateUserGuildSettings(guildId, partial)
         }
     }
-    fun isChannelOptedIn(guildId: String, channelId: String): Boolean {
+    fun isOptInChannelsEnabled(guildId: String): Boolean {
         val effectiveGuildId = if (guildId == "@me") null else guildId
-        val override = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId]
-            ?.channel_overrides?.find { it.channel_id == channelId }
-        return override == null || (override.flags and CHANNEL_OPT_IN_FLAG) != 0
+        val flags = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId]?.flags ?: 0
+        return (flags and GUILD_OPT_IN_CHANNELS_ON) != 0
+    }
+
+    fun isChannelOptedIn(guildId: String, channelId: String, parentId: String? = null): Boolean {
+        val effectiveGuildId = if (guildId == "@me") null else guildId
+        val settings = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId]
+        val override = settings?.channel_overrides?.find { it.channel_id == channelId }
+        if (override != null) return (override.flags and CHANNEL_OPT_IN_FLAG) != 0
+        if (parentId != null) {
+            val parentOverride = settings?.channel_overrides?.find { it.channel_id == parentId }
+            if (parentOverride != null) return (parentOverride.flags and CHANNEL_OPT_IN_FLAG) != 0
+        }
+        return !isOptInChannelsEnabled(guildId)
+    }
+
+    fun setShowAllChannels(guildId: String, showAll: Boolean) {
+        val effectiveGuildId = if (guildId == "@me") null else guildId
+        val settings = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId]
+            ?: UserGuildSettings(guild_id = effectiveGuildId)
+        val newFlags = if (showAll) {
+            (settings.flags or GUILD_OPT_IN_CHANNELS_OFF) and GUILD_OPT_IN_CHANNELS_ON.inv()
+        } else {
+            (settings.flags or GUILD_OPT_IN_CHANNELS_ON) and GUILD_OPT_IN_CHANNELS_OFF.inv()
+        }
+        userGuildSettingsStore.handlePartialUpdate(
+            UserGuildSettings.Partial(guild_id = effectiveGuildId, flags = newFlags)
+        )
+        scope.launch {
+            guildApi.updateUserGuildSettings(guildId, UserGuildSettings.Partial(flags = newFlags))
+        }
+    }
+
+    suspend fun setCategoryFollowed(guildId: String, categoryId: String, followed: Boolean): Boolean {
+        val effectiveGuildId = if (guildId == "@me") null else guildId
+        val settings = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId]
+            ?: UserGuildSettings(guild_id = effectiveGuildId)
+        val overrides = settings.channel_overrides.toMutableList()
+        val index = overrides.indexOfFirst { it.channel_id == categoryId }
+        val existingFlags = if (index != -1) overrides[index].flags else 0
+        val channelFlags = if (followed) {
+            existingFlags or CHANNEL_OPT_IN_FLAG
+        } else {
+            existingFlags and CHANNEL_OPT_IN_FLAG.inv()
+        }
+        val updated = if (index != -1) overrides[index].copy(flags = channelFlags)
+        else ChannelOverride(channel_id = categoryId, flags = channelFlags)
+        if (index != -1) overrides[index] = updated else overrides.add(updated)
+
+        val guildFlags = if (!followed) {
+            (settings.flags or GUILD_OPT_IN_CHANNELS_ON) and GUILD_OPT_IN_CHANNELS_OFF.inv()
+        } else {
+            settings.flags
+        }
+        val partial = UserGuildSettings.Partial(
+            guild_id = effectiveGuildId,
+            flags = guildFlags,
+            channel_overrides = overrides
+        )
+        val ok = guildApi.updateUserGuildSettings(guildId, partial)
+        if (ok) userGuildSettingsStore.handlePartialUpdate(partial)
+        return ok
     }
 
     fun setChannelOptIn(guildId: String, channelId: String, enabled: Boolean) {
         val effectiveGuildId = if (guildId == "@me") null else guildId
-        val guildSettings = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId] ?: return
+        val guildSettings = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId]
+            ?: UserGuildSettings(guild_id = effectiveGuildId)
         val currentOverrides = guildSettings.channel_overrides.toMutableList()
         val index = currentOverrides.indexOfFirst { it.channel_id == channelId }
         val existingFlags = if (index != -1) currentOverrides[index].flags else 0

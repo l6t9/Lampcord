@@ -26,6 +26,7 @@ data class GitHubRelease(
 ) {
     val version: String get() = tagName.removePrefix("v")
     val isRollingNightly: Boolean get() = tagName == "nightly"
+    val isNumericNightly: Boolean get() = tagName != "nightly" && "nightly." in tagName
 }
 
 internal fun List<GitHubRelease>.latestNightlyFor(target: UpdateTarget): GitHubRelease? =
@@ -67,7 +68,7 @@ fun GitHubRelease.assetVersion(asset: GitHubAsset, target: UpdateTarget): String
     return VERSION_IN_NAME.find(tail)?.groupValues?.get(1)
 }
 
-private val VERSION_IN_NAME = Regex("""(\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)""")
+private val VERSION_IN_NAME = Regex("""(\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z.-]+)?)""")
 
 private const val CHANGELOG_HEADING = "### what's new"
 

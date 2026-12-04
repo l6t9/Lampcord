@@ -18,7 +18,7 @@ class GuildEventHandler(
 ) : GatewayEventHandler {
     override val supportedEvents = setOf(
         "GUILD_CREATE", "GUILD_UPDATE", "GUILD_DELETE",
-        "CHANNEL_CREATE", "CHANNEL_UPDATE", "CHANNEL_DELETE",
+        "CHANNEL_CREATE", "CHANNEL_UPDATE", "CHANNEL_DELETE", "CHANNEL_PINS_UPDATE", "CHANNEL_UNREAD_UPDATE",
         "DM_CREATE",
         "THREAD_CREATE", "THREAD_UPDATE", "THREAD_DELETE", "THREAD_LIST_SYNC",
         "THREAD_MEMBER_UPDATE", "THREAD_MEMBERS_UPDATE",
@@ -35,6 +35,8 @@ class GuildEventHandler(
             "CHANNEL_CREATE", "THREAD_CREATE", "DM_CREATE" -> handleChannelUpdate(type, data)
             "CHANNEL_UPDATE", "THREAD_UPDATE" -> handleChannelUpdate(type, data)
             "CHANNEL_DELETE", "THREAD_DELETE" -> handleChannelDelete(type, data)
+            "CHANNEL_PINS_UPDATE" -> handleChannelPinsUpdate(data)
+            "CHANNEL_UNREAD_UPDATE" -> { /* acknowledged */ }
             "THREAD_LIST_SYNC" -> handleThreadListSync(data)
             "THREAD_MEMBER_UPDATE" -> handleThreadMemberUpdate(data)
             "THREAD_MEMBERS_UPDATE" -> handleThreadMembersUpdate(data)
@@ -211,5 +213,14 @@ class GuildEventHandler(
             (m["user_id"]?.jsonPrimitive?.contentOrNull ?: m["member"]?.jsonObject?.get("user")?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull) == me
         }
         if (addedMe) guildStore.setJoinedThreads(listOf(threadId))
+    }
+
+    private fun handleChannelPinsUpdate(data: JsonElement) {
+        val obj = data.jsonObject
+        val channelId = obj["channel_id"]?.jsonPrimitive?.contentOrNull ?: return
+        val lastPinTimestamp = obj["last_pin_timestamp"]?.jsonPrimitive?.contentOrNull
+        entityStore.channels.value[channelId]?.let { existing ->
+            entityStore.updateChannel(existing.copy(last_pin_timestamp = lastPinTimestamp))
+        }
     }
 }

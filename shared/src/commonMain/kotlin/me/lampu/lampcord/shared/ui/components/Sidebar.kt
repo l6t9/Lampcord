@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,12 +80,11 @@ fun Sidebar(
         )
     }
 
-    Column(
-        modifier = modifier.fillMaxHeight(),
-        verticalArrangement = Arrangement.Top
+    Box(
+        modifier = modifier.fillMaxHeight()
     ) {
         Row(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.Start
         ) {
             Surface(
@@ -133,15 +133,37 @@ fun Sidebar(
         }
 
         if (showAccountPanel) {
-            Column(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, bottom = 8.dp)) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.55f to MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f),
+                            1f to MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = voiceStore.activeChannel != null,
-                    enter = androidx.compose.animation.expandVertically(expandFrom = androidx.compose.ui.Alignment.Top) + androidx.compose.animation.fadeIn(),
-                    exit = androidx.compose.animation.shrinkVertically(shrinkTowards = androidx.compose.ui.Alignment.Top) + androidx.compose.animation.fadeOut()
+                    enter = androidx.compose.animation.expandVertically(expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.shrinkVertically(shrinkTowards = Alignment.Top) + androidx.compose.animation.fadeOut()
                 ) {
                     SidebarVoicePanel(voiceStore, userStore)
                 }
-                AccountPanel(joinedAbove = voiceStore.activeChannel != null)
+                AccountPanel(
+                    joinedAbove = voiceStore.activeChannel != null,
+                    floating = true
+                )
             }
         }
     }

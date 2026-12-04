@@ -28,6 +28,11 @@ on:
         required: false
         default: false
         type: boolean
+      nightly-commit:
+        description: Short commit hash embedded in APP_VERSION for nightly builds
+        required: false
+        default: ''
+        type: string
     secrets:
       GRADLE_ENCRYPTION_KEY:
         required: false
@@ -43,6 +48,7 @@ jobs:
       GRADLE_OPTS: >-
         -Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0 -XX:MaxMetaspaceSize=512m -XX:+UseParallelGC -Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=12.0 -XX:+UseParallelGC"
       ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
+      ORG_GRADLE_PROJECT_nightlyCommit: ${{ inputs.nightly-commit }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
