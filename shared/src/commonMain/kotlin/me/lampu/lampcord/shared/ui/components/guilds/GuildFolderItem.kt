@@ -87,8 +87,8 @@ fun FolderPreviewGrid(
             )
         } else {
             val fanShape = MaterialShapes.Fan.toShape()
-            val size = 21.dp
-            val gap = 0.dp
+            val size = 20.dp
+            val gap = 1.dp
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(gap)
