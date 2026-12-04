@@ -474,7 +474,18 @@ private fun BrowseCategoryHeader(
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
-            Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+            FilterChip(
+                selected = checked,
+                onClick = { onCheckedChange(!checked) },
+                label = { Text(if (checked) "Following" else "Follow") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = if (checked) Icons.Rounded.Visibility() else Icons.Rounded.VisibilityOff(),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            )
         }
     }
 }

@@ -544,7 +544,13 @@ class GuildApi(
             val response = rest.httpClient.patch("${rest.apiBase}/users/@me/guilds/$guildId/settings") {
                 standardHeaders(rest)
                 contentType(ContentType.Application.Json)
-                setBody(settings)
+                setBody(settings.toPatch())
+            }
+            if (!response.status.isSuccess()) {
+                Logging.e(
+                    "Guild",
+                    "Error updating guild settings ${response.status.value}: ${response.bodyAsText()}"
+                )
             }
             response.status.isSuccess()
         } catch (e: Exception) {
@@ -553,6 +559,29 @@ class GuildApi(
             false
         }
     }
+
+    private fun UserGuildSettings.Partial.toPatch(): me.lampu.lampcord.shared.model.UserGuildSettingsPatch =
+        me.lampu.lampcord.shared.model.UserGuildSettingsPatch(
+            guild_id = guild_id,
+            muted = muted,
+            hide_muted_channels = hide_muted_channels,
+            suppress_everyone = suppress_everyone,
+            suppress_roles = suppress_roles,
+            message_notifications = message_notifications,
+            mobile_push = mobile_push,
+            channel_overrides = channel_overrides?.associate { override ->
+                override.channel_id to me.lampu.lampcord.shared.model.ChannelOverridePatch(
+                    muted = override.muted,
+                    message_notifications = override.message_notifications,
+                    collapsed = override.collapsed,
+                    flags = override.flags,
+                    mute_config = override.mute_config
+                )
+            },
+            mute_config = mute_config,
+            notify_highlights = notify_highlights,
+            flags = flags
+        )
 
     suspend fun modifyGuildMemberRoles(guildId: String, userId: String, roles: List<String>): Boolean {
         return try {

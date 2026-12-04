@@ -317,6 +317,30 @@ data class ChannelOverride(
 )
 
 @Serializable
+data class ChannelOverridePatch(
+    val muted: Boolean = false,
+    val message_notifications: Int = 3,
+    val collapsed: Boolean = false,
+    val flags: Int = 0,
+    val mute_config: MuteConfig? = null
+)
+
+@Serializable
+data class UserGuildSettingsPatch(
+    val guild_id: String? = null,
+    val muted: Boolean? = null,
+    val hide_muted_channels: Boolean? = null,
+    val suppress_everyone: Boolean? = null,
+    val suppress_roles: Boolean? = null,
+    val message_notifications: Int? = null,
+    val mobile_push: Boolean? = null,
+    val channel_overrides: Map<String, ChannelOverridePatch>? = null,
+    val mute_config: MuteConfig? = null,
+    val notify_highlights: Int? = null,
+    val flags: Int? = null
+)
+
+@Serializable
 data class GuildRoleCreate(
     val guild_id: String,
     val role: Role
