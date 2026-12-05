@@ -64,8 +64,12 @@
     <string name="lampcord_settings_horizontal_guild_bar_desc">Показывать список серверов как горизонтальную плавающую панель над панелью навигации. Папки открываются во всплывающих окнах.</string>
     <string name="lampcord_settings_guild_folder_columns">Столбцы папок серверов</string>
     <string name="lampcord_settings_guild_folder_columns_desc">Открывать папки серверов в отдельном столбце рядом со списком серверов, а не внутри него.</string>
+    <string name="lampcord_settings_bars">Панели</string>
+    <string name="lampcord_settings_folders">Папки серверов</string>
+    <string name="lampcord_settings_guild_folder_close_others">Закрывать другие папки</string>
+    <string name="lampcord_settings_guild_folder_close_others_desc">При открытии папки сервера уже открытые папки закрываются.</string>
     <string name="lampcord_settings_top_bar">Верхняя панель</string>
-    <string name="lampcord_settings_top_bar_desc">Показывать верхнюю панель с названием текущего экрана над приложением.</string>
+    <string name="lampcord_settings_top_bar_desc">Показывать верхнюю панель над списком каналов. Она заменяет заголовок сервера/ЛС (нажмите для меню сервера) и вкладку профиля.</string>
     <string name="lampcord_settings_incoming_call_sound">Звук входящего вызова</string>
     <string name="lampcord_settings_incoming_call_sound_desc">Воспроизводить звук при входящем вызове.</string>
     <string name="lampcord_settings_install_restart">Установить и перезапустить</string>

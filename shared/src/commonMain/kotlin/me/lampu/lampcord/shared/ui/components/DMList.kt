@@ -68,6 +68,8 @@ fun DMList(
 ) {
     val scrollState = rememberLazyListState()
     var isHovered by remember { mutableStateOf(false) }
+    // The Metrolist-style top bar replaces the "Messages" header on mobile.
+    val hideHeader = me.lampu.lampcord.shared.settings.Settings.shared.mobileTopBar
     val privateChannels by guildStore.privateChannels.collectAsState()
     val categories = dmCategoriesStore.categories
 
@@ -86,7 +88,7 @@ fun DMList(
                 }
             }
     ) {
-        Row(
+        if (!hideHeader) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 10.dp),

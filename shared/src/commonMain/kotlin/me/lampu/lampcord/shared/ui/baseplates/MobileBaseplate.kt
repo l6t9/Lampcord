@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -825,89 +826,102 @@ private fun MobileBaseplateContentRoot(
         }
     }
 
-    val topBarRoutes = remember {
-        setOf(Screen.Chat, Screen.Mentions, Screen.GlobalSearch, Screen.You, Screen.Friends)
-    }
-    val showTopBar = settingsStore.mobileTopBar && currentRoute in topBarRoutes
-    val topBarGuilds by guildStore.guilds.collectAsState()
-    val topBarTitle = when (currentRoute) {
-        Screen.Chat -> navigationStore.selectedGuild?.let { selected ->
-            topBarGuilds.find { it.id == selected.id }?.name ?: selected.name
-        } ?: if (
-            navigationStore.isFavoritesSelected &&
-            me.lampu.lampcord.shared.settings.Settings.shared.favoritesServerEnabled
-        ) {
-            "Favorites"
-        } else {
-            "Direct Messages"
-        }
-        Screen.Mentions -> "Mentions"
-        Screen.GlobalSearch -> "Search"
-        Screen.You -> "Profile"
-        Screen.Friends -> "Friends"
-        else -> ""
-    }
-
-    Column(Modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = showTopBar,
-            enter = expandVertically(expandFrom = Alignment.Top),
-            exit = shrinkVertically(shrinkTowards = Alignment.Top)
-        ) {
-            MobileTopBar(
-                title = topBarTitle,
-                currentUser = currentUser,
-                onOpenSearch = { navigator.navigate(Screen.GlobalSearch) },
-                onOpenProfile = { navigator.navigate(Screen.You) }
-            )
-        }
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .then(
-                    if (showTopBar) Modifier.consumeWindowInsets(WindowInsets.statusBars)
-                    else Modifier
-                )
-                .background(activePanelColor)
-        ) {
-            DiscordPanels(
-                state = panelState,
-                // Panels fill the full screen height so each panel's own background
-                // determines the status-bar area; individual panels apply their own
-                // status-bar insets (Sidebar, ChannelHeader, MemberList, screens).
-                modifier = Modifier
-                    .fillMaxSize(),
-                swipeToStartEnabled = isChat && !navigationStore.isBubble,
-                swipeToEndEnabled = isChat && !navigationStore.isBubble && !Settings.shared.swipeToReplyEnabled,
-                startPanel = {
-                    if (isChat) {
-                        // The You bar lives inside the channel list panel, so the
-                        // chat panel overlaps it instead of dismissing it, and it is
-                        // always present with no enter/exit animation.
-                        val privateChannels by guildStore.privateChannels.collectAsState()
-                        val readStates by readStateStore.readStates.collectAsState()
-                        val dmMentionCount = remember(privateChannels, readStates) {
-                            privateChannels.sumOf { readStates[it.id]?.mention_count ?: 0 }
-                        }
-                        Box(Modifier.fillMaxSize()) {
-                            Sidebar()
-                            if (settingsStore.useYouBar) ChannelListYouBar(
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(activePanelColor)
+    ) {
+        DiscordPanels(
+            state = panelState,
+            // Panels fill the full screen height so each panel's own background
+            // determines the status-bar area; individual panels apply their own
+            // status-bar insets (Sidebar, ChannelHeader, MemberList, screens).
+            modifier = Modifier
+                .fillMaxSize(),
+            swipeToStartEnabled = isChat && !navigationStore.isBubble,
+            swipeToEndEnabled = isChat && !navigationStore.isBubble && !Settings.shared.swipeToReplyEnabled,
+            startPanel = {
+                if (isChat) {
+                    // The You bar lives inside the channel list panel, so the
+                    // chat panel overlaps it instead of dismissing it, and it is
+                    // always present with no enter/exit animation.
+                    val privateChannels by guildStore.privateChannels.collectAsState()
+                    val readStates by readStateStore.readStates.collectAsState()
+                    val dmMentionCount = remember(privateChannels, readStates) {
+                        privateChannels.sumOf { readStates[it.id]?.mention_count ?: 0 }
+                    }
+                    // The Metrolist-style top bar lives inside the channel list
+                    // panel so it slides away with it; it replaces the in-list
+                    // DM/server header, which hides itself when enabled.
+                    val topBarEnabled = settingsStore.mobileTopBar
+                    val topBarGuilds by guildStore.guilds.collectAsState()
+                    val topBarTitle = navigationStore.selectedGuild?.let { selected ->
+                        topBarGuilds.find { it.id == selected.id }?.name ?: selected.name
+                    } ?: if (
+                        navigationStore.isFavoritesSelected &&
+                        me.lampu.lampcord.shared.settings.Settings.shared.favoritesServerEnabled
+                    ) {
+                        "Favorites"
+                    } else {
+                        "Direct Messages"
+                    }
+                    val topBarScrollBehavior = if (topBarEnabled) {
+                        TopAppBarDefaults.enterAlwaysScrollBehavior()
+                    } else {
+                        null
+                    }
+                    Column(Modifier.fillMaxSize()) {
+                        if (topBarEnabled && topBarScrollBehavior != null) {
+                            MobileTopBar(
+                                title = topBarTitle,
+                                isGuildHeader = navigationStore.selectedGuild != null,
                                 currentUser = currentUser,
-                                currentRoute = currentRoute,
-                                presenceStore = presenceStore,
-                                settingsStore = settingsStore,
-                                navigationStore = navigationStore,
-                                navigator = navigator,
-                                haptic = haptic,
-                                panelState = panelState,
-                                dmMentionCount = dmMentionCount,
-                                onLongPressProfile = { showUserStatusSheet = true }
+                                onHeaderClick = {
+                                    if (navigationStore.selectedGuild != null) {
+                                        navigationStore.isServerMenuVisible = true
+                                    }
+                                },
+                                onOpenNotifications = { navigator.navigate(Screen.Mentions) },
+                                onOpenProfile = { navigator.navigate(Screen.You) },
+                                scrollBehavior = topBarScrollBehavior
                             )
                         }
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .then(
+                                    if (topBarScrollBehavior != null) {
+                                        Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .then(
+                                    if (topBarEnabled) Modifier.consumeWindowInsets(WindowInsets.statusBars)
+                                    else Modifier
+                                )
+                        ) {
+                            Box(Modifier.fillMaxSize()) {
+                                Sidebar()
+                                if (settingsStore.useYouBar) ChannelListYouBar(
+                                    currentUser = currentUser,
+                                    currentRoute = currentRoute,
+                                    presenceStore = presenceStore,
+                                    settingsStore = settingsStore,
+                                    navigationStore = navigationStore,
+                                    navigator = navigator,
+                                    haptic = haptic,
+                                    panelState = panelState,
+                                    dmMentionCount = dmMentionCount,
+                                    onLongPressProfile = { showUserStatusSheet = true }
+                                )
+                            }
+                        }
                     }
-                },
-                endPanel = {
+                }
+            },
+            endPanel = {
                     if (isChat) {
                         MemberList(
                             overlapping = true,
@@ -967,7 +981,8 @@ private fun MobileBaseplateContentRoot(
                 settingsStore.showNavDm,
                 settingsStore.showNavSearch,
                 settingsStore.showNavMentions,
-                settingsStore.showNavSettings
+                settingsStore.showNavSettings,
+                settingsStore.mobileTopBar
             ) {
                 val defaultOrder = listOf("home", "dm", "search", "mentions", "you")
                 val order = runCatching {
@@ -982,12 +997,28 @@ private fun MobileBaseplateContentRoot(
                 val items = normalizedOrder.mapNotNull { key ->
                     when (key) {
                         "home" -> if (settingsStore.showNavHome) BottomNavItem("home", Screen.Chat) else null
-                        "dm" -> if (settingsStore.showNavDm) BottomNavItem("dm", Screen.Chat) else null
+                        "dm" -> if (settingsStore.showNavDm || settingsStore.horizontalGuildBar) BottomNavItem("dm", Screen.Chat) else null
                         "search" -> if (settingsStore.showNavSearch) BottomNavItem("search", Screen.GlobalSearch) else null
-                        "mentions" -> if (settingsStore.showNavMentions) BottomNavItem("mentions", Screen.Mentions) else null
-                        "you" -> if (settingsStore.showNavSettings) BottomNavItem("you", Screen.You) else null
+                        // Notifications move to the top bar when it is enabled.
+                        "mentions" -> if (settingsStore.showNavMentions && !settingsStore.mobileTopBar) {
+                            BottomNavItem("mentions", Screen.Mentions)
+                        } else null
+                        // The top bar's profile action replaces the You tab.
+                    "you" -> if (settingsStore.showNavSettings && !settingsStore.mobileTopBar) {
+                        BottomNavItem("you", Screen.You)
+                    } else null
                         else -> null
                     }
+                }.let { list ->
+                    // DMs should always appear before Home when both are enabled.
+                    val dmIndex = list.indexOfFirst { it.key == "dm" }
+                    val homeIndex = list.indexOfFirst { it.key == "home" }
+                    if (dmIndex != -1 && homeIndex != -1 && dmIndex > homeIndex) {
+                        val mutable = list.toMutableList()
+                        val dmItem = mutable.removeAt(dmIndex)
+                        mutable.add(mutable.indexOfFirst { it.key == "home" }, dmItem)
+                        mutable
+                    } else list
                 }
 
                 if (items.isEmpty()) listOf(BottomNavItem("easter", Screen.EasterEgg)) else items
@@ -1031,7 +1062,7 @@ private fun MobileBaseplateContentRoot(
                             "home" -> if (selected) Icons.Filled.Home() else Icons.Rounded.Home()
                             "dm" -> if (selected) Icons.Filled.ChatBubble() else Icons.Rounded.ChatBubble()
                             "search" -> Icons.Filled.Search()
-                            "mentions" -> Icons.Rounded.Notifications()
+                            "mentions" -> if (selected) Icons.Filled.Notifications() else Icons.Rounded.Notifications()
                             else -> Icons.Rounded.AccountCircle()
                         },
                         contentDescription = item.key,
@@ -1110,6 +1141,7 @@ private fun MobileBaseplateContentRoot(
                                 onSelect = { key -> navItems.firstOrNull { it.key == key }?.let(onNavItemClick) },
                                 navigationVisible = navBarVisibleAmount > 0.001f,
                                 showLabels = !settingsStore.slimNavBar,
+                                separateKey = "search",
                                 modifier = Modifier
                             )
                         } else if (settingsStore.slimNavBar) {
@@ -1315,7 +1347,6 @@ private fun MobileBaseplateContentRoot(
                 },
                 onExit = onExitApp,
             )
-        }
     }
 
     if (navigationStore.isThreadPanelVisible) {
@@ -1985,31 +2016,57 @@ private fun BoxScope.ChannelListYouBar(
 }
 
 /**
- * Metrolist-style top app bar: shows the current screen's context title and a
- * couple of quick actions above the whole app.
+ * Metrolist-style top app bar shown inside the channel list panel. It replaces
+ * the in-list DM/server header: the title area opens the server menu when a
+ * guild is selected.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MobileTopBar(
     title: String,
+    isGuildHeader: Boolean,
     currentUser: me.lampu.lampcord.shared.model.User?,
-    onOpenSearch: () -> Unit,
-    onOpenProfile: () -> Unit
+    onHeaderClick: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenProfile: () -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior? = null
 ) {
     TopAppBar(
         title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = androidx.compose.material3.ripple(),
+                        enabled = isGuildHeader,
+                        onClick = onHeaderClick
+                    )
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (isGuildHeader) {
+                    Spacer(Modifier.width(2.dp))
+                    Icon(
+                        imageVector = me.lampu.lampcord.shared.ui.icons.IconsDiscord.ChevronSmallDown(),
+                        contentDescription = "Server menu",
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         },
         actions = {
-            IconButton(onClick = onOpenSearch) {
+            IconButton(onClick = onOpenNotifications) {
                 Icon(
-                    imageVector = Icons.Filled.Search(),
-                    contentDescription = stringResource(Res.string.search)
+                    imageVector = Icons.Rounded.Notifications(),
+                    contentDescription = stringResource(Res.string.mentions)
                 )
             }
             IconButton(onClick = onOpenProfile) {
@@ -2032,8 +2089,10 @@ private fun MobileTopBar(
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
             actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        ),
+        scrollBehavior = scrollBehavior
     )
 }

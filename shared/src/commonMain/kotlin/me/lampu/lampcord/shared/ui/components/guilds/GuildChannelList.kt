@@ -110,6 +110,8 @@ fun GuildChannelList(
     }
     val member = memberState?.value
     val showHidden = settingsStore.showHiddenChannels
+    // The Metrolist-style top bar replaces the in-list guild header on mobile.
+    val hideGuildHeader = me.lampu.lampcord.shared.settings.Settings.shared.mobileTopBar
 
     val guildMedia = rememberGuildMediaUrls(
         guildId = guild?.id,
@@ -237,7 +239,7 @@ fun GuildChannelList(
 
 
 
-                stickyHeader(key = "guild-header") {
+                if (!hideGuildHeader) stickyHeader(key = "guild-header") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,

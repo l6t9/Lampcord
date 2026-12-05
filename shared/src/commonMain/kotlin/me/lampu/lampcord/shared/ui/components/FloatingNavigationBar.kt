@@ -67,9 +67,12 @@ fun <T> FloatingNavigation(
     navigationVisible: Boolean,
     modifier: Modifier = Modifier,
     showLabels: Boolean = true,
+    separateKey: T? = null,
     onBarHeightChanged: (Dp) -> Unit = {},
 ) {
     val density = LocalDensity.current
+    val pillItems = if (separateKey != null) items.filter { it.key != separateKey } else items
+    val separateItem = if (separateKey != null) items.firstOrNull { it.key == separateKey } else null
     AnimatedVisibility(
         visible = navigationVisible,
         modifier = modifier,
@@ -97,7 +100,7 @@ fun <T> FloatingNavigation(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    items.forEach { item ->
+                    pillItems.forEach { item ->
                         FloatingNavigationItem(
                             item = item,
                             selected = item.key == selectedKey,
@@ -105,6 +108,30 @@ fun <T> FloatingNavigation(
                             showLabel = showLabels,
                             modifier = item.modifier,
                         )
+                    }
+                }
+            }
+
+            if (separateItem != null) {
+                val selected = separateItem.key == selectedKey
+                val container by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    label = "floatingSeparateContainer",
+                )
+                val content by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                    label = "floatingSeparateContent",
+                )
+                Surface(
+                    onClick = { onSelect(separateItem.key) },
+                    modifier = Modifier.size(FloatingBarHeight).then(separateItem.modifier),
+                    shape = CircleShape,
+                    color = container,
+                    contentColor = content,
+                    shadowElevation = FloatingBarShadow,
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        separateItem.icon(selected)
                     }
                 }
             }

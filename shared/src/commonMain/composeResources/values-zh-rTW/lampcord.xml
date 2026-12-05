@@ -64,8 +64,12 @@
     <string name="lampcord_settings_horizontal_guild_bar_desc">將伺服器清單顯示為導覽列上方的橫向浮動欄。資料夾以彈出視窗展開。</string>
     <string name="lampcord_settings_guild_folder_columns">伺服器資料夾分欄</string>
     <string name="lampcord_settings_guild_folder_columns_desc">伺服器資料夾在伺服器清單旁以獨立分欄展開，而不是在清單內展開。</string>
+    <string name="lampcord_settings_bars">欄</string>
+    <string name="lampcord_settings_folders">伺服器資料夾</string>
+    <string name="lampcord_settings_guild_folder_close_others">關閉其他資料夾</string>
+    <string name="lampcord_settings_guild_folder_close_others_desc">開啟伺服器資料夾時，自動關閉其他已開啟的資料夾。</string>
     <string name="lampcord_settings_top_bar">頂欄</string>
-    <string name="lampcord_settings_top_bar_desc">在應用程式頂部顯示帶有目前頁面標題的頂欄。</string>
+    <string name="lampcord_settings_top_bar_desc">在頻道清單上方顯示頂欄。它將取代伺服器/私訊標題（點擊開啟伺服器選單）和個人資料分頁。</string>
     <string name="lampcord_settings_incoming_call_sound">來電音效</string>
     <string name="lampcord_settings_incoming_call_sound_desc">有來電時播放音效。</string>
     <string name="lampcord_settings_install_restart">安裝並重新啟動</string>

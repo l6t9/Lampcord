@@ -134,7 +134,7 @@
     <string name="lampcord_settings_guild_folder_columns">Server Folder Columns</string>
     <string name="lampcord_settings_guild_folder_columns_desc">Open server folders into their own column beside the server list instead of expanding inside it.</string>
     <string name="lampcord_settings_top_bar">Top Bar</string>
-    <string name="lampcord_settings_top_bar_desc">Show a top bar with the current screen's title above the app.</string>
+    <string name="lampcord_settings_top_bar_desc">Show a top bar above the channel list. It replaces the server/DM header (tap it for the server menu) and the Profile tab.</string>
     <string name="lampcord_settings_incoming_call_sound">Incoming Call Sound</string>
     <string name="lampcord_settings_incoming_call_sound_desc">Play a sound when you are being called.</string>
     <string name="lampcord_settings_install_restart">Install and restart</string>
@@ -170,6 +170,10 @@
     <string name="lampcord_settings_show_message_preview_desc">Include message content in notifications.</string>
     <string name="lampcord_settings_tab_order">Tab Order</string>
     <string name="lampcord_settings_tabs_visibility">Tabs Visibility</string>
+    <string name="lampcord_settings_bars">Bars</string>
+    <string name="lampcord_settings_folders">Server Folders</string>
+    <string name="lampcord_settings_guild_folder_close_others">Close Other Folders</string>
+    <string name="lampcord_settings_guild_folder_close_others_desc">Opening a server folder closes the ones already open.</string>
     <string name="lampcord_settings_two_fa_disabled">Two-Factor Authentication: Disabled</string>
     <string name="lampcord_settings_two_fa_enabled">Two-Factor Authentication: Enabled</string>
     <string name="lampcord_settings_up_to_date">Lampcord is up to date</string>

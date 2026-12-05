@@ -180,10 +180,11 @@ fun GuildFolderItem(
         folder.id?.jsonPrimitive?.contentOrNull
             ?: folder.guild_ids.mapNotNull { it.jsonPrimitive.contentOrNull }.joinToString("|")
     }
-    var persistedExpanded by remember(folderKey) {
-        mutableStateOf(Settings.shared.isGuildFolderOpen(folderKey))
-    }
-    val expanded = if (expandAsOverlay) overlayExpanded else persistedExpanded
+    // Read straight from the preference store: its backing state is
+    // observable, so folders closed by the "close other folders" option
+    // recompose immediately instead of keeping stale local state.
+    val persistedOpen = Settings.shared.isGuildFolderOpen(folderKey)
+    val expanded = if (expandAsOverlay) overlayExpanded else persistedOpen
     var showFolderSettings by remember { mutableStateOf(false) }
     val folderColor = folder.color?.let { Color(it.toLong() or 0xFF000000L) } ?: MaterialTheme.colorScheme.primary
 
@@ -333,8 +334,12 @@ fun GuildFolderItem(
                                         if (expandAsOverlay) {
                                             onOverlayExpandedChange(!overlayExpanded)
                                         } else {
-                                            persistedExpanded = !persistedExpanded
-                                            Settings.shared.setGuildFolderOpen(folderKey, persistedExpanded)
+                                            val opening = !persistedOpen
+                                            if (opening && Settings.shared.guildFolderCloseOthers) {
+                                                Settings.shared.openGuildFolderExclusively(folderKey)
+                                            } else {
+                                                Settings.shared.setGuildFolderOpen(folderKey, opening)
+                                            }
                                         }
                                         haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                                     }

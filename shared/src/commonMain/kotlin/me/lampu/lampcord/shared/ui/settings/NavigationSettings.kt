@@ -36,6 +36,10 @@ import me.lampu.lampcord.shared.generated.resources.lampcord_settings_nav_you
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_navigation
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_tab_order
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_tabs_visibility
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_bars
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_folders
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_guild_folder_close_others
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_guild_folder_close_others_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_you_bar
 import me.lampu.lampcord.shared.generated.resources.mentions
 import me.lampu.lampcord.shared.generated.resources.search
@@ -118,7 +122,15 @@ private fun NavigationSettingsContent(
                     title = labelYou,
                     checked = settingsStore.showNavSettings,
                     onCheckedChange = { settingsStore.showNavSettings = it }
-                ),
+                )
+            )
+        )
+
+        Spacer(Modifier.height(16.dp))
+
+        Material3SettingsGroup(
+            title = stringResource(Res.string.lampcord_settings_bars),
+            items = listOf(
                 switchSettingsItem(
                     title = stringResource(Res.string.lampcord_settings_slim_nav_bar),
                     description = stringResource(Res.string.lampcord_settings_slim_nav_bar_desc),
@@ -138,16 +150,30 @@ private fun NavigationSettingsContent(
                     onCheckedChange = { settingsStore.horizontalGuildBar = it }
                 ),
                 switchSettingsItem(
+                    title = stringResource(Res.string.lampcord_settings_top_bar),
+                    description = stringResource(Res.string.lampcord_settings_top_bar_desc),
+                    checked = settingsStore.mobileTopBar,
+                    onCheckedChange = { settingsStore.mobileTopBar = it }
+                )
+            )
+        )
+
+        Spacer(Modifier.height(16.dp))
+
+        Material3SettingsGroup(
+            title = stringResource(Res.string.lampcord_settings_folders),
+            items = listOf(
+                switchSettingsItem(
                     title = stringResource(Res.string.lampcord_settings_guild_folder_columns),
                     description = stringResource(Res.string.lampcord_settings_guild_folder_columns_desc),
                     checked = settingsStore.guildFolderColumns,
                     onCheckedChange = { settingsStore.guildFolderColumns = it }
                 ),
                 switchSettingsItem(
-                    title = stringResource(Res.string.lampcord_settings_top_bar),
-                    description = stringResource(Res.string.lampcord_settings_top_bar_desc),
-                    checked = settingsStore.mobileTopBar,
-                    onCheckedChange = { settingsStore.mobileTopBar = it }
+                    title = stringResource(Res.string.lampcord_settings_guild_folder_close_others),
+                    description = stringResource(Res.string.lampcord_settings_guild_folder_close_others_desc),
+                    checked = settingsStore.guildFolderCloseOthers,
+                    onCheckedChange = { settingsStore.guildFolderCloseOthers = it }
                 )
             )
         )
@@ -178,8 +204,7 @@ private fun NavigationSettingsContent(
             modifier = Modifier
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            items.forEachIndexed { index, item ->
+        ) {            items.forEachIndexed { index, item ->
                 val label = when (item) {
                     "home" -> labelHome
                     "dm" -> labelDm

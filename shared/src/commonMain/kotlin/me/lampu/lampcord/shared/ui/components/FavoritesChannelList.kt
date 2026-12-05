@@ -75,7 +75,8 @@ fun FavoritesChannelList(
                 }
             }
     ) {
-        Row(
+        // The Metrolist-style top bar replaces the "Favorites" header on mobile.
+        if (!me.lampu.lampcord.shared.settings.Settings.shared.mobileTopBar) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)

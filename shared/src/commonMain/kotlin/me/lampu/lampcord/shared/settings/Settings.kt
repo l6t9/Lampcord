@@ -148,6 +148,7 @@ class Settings(private val settings: KmpSettings) {
     var floatingNavBar by preferenceBoolean("floating_nav_bar", me.lampu.lampcord.shared.utils.getPlatformName() == "ios")
     var horizontalGuildBar by preferenceBoolean("horizontal_guild_bar", false)
     var guildFolderColumns by preferenceBoolean("guild_folder_columns", false)
+    var guildFolderCloseOthers by preferenceBoolean("guild_folder_close_others", false)
     var mobileTopBar by preferenceBoolean("mobile_top_bar", false)
     var navTabsOrderJson by preference("nav_tabs_order", "[\"home\",\"dm\",\"search\",\"mentions\",\"you\"]")
     var secretTabEnabled by preferenceBoolean("secret_tab_enabled", false)
@@ -204,6 +205,12 @@ class Settings(private val settings: KmpSettings) {
         val folders = openGuildFolders.split(';').filter { it.isNotEmpty() }.toMutableSet()
         if (open) folders.add(key) else folders.remove(key)
         openGuildFolders = folders.joinToString(";")
+    }
+
+    /** Opens one folder and closes every other one, accordion-style. */
+    fun openGuildFolderExclusively(key: String) {
+        if (key.isBlank()) return
+        openGuildFolders = key
     }
 
     fun getLastChannel(guildId: String): String? {

@@ -282,6 +282,14 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.guildFolderColumns = value
         }
 
+    private var _guildFolderCloseOthers by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.guildFolderCloseOthers)
+    var guildFolderCloseOthers: Boolean
+        get() = _guildFolderCloseOthers
+        set(value) {
+            _guildFolderCloseOthers = value
+            me.lampu.lampcord.shared.settings.Settings.shared.guildFolderCloseOthers = value
+        }
+
     private var _mobileTopBar by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.mobileTopBar)
     var mobileTopBar: Boolean
         get() = _mobileTopBar
