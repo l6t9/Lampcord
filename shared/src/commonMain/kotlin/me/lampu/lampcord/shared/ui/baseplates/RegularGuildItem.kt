@@ -15,9 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,10 +50,12 @@ fun RegularGuildItem(
     unselectedColor: Color = Color.Transparent,
     monogramSelectedColor: Color = Color.Transparent,
     monogramUnselectedColor: Color = Color.Transparent,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp),
-    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.RAIL,
+    shape: androidx.compose.ui.graphics.Shape? = null,
+    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.FLOATING,
+    selectionSeed: String = "",
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val resolvedShape = shape ?: if (Settings.shared.guildIconShape == "circle") CircleShape else RoundedCornerShape(12.dp)
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
 
@@ -112,6 +112,7 @@ fun RegularGuildItem(
                 // layer so it frames the icon without affecting layout.
                 FloatingGuildWell(
                     active = isSelected,
+                    seed = selectionSeed,
                     modifier = Modifier.size(48.dp)
                 )
             }
@@ -119,7 +120,7 @@ fun RegularGuildItem(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(shape)
+                    .clip(resolvedShape)
                     .background(backgroundColor),
                 contentAlignment = Alignment.Center
             ) {
@@ -167,6 +168,7 @@ fun RegularGuildItem(
 @Composable
 internal fun FloatingGuildWell(
     active: Boolean,
+    seed: String = "",
     color: Color = MaterialTheme.colorScheme.secondaryContainer,
     modifier: Modifier = Modifier
 ) {
@@ -180,7 +182,9 @@ internal fun FloatingGuildWell(
         )
     )
     if (progress <= 0.01f) return
-    val wellShape = MaterialShapes.Cookie9Sided.toShape()
+    val wellShape = me.lampu.lampcord.shared.ui.utils.guildSelectionShape(
+        seed.ifEmpty { "guild" }
+    )
     Box(
         modifier = modifier
             .graphicsLayer {

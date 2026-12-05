@@ -68,6 +68,8 @@
     <string name="lampcord_settings_folders">Папки серверов</string>
     <string name="lampcord_settings_guild_folder_close_others">Закрывать другие папки</string>
     <string name="lampcord_settings_guild_folder_close_others_desc">При открытии папки сервера уже открытые папки закрываются.</string>
+    <string name="lampcord_settings_circle_server_icons">Круглые значки серверов</string>
+    <string name="lampcord_settings_circle_server_icons_desc">Показывать значки серверов круглыми вместо скруглённых квадратов.</string>
     <string name="lampcord_settings_top_bar">Верхняя панель</string>
     <string name="lampcord_settings_top_bar_desc">Показывать верхнюю панель над списком каналов. Она заменяет заголовок сервера/ЛС (нажмите для меню сервера) и вкладку профиля.</string>
     <string name="lampcord_settings_incoming_call_sound">Звук входящего вызова</string>

@@ -290,6 +290,14 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.guildFolderCloseOthers = value
         }
 
+    private var _guildIconShape by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.guildIconShape)
+    var guildIconShape: String
+        get() = _guildIconShape
+        set(value) {
+            _guildIconShape = value
+            me.lampu.lampcord.shared.settings.Settings.shared.guildIconShape = value
+        }
+
     private var _mobileTopBar by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.mobileTopBar)
     var mobileTopBar: Boolean
         get() = _mobileTopBar

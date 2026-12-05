@@ -68,6 +68,8 @@
     <string name="lampcord_settings_folders">サーバーフォルダー</string>
     <string name="lampcord_settings_guild_folder_close_others">他のフォルダーを閉じる</string>
     <string name="lampcord_settings_guild_folder_close_others_desc">サーバーフォルダーを開くと、開いている他のフォルダーが閉じます。</string>
+    <string name="lampcord_settings_circle_server_icons">円形のサーバーアイコン</string>
+    <string name="lampcord_settings_circle_server_icons_desc">サーバーアイコンを角丸の四角形ではなく円形で表示します。</string>
     <string name="lampcord_settings_top_bar">トップバー</string>
     <string name="lampcord_settings_top_bar_desc">チャンネルリストの上にトップバーを表示します。サーバー/DMヘッダー（タップでサーバーメニュー）とプロフィールタブを置き換えます。</string>
     <string name="lampcord_settings_incoming_call_sound">着信音</string>
