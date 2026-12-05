@@ -37,6 +37,7 @@ import me.lampu.lampcord.shared.state.ReadStateStore
 import me.lampu.lampcord.shared.state.RelationshipStore
 import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.state.UserStore
+import me.lampu.lampcord.shared.ui.baseplates.GuildIndicatorStyle
 import me.lampu.lampcord.shared.utils.getPlatformName
 import org.koin.compose.koinInject
 
@@ -119,7 +120,7 @@ fun FloatingGuildBar(
                 state = railScrollState,
                 modifier = Modifier.fillMaxHeight(),
                 contentPadding = PaddingValues(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!settingsStore.showNavDm) {
@@ -135,7 +136,8 @@ fun FloatingGuildBar(
                                 navigationStore.selectHome()
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             },
-                            tooltipAnchor = TooltipAnchorPosition.Above
+                            tooltipAnchor = TooltipAnchorPosition.Above,
+                            indicatorStyle = GuildIndicatorStyle.FLOATING
                         )
                     }
                 }
@@ -152,7 +154,8 @@ fun FloatingGuildBar(
                             navigationStore.selectHome()
                             navigationStore.selectChannel(channel, explicitlySelected = true)
                         },
-                        tooltipAnchor = TooltipAnchorPosition.Above
+                        tooltipAnchor = TooltipAnchorPosition.Above,
+                        indicatorStyle = GuildIndicatorStyle.FLOATING
                     )
                 }
 
@@ -164,7 +167,8 @@ fun FloatingGuildBar(
                                 navigationStore.selectFavorites()
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             },
-                            tooltipAnchor = TooltipAnchorPosition.Above
+                            tooltipAnchor = TooltipAnchorPosition.Above,
+                            indicatorStyle = GuildIndicatorStyle.FLOATING
                         )
                     }
                 }
@@ -185,6 +189,7 @@ fun FloatingGuildBar(
                             onDragCancel = ::cancelDrag,
                             horizontalDrag = true,
                             tooltipAnchor = TooltipAnchorPosition.Above,
+                            indicatorStyle = GuildIndicatorStyle.FLOATING,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                 navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
@@ -200,6 +205,7 @@ fun FloatingGuildBar(
                                     isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == singletonGuild.id,
                                     horizontalDrag = true,
                                     tooltipAnchor = TooltipAnchorPosition.Above,
+                                    indicatorStyle = GuildIndicatorStyle.FLOATING,
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         navigationStore.selectGuild(singletonGuild) { gatewayManager.sendSubscription(it) }

@@ -60,6 +60,9 @@ import me.lampu.lampcord.shared.model.Guild
 import me.lampu.lampcord.shared.model.GuildFolder
 import me.lampu.lampcord.shared.state.*
 import me.lampu.lampcord.shared.ui.icons.Icons
+import me.lampu.lampcord.shared.ui.baseplates.FloatingGuildUnreadDot
+import me.lampu.lampcord.shared.ui.baseplates.FloatingGuildWell
+import me.lampu.lampcord.shared.ui.baseplates.GuildIndicatorStyle
 import me.lampu.lampcord.shared.ui.components.*
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -167,6 +170,7 @@ fun GuildFolderItem(
     , expandAsOverlay: Boolean = false
     , overlayExpanded: Boolean = false
     , onOverlayExpandedChange: (Boolean) -> Unit = {}
+    , expandAsColumn: Boolean = false
     , horizontalDrag: Boolean = false
     , tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End
 ) {
@@ -228,7 +232,17 @@ fun GuildFolderItem(
             contentAlignment = Alignment.Center
         ) {
             val showIndicator = (!expanded && isAnyChildSelected) || (isUnread && !expanded)
-            if (showIndicator) {
+            if (expandAsOverlay) {
+                // M3E treatment for the horizontal bar: a cookie-shaped well in
+                // the folder color frames the button while a child server is
+                // selected or the overlay is open, replacing the rail's
+                // left-edge capsule which looks out of place horizontally.
+                FloatingGuildWell(
+                    active = isAnyChildSelected || overlayExpanded,
+                    color = folderColor.copy(alpha = 0.45f),
+                    modifier = Modifier.size(FolderIconSize)
+                )
+            } else if (showIndicator) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
@@ -244,7 +258,13 @@ fun GuildFolderItem(
             val folderBgColor by animateColorAsState(
                 targetValue = when {
                     expanded -> folderColor.copy(alpha = if (isHovered) 0.2f else 0.1f)
-                    else -> folderColor.copy(alpha = if (isHovered) 0.35f else 0.2f)
+                    else -> folderColor.copy(
+                        alpha = when {
+                            isHovered -> 0.35f
+                            expandAsOverlay -> 0.25f
+                            else -> 0.2f
+                        }
+                    )
                 },
                 animationSpec = if (reduceMotion) snap() else spring()
             )
@@ -368,6 +388,14 @@ fun GuildFolderItem(
                     }
                 }
             }
+
+            if (expandAsOverlay && isUnread && !expanded) {
+                FloatingGuildUnreadDot(
+                    modifier = Modifier
+                        .offset(y = 27.dp)
+                        .graphicsLayer(clip = false)
+                )
+            }
         }
 
         if (expandAsOverlay && overlayExpanded) {
@@ -381,9 +409,10 @@ fun GuildFolderItem(
         }
     }
 
-    if (expandAsOverlay) {
-        // Horizontal bar layout: folders never expand inline; tapping the
-        // button opens the guild list as an overlay anchored above it.
+    if (expandAsOverlay || expandAsColumn) {
+        // Horizontal bar / folder-column layouts: folders never expand inline.
+        // Overlay mode opens the guild list as a popup; column mode keeps the
+        // open/closed state so the Sidebar can render a dedicated column.
         cell()
     } else {
         Column(
@@ -460,19 +489,36 @@ private fun FolderOverlayPopup(
     val density = LocalDensity.current
     val guilds by guildStore.guilds.collectAsState()
 
-    // Keep the popup (a 48dp column plus 8dp padding on each side) inside the
-    // screen even when the folder button is scrolled near a screen edge.
-    val popupWidthPx = with(density) { (FolderIconSize + 16.dp).roundToPx() }
+    val folderGuilds = remember(folder.guild_ids, guilds) {
+        folder.guild_ids.mapNotNull { el ->
+            val guildId = el.jsonPrimitive.contentOrNull ?: return@mapNotNull null
+            guilds.find { it.id == guildId }
+        }
+    }
+
+    // Servers are laid out as a grid inside the popup, like Discord's folder
+    // popovers: four 48dp icons per row with 8dp gaps and 10dp outer padding.
+    val gridColumns = 4
+    val gridSpacing = 8.dp
+    val popupPadding = 10.dp
+    val popupWidth = FolderIconSize * gridColumns + gridSpacing * (gridColumns - 1) + popupPadding * 2
+
+    // Center the popup over the folder button, clamped so it never leaves the
+    // screen when the button is scrolled near an edge.
     val marginPx = with(density) { 8.dp.roundToPx() }
-    val offsetX = if (windowWidth > 0f) {
-        val popupRightLimit = windowWidth - popupWidthPx.toFloat() - marginPx.toFloat()
-        anchorWindowX.coerceIn(
+    val popupWidthPx = with(density) { popupWidth.roundToPx() }
+    val anchorCenterX = anchorWindowX + with(density) { (FolderIconSize / 2).toPx() }
+    val popupLeftX = if (windowWidth > 0f) {
+        (anchorCenterX - popupWidthPx / 2f).coerceIn(
             marginPx.toFloat(),
-            popupRightLimit.coerceAtLeast(marginPx.toFloat())
-        ) - anchorWindowX
-    } else 0f
+            (windowWidth - popupWidthPx - marginPx).coerceAtLeast(marginPx.toFloat())
+        )
+    } else anchorWindowX
     val popupOffset = with(density) {
-        IntOffset(offsetX.roundToInt(), -(FolderIconSize + 8.dp).roundToPx())
+        IntOffset(
+            (popupLeftX - anchorWindowX).roundToInt(),
+            -(FolderIconSize + 8.dp).roundToPx()
+        )
     }
 
     androidx.compose.ui.window.Popup(
@@ -486,7 +532,7 @@ private fun FolderOverlayPopup(
         )
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             color = androidx.compose.ui.graphics.lerp(
                 MaterialTheme.colorScheme.surfaceContainer,
                 folderColor,
@@ -494,29 +540,48 @@ private fun FolderOverlayPopup(
             ),
             shadowElevation = 8.dp,
             border = androidx.compose.foundation.BorderStroke(1.dp, folderColor.copy(alpha = 0.25f)),
-            modifier = Modifier.widthIn(min = FolderIconSize + 16.dp)
+            modifier = Modifier.width(popupWidth)
         ) {
-            Box(modifier = Modifier.heightIn(max = 320.dp)) {
-                Column(
-                    modifier = Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    folder.guild_ids.forEach { el ->
-                        val guildId = el.jsonPrimitive.contentOrNull ?: return@forEach
-                        val guild = guilds.find { it.id == guildId }
-                        if (guild != null) {
-                            GuildIcon(
-                                guild = guild,
-                                isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == guild.id,
-                                onClick = {
-                                    navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
-                                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                    onDismiss()
+            Box(modifier = Modifier.heightIn(max = 264.dp)) {
+                if (folderGuilds.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Folder(),
+                            contentDescription = folder.name ?: "Folder",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(popupPadding),
+                        verticalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        folderGuilds.chunked(gridColumns).forEach { rowGuilds ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(gridSpacing)) {
+                                rowGuilds.forEach { guild ->
+                                    GuildIcon(
+                                        guild = guild,
+                                        isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == guild.id,
+                                        indicatorStyle = GuildIndicatorStyle.FLOATING,
+                                        onClick = {
+                                            navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
+                                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                            onDismiss()
+                                        }
+                                    )
                                 }
-                            )
+                                repeat(gridColumns - rowGuilds.size) {
+                                    Spacer(Modifier.size(FolderIconSize))
+                                }
+                            }
                         }
                     }
                 }

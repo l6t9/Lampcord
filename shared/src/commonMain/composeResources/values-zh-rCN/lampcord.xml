@@ -62,6 +62,10 @@
     <string name="lampcord_settings_floating_nav_bar_desc">将导航栏显示为悬浮胶囊。</string>
     <string name="lampcord_settings_horizontal_guild_bar">横向服务器栏</string>
     <string name="lampcord_settings_horizontal_guild_bar_desc">将服务器列表显示为导航栏上方的横向悬浮栏。文件夹以弹出窗口形式展开。</string>
+    <string name="lampcord_settings_guild_folder_columns">服务器文件夹分栏</string>
+    <string name="lampcord_settings_guild_folder_columns_desc">服务器文件夹在服务器列表旁以独立分栏展开，而不是在列表内展开。</string>
+    <string name="lampcord_settings_top_bar">顶栏</string>
+    <string name="lampcord_settings_top_bar_desc">在应用顶部显示带有当前页面标题的顶栏。</string>
     <string name="lampcord_settings_incoming_call_sound">来电铃声</string>
     <string name="lampcord_settings_incoming_call_sound_desc">收到来电时播放铃声。</string>
     <string name="lampcord_settings_install_restart">安装并重启</string>

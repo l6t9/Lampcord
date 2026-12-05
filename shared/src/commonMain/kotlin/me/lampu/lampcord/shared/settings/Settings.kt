@@ -147,6 +147,8 @@ class Settings(private val settings: KmpSettings) {
     var useYouBar by preferenceBoolean("use_you_bar", false)
     var floatingNavBar by preferenceBoolean("floating_nav_bar", me.lampu.lampcord.shared.utils.getPlatformName() == "ios")
     var horizontalGuildBar by preferenceBoolean("horizontal_guild_bar", false)
+    var guildFolderColumns by preferenceBoolean("guild_folder_columns", false)
+    var mobileTopBar by preferenceBoolean("mobile_top_bar", false)
     var navTabsOrderJson by preference("nav_tabs_order", "[\"home\",\"dm\",\"search\",\"mentions\",\"you\"]")
     var secretTabEnabled by preferenceBoolean("secret_tab_enabled", false)
     var textReplaceJson by preference("text_replace_v1", "[]")

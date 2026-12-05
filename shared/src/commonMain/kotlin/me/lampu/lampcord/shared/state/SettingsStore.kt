@@ -274,6 +274,22 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.horizontalGuildBar = value
         }
 
+    private var _guildFolderColumns by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.guildFolderColumns)
+    var guildFolderColumns: Boolean
+        get() = _guildFolderColumns
+        set(value) {
+            _guildFolderColumns = value
+            me.lampu.lampcord.shared.settings.Settings.shared.guildFolderColumns = value
+        }
+
+    private var _mobileTopBar by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.mobileTopBar)
+    var mobileTopBar: Boolean
+        get() = _mobileTopBar
+        set(value) {
+            _mobileTopBar = value
+            me.lampu.lampcord.shared.settings.Settings.shared.mobileTopBar = value
+        }
+
     private var _navTabsOrderJson by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.navTabsOrderJson)
     var navTabsOrderJson: String
         get() = _navTabsOrderJson

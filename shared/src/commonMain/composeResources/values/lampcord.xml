@@ -131,6 +131,10 @@
     <string name="lampcord_settings_floating_nav_bar_desc">Show the navigation bar as a floating pill.</string>
     <string name="lampcord_settings_horizontal_guild_bar">Horizontal Server Bar</string>
     <string name="lampcord_settings_horizontal_guild_bar_desc">Show the server list as a horizontal floating bar above the navigation bar. Folders open as pop-ups.</string>
+    <string name="lampcord_settings_guild_folder_columns">Server Folder Columns</string>
+    <string name="lampcord_settings_guild_folder_columns_desc">Open server folders into their own column beside the server list instead of expanding inside it.</string>
+    <string name="lampcord_settings_top_bar">Top Bar</string>
+    <string name="lampcord_settings_top_bar_desc">Show a top bar with the current screen's title above the app.</string>
     <string name="lampcord_settings_incoming_call_sound">Incoming Call Sound</string>
     <string name="lampcord_settings_incoming_call_sound_desc">Play a sound when you are being called.</string>
     <string name="lampcord_settings_install_restart">Install and restart</string>

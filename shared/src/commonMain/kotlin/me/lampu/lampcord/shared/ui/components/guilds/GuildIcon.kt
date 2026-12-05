@@ -41,6 +41,7 @@ import me.lampu.lampcord.shared.state.ProfileStore
 import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.state.UserGuildSettingsStore
 import me.lampu.lampcord.shared.state.UserStore
+import me.lampu.lampcord.shared.ui.baseplates.GuildIndicatorStyle
 import me.lampu.lampcord.shared.ui.baseplates.RegularGuildItem
 import me.lampu.lampcord.shared.ui.LocalCurrentUser
 import me.lampu.lampcord.shared.ui.components.*
@@ -73,7 +74,8 @@ fun GuildIcon(
     isDragging: Boolean = false,
     dragOffset: Float = 0f,
     horizontalDrag: Boolean = false,
-    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End
+    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End,
+    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.RAIL
 ) {
     val canArrange = getPlatformName() == "android"
     var contextMenuRequest by remember { mutableStateOf(0) }
@@ -197,6 +199,7 @@ fun GuildIcon(
                         isMonogram = iconUrl == null,
                         isMuted = isMuted,
                         onClick = onClick,
+                        indicatorStyle = indicatorStyle,
                         selectedColor = if (iconUrl == null) MaterialTheme.colorScheme.primary else Color.Transparent,
                         unselectedColor = if (iconUrl == null) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
                         monogramSelectedColor = if (iconUrl == null) MaterialTheme.colorScheme.onPrimary else Color.Transparent,

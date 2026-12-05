@@ -47,7 +47,10 @@ import me.lampu.lampcord.shared.state.GuildStore
 import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.ui.components.guilds.AddServerPage
 import me.lampu.lampcord.shared.ui.components.guilds.GuildChannelList
+import me.lampu.lampcord.shared.ui.components.guilds.GuildFolderColumn
 import me.lampu.lampcord.shared.ui.components.guilds.GuildRail
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.theme.RequiemColors
 import me.lampu.lampcord.shared.utils.getPlatformName
@@ -89,6 +92,21 @@ fun Sidebar(
                         GuildRail(
                             onAddServer = { showAddServer = true }
                         )
+                    }
+                }
+
+                // BetterFolders-style: every open folder gets its own column
+                // beside the server rail instead of expanding inside it.
+                if (settingsStore.guildFolderColumns) {
+                    val folders = settingsStore.userSettings?.guild_folders ?: emptyList()
+                    val openKeys = me.lampu.lampcord.shared.settings.Settings.shared.openGuildFolders
+                        .split(';').filter { it.isNotEmpty() }.toSet()
+                    folders.forEach { folder ->
+                        val key = folder.id?.jsonPrimitive?.contentOrNull
+                            ?: folder.guild_ids.mapNotNull { it.jsonPrimitive.contentOrNull }.joinToString("|")
+                        if (key in openKeys) {
+                            GuildFolderColumn(folder = folder)
+                        }
                     }
                 }
             }

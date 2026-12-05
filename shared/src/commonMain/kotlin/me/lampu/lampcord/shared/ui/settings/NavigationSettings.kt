@@ -24,8 +24,12 @@ import me.lampu.lampcord.shared.generated.resources.lampcord_settings_slim_nav_b
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_slim_nav_bar_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_floating_nav_bar
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_floating_nav_bar_desc
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_guild_folder_columns
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_guild_folder_columns_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_horizontal_guild_bar
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_horizontal_guild_bar_desc
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_top_bar
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_top_bar_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_nav_dm
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_nav_home
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_nav_you
@@ -132,6 +136,18 @@ private fun NavigationSettingsContent(
                     description = stringResource(Res.string.lampcord_settings_horizontal_guild_bar_desc),
                     checked = settingsStore.horizontalGuildBar,
                     onCheckedChange = { settingsStore.horizontalGuildBar = it }
+                ),
+                switchSettingsItem(
+                    title = stringResource(Res.string.lampcord_settings_guild_folder_columns),
+                    description = stringResource(Res.string.lampcord_settings_guild_folder_columns_desc),
+                    checked = settingsStore.guildFolderColumns,
+                    onCheckedChange = { settingsStore.guildFolderColumns = it }
+                ),
+                switchSettingsItem(
+                    title = stringResource(Res.string.lampcord_settings_top_bar),
+                    description = stringResource(Res.string.lampcord_settings_top_bar_desc),
+                    checked = settingsStore.mobileTopBar,
+                    onCheckedChange = { settingsStore.mobileTopBar = it }
                 )
             )
         )

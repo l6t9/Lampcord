@@ -62,6 +62,10 @@
     <string name="lampcord_settings_floating_nav_bar_desc">Показывать панель навигации как плавающую капсулу.</string>
     <string name="lampcord_settings_horizontal_guild_bar">Горизонтальная панель серверов</string>
     <string name="lampcord_settings_horizontal_guild_bar_desc">Показывать список серверов как горизонтальную плавающую панель над панелью навигации. Папки открываются во всплывающих окнах.</string>
+    <string name="lampcord_settings_guild_folder_columns">Столбцы папок серверов</string>
+    <string name="lampcord_settings_guild_folder_columns_desc">Открывать папки серверов в отдельном столбце рядом со списком серверов, а не внутри него.</string>
+    <string name="lampcord_settings_top_bar">Верхняя панель</string>
+    <string name="lampcord_settings_top_bar_desc">Показывать верхнюю панель с названием текущего экрана над приложением.</string>
     <string name="lampcord_settings_incoming_call_sound">Звук входящего вызова</string>
     <string name="lampcord_settings_incoming_call_sound_desc">Воспроизводить звук при входящем вызове.</string>
     <string name="lampcord_settings_install_restart">Установить и перезапустить</string>

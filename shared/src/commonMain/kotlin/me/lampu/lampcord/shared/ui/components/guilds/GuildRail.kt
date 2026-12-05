@@ -44,6 +44,7 @@ import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.ReadStateStore
 import me.lampu.lampcord.shared.state.RelationshipStore
 import me.lampu.lampcord.shared.state.SettingsStore
+import me.lampu.lampcord.shared.ui.baseplates.GuildIndicatorStyle
 import me.lampu.lampcord.shared.ui.baseplates.RegularGuildItem
 import me.lampu.lampcord.shared.ui.components.ExpressiveTooltip
 import me.lampu.lampcord.shared.ui.components.tooltipText
@@ -179,18 +180,8 @@ fun GuildRail(
         dragOffsetPx = 0f
     }
 
-    val platformName = getPlatformName()
-    val isMobilePlatform = platformName == "android" || platformName == "ios"
-    val bottomSpace = if (isMobilePlatform) {
-        val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        if (settingsStore.useYouBar) {
-            56.dp + maxOf(16.dp, inset) + 8.dp
-        } else {
-            80.dp + inset + 8.dp
-        }
-    } else {
-        8.dp
-    }
+    val bottomSpace = guildRailBottomSpace(settingsStore.useYouBar)
+    val folderColumnMode = me.lampu.lampcord.shared.settings.Settings.shared.guildFolderColumns
 
     LazyColumn(
         state = railScrollState,
@@ -291,6 +282,7 @@ fun GuildRail(
                         onDragCancel = ::cancelDrag
                         , isDragging = draggingKey == entry.key
                         , dragOffset = dragOffsetPx
+                        , expandAsColumn = folderColumnMode
                     )
                 }
             }
@@ -307,7 +299,8 @@ internal fun RailHomeItem(
     isSelected: Boolean,
     pendingRequestCount: Int,
     onClick: () -> Unit,
-    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End
+    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End,
+    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.RAIL
 ) {
     ExpressiveTooltip(
         anchorPosition = tooltipAnchor,
@@ -318,6 +311,7 @@ internal fun RailHomeItem(
                     isSelected = isSelected,
                     isMonogram = true,
                     onClick = onClick,
+                    indicatorStyle = indicatorStyle,
                     selectedColor = MaterialTheme.colorScheme.primary,
                     unselectedColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
@@ -380,7 +374,8 @@ internal fun RailHomeItem(
 internal fun RailFavoritesItem(
     isSelected: Boolean,
     onClick: () -> Unit,
-    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End
+    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End,
+    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.RAIL
 ) {
     ExpressiveTooltip(
         anchorPosition = tooltipAnchor,
@@ -391,6 +386,7 @@ internal fun RailFavoritesItem(
                     isSelected = isSelected,
                     isMonogram = true,
                     onClick = onClick,
+                    indicatorStyle = indicatorStyle,
                     selectedColor = MaterialTheme.colorScheme.primary,
                     unselectedColor = MaterialTheme.colorScheme.surfaceVariant,
                     monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
@@ -499,6 +495,22 @@ internal fun rearrangeGuildFolders(
 internal fun GuildFolder.railKey(index: Int): String = id?.let { "folder:$it" } ?: "folder:$index:${guildIds().joinToString(",")}"
 
 /**
+ * Bottom padding shared by the vertical server rail and folder columns so the
+ * last items clear the mobile bottom navigation bar / profile bar.
+ */
+@Composable
+internal fun guildRailBottomSpace(useYouBar: Boolean): androidx.compose.ui.unit.Dp {
+    val isMobile = getPlatformName() == "android" || getPlatformName() == "ios"
+    if (!isMobile) return 8.dp
+    val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return if (useYouBar) {
+        56.dp + maxOf(16.dp, inset) + 8.dp
+    } else {
+        80.dp + inset + 8.dp
+    }
+}
+
+/**
  * Extra bottom padding for channel lists living under the mobile bottom
  * chrome, needed when the horizontal guild bar floats above the nav bar
  * (guild bar 64dp + 8dp gap) so the last rows stay reachable.
@@ -520,7 +532,8 @@ internal fun UnreadDmRailItem(
     isSelected: Boolean,
     userStore: UserStore,
     onClick: () -> Unit,
-    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End
+    tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End,
+    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.RAIL
 ) {
     val currentUserId = userStore.currentUser.collectAsState().value?.id
     val recipient by remember(channel.recipients, channel.recipient_ids, currentUserId) {
@@ -548,6 +561,7 @@ internal fun UnreadDmRailItem(
                     isUnread = true,
                     isMonogram = avatarUrl == null,
                     onClick = onClick,
+                    indicatorStyle = indicatorStyle,
                     selectedColor = if (avatarUrl == null) MaterialTheme.colorScheme.primary else Color.Transparent,
                     unselectedColor = if (avatarUrl == null) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
                     monogramSelectedColor = if (avatarUrl == null) MaterialTheme.colorScheme.onPrimary else Color.Transparent,

@@ -62,6 +62,10 @@
     <string name="lampcord_settings_floating_nav_bar_desc">ナビゲーションバーをフローティングピルとして表示します。</string>
     <string name="lampcord_settings_horizontal_guild_bar">横並びサーバーバー</string>
     <string name="lampcord_settings_horizontal_guild_bar_desc">サーバーリストをナビゲーションバーの上の横並びフローティングバーとして表示します。フォルダーはポップアップで開きます。</string>
+    <string name="lampcord_settings_guild_folder_columns">サーバーフォルダー列</string>
+    <string name="lampcord_settings_guild_folder_columns_desc">サーバーフォルダーをリスト内で展開する代わりに、サーバーリストの横に専用の列で開きます。</string>
+    <string name="lampcord_settings_top_bar">トップバー</string>
+    <string name="lampcord_settings_top_bar_desc">アプリの上部に現在の画面名を表示するトップバーを表示します。</string>
     <string name="lampcord_settings_incoming_call_sound">着信音</string>
     <string name="lampcord_settings_incoming_call_sound_desc">着信時に音を鳴らします。</string>
     <string name="lampcord_settings_install_restart">インストールして再起動</string>
