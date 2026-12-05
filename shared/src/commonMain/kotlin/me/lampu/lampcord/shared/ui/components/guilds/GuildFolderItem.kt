@@ -575,16 +575,18 @@ private fun FolderOverlayPopup(
                         folderGuilds.chunked(gridColumns).forEach { rowGuilds ->
                             Row(horizontalArrangement = Arrangement.spacedBy(gridSpacing)) {
                                 rowGuilds.forEach { guild ->
-                                    GuildIcon(
-                                        guild = guild,
-                                        isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == guild.id,
-                                        indicatorStyle = GuildIndicatorStyle.FLOATING,
-                                        onClick = {
-                                            navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
-                                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                            onDismiss()
-                                        }
-                                    )
+                                    Box(Modifier.size(FolderIconSize), contentAlignment = Alignment.Center) {
+                                        GuildIcon(
+                                            guild = guild,
+                                            isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == guild.id,
+                                            indicatorStyle = GuildIndicatorStyle.FLOATING,
+                                            onClick = {
+                                                navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
+                                                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                                onDismiss()
+                                            }
+                                        )
+                                    }
                                 }
                                 repeat(gridColumns - rowGuilds.size) {
                                     Spacer(Modifier.size(FolderIconSize))

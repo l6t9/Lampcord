@@ -179,7 +179,7 @@ fun ProfileHeader(
             }
         }
 
-        if (displayActivity != null && !isExpanded) {
+        if (customStatus != null) {
             Box(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -226,7 +226,7 @@ fun ProfileHeader(
                     shadowElevation = 2.dp
                 ) {
                     UserActivity(
-                        activity = displayActivity,
+                        activity = customStatus,
                         compact = true,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )

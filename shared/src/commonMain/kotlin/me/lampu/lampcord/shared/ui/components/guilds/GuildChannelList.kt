@@ -262,15 +262,21 @@ fun GuildChannelList(
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
-                                AsyncImage(
-                                    model = bannerUrl,
-                                    contentDescription = "Server Banner",
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(bannerHeight)
                                         .clip(RoundedCornerShape(16.dp))
-                                )
+                                ) {
+                                    AsyncImage(
+                                        model = bannerUrl,
+                                        contentDescription = "Server Banner",
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(maxBannerHeight)
+                                    )
+                                }
                             }
                         }
                     }
