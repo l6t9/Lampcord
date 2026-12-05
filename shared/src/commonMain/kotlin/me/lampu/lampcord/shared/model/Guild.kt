@@ -45,8 +45,27 @@ data class Guild(
     val splash: String? = null,
     val discovery_splash: String? = null,
     val hub_type: Int? = null,
-    val default_message_notifications: Int? = null
+    val default_message_notifications: Int? = null,
+    val properties: GuildProperties? = null
 ) {
+    fun normalized(): Guild {
+        val p = properties ?: return this
+        return copy(
+            name = name ?: p.name,
+            icon = icon ?: p.icon,
+            owner_id = owner_id ?: p.owner_id,
+            banner = banner ?: p.banner,
+            features = features ?: p.features,
+            premium_tier = premium_tier ?: p.premium_tier,
+            premium_subscription_count = premium_subscription_count ?: p.premium_subscription_count,
+            splash = splash ?: p.splash,
+            discovery_splash = discovery_splash ?: p.discovery_splash,
+            description = description ?: p.description,
+            default_message_notifications = default_message_notifications ?: p.default_message_notifications,
+            vanity_url_code = vanity_url_code ?: p.vanity_url_code
+        )
+    }
+
     fun merge(partial: Partial): Guild {
         return copy(
             name = partial.name ?: name,
@@ -213,6 +232,23 @@ data class Member(
             .maxByOrNull { it.position }
     }
 }
+
+@Serializable
+data class GuildProperties(
+    val id: String? = null,
+    val name: String? = null,
+    val icon: String? = null,
+    val owner_id: String? = null,
+    val banner: String? = null,
+    val features: List<String>? = null,
+    val premium_tier: Int? = null,
+    val premium_subscription_count: Int? = null,
+    val description: String? = null,
+    val splash: String? = null,
+    val discovery_splash: String? = null,
+    val default_message_notifications: Int? = null,
+    val vanity_url_code: String? = null
+)
 
 @Serializable
 data class GuildFolder(

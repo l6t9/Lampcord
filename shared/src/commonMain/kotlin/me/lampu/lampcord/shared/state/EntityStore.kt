@@ -51,6 +51,7 @@ class EntityStore(
     }
 
     fun updateGuild(guild: Guild) {
+        val guild = guild.normalized()
         _guilds.update { current ->
             val existing = current[guild.id]
             val updated = existing?.copy(
