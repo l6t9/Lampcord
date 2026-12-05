@@ -149,7 +149,7 @@ class Settings(private val settings: KmpSettings) {
     var horizontalGuildBar by preferenceBoolean("horizontal_guild_bar", false)
     var guildFolderColumns by preferenceBoolean("guild_folder_columns", false)
     var guildFolderCloseOthers by preferenceBoolean("guild_folder_close_others", false)
-    var guildIconShape by preference("guild_icon_shape", "rounded") // "rounded" | "circle"
+    var guildIconShape by preference("guild_icon_shape", "circle") // "rounded" | "circle"
     var mobileTopBar by preferenceBoolean("mobile_top_bar", false)
     var navTabsOrderJson by preference("nav_tabs_order", "[\"home\",\"dm\",\"search\",\"mentions\",\"you\"]")
     var secretTabEnabled by preferenceBoolean("secret_tab_enabled", false)
