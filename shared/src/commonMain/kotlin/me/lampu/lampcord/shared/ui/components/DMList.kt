@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -53,6 +54,7 @@ import me.lampu.lampcord.shared.state.DmCategoriesStore
 import me.lampu.lampcord.shared.state.GuildStore
 import me.lampu.lampcord.shared.state.NavigationStore
 import me.lampu.lampcord.shared.state.ReadStateStore
+import me.lampu.lampcord.shared.state.RelationshipStore
 import me.lampu.lampcord.shared.state.UserGuildSettingsStore
 import me.lampu.lampcord.shared.ui.components.guilds.horizontalGuildBarOverlayPadding
 import me.lampu.lampcord.shared.ui.icons.Icons
@@ -64,7 +66,8 @@ fun DMList(
     navigationStore: NavigationStore = koinInject(),
     dmCategoriesStore: DmCategoriesStore = koinInject(),
     readStateStore: ReadStateStore = koinInject(),
-    userGuildSettingsStore: UserGuildSettingsStore = koinInject()
+    userGuildSettingsStore: UserGuildSettingsStore = koinInject(),
+    relationshipStore: RelationshipStore = koinInject()
 ) {
     val scrollState = rememberLazyListState()
     var isHovered by remember { mutableStateOf(false) }
@@ -72,6 +75,11 @@ fun DMList(
     val hideHeader = me.lampu.lampcord.shared.settings.Settings.shared.mobileTopBar
     val privateChannels by guildStore.privateChannels.collectAsState()
     val categories = dmCategoriesStore.categories
+    val relationships by relationshipStore.relationships.collectAsState()
+    val pendingRequestCount = remember(relationships, privateChannels) {
+        relationships.count { it.type == 3 } +
+            privateChannels.count { it.is_message_request == true && it.is_spam != true }
+    }
 
     Column(
         modifier = Modifier
@@ -137,20 +145,40 @@ fun DMList(
                 )
                 customItem(
                     buttonGroupContent = {
-                        Button(
-                            onClick = { navigationStore.selectFriends() },
-                            modifier = Modifier.width(44.dp).height(40.dp),
-                            shapes = ButtonDefaults.shapes(
-                                shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                                pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
-                            ),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Icon(
-                                imageVector = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Group(),
-                                contentDescription = "Friends",
-                                modifier = Modifier.size(18.dp)
-                            )
+                        Box {
+                            Button(
+                                onClick = { navigationStore.selectFriends() },
+                                modifier = Modifier.width(44.dp).height(40.dp),
+                                shapes = ButtonDefaults.shapes(
+                                    shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                                    pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
+                                ),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Icon(
+                                    imageVector = me.lampu.lampcord.shared.ui.icons.Icons.Rounded.Group(),
+                                    contentDescription = "Friends",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            if (pendingRequestCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 4.dp, y = (-4).dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(MaterialTheme.colorScheme.error)
+                                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (pendingRequestCount > 99) "99+" else pendingRequestCount.toString(),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                        color = MaterialTheme.colorScheme.onError,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
                         }
                     },
                     menuContent = { menuState ->

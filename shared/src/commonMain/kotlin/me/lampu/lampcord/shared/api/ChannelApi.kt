@@ -16,6 +16,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -288,13 +289,26 @@ class ChannelApi(private val rest: RestClient) {
         }
     }
 
-    suspend fun searchThreads(channelId: String, limit: Int = 25): ThreadListResponse? {
+    suspend fun searchThreads(
+        channelId: String,
+        limit: Int = 25,
+        name: String? = null,
+        archived: Boolean? = null,
+        offset: Int = 0,
+    ): ThreadListResponse? {
         return try {
             rest.httpClient.get("${rest.apiBase}/channels/$channelId/threads/search") {
                 standardHeaders(rest)
                 parameter("limit", limit)
-                parameter("sort_by", "last_message_at")
-                parameter("sort_order", "desc")
+                parameter("tag_setting", "match_some")
+                if (name != null) {
+                    parameter("name", name)
+                } else if (archived == true) {
+                    parameter("archived", true)
+                    parameter("sort_by", "last_message_time")
+                    parameter("sort_order", "desc")
+                    parameter("offset", offset)
+                }
             }.body()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -447,36 +461,47 @@ class ChannelApi(private val rest: RestClient) {
     suspend fun ackMessage(
         channelId: String,
         messageId: String,
-        manual: Boolean = true,
-        mentionCount: Int = 0,
+        token: String? = null,
         lastViewed: Int? = null,
         flags: Int? = null,
     ): String? {
-        return try {
-            val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages/$messageId/ack") {
-                standardHeaders(rest)
-                contentType(ContentType.Application.Json)
-                setBody(buildJsonObject {
-                    put("manual", manual)
-                    put("mention_count", mentionCount)
-                    if (lastViewed != null) put("last_viewed", lastViewed)
-                    if (flags != null) put("flags", flags)
-                })
+        var lastError: Exception? = null
+        for (attempt in 0 until 3) {
+            try {
+                val response = rest.httpClient.post("${rest.apiBase}/channels/$channelId/messages/$messageId/ack") {
+                    standardHeaders(rest)
+                    contentType(ContentType.Application.Json)
+                    setBody(buildJsonObject {
+                        put("token", token?.let { JsonPrimitive(it) } ?: JsonNull)
+                        put("last_viewed", lastViewed ?: defaultLastViewed())
+                        if (flags != null) put("flags", flags)
+                    })
+                }
+                if (!response.status.isSuccess()) {
+                    lastError = null
+                    Logging.e("Message", "Ack failed ${response.status}: ${runCatching { response.bodyAsText() }.getOrDefault("")}")
+                    return null
+                }
+                return runCatching {
+                    response.bodyAsText()
+                        .takeIf { it.isNotBlank() }
+                        ?.let { json.parseToJsonElement(it).jsonObject["token"] }
+                        ?.let { it as? JsonPrimitive }
+                        ?.contentOrNull
+                }.getOrNull()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                lastError = e
+                if (attempt < 2) delay(((attempt + 1) * 2000).toLong())
             }
-            if (!response.status.isSuccess()) return null
-            runCatching {
-                response.bodyAsText()
-                    .takeIf { it.isNotBlank() }
-                    ?.let { json.parseToJsonElement(it).jsonObject["token"] }
-                    ?.let { it as? JsonPrimitive }
-                    ?.contentOrNull
-            }.getOrNull()
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            Logging.e("Message", "Error acking message: ${e.message}")
-            null
         }
+        Logging.e("Message", "Error acking message: ${lastError?.message}")
+        return null
     }
+
+    private fun defaultLastViewed(): Int =
+        ((getCurrentTimeMillis() - 1420070400000L) / 86_400_000L)
+            .coerceAtLeast(0L).toInt()
 
     suspend fun ackBulk(readStates: Map<String, String>): Boolean {
         if (readStates.isEmpty()) return true

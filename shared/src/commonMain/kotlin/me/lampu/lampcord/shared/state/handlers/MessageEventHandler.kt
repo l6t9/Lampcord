@@ -141,15 +141,9 @@ class MessageEventHandler(
         messageStore.handleMessageCreate(message)
         
         if (!message.isEphemeral) {
-            if (navigationStore.shouldAutoAcknowledge(message.channel_id)) {
-                scope.launch {
-                    readStateStore.ackMessage(message.channel_id, message.id)
-                }
-            } else {
-                val currentUserId = userStore.currentUser.value?.id
-                val myRoles = message.guild_id?.let { userStore.getMember(it, currentUserId ?: "")?.roles } ?: emptyList()
-                readStateStore.handleMessageCreate(message, currentUserId, myRoles)
-            }
+            val currentUserId = userStore.currentUser.value?.id
+            val myRoles = message.guild_id?.let { userStore.getMember(it, currentUserId ?: "")?.roles } ?: emptyList()
+            readStateStore.handleMessageCreate(message, currentUserId, myRoles)
         }
     }
 

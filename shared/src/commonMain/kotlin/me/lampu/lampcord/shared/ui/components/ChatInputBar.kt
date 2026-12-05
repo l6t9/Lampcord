@@ -275,12 +275,12 @@ fun ChatInputBar(
         navigationStore.shouldMentionReply &&
         !isSelfOrWebhookReply
 
-    val allowedMentions = if (replyTarget == null) {
+    val allowedMentions = if (replyTarget == null || replyShouldMention) {
         null
     } else {
         me.lampu.lampcord.shared.model.AllowedMentions(
             parse = listOf("users", "roles", "everyone"),
-            replied_user = replyShouldMention
+            replied_user = false
         )
     }
 

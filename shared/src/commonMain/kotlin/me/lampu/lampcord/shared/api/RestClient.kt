@@ -181,10 +181,11 @@ fun createHttpClient(captcha: CaptchaCoordinator) = HttpClient(httpClientEngine(
     install(LampcordCaptchaPlugin) {
         coordinator = captcha
     }
+    install(DiscordRestPlugin)
     install(HttpTimeout) {
-        requestTimeoutMillis = 15000
+        requestTimeoutMillis = io.ktor.client.plugins.HttpTimeoutConfig.INFINITE_TIMEOUT_MS
         connectTimeoutMillis = 10000
-        socketTimeoutMillis = 15000
+        socketTimeoutMillis = 30000
     }
     install(Logging) {
         logger = SharedLogging.ktorLogger

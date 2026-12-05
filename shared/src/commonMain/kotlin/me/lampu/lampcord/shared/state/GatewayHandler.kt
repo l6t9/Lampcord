@@ -37,9 +37,6 @@ class GatewayHandler(
                 navigationStore.isConnected = true
                 navigationStore.isConnecting = false
                 messageStore.handleConnected()
-                // destroy() no longer wipes subscriptions on reconnect, but replay
-                // them so Discord re-delivers events for all tracked channels/threads.
-                gatewayManager.replaySubscriptions()
                 memberListStore.resubscribe()
             }
             else -> dispatcher.dispatch(payload)

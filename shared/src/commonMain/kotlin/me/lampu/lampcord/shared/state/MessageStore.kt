@@ -325,6 +325,8 @@ class MessageStore(
         return messageCache[channelId]?.isNotEmpty() == true
     }
 
+    fun cachedMessages(channelId: String): List<Message> = messageCache[channelId] ?: emptyList()
+
     private fun recordAccess(channelId: String) {
         channelAccessOrder.remove(channelId)
         channelAccessOrder.add(channelId)

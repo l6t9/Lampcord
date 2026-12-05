@@ -47,6 +47,7 @@ kotlin {
                 implementation(compose.desktop.currentOs)
                 implementation(compose.material3)
                 implementation(libs.ktor.client.cio)
+                implementation(libs.ktor.client.okhttp)
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.jna)
                 implementation(libs.jna.platform)

@@ -207,13 +207,15 @@ fun UpdatesContent(
                         }
                     )
                 )
-                add(
-                    Material3SettingsItem(
-                        title = { Text("Install method") },
-                        description = { Text(installMethodLabel(settingsStore.updateInstallMethod)) },
-                        onClick = { showInstallMethodDialog = true },
+                if (getPlatformName() == "android") {
+                    add(
+                        Material3SettingsItem(
+                            title = { Text("Install method") },
+                            description = { Text(installMethodLabel(settingsStore.updateInstallMethod)) },
+                            onClick = { showInstallMethodDialog = true },
+                        )
                     )
-                )
+                }
                 add(
                     switchSettingsItem(
                         title = "Auto-install updates",

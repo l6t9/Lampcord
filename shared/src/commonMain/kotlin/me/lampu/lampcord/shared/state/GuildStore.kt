@@ -89,26 +89,11 @@ class GuildStore(
         }
     }
 
-    private val guildActivity = combine(
-        entityStore.channels,
-        readStateStore.readStates,
-        readStateStore.recentIds,
-        userGuildSettingsStore.userGuildSettings
-    ) { channels, readStates, recentIds, _ ->
-        val unread = mutableSetOf<String>()
-        val mentions = mutableMapOf<String, Int>()
-        val mutedGuilds = mutableMapOf<String, Boolean>()
-        channels.values.forEach { channel ->
-            val guildId = channel.guild_id ?: return@forEach
-            val count = readStates[channel.id]?.mention_count ?: 0
-            if (count > 0) mentions[guildId] = (mentions[guildId] ?: 0) + count
-            if (guildId in unread) return@forEach
-            if (mutedGuilds.getOrPut(guildId) { userGuildSettingsStore.isGuildMuted(guildId) }) return@forEach
-            if (countsTowardGuildUnread(channel, channels) { readStateStore.isUnread(channel, readStates, recentIds) }) {
-                unread.add(guildId)
-            }
-        }
-        GuildActivity(unread, mentions)
+    private val guildActivity = readStateStore.guildBadges.map { badges ->
+        GuildActivity(
+            unreadGuildIds = badges.filterValues { it.unread }.keys.toSet(),
+            mentionCounts = badges.mapValues { it.value.mentions }
+        )
     }.stateIn(scope, SharingStarted.Eagerly, GuildActivity())
 
     init {
@@ -248,27 +233,7 @@ class GuildStore(
 
     private fun markGuildsAsRead(guildIds: Collection<String>, target: String) {
         if (guildIds.isEmpty()) return
-        scope.launch {
-            try {
-                val readStates = allGuildChannels.value.values
-                    .asSequence()
-                    .filter {
-                        it.guild_id in guildIds &&
-                            (readStateStore.isUnread(it) || readStateStore.getMentionCount(it.id) > 0)
-                    }
-                    .mapNotNull { channel ->
-                        readStateStore.mostRecentMessageId(channel)
-                            ?.let { channel.id to it }
-                    }
-                    .toMap()
-
-                if (!readStateStore.ackBulk(readStates)) {
-                    errorStore.pushError("Failed to mark $target as read.")
-                }
-            } catch (e: Exception) {
-                errorStore.pushError("Error marking $target as read: ${e.message}")
-            }
-        }
+        guildIds.forEach { readStateStore.markGuildRead(it) }
     }
 
     fun leaveGuild(guildId: String, onLeave: () -> Unit) {
@@ -543,7 +508,7 @@ class GuildStore(
     }
 
     fun getGuildMentionCount(guildId: String): Int {
-        return allGuildChannels.value.values.filter { it.guild_id == guildId }.sumOf { readStateStore.getMentionCount(it.id) }
+        return readStateStore.guildBadges.value[guildId]?.mentions ?: 0
     }
 
     fun guildUnreadState(guildId: String): State<Boolean> =

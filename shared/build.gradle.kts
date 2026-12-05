@@ -125,6 +125,7 @@ kotlin {
             dependencies {
                 implementation(libs.slf4j.simple)
                 implementation(libs.ktor.client.cio)
+                implementation(libs.ktor.client.okhttp)
             }
         }
         getByName("androidMain").dependsOn(jvmSharedMain)

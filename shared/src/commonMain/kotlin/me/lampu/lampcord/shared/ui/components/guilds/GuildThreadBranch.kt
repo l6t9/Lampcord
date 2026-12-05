@@ -88,6 +88,7 @@ internal fun ChannelThreadBranch(
                 thread = thread,
                 selected = selected,
                 isUnread = isUnread && !isMuted,
+                mentionCount = readStateStore.getMentionCount(thread.id),
                 isLast = isLast,
                 spineColor = spineColor,
                 onClick = { navigationStore.selectChannel(thread, explicitlySelected = true) }
@@ -101,6 +102,7 @@ private fun ThreadBranchRow(
     thread: Channel,
     selected: Boolean,
     isUnread: Boolean,
+    mentionCount: Int,
     isLast: Boolean,
     spineColor: Color,
     onClick: () -> Unit,
@@ -174,8 +176,25 @@ private fun ThreadBranchRow(
                 color = contentColor,
                 fontWeight = if (isUnread && !selected) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            if (mentionCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.error)
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (mentionCount > 99) "99+" else mentionCount.toString(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = MaterialTheme.colorScheme.onError,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
         }
     }

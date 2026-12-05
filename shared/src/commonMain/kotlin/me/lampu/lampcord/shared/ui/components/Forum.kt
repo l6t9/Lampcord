@@ -10,6 +10,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
 import me.lampu.lampcord.shared.api.ChannelApi
 import me.lampu.lampcord.shared.api.UserApi
 import me.lampu.lampcord.shared.model.Channel
+import me.lampu.lampcord.shared.model.Message
 import me.lampu.lampcord.shared.model.ForumTag
 import me.lampu.lampcord.shared.model.customEmojiCdnUrl
 import me.lampu.lampcord.shared.model.getDisplayUrl
@@ -217,7 +219,21 @@ fun ForumPostList(
                     }
                 }
             } else {
+                val listState = rememberLazyListState()
+                val recentMessages = navigationStore.forumRecentMessages
+                val shouldLoadMore by remember(listState, filteredThreads.size) {
+                    derivedStateOf {
+                        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                        lastVisible >= filteredThreads.size - 5
+                    }
+                }
+                LaunchedEffect(shouldLoadMore, filteredThreads.size) {
+                    if (shouldLoadMore && filteredThreads.isNotEmpty()) {
+                        navigationStore.loadMoreForumThreads()
+                    }
+                }
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -226,8 +242,16 @@ fun ForumPostList(
                         ForumPostItem(
                             thread = thread,
                             forumChannel = forumChannel,
+                            recentMessage = recentMessages[thread.id],
                             onClick = { navigationStore.selectThread(thread, explicitlySelected = true) }
                         )
+                    }
+                    if (navigationStore.isForumLoadingMore) {
+                        item {
+                            Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                                ContainedLoadingIndicator()
+                            }
+                        }
                     }
                     item { Spacer(Modifier.height(80.dp)) }
                 }
@@ -416,6 +440,7 @@ fun NewPostDialog(
 fun ForumPostItem(
     thread: Channel,
     forumChannel: Channel,
+    recentMessage: Message? = null,
     onClick: () -> Unit,
     userStore: UserStore = koinInject(),
     navigationStore: NavigationStore = koinInject(),
@@ -425,12 +450,18 @@ fun ForumPostItem(
     val allUsers by userStore.users.collectAsState()
     val scope = rememberCoroutineScope()
 
-    val author = remember(thread.message, thread.owner_id, allUsers) {
-        thread.message?.author ?: thread.owner_id?.let { allUsers[it] }
+    val author = remember(thread.message, thread.owner_id, recentMessage, allUsers) {
+        thread.message?.author
+            ?: recentMessage?.author
+            ?: thread.owner_id?.let { allUsers[it] }
     }
 
-    val timeAgo = remember(thread.id) {
-        val timestamp = (thread.id.toLong() shr 22) + 1420070400000L
+    val timeAgo = remember(thread.id, thread.lastMessageId(), recentMessage?.id) {
+        val activityId = thread.lastMessageId()?.toLongOrNull()
+            ?: recentMessage?.id?.toLongOrNull()
+            ?: thread.id.toLongOrNull()
+            ?: 0L
+        val timestamp = (activityId shr 22) + 1420070400000L
         DateTimeUtils.formatDiscordTimestamp(timestamp / 1000, "R")
     }
 
@@ -503,12 +534,13 @@ fun ForumPostItem(
         }
     }
 
-    val snippet = remember(thread.message?.content) {
-        val content = thread.message?.content?.trim().orEmpty()
+    val snippet = remember(thread.message?.content, recentMessage?.content) {
+        val source = thread.message ?: recentMessage
+        val content = source?.content?.trim().orEmpty()
         when {
             content.isNotBlank() -> content
-            !thread.message?.attachments.isNullOrEmpty() -> "Attachment"
-            !thread.message?.embeds.isNullOrEmpty() -> "Embed"
+            !source?.attachments.isNullOrEmpty() -> "Attachment"
+            !source?.embeds.isNullOrEmpty() -> "Embed"
             else -> "No message preview"
         }
     }

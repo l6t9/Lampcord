@@ -158,9 +158,7 @@ fun ChannelItem(
             }
 
             items.add(ContextMenuItem("Mark as Read", { Icons.Filled.Check() }, onClick = {
-                scope.launch {
-                    readStateStore.mostRecentMessageId(channel)?.let { readStateStore.ackMessage(channel.id, it) }
-                }
+                readStateStore.markChannelRead(channel.id)
             }, group = "Primary"))
             
             items.add(ContextMenuItem(if (isMuted) "Unmute Channel" else "Mute Channel", { if (isMuted) Icons.Filled.Notifications() else Icons.AutoMirrored.Filled.VolumeOff() }, onClick = {

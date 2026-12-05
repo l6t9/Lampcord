@@ -113,31 +113,21 @@ fun ChatArea(
 
     val backgroundUrl = if (themeBackgroundUrl.isNotEmpty()) themeBackgroundUrl else settingsStore.chatBackground
 
+    val badgesNow by readStateStore.badges.collectAsState()
     val ackedMessageId = if (channelId == null) {
         "0"
     } else {
-        activeReadState?.last_message_id?.toString()?.removeSurrounding("\"") ?: "0"
+        badgesNow[channelId]
+        readStateStore.ackedThrough(channelId)
     }
 
-    val unreadInfo by remember(ackedMessageId) {
-        derivedStateOf {
-            val ackedLong = ackedMessageId.toLongOrNull() ?: 0L
-            var count = 0
-            var oldestUnreadId: String? = null
-            for (message in messagesState.value) {
-                if (message.isPending) continue
-                if ((message.id.toLongOrNull() ?: 0L) > ackedLong) {
-                    count++
-                    oldestUnreadId = message.id
-                } else {
-                    break
-                }
-            }
-            count to oldestUnreadId
-        }
+    LaunchedEffect(channelId, messagesState.value.firstOrNull()?.id) {
+        channelId?.let { readStateStore.onHistory(it) }
     }
-    val unreadMessagesCount = unreadInfo.first
-    val firstUnreadMessageId = unreadInfo.second
+
+    val marker = channelId?.let { readStateStore.newMarker(it) }
+    val unreadMessagesCount = marker?.count ?: 0
+    val firstUnreadMessageId = marker?.firstUnread
 
     val isScrolledFromBottom by remember(scrollState) {
         derivedStateOf { scrollState.firstVisibleItemIndex > 0 }
@@ -146,10 +136,12 @@ fun ChatArea(
     DisposableEffect(channelId) {
         if (channelId != null) {
             navigationStore.setChatInteraction(channelId, true)
+            readStateStore.selectChannel(channelId)
         }
         onDispose {
             if (channelId != null) {
                 navigationStore.clearChatInteraction(channelId)
+                readStateStore.selectChannel(null)
             }
         }
     }
@@ -158,7 +150,6 @@ fun ChatArea(
     val currentAckedMessageId by rememberUpdatedState(ackedMessageId)
 
     LaunchedEffect(scrollState) {
-        var ackJob: Job? = null
         snapshotFlow {
             val visibleItems = scrollState.layoutInfo.visibleItemsInfo
             val atBottom = scrollState.firstVisibleItemIndex == 0
@@ -172,16 +163,7 @@ fun ChatArea(
 
                     if (channelId != null) {
                         navigationStore.setChatInteraction(channelId, atBottom)
-                    }
-                    if (atBottom && currentMessages.isNotEmpty()) {
-                        val latestId = currentMessages.first().id
-                        if ((latestId.toLongOrNull() ?: 0L) > (currentAckedMessageId.toLongOrNull() ?: 0L)) {
-                            ackJob?.cancel()
-                            ackJob = launch {
-                                delay(1500)
-                                readStateStore.ackMessage(channelId ?: "", latestId)
-                            }
-                        }
+                        readStateStore.setAtBottom(channelId, atBottom)
                     }
                     if (channelId != null && lastVisibleItemIndex >= currentMessages.size - 5) {
                         messageStore.loadMoreMessages(

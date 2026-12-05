@@ -122,9 +122,7 @@ fun DMItem(
             guildStore.toggleMuteChannel("@me", channel.id)
         }, group = "Primary"))
         items.add(ContextMenuItem("Mark as Read", { Icons.Filled.Check() }, onClick = {
-            scope.launch {
-                readStateStore.mostRecentMessageId(channel)?.let { readStateStore.ackMessage(channel.id, it) }
-            }
+            readStateStore.markChannelRead(channel.id)
         }, group = "Primary"))
         items.add(ContextMenuItem("Pinned Messages", { Icons.Filled.PushPin() }, onClick = {
             navigationStore.isPinsVisible = true

@@ -398,5 +398,6 @@ enum class AutocompleteType {
 data class MessageAcknowledge(
     val channel_id: String,
     val message_id: String,
-    val mention_count: Int? = null
+    val mention_count: Int? = null,
+    val manual: Boolean = false
 )

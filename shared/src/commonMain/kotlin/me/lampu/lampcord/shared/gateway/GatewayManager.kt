@@ -35,7 +35,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -51,10 +50,10 @@ import me.lampu.lampcord.shared.api.RestClient
 import me.lampu.lampcord.shared.model.Activity
 import me.lampu.lampcord.shared.model.buildUpdatePresencePayload
 import me.lampu.lampcord.shared.model.GatewayPayload
-import me.lampu.lampcord.shared.model.Identify
-import me.lampu.lampcord.shared.model.IdentifyClientState
 import me.lampu.lampcord.shared.model.MemberListUpdate
 import me.lampu.lampcord.shared.model.Resume
+import me.lampu.lampcord.shared.settings.Settings
+import me.lampu.lampcord.shared.state.AppVisibilityStore
 import me.lampu.lampcord.shared.utils.Logging
 import me.lampu.lampcord.shared.utils.NetworkMonitor
 import me.lampu.lampcord.shared.utils.getCpuCoreCount
@@ -65,13 +64,63 @@ import me.lampu.lampcord.shared.utils.getOsSdkVersion
 import me.lampu.lampcord.shared.utils.getPlatformName
 import me.lampu.lampcord.shared.utils.randomUUID
 import kotlin.concurrent.Volatile
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val SEND_WINDOW_MS = 60_000L
 private const val SEND_LIMIT = 110
 private const val MAX_QUEUE_SIZE = 500
+
+private const val OP_DISPATCH = 0
+private const val OP_HEARTBEAT = 1
+private const val OP_IDENTIFY = 2
+private const val OP_RESUME = 6
+private const val OP_RECONNECT = 7
+private const val OP_INVALID_SESSION = 9
+private const val OP_HELLO = 10
+private const val OP_HEARTBEAT_ACK = 11
+private const val OP_GUILD_SUBSCRIPTIONS_BULK = 37
+private const val OP_QOS_HEARTBEAT = 40
+private const val OP_UPDATE_TIME_SPENT_SESSION_ID = 41
+
+private const val MAX_RESUME_AGE_MS = 3 * 60 * 1000L
+
+private const val QOS_VERSION = 31
+
+private const val CLIENT_SESSION_LIFETIME_MS = 30 * 60 * 1000L
+
+private const val CLIENT_HEARTBEAT_INTERVAL_MS = 15 * 60 * 1000L
+
+private const val SUBSCRIPTION_FRAME_LIMIT = 15_360
+
+private const val MAX_SUBSCRIBED_CHANNELS = 5
+
+private fun closeCodeEndsSession(code: Int): Boolean =
+    code == 4003 || code == 4004 || code == 4005 || code == 4007 ||
+        code == 4009 || (code in 4010..4014)
+
+private fun buildSubscriptionFrames(guilds: List<Pair<String, kotlinx.serialization.json.JsonObject>>): List<kotlinx.serialization.json.JsonObject> {
+    val out = mutableListOf<kotlinx.serialization.json.JsonObject>()
+    var current = mutableMapOf<String, kotlinx.serialization.json.JsonElement>()
+    var size = 0
+    for ((guildId, value) in guilds) {
+        val item = kotlinx.serialization.json.buildJsonArray {
+            add(JsonPrimitive(guildId)); add(value)
+        }.toString().length
+        if (size + item > SUBSCRIPTION_FRAME_LIMIT && current.isNotEmpty()) {
+            out.add(buildJsonObject { put("subscriptions", kotlinx.serialization.json.JsonObject(current)) })
+            current = mutableMapOf()
+            size = 0
+        }
+        current[guildId] = value
+        size += item
+    }
+    if (current.isNotEmpty()) {
+        out.add(buildJsonObject { put("subscriptions", kotlinx.serialization.json.JsonObject(current)) })
+    }
+    return out
+}
 
 class GatewayManager(
     private val client: HttpClient,
@@ -85,32 +134,30 @@ class GatewayManager(
 ) {
     private var session: DefaultClientWebSocketSession? = null
     private var connectionJob: Job? = null
-    // Lossless instead of DROP_OLDEST: dropping a dispatch event makes
-    // lastSequence skip it permanently on resume. A suspending emit is not safe
-    // here because frames are read in this same coroutine, so a full buffer
-    // would also block HELLO/heartbeat-ACK/reconnect control frames. An
-    // effectively unbounded buffer avoids both loss and control-frame blocking.
     private val _events = MutableSharedFlow<GatewayPayload>(
         extraBufferCapacity = Int.MAX_VALUE
     )
     val events: SharedFlow<GatewayPayload> = _events.asSharedFlow()
 
     private val queue = ArrayDeque<GatewayPayload>()
-    private val lazyQueue = LinkedHashMap<String, GatewayPayload>()
     private val queueLock = Mutex()
     private val queueChannel = Channel<Unit>(Channel.CONFLATED)
     private val sendTimes = ArrayDeque<Long>()
     @Volatile private var authenticated = false
 
     private var heartbeatJob: Job? = null
-    @Volatile private var heartbeatAckReceived = true
+    @Volatile private var awaitingHeartbeatAck = false
+    @Volatile private var lastHeartbeatAckAt = 0L
     private var timeSpentJob: Job? = null
+    private var foregroundJob: Job? = null
     private var helloTimeoutJob: Job? = null
     private var lastSequence: Int? = null
     var sessionId: String? = null
     private var resumeGatewayUrl: String? = null
     private var connectionToken: String? = null
-    private var clientHeartbeatSessionId = randomUUID()
+
+    private val qosState = QosState()
+    private var clientHeartbeatSession: ClientHeartbeatSession? = null
     private val clientLaunchId = randomUUID()
     private val launchSignature = (getCurrentTimeMillis() * 1_000_000L).toString()
 
@@ -119,49 +166,45 @@ class GatewayManager(
     private var reconnectAttempt = 0
     private val maxReconnectDelay = 30.seconds
 
-    private val guildSubscriptions = mutableMapOf<String, GuildSubscriptionState>()
+    private val subscriptions = GuildSubscriptionsState()
 
-    private class GuildSubscriptionState {
-        var typing: Boolean = true
-        var threads: Boolean = true
-        var activities: Boolean = true
-        val members = mutableSetOf<String>()
-        val channels = mutableMapOf<String, List<List<Int>>>()
-        val threadMemberLists = mutableSetOf<String>()
-        private val channelOrder = mutableListOf<String>()
+    private fun canResume(): Boolean = sessionId != null && lastSequence != null
 
-        fun updateChannel(channelId: String, listId: String, ranges: List<List<Int>>, isThread: Boolean) {
-            if (isThread) {
-                threadMemberLists.add(channelId)
-            } else {
-                channels[channelId] = ranges
-                channelOrder.remove(channelId)
-                channelOrder.add(channelId)
-                if (channelOrder.size > 5) {
-                    val oldest = channelOrder.removeAt(0)
-                    channels.remove(oldest)
+    private fun clearSession() {
+        sessionId = null
+        lastSequence = null
+        resumeGatewayUrl = null
+    }
+
+    private fun sessionUrls(defaultUrl: String): List<String> {
+        val urls = mutableListOf<String>()
+        if (canResume()) {
+            resumeGatewayUrl?.takeIf { it.isNotBlank() }?.let { resume ->
+                val url = if (!resume.contains('?')) {
+                    val query = defaultUrl.substringAfter('?', "").takeIf { it.isNotEmpty() }?.let { "?$it" } ?: ""
+                    resume.trimEnd('/') + query
+                } else {
+                    resume
                 }
+                if (url != defaultUrl) urls.add(url)
             }
         }
+        urls.add(defaultUrl)
+        return urls
     }
 
     fun connect(token: String) {
         if (connectionToken != token) {
-            sessionId = null
-            lastSequence = null
-            resumeGatewayUrl = null
+            clearSession()
             connectionToken = token
         }
         destroy()
         Logging.i("Gateway", "Connecting to Discord Gateway...")
         connectionJob = scope.launch {
-            // Clear stale payloads inside the connection coroutine, before any
-            // socket or sender is created, so fresh payloads cannot be erased.
             clearQueues()
             try {
                 val gatewayUrl = authApi.getGatewayUrl() ?: "wss://gateway.discord.gg"
-                val url = (resumeGatewayUrl ?: gatewayUrl).removeSuffix("/") + "/?v=9&encoding=json"
-                Logging.d("Gateway", "Gateway URL: $url")
+                val defaultUrl = gatewayUrl.removeSuffix("/") + "/?v=9&encoding=json"
 
                 val userAgent = when (val platform = getPlatformName()) {
                     "android" -> {
@@ -183,61 +226,76 @@ class GatewayManager(
 
                 startHelloTimeout(token)
 
-                client.webSocket(
-                    urlString = url,
-                    request = {
-                        header("User-Agent", userAgent)
-                        header("Origin", "https://discord.com")
-                        header("Accept-Language", "en-US,en;q=0.9")
-                        header("Cache-Control", "no-cache")
+                var connected = false
+                for (url in sessionUrls(defaultUrl)) {
+                    try {
+                        client.webSocket(
+                            urlString = url,
+                            request = {
+                                header("User-Agent", userAgent)
+                                header("Origin", "https://discord.com")
+                                header("Accept-Language", "en-US,en;q=0.9")
+                                header("Cache-Control", "no-cache")
 
-                        timeout {
-                            socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-                        }
-                    }
-                ) {
-                    Logging.i("Gateway", "WebSocket connected.")
-                    session = this
-                    reconnectAttempt = 0
-                    authenticated = false
-                    sendTimes.clear()
-                    val sender = launch { drainQueue(this@webSocket) }
-
-                    while (isActive) {
-                        try {
-                            val frame = incoming.receive()
-                            if (frame is Frame.Text) {
-                                val payload = decodePayload(frame.readText())
-                                lastSequence = payload.s ?: lastSequence
-                                handlePayload(payload, token)
-                                if (payload.op == 0) _events.emit(payload)
-                            }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: ClosedReceiveChannelException) {
-                            Logging.w("Gateway", "WebSocket terminated unexpectedly", e)
-                            val reason = withTimeoutOrNull(2.seconds) { closeReason.await() }
-                            when (reason?.code?.toInt()) {
-                                4003, 4004 -> {
-                                    _events.emit(
-                                        GatewayPayload(op = -1, t = "AUTH_FAILED").also {
-                                            it.authToken = token
-                                        }
-                                    )
-                                    disconnect("auth failed ${reason.code}")
+                                timeout {
+                                    socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
                                 }
                             }
-                            break
-                        } catch (e: Exception) {
-                            Logging.e("Gateway", "Error in WebSocket loop", e)
-                            break
+                        ) {
+                            Logging.i("Gateway", "WebSocket connected: $url")
+                            connected = true
+                            session = this
+                            reconnectAttempt = 0
+                            authenticated = false
+                            awaitingHeartbeatAck = false
+                            sendTimes.clear()
+                            val sender = launch { drainQueue(this@webSocket) }
+
+                            while (isActive) {
+                                try {
+                                    val frame = incoming.receive()
+                                    if (frame is Frame.Text) {
+                                        val payload = decodePayload(frame.readText())
+                                        lastSequence = payload.s ?: lastSequence
+                                        handlePayload(payload, token)
+                                        if (payload.op == OP_DISPATCH) _events.emit(payload)
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: ClosedReceiveChannelException) {
+                                    Logging.w("Gateway", "WebSocket terminated unexpectedly", e)
+                                    val reason = withTimeoutOrNull(2.seconds) { closeReason.await() }
+                                    handleClose(reason?.code?.toInt())
+                                    when (reason?.code?.toInt()) {
+                                        4003, 4004 -> {
+                                            _events.emit(
+                                                GatewayPayload(op = -1, t = "AUTH_FAILED").also {
+                                                    it.authToken = token
+                                                }
+                                            )
+                                            disconnect("auth failed ${reason.code}")
+                                        }
+                                    }
+                                    break
+                                } catch (e: Exception) {
+                                    Logging.e("Gateway", "Error in WebSocket loop", e)
+                                    break
+                                }
+                            }
+                            sender.cancel()
+                            val reason = withContext(NonCancellable) {
+                                withTimeoutOrNull(1.seconds) { closeReason.await() }
+                            }
+                            handleClose(reason?.code?.toInt())
+                            Logging.w("Gateway", "WebSocket closed: code=${reason?.code} reason=${reason?.message}")
                         }
+                        break
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (connected) throw e
+                        Logging.w("Gateway", "Could not connect to $url: ${e.message}")
                     }
-                    sender.cancel()
-                    val reason = withContext(NonCancellable) {
-                        withTimeoutOrNull(1.seconds) { closeReason.await() }
-                    }
-                    Logging.w("Gateway", "WebSocket closed: code=${reason?.code} reason=${reason?.message}")
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -248,6 +306,7 @@ class GatewayManager(
                 session = null
                 authenticated = false
                 stopHeartbeat()
+                stopForegroundWatcher()
                 stopTimeSpentUpdates()
                 stopHelloTimeout()
 
@@ -267,10 +326,15 @@ class GatewayManager(
         }
     }
 
+    private fun handleClose(code: Int?) {
+        if (code != null && closeCodeEndsSession(code)) {
+            Logging.w("Gateway", "Close code $code ends the session; identifying fresh next time")
+            clearSession()
+        }
+    }
+
     fun disconnect(reason: String = "requested") {
         Logging.i("Gateway", "Disconnecting: $reason")
-        // Queues are cleared at the start of the next connect(), which also
-        // covers op 7/9 reconnects without racing the replacement connection.
         destroy()
     }
 
@@ -280,31 +344,25 @@ class GatewayManager(
         session = null
         authenticated = false
         stopHeartbeat()
+        stopForegroundWatcher()
         stopTimeSpentUpdates()
         stopHelloTimeout()
-        // Guild subscriptions describe user intent and must survive ordinary
-        // reconnects; only clearSubscriptions() (logout) discards them.
     }
 
     private suspend fun clearQueues() {
         queueLock.withLock {
-            lazyQueue.clear()
             queue.clear()
         }
     }
 
-    /** Called only on a real logout / account switch. */
     fun clearSubscriptions() {
-        guildSubscriptions.clear()
-        sessionId = null
-        lastSequence = null
-        resumeGatewayUrl = null
+        synchronized(subscriptions) { subscriptions.reset() }
+        clearSession()
         connectionToken = null
     }
 
-    /** Re-send every tracked subscription after RESUMED. */
     fun replaySubscriptions() {
-        guildSubscriptions.keys.toList().forEach { sendSubscription(it) }
+        sendSubscriptionFrames(connectionOpen(fresh = false))
     }
 
     fun close() {
@@ -336,25 +394,11 @@ class GatewayManager(
         }
     }
 
-    private fun enqueueLazy(guildId: String, payload: GatewayPayload) {
-        scope.launch {
-            queueLock.withLock { lazyQueue[guildId] = payload }
-            queueChannel.trySend(Unit)
-        }
-    }
-
     private suspend fun drainQueue(socket: DefaultClientWebSocketSession) {
         for (signal in queueChannel) {
             while (true) {
-                var next = queueLock.withLock { if (authenticated) queue.removeFirstOrNull() else null }
-                if (next == null) {
-                    val hasLazy = queueLock.withLock { authenticated && lazyQueue.isNotEmpty() }
-                    if (!hasLazy) break
-                    delay(100.milliseconds)
-                    next = queueLock.withLock {
-                        lazyQueue.keys.firstOrNull()?.let { lazyQueue.remove(it) }
-                    } ?: continue
-                }
+                val next = queueLock.withLock { if (authenticated) queue.removeFirstOrNull() else null }
+                    ?: break
                 awaitSendSlot()
                 if (Logging.debugEnabled) Logging.d("Gateway", "send op=${next.op} window60s=${sendTimes.size}")
                 try {
@@ -383,71 +427,92 @@ class GatewayManager(
 
     private suspend fun handlePayload(payload: GatewayPayload, token: String) {
         when (payload.op) {
-            10 -> {
+            OP_HELLO -> {
                 stopHelloTimeout()
                 val heartbeatInterval = payload.d?.jsonObject?.get("heartbeat_interval")?.jsonPrimitive?.let {
                     it.longOrNull ?: it.doubleOrNull?.toLong()
                 } ?: 41250
+                qosState.handleActiveStateChange(Qos.forForeground(AppVisibilityStore.isVisibleNow))
+                startForegroundWatcher()
                 startHeartbeat(heartbeatInterval)
-
-                if (sessionId != null && lastSequence != null) {
-                    resume(token)
-                } else {
-                    identify(token)
-                }
+                beginSession(token)
             }
-            0 -> {
+            OP_DISPATCH -> {
                 when (payload.t) {
                     "READY" -> {
                         val data = payload.d?.jsonObject
                         sessionId = data?.get("session_id")?.jsonPrimitive?.content
-                        resumeGatewayUrl = data?.get("resume_gateway_url")?.jsonPrimitive?.content
+                        resumeGatewayUrl = data?.get("resume_gateway_url")?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
                         Logging.i("Gateway", "READY. Session: $sessionId")
                         markAuthenticated()
+                        sendSubscriptionFrames(connectionOpen(fresh = true))
+                        announceClientSessionIfChanged()
                         startTimeSpentUpdates()
                     }
                     "RESUMED" -> {
-                        Logging.i("Gateway", "RESUMED session $sessionId")
+                        Logging.i("Gateway", "RESUMED session $sessionId at sequence $lastSequence")
                         markAuthenticated()
+                        sendSubscriptionFrames(connectionOpen(fresh = false))
+                        startTimeSpentUpdates()
                     }
                 }
             }
-            1 -> {
+            OP_HEARTBEAT -> {
                 sendHeartbeat()
             }
-            7 -> {
+            OP_RECONNECT -> {
                 disconnect("server requested reconnect (op 7)")
                 connect(token)
             }
-            9 -> {
+            OP_INVALID_SESSION -> {
                 val resumable = payload.d?.jsonPrimitive?.boolean ?: false
                 Logging.w("Gateway", "Invalid session. Resumable: $resumable")
+                authenticated = false
                 if (!resumable) {
-                    sessionId = null
-                    lastSequence = null
+                    clearSession()
                 }
-                delay(1000.milliseconds)
-                identify(token)
+                beginSession(token)
             }
-            11 -> {
-                heartbeatAckReceived = true
+            OP_HEARTBEAT_ACK -> {
+                awaitingHeartbeatAck = false
+                lastHeartbeatAckAt = getCurrentTimeMillis()
             }
         }
     }
 
-    private fun startHeartbeat(interval: Long) {
-        Logging.d("Gateway", "Starting heartbeat every ${interval}ms")
+    private suspend fun beginSession(token: String) {
+        val young = canResume() &&
+            (lastHeartbeatAckAt == 0L || getCurrentTimeMillis() - lastHeartbeatAckAt <= MAX_RESUME_AGE_MS)
+        lastHeartbeatAckAt = getCurrentTimeMillis()
+        if (young) {
+            resume(token)
+        } else {
+            if (sessionId != null || lastSequence != null) {
+                Logging.i("Gateway", "Session too old to resume; identifying fresh")
+            }
+            clearSession()
+            identify(token)
+        }
+    }
+
+    private val isDesktopClient: Boolean
+        get() = getPlatformName() !in listOf("android", "ios")
+
+    private fun startHeartbeat(intervalMs: Long) {
+        Logging.d("Gateway", "Starting heartbeat every ${intervalMs}ms")
         heartbeatJob?.cancel()
-        heartbeatAckReceived = true
+        awaitingHeartbeatAck = false
         heartbeatJob = scope.launch {
+            delay(Random.nextLong(intervalMs.coerceAtLeast(1)))
             while (isActive) {
-                delay(interval.milliseconds)
-                if (!heartbeatAckReceived) {
-                    session?.close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Heartbeat ACK timeout"))
+                if (awaitingHeartbeatAck) {
+                    Logging.w("Gateway", "Zombied connection (no heartbeat ack); closing")
+                    session?.close(CloseReason(4000.toShort(), ""))
                     return@launch
                 }
-                heartbeatAckReceived = false
                 sendHeartbeat()
+                awaitingHeartbeatAck = true
+                delay(intervalMs)
             }
         }
     }
@@ -455,6 +520,51 @@ class GatewayManager(
     private fun stopHeartbeat() {
         heartbeatJob?.cancel()
         heartbeatJob = null
+    }
+
+    private suspend fun sendHeartbeat() {
+        val payload = if (isDesktopClient) {
+            val qos = synchronized(qosState) { qosState.consume() }
+            GatewayPayload(
+                op = OP_QOS_HEARTBEAT,
+                d = buildJsonObject {
+                    put("seq", lastSequence?.let { JsonPrimitive(it) } ?: JsonNull)
+                    put("qos", qos?.let { qosToJson(it) } ?: JsonNull)
+                }
+            )
+        } else {
+            GatewayPayload(
+                op = OP_HEARTBEAT,
+                d = lastSequence?.let { JsonPrimitive(it) } ?: JsonNull
+            )
+        }
+        sendNow(payload)
+    }
+
+    fun sendExpeditedHeartbeat() {
+        scope.launch {
+            sendHeartbeat()
+        }
+    }
+
+    private fun startForegroundWatcher() {
+        if (!isDesktopClient) return
+        foregroundJob?.cancel()
+        foregroundJob = scope.launch {
+            AppVisibilityStore.isVisible.collect { foregrounded ->
+                val sendNow = synchronized(qosState) {
+                    qosState.handleActiveStateChange(Qos.forForeground(foregrounded))
+                }
+                if (sendNow && authenticated) {
+                    sendHeartbeat()
+                }
+            }
+        }
+    }
+
+    private fun stopForegroundWatcher() {
+        foregroundJob?.cancel()
+        foregroundJob = null
     }
 
     private fun markAuthenticated() {
@@ -476,13 +586,43 @@ class GatewayManager(
         helloTimeoutJob = null
     }
 
+    private class ClientHeartbeatSession(
+        val uuid: String,
+        val createdMs: Long,
+        var lastUsedMs: Long
+    ) {
+        fun expired(nowMs: Long): Boolean = lastUsedMs + CLIENT_SESSION_LIFETIME_MS <= nowMs
+    }
+
+    private fun touchClientSession(active: Boolean): Pair<ClientHeartbeatSession?, Boolean> {
+        val now = getCurrentTimeMillis()
+        val current = clientHeartbeatSession
+        if (!active) {
+            if (current != null && current.expired(now)) {
+                clientHeartbeatSession = null
+            }
+            return null to false
+        }
+        if (current == null || current.expired(now)) {
+            val fresh = ClientHeartbeatSession(randomUUID(), now, now)
+            clientHeartbeatSession = fresh
+            return fresh to true
+        }
+        current.lastUsedMs = now
+        return current to false
+    }
+
     private fun startTimeSpentUpdates() {
         timeSpentJob?.cancel()
         timeSpentJob = scope.launch {
             while (isActive) {
-                sendUpdateTimeSpent()
-                delay(30.minutes)
-                clientHeartbeatSessionId = randomUUID()
+                delay(CLIENT_HEARTBEAT_INTERVAL_MS)
+                if (!AppVisibilityStore.isVisibleNow) continue
+                val (session, changed) = touchClientSession(true)
+                if (session != null && changed) {
+                    enqueueClientSessionAnnouncement(session)
+                    if (isDesktopClient) sendHeartbeat()
+                }
             }
         }
     }
@@ -492,27 +632,20 @@ class GatewayManager(
         timeSpentJob = null
     }
 
-    private suspend fun sendHeartbeat() {
-        val payload = GatewayPayload(
-            op = 1,
-            d = lastSequence?.let { JsonPrimitive(it) } ?: JsonNull
-        )
-        sendNow(payload)
-    }
-
-    fun sendExpeditedHeartbeat() {
-        scope.launch {
-            sendHeartbeat()
+    private fun announceClientSessionIfChanged() {
+        val (session, changed) = touchClientSession(true)
+        if (session != null && changed) {
+            enqueueClientSessionAnnouncement(session)
         }
     }
 
-    private fun sendUpdateTimeSpent() {
+    private fun enqueueClientSessionAnnouncement(session: ClientHeartbeatSession) {
         val payload = GatewayPayload(
-            op = 41,
+            op = OP_UPDATE_TIME_SPENT_SESSION_ID,
             d = buildJsonObject {
-                put("initialization_timestamp", JsonPrimitive(getCurrentTimeMillis()))
-                put("session_id", JsonPrimitive(clientHeartbeatSessionId))
-                put("client_launch_id", JsonPrimitive(clientHeartbeatSessionId))
+                put("initialization_timestamp", JsonPrimitive(session.createdMs))
+                put("session_id", JsonPrimitive(session.uuid))
+                put("client_launch_id", JsonPrimitive(clientLaunchId))
             }
         )
         enqueue(payload)
@@ -527,7 +660,7 @@ class GatewayManager(
             session_id = id,
             seq = seq
         )
-        val payload = GatewayPayload(op = 6, d = json.encodeToJsonElement(resume))
+        val payload = GatewayPayload(op = OP_RESUME, d = json.encodeToJsonElement(resume))
         sendNow(payload)
     }
 
@@ -536,6 +669,8 @@ class GatewayManager(
         val platform = getPlatformName()
         val isMobile = platform == "android" || platform == "ios"
 
+        val heartbeatSessionId = touchClientSession(true)?.first?.uuid ?: clientHeartbeatSession?.uuid ?: randomUUID()
+
         val properties = buildMap {
             if (isMobile) {
                 put("os", JsonPrimitive(if (platform == "android") "Android" else "iOS"))
@@ -543,50 +678,50 @@ class GatewayManager(
                 put("device", JsonPrimitive(getDeviceName()))
             } else {
                 put("os", JsonPrimitive(platform.replaceFirstChar { it.uppercase() }))
-                put("browser", JsonPrimitive("Discord Desktop"))
+                put("browser", JsonPrimitive("Discord Client"))
                 put("device", JsonPrimitive(""))
             }
             put("system_locale", JsonPrimitive("en-US"))
             put("has_client_mods", JsonPrimitive(false))
-            put("client_version", JsonPrimitive(if (isMobile) "341.0 - rn" else "0.0.309"))
+            put("client_version", JsonPrimitive(if (isMobile) "341.0 - rn" else "0.0.398"))
             put("release_channel", JsonPrimitive("stable"))
             put("device_vendor_id", JsonPrimitive(rest.vendorId))
             put("design_id", JsonPrimitive(if (isMobile) 2 else 0))
             put("browser_user_agent", JsonPrimitive(""))
-            put("browser_version", JsonPrimitive(""))
+            put("browser_version", JsonPrimitive(if (isMobile) "" else "37.6.0"))
             put("os_version", JsonPrimitive(getOsSdkVersion()))
-            put("client_build_number", JsonPrimitive(if (isMobile) 6081 else 309000))
+            put("client_build_number", JsonPrimitive(if (isMobile) 6081 else 575562))
             put("client_event_source", JsonNull)
             put("client_launch_id", JsonPrimitive(clientLaunchId))
             put("launch_signature", JsonPrimitive(launchSignature))
-            put("client_heartbeat_session_id", JsonPrimitive(clientHeartbeatSessionId))
-            put("client_app_state", JsonPrimitive("active"))
+            put("client_heartbeat_session_id", JsonPrimitive(heartbeatSessionId))
+            put("client_app_state", JsonPrimitive(if (AppVisibilityStore.isVisibleNow) "focused" else "unfocused"))
             put("accessibility_features", JsonPrimitive(0))
             put("accessibility_support_enabled", JsonPrimitive(false))
             put("client_performance_cpu", JsonPrimitive(getCpuCoreCount()))
             put("client_performance_memory", JsonPrimitive(getMemoryMemory()))
             put("cpu_core_count", JsonPrimitive(getCpuCoreCount()))
+            put("is_fast_connect", JsonPrimitive(false))
+            put("gateway_connect_reasons", JsonPrimitive("AppSkeleton"))
+            put("installation_id", JsonPrimitive(Settings.shared.installationId))
         }
 
-        val highestLastMessageId = readStateStore?.readStates?.value?.values
-            ?.mapNotNull { it.lastMessageId() }
-            ?.maxByOrNull { it.toLongOrNull() ?: 0L }
-            ?.toLongOrNull() ?: 0L
-
-        val identify = Identify(
-            token = token,
-            properties = properties,
-            capabilities = 351,
-            large_threshold = 100,
-            compress = false,
-            client_state = IdentifyClientState(
-                guild_hashes = emptyMap(),
-                highest_last_message_id = highestLastMessageId,
-                read_state_version = 0,
-                user_guild_settings_version = -1
-            )
-        )
-        val payload = GatewayPayload(op = 2, d = json.encodeToJsonElement(identify))
+        val d = buildJsonObject {
+            put("token", JsonPrimitive(token))
+            put("capabilities", JsonPrimitive(1_734_653))
+            put("properties", buildJsonObject { properties.forEach { (k, v) -> put(k, v) } })
+            put("presence", buildJsonObject {
+                put("status", JsonPrimitive("unknown"))
+                put("since", JsonPrimitive(0))
+                put("activities", buildJsonArray { })
+                put("afk", JsonPrimitive(false))
+            })
+            put("compress", JsonPrimitive(false))
+            put("client_state", buildJsonObject {
+                put("guild_versions", buildJsonObject { })
+            })
+        }
+        val payload = GatewayPayload(op = OP_IDENTIFY, d = d)
         sendNow(payload)
     }
 
@@ -621,8 +756,6 @@ class GatewayManager(
             socket.send(json.encodeToString(payload))
             return
         }
-        // Session is only null during teardown. Heartbeats are safe to defer to
-        // the next connection; identify/resume are regenerated on the next HELLO.
         Logging.w("Gateway", "No active session for op ${payload.op}; scheduling retry")
         enqueue(payload)
     }
@@ -635,30 +768,175 @@ class GatewayManager(
         enqueue(payload)
     }
 
-    fun sendSubscription(guildId: String) {
-        val state = guildSubscriptions.getOrPut(guildId) { GuildSubscriptionState() }
-        val payload = GatewayPayload(
-            op = 14,
-            d = buildJsonObject {
-                put("guild_id", guildId.toLong())
-                put("typing", state.typing)
-                put("threads", state.threads)
-                put("activities", state.activities)
-                put("members", buildJsonArray { state.members.forEach { add(it.toLong()) } })
-                put("channels", buildJsonObject {
-                    state.channels.forEach { (chanId, ranges) ->
-                        put(chanId, buildJsonArray {
-                            ranges.forEach { range ->
-                                add(buildJsonArray { add(range[0]); add(range[1]) })
-                            }
+    private class GuildSubscriptionsState {
+        val typing = mutableSetOf<String>()
+        val threads = mutableSetOf<String>()
+        val activities = mutableSetOf<String>()
+
+        val channels = mutableMapOf<String, MutableList<Pair<String, List<List<Int>>>>>()
+
+        val threadMemberLists = mutableMapOf<String, LinkedHashSet<String>>()
+
+        val subscribed = mutableListOf<String>()
+
+        val pending = LinkedHashMap<String, kotlinx.serialization.json.JsonObject>()
+
+        var selectedGuild: String? = null
+        var selectedChannel: String? = null
+        var membersVisible = false
+
+        fun reset() {
+            typing.clear()
+            threads.clear()
+            activities.clear()
+            channels.clear()
+            threadMemberLists.clear()
+            subscribed.clear()
+            pending.clear()
+            selectedGuild = null
+            selectedChannel = null
+            membersVisible = false
+        }
+
+        fun enqueueDelta(guildId: String, key: String, value: kotlinx.serialization.json.JsonElement) {
+            val map = pending[guildId]?.toMutableMap() ?: mutableMapOf()
+            map[key] = value
+            pending[guildId] = kotlinx.serialization.json.JsonObject(map)
+        }
+
+        fun channelsJson(guildId: String): kotlinx.serialization.json.JsonObject = buildJsonObject {
+            channels[guildId]?.forEach { (channelId, ranges) ->
+                put(channelId, buildJsonArray {
+                    ranges.forEach { range ->
+                        add(buildJsonArray {
+                            add(JsonPrimitive(range[0]))
+                            add(JsonPrimitive(range[1]))
                         })
                     }
                 })
-                put("thread_member_lists", buildJsonArray { state.threadMemberLists.forEach { add(it.toLong()) } })
             }
-        )
-        enqueueLazy(guildId, payload)
+        }
+
+        fun subscribeToGuild(guildId: String) {
+            if (typing.add(guildId)) enqueueDelta(guildId, "typing", JsonPrimitive(true))
+            if (activities.add(guildId)) enqueueDelta(guildId, "activities", JsonPrimitive(true))
+            if (threads.add(guildId)) enqueueDelta(guildId, "threads", JsonPrimitive(true))
+        }
+
+        fun subscribeChannel(guildId: String, channelId: String, ranges: List<List<Int>>): Boolean {
+            val list = channels.getOrPut(guildId) { mutableListOf() }
+            val existing = list.indexOfFirst { it.first == channelId }
+            if (existing >= 0) {
+                val (_, current) = list.removeAt(existing)
+                if (current == ranges) {
+                    list.add(0, channelId to current)
+                    return false
+                }
+            }
+            list.removeAll { it.first == channelId }
+            list.add(0, channelId to ranges)
+            while (list.size > MAX_SUBSCRIBED_CHANNELS) list.removeAt(list.size - 1)
+            enqueueDelta(guildId, "channels", channelsJson(guildId))
+            return true
+        }
+
+        fun subscribeThreadMemberList(guildId: String, channelId: String): Boolean {
+            val set = threadMemberLists.getOrPut(guildId) { LinkedHashSet() }
+            if (!set.add(channelId)) return false
+            enqueueDelta(guildId, "thread_member_lists", buildJsonArray {
+                set.forEach { add(JsonPrimitive(it)) }
+            })
+            return true
+        }
+
+        fun full(guildId: String): kotlinx.serialization.json.JsonObject = buildJsonObject {
+            put("typing", JsonPrimitive(guildId in typing))
+            put("threads", JsonPrimitive(guildId in threads))
+            put("activities", JsonPrimitive(guildId in activities))
+            put("members", buildJsonArray { })
+            put("member_updates", JsonPrimitive(false))
+            put("channels", channelsJson(guildId))
+            put("thread_member_lists", buildJsonArray {
+                threadMemberLists[guildId]?.forEach { add(JsonPrimitive(it)) }
+            })
+        }
+
+        fun clearWithoutFlushing(guildId: String) {
+            subscribed.remove(guildId)
+            pending.remove(guildId)
+            channels.remove(guildId)
+            threadMemberLists.remove(guildId)
+            typing.remove(guildId)
+            threads.remove(guildId)
+            activities.remove(guildId)
+        }
+
+        fun flush(): List<kotlinx.serialization.json.JsonObject> {
+            val pendingGuilds = pending.keys.toList()
+            pendingGuilds.forEach { guildId ->
+                if (guildId !in subscribed) subscribed.add(guildId)
+            }
+            val entries = pending.entries.map { (guildId, delta) -> guildId to delta }
+            pending.clear()
+            return buildSubscriptionFrames(entries)
+        }
+
+        fun connectionOpen(fresh: Boolean): List<kotlinx.serialization.json.JsonObject> {
+            if (fresh) {
+                val keep = selectedGuild
+                subscribed.toList().forEach { guildId ->
+                    if (guildId != keep) clearWithoutFlushing(guildId)
+                }
+            }
+            val guild = selectedGuild
+            val channel = selectedChannel
+            if (guild != null && channel != null) {
+                subscribeToGuild(guild)
+                if (membersVisible) {
+                    subscribeChannel(guild, channel, listOf(listOf(0, 99)))
+                }
+            } else if (guild != null) {
+                subscribeToGuild(guild)
+            }
+            val full = subscribed.map { guildId -> guildId to full(guildId) }
+            return buildSubscriptionFrames(full) + flush()
+        }
     }
+
+    fun sendSubscription(guildId: String) {
+        val frames = synchronized(subscriptions) {
+            subscriptions.selectedGuild = guildId
+            subscriptions.subscribeToGuild(guildId)
+            subscriptions.flush()
+        }
+        sendSubscriptionFrames(frames)
+    }
+
+    fun sendLazyRequest(guildId: String, channelId: String, listId: String, ranges: List<List<Int>>, isThread: Boolean = false) {
+        val frames = synchronized(subscriptions) {
+            subscriptions.selectedGuild = guildId
+            subscriptions.selectedChannel = channelId
+            subscriptions.membersVisible = true
+            if (isThread) {
+                subscriptions.subscribeThreadMemberList(guildId, channelId)
+            } else {
+                subscriptions.subscribeChannel(guildId, channelId, ranges)
+            }
+            subscriptions.flush()
+        }
+        sendSubscriptionFrames(frames)
+    }
+
+    private fun sendSubscriptionFrames(frames: List<kotlinx.serialization.json.JsonObject>) {
+        if (frames.isEmpty()) return
+        if (!authenticated) return
+        frames.forEach { subscriptionsPayload ->
+            enqueue(GatewayPayload(op = OP_GUILD_SUBSCRIPTIONS_BULK, d = subscriptionsPayload))
+        }
+    }
+
+    private fun connectionOpen(fresh: Boolean): List<kotlinx.serialization.json.JsonObject> =
+        synchronized(subscriptions) { subscriptions.connectionOpen(fresh) }
 
     fun sendVoiceStateUpdate(guildId: String?, channelId: String?, selfMute: Boolean = false, selfDeaf: Boolean = false, selfVideo: Boolean = false) {
         val payload = GatewayPayload(
@@ -674,34 +952,41 @@ class GatewayManager(
         enqueue(payload)
     }
 
-    fun sendLazyRequest(guildId: String, channelId: String, listId: String, ranges: List<List<Int>>, isThread: Boolean = false) {
-        val state = guildSubscriptions.getOrPut(guildId) { GuildSubscriptionState() }
+    private data class Qos(val active: Boolean, val reasons: List<String>) {
+        companion object {
+            fun forForeground(foregrounded: Boolean): Qos =
+                if (foregrounded) Qos(true, listOf("foregrounded")) else Qos(false, emptyList())
+        }
+    }
 
-        state.updateChannel(channelId, listId, ranges, isThread)
+    private fun qosToJson(qos: Qos): kotlinx.serialization.json.JsonObject = buildJsonObject {
+        put("active", JsonPrimitive(qos.active))
+        put("ver", JsonPrimitive(QOS_VERSION))
+        put("reasons", buildJsonArray { qos.reasons.forEach { add(JsonPrimitive(it)) } })
+    }
 
-        val payload = GatewayPayload(
-            op = 14,
-            d = buildJsonObject {
-                put("guild_id", guildId.toLong())
-                put("typing", state.typing)
-                put("threads", state.threads)
-                put("activities", state.activities)
-                put("members", buildJsonArray { state.members.forEach { add(it.toLong()) } })
-                put("thread_member_lists", buildJsonArray { state.threadMemberLists.forEach { add(it.toLong()) } })
-                put("channels", buildJsonObject {
-                    state.channels.forEach { (lid, r) ->
-                        put(lid, buildJsonArray {
-                            r.forEach { range ->
-                                add(buildJsonArray {
-                                    add(range[0])
-                                    add(range[1])
-                                })
-                            }
-                        })
-                    }
-                })
+    private class QosState {
+        var current: Qos? = null
+        var upcoming: Qos? = null
+
+        fun handleActiveStateChange(change: Qos): Boolean {
+            val wasInactive = current?.active != true
+            val sendNow = change.active && wasInactive
+            val base = current ?: change
+            current = if (change.active) {
+                Qos(true, (base.reasons + change.reasons).distinct().sorted())
+            } else {
+                base
             }
-        )
-        enqueueLazy(guildId, payload)
+            upcoming = change
+            return sendNow
+        }
+
+        fun consume(): Qos? {
+            val sent = current
+            upcoming?.let { current = it }
+            upcoming = null
+            return sent
+        }
     }
 }

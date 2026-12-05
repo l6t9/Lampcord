@@ -126,9 +126,7 @@ fun DmContextMenuSheet(
                 onDismiss()
             }
             DmSheetAction(icon = Icons.Filled.Check(), label = "Mark as Read") {
-                scope.launch {
-                    readStateStore.mostRecentMessageId(channel)?.let { readStateStore.ackMessage(channel.id, it) }
-                }
+                readStateStore.markChannelRead(channel.id)
                 onDismiss()
             }
             DmSheetAction(icon = Icons.Filled.PushPin(), label = "Pinned Messages") {

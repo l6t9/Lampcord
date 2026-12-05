@@ -19,6 +19,7 @@ import me.lampu.lampcord.shared.api.UserApi
 import me.lampu.lampcord.shared.model.Channel
 import me.lampu.lampcord.shared.model.Guild
 import me.lampu.lampcord.shared.model.Invite
+import me.lampu.lampcord.shared.model.Message
 import me.lampu.lampcord.shared.model.Onboarding
 import me.lampu.lampcord.shared.model.memberListId
 import me.lampu.lampcord.shared.notifications.MessageNotifier
@@ -222,6 +223,10 @@ class NavigationStore(
     var forwardingMessage by mutableStateOf<me.lampu.lampcord.shared.model.Message?>(null)
 
     var isForumLoading by mutableStateOf(false)
+    var isForumLoadingMore by mutableStateOf(false)
+    var forumRecentMessages by mutableStateOf<Map<String, Message>>(emptyMap())
+    var forumArchivedHasMore by mutableStateOf(false)
+    private var forumArchivedOffset = 0
     var shouldMentionReply by mutableStateOf(true)
 
     fun startForwarding(message: me.lampu.lampcord.shared.model.Message) {
@@ -474,21 +479,31 @@ class NavigationStore(
 
             if (channel.type == 15) {
                 isForumLoading = true
+                forumArchivedOffset = 0
+                val recent = mutableMapOf<String, Message>()
                 try {
-                    val searchThreads = channelApi.searchThreads(channel.id)
-                    searchThreads?.threads?.forEach {
-                        guildStore.handleChannelCreateOrUpdate(it.copy(guild_id = channel.guild_id))
+                    fun ingest(page: me.lampu.lampcord.shared.model.ThreadListResponse?) {
+                        page?.threads?.forEach {
+                            guildStore.handleChannelCreateOrUpdate(it.copy(guild_id = channel.guild_id))
+                        }
+                        page?.most_recent_messages?.forEach { message ->
+                            recent[message.channel_id] = message
+                            message.author?.let { userStore.handleUserUpdate(it) }
+                            val member = message.member
+                            val author = message.author
+                            if (member != null && author != null && channel.guild_id != null) {
+                                userStore.cacheMember(channel.guild_id, author.id, member)
+                            }
+                        }
                     }
-
-                    val activeThreads = channelApi.getActiveThreads(channel.id)
-                    activeThreads?.threads?.forEach {
-                        guildStore.handleChannelCreateOrUpdate(it.copy(guild_id = channel.guild_id))
-                    }
-
-                    val archivedThreads = channelApi.getArchivedPublicThreads(channel.id, 50)
-                    archivedThreads?.threads?.forEach {
-                        guildStore.handleChannelCreateOrUpdate(it.copy(guild_id = channel.guild_id))
-                    }
+                    forumRecentMessages = emptyMap()
+                    forumArchivedHasMore = false
+                    ingest(channelApi.getActiveThreads(channel.id))
+                    ingest(channelApi.searchThreads(channel.id, limit = 25))
+                    val archived = channelApi.searchThreads(channel.id, limit = 25, archived = true, offset = 0)
+                    forumArchivedHasMore = archived?.has_more == true
+                    ingest(archived)
+                    forumRecentMessages = recent
                 } catch (e: Exception) {
                     e.printStackTrace()
                 } finally {
@@ -502,7 +517,6 @@ class NavigationStore(
                     }
                 }
                 messageStore.addMessages(channel.id, channelMessages)
-                channelMessages.firstOrNull()?.let { readStateStore.ackMessage(channel.id, it.id) }
             }
         }
     }
@@ -523,13 +537,49 @@ class NavigationStore(
                     }
                 }
                 messageStore.mergeMessages(channel.id, latest)
-                if (selectedChannel?.id == channel.id && shouldAutoAcknowledge(channel.id)) {
-                    latest.firstOrNull()?.let { readStateStore.ackMessage(channel.id, it.id) }
+                if (selectedChannel?.id == channel.id) {
+                    readStateStore.onHistory(channel.id)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Logging.w("NavigationStore", "Channel refresh failed for ${channel.id}", e)
+            }
+        }
+    }
+
+    fun loadMoreForumThreads() {
+        val channel = selectedChannel ?: return
+        if (channel.type != 15 || isForumLoadingMore || !forumArchivedHasMore) return
+        isForumLoadingMore = true
+        scope.launch {
+            try {
+                forumArchivedOffset += 25
+                val page = channelApi.searchThreads(
+                    channel.id,
+                    limit = 25,
+                    archived = true,
+                    offset = forumArchivedOffset
+                )
+                page?.threads?.forEach {
+                    guildStore.handleChannelCreateOrUpdate(it.copy(guild_id = channel.guild_id))
+                }
+                val recent = forumRecentMessages.toMutableMap()
+                page?.most_recent_messages?.forEach { message ->
+                    recent[message.channel_id] = message
+                    message.author?.let { userStore.handleUserUpdate(it) }
+                    val member = message.member
+                    val author = message.author
+                    if (member != null && author != null && channel.guild_id != null) {
+                        userStore.cacheMember(channel.guild_id, author.id, member)
+                    }
+                }
+                forumRecentMessages = recent
+                forumArchivedHasMore = page?.has_more == true
+            } catch (_: Exception) {
+                forumArchivedHasMore = false
+            } finally {
+                isForumLoadingMore = false
             }
         }
     }

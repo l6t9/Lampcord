@@ -87,7 +87,7 @@ val storeModule = module {
     single { UserStore() }
     single { EntityStore(get()) }
     single { SelectionStore() }
-    single { ReadStateStore(get(), get(), get()) }
+    single { ReadStateStore(get(), get(), get(), get(), get(), get()) }
     single { UserGuildSettingsStore() }
     single { AppErrorStore() }
     single { PresenceStore(userApi = get()) }
@@ -114,7 +114,8 @@ val storeModule = module {
     single {
         VoiceStore(
             gatewayManager = get(), voiceGatewayManager = get(), channelApi = get(), userStore = get(),
-            guildStore = get(), settingsStore = get(), json = get(), scope = get()
+            guildStore = get(), settingsStore = get(), json = get(), scope = get(),
+            readStateStore = get()
         )
     }
     single {
@@ -196,7 +197,8 @@ val storeModule = module {
     single {
         GuildEventHandler(
             json = get(), entityStore = get(), guildStore = get(), navigationStore = get(),
-            settingsStore = get(), userStore = get(), presenceStore = get()
+            settingsStore = get(), userStore = get(), presenceStore = get(),
+            readStateStore = get()
         )
     }
     single {

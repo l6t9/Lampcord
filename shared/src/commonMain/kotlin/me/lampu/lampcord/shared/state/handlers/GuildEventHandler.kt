@@ -14,7 +14,8 @@ class GuildEventHandler(
     private val navigationStore: NavigationStore,
     private val settingsStore: SettingsStore,
     private val userStore: UserStore,
-    private val presenceStore: PresenceStore
+    private val presenceStore: PresenceStore,
+    private val readStateStore: ReadStateStore
 ) : GatewayEventHandler {
     override val supportedEvents = setOf(
         "GUILD_CREATE", "GUILD_UPDATE", "GUILD_DELETE",
@@ -36,7 +37,7 @@ class GuildEventHandler(
             "CHANNEL_UPDATE", "THREAD_UPDATE" -> handleChannelUpdate(type, data)
             "CHANNEL_DELETE", "THREAD_DELETE" -> handleChannelDelete(type, data)
             "CHANNEL_PINS_UPDATE" -> handleChannelPinsUpdate(data)
-            "CHANNEL_UNREAD_UPDATE" -> { /* acknowledged */ }
+            "CHANNEL_UNREAD_UPDATE" -> handleChannelUnreadUpdate(data)
             "THREAD_LIST_SYNC" -> handleThreadListSync(data)
             "THREAD_MEMBER_UPDATE" -> handleThreadMemberUpdate(data)
             "THREAD_MEMBERS_UPDATE" -> handleThreadMembersUpdate(data)
@@ -74,6 +75,7 @@ class GuildEventHandler(
         val obj = data.jsonObject
         val guild = json.decodeFromJsonElement<Guild>(data)
         entityStore.updateGuild(guild)
+        guild.channels?.forEach { channel -> readStateStore.rememberChannel(channel, guild.id) }
 
         val settings = settingsStore.userSettings
         val guildOrder = settings?.guild_folders?.flatMap { folder ->
@@ -127,6 +129,7 @@ class GuildEventHandler(
         val channel = json.decodeFromJsonElement<Channel>(data)
         entityStore.updateChannel(channel)
         guildStore.handleChannelCreateOrUpdate(channel)
+        readStateStore.rememberChannel(channel)
 
         if (type == "THREAD_CREATE") {
             val obj = data.jsonObject
@@ -152,6 +155,17 @@ class GuildEventHandler(
         }
     }
 
+    private fun handleChannelUnreadUpdate(data: JsonElement) {
+        val obj = data.jsonObject
+        val updates = obj["channel_unread_updates"] as? JsonArray ?: return
+        updates.forEach { element ->
+            val update = element as? JsonObject ?: return@forEach
+            val channelId = update["id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            val lastMessageId = update["last_message_id"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+            readStateStore.handleChannelUnreadUpdate(channelId, lastMessageId)
+        }
+    }
+
     private fun handleThreadListSync(data: JsonElement) {
         val obj = data.jsonObject
         val threads = obj["threads"]?.jsonArray?.mapNotNull {
@@ -163,6 +177,7 @@ class GuildEventHandler(
             val thread = it.copy(guild_id = guildId)
             entityStore.updateChannel(thread)
             guildStore.handleChannelCreateOrUpdate(thread)
+            readStateStore.rememberChannel(thread, guildId)
         }
 
         val channelIds = obj["channel_ids"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }

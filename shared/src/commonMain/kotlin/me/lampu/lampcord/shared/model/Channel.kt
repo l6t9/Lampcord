@@ -80,7 +80,8 @@ data class ThreadMetadata(
 data class ThreadListResponse(
     val threads: List<Channel> = emptyList(),
     val members: List<ThreadMember> = emptyList(),
-    val has_more: Boolean? = null
+    val has_more: Boolean? = null,
+    val most_recent_messages: List<Message> = emptyList()
 )
 
 @Serializable
