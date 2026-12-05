@@ -2097,4 +2097,17 @@ object IconsRoundedFilled {
             pathData = Workspaces_Path,
         )
     }
+
+    internal const val Domain_Path = "M80-120V-840H480V-680H880V-120ZM160-200H240V-280H160ZM160-360H240V-440H160ZM160-520H240V-600H160ZM160-680H240V-760H160ZM320-200H400V-280H320ZM320-360H400V-440H320ZM320-520H400V-600H320ZM320-680H400V-760H320ZM480-200H800V-600H480V-520H560V-440H480V-360H560V-280H480ZM640-440V-520H720V-440ZM640-280V-360H720V-280Z"
+    @Composable
+    fun Domain(): ImageVector = when (LocalIconPack.current) {
+        IconPack.MATERIAL -> materialSymbol(
+            name = "Rounded_filled.Domain",
+            pathData = Domain_Path,
+        )
+        else -> materialSymbol(
+            name = "Rounded_filled.Domain",
+            pathData = Domain_Path,
+        )
+    }
 }

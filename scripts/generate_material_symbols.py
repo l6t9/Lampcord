@@ -67,7 +67,8 @@ STYLE_FONTS = {
 }
 
 OUTPUT_FILES = {
-    "filled": "IconsFilled.kt",
+    # This repo uses the rounded-filled set as its primary "Filled" icons.
+    "filled": "IconsRoundedFilled.kt",
     "outlined": "IconsOutlined.kt",
     "rounded": "IconsRounded.kt",
     "rounded_filled": "IconsRoundedFilled.kt",
@@ -75,7 +76,7 @@ OUTPUT_FILES = {
 }
 
 OBJECT_NAMES = {
-    "filled": "IconsFilled",
+    "filled": "IconsRoundedFilled",
     "outlined": "IconsOutlined",
     "rounded": "IconsRounded",
     "rounded_filled": "IconsRoundedFilled",
@@ -261,7 +262,7 @@ def write_file(style: str, entries: dict[str, dict]) -> None:
     out_path = ICON_DIR / OUTPUT_FILES[style]
     obj = OBJECT_NAMES[style]
     style_label = style.capitalize()
-    if style == 'rounded_filled':
+    if style in ('rounded_filled', 'filled'):
         style_label = 'Rounded_filled'
     lines = [
         '@file:Suppress("ktlint:standard:max-line-length")',
@@ -588,10 +589,30 @@ def regen(styles: list[str], fill: float | None) -> int:
             problems += len(kept)
     return problems
 
+def _style_label(style: str) -> str:
+    if style in ('rounded_filled', 'filled'):
+        return 'Rounded_filled'
+    return style.capitalize()
+
+def _render_icon_block(style: str, name: str, path_data: str, else_branch: str) -> str:
+    style_label = _style_label(style)
+    return (
+        f'    internal const val {name}_Path = "{path_data}"\n'
+        f'    @Composable\n'
+        f'    fun {name}(): ImageVector = when (LocalIconPack.current) {{\n'
+        f'        IconPack.MATERIAL -> materialSymbol(\n'
+        f'            name = "{style_label}.{name}",\n'
+        f'            pathData = {name}_Path,\n'
+        f'        )\n'
+        f'        {else_branch}\n'
+        f'    }}'
+    )
+
 def add_icons(style: str, names: list[str], fill: float | None) -> int:
     out_path = ICON_DIR / OUTPUT_FILES[style]
     if out_path is None:
         sys.exit(f"No generated file for style '{style}'")
+    text = out_path.read_text() if out_path.exists() else ""
     entries = parse_existing(out_path)
     resolved = _resolve_fill(style, fill)
     valid = [n for n in names if re.match(r"^[A-Za-z0-9]+$", n)]
@@ -606,11 +627,32 @@ def add_icons(style: str, names: list[str], fill: float | None) -> int:
             print(f"[!] No glyph '{glyph}' in {style} style; skipping {name}")
             continue
         is_new = name not in entries
-        existing_else = entries.get(name, {}).get('else') if isinstance(entries.get(name), dict) else None
-        entries[name] = {
-            'pathData': path_data,
-            'else': existing_else or _default_else(style, name),
-        }
+        existing_else = None
+        if isinstance(entries.get(name), dict):
+            existing_else = entries[name].get('else')
+        else_branch = existing_else or _default_else(style, name)
+        block = _render_icon_block(style, name, path_data, else_branch)
+
+        # Surgical replace/insert to avoid dropping icons the parser can't represent.
+        block_re = re.compile(
+            r'    internal const val ' + re.escape(name) + r'_Path = "[^"]+"\n'
+            r'    @Composable\n'
+            r'    fun ' + re.escape(name) + r'\(\): ImageVector = when \(LocalIconPack\.current\) \{.*?\n    \}',
+            re.DOTALL,
+        )
+        if block_re.search(text):
+            text = block_re.sub(block, text, count=1)
+        else:
+            # fallback: replace just const if present, else append before final }
+            const_re = re.compile(r'    internal const val ' + re.escape(name) + r'_Path = "[^"]+"')
+            if const_re.search(text):
+                text = const_re.sub(f'    internal const val {name}_Path = "{path_data}"', text, count=1)
+                print(f"[!] Updated path const for {name} but could not locate full block; please verify manually")
+            else:
+                if text.rstrip().endswith('}'):
+                    text = text.rstrip()[:-1] + "\n" + block + "\n}\n"
+                else:
+                    text = text + "\n" + block + "\n"
         changed += 1
         print(f"[+] {'Added' if is_new else 'Updated'} {style}.{name} ({glyph})")
         if glyph in AUTO_MIRRORED:
@@ -619,7 +661,8 @@ def add_icons(style: str, names: list[str], fill: float | None) -> int:
                 "AutoMirrored object in LampcordIcons.kt if needed."
             )
     if changed:
-        write_file(style, dict(sorted(entries.items())))
+        out_path.write_text(text)
+        print(f"[*] Wrote {out_path.relative_to(ROOT)} (surgical update)")
     return changed
 
 def main() -> None:

@@ -1092,7 +1092,7 @@ private fun MobileBaseplateContentRoot(
                         val showAsServersTab = item.key == "home" && settingsStore.showNavDm
                         me.lampu.lampcord.shared.ui.icons.PackIcon(
                             assetName = when (item.key) {
-                                "home" -> if (showAsServersTab) "WorkspacesIcon" else "HomeIcon"
+                                "home" -> if (showAsServersTab) "DomainIcon" else "HomeIcon"
                                 "dm" -> "ChatIcon"
                                 "search" -> "MagnifyingGlassIcon"
                                 "mentions" -> "BellIcon"
@@ -1100,7 +1100,7 @@ private fun MobileBaseplateContentRoot(
                             },
                             fallback = when (item.key) {
                                 "home" -> if (showAsServersTab) {
-                                    if (selected) Icons.Filled.Workspaces() else Icons.Rounded.Workspaces()
+                                    if (selected) Icons.Filled.Domain() else Icons.Rounded.Domain()
                                 } else if (selected) {
                                     Icons.Filled.Home()
                                 } else {
