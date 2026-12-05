@@ -75,7 +75,7 @@ class GatewayHandler(
                 }
 
                 val protoFolders = ready.user_settings_proto?.let { decodeGuildFoldersProto(it) }
-                if (protoFolders != null && protoFolders.folders.isNotEmpty()) {
+                if (protoFolders != null && (protoFolders.folders.isNotEmpty() || protoFolders.positions.isNotEmpty())) {
                     val current = settingsStore.userSettings
                     settingsStore.userSettings = (current ?: UserSettings()).copy(
                         guild_folders = protoFolders.folders,

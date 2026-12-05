@@ -1,6 +1,5 @@
 package me.lampu.lampcord.shared.state
 
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import me.lampu.lampcord.shared.model.GuildFolder
 import kotlin.io.encoding.Base64
@@ -14,129 +13,176 @@ data class GuildFolderSettings(
 @OptIn(ExperimentalEncodingApi::class)
 fun decodeGuildFoldersProto(base64: String): GuildFolderSettings? {
     if (base64.isBlank()) return null
-    val bytes = runCatching { Base64.decode(base64) }.getOrNull() ?: return null
-    val folders = mutableListOf<GuildFolder>()
-    val positions = mutableListOf<String>()
-    val r = Reader(bytes)
-    while (r.hasNext()) {
-        val (field, wire) = r.key() ?: return GuildFolderSettings(folders, positions)
-        if (field == 14 && wire == 2) {
-            val msg = r.bytes() ?: return GuildFolderSettings(folders, positions)
-            val folder = readFolder(msg) ?: continue
-            if (folder.guildIds.isEmpty()) continue
-            positions.addAll(folder.guildIds)
-            // A lone server with no id is just a position entry in the rail (requiem keeps as Guild entry).
-            if (folder.id == null && folder.guildIds.size == 1) {
-                folders.add(
+    val bytes = runCatching { Base64.decode(base64.trim()) }.getOrNull() ?: return null
+    return decodeGuildFoldersFromSettings(bytes)
+}
+
+private const val FIELD_GUILD_FOLDERS = 14
+
+private fun decodeGuildFoldersFromSettings(settings: ByteArray): GuildFolderSettings? {
+    val top = fields(settings)
+    val foldersField = top.firstOrNull { it.number == FIELD_GUILD_FOLDERS && it.wire == 2 } ?: return null
+    val message = foldersField.payload ?: return null
+    val outFolders = mutableListOf<GuildFolder>()
+    val outPositions = mutableListOf<String>()
+
+    for (field in fields(message)) {
+        when (field.number) {
+            1 -> {
+                val payload = field.payload ?: continue
+                val folder = readFolder(payload)
+                if (folder.guildIds.isEmpty()) continue
+                // A lone server with no id is just a position entry in the rail.
+                // Keep it as a folder entry with null id so existing rail code renders it as a guild.
+                outFolders.add(
                     GuildFolder(
-                        id = null,
-                        guild_ids = folder.guildIds.map { JsonPrimitive(it) },
-                        name = folder.name,
-                        color = folder.color
-                    )
-                )
-            } else {
-                folders.add(
-                    GuildFolder(
-                        id = folder.id?.let { JsonPrimitive(it.toString()) },
+                        id = folder.id?.let { JsonPrimitive(it) },
                         guild_ids = folder.guildIds.map { JsonPrimitive(it) },
                         name = folder.name,
                         color = folder.color
                     )
                 )
             }
-        } else {
-            if (!r.skip(wire)) return GuildFolderSettings(folders, positions)
+            2 -> outPositions.addAll(fixed64s(field).map { it.toULong().toString() })
+            else -> {}
         }
     }
-    return GuildFolderSettings(folders = folders, positions = positions)
+
+    val positions = if (outPositions.isNotEmpty()) {
+        outPositions
+    } else {
+        outFolders.flatMap { f -> f.guild_ids.mapNotNull { el -> (el as? kotlinx.serialization.json.JsonPrimitive)?.content } }
+    }
+    return GuildFolderSettings(folders = outFolders, positions = positions)
 }
 
 private data class RawFolder(
-    val id: Long?,
+    val id: String?,
     val name: String?,
     val color: Int?,
     val guildIds: List<String>
 )
 
-private fun readFolder(buf: ByteArray): RawFolder? {
-    val r = Reader(buf)
-    var id: Long? = null
-    var hasId = false
+private fun readFolder(message: ByteArray): RawFolder {
+    var id: String? = null
     var name: String? = null
     var color: Int? = null
     val guildIds = mutableListOf<String>()
-    while (r.hasNext()) {
-        val (field, wire) = r.key() ?: break
-        when {
-            field == 1 && wire == 1 -> {
-                val v = r.fixed64() ?: return null
-                id = v.toLong()
-                hasId = true
+
+    for (field in fields(message)) {
+        when (field.number) {
+            1 -> guildIds.addAll(fixed64s(field).map { it.toULong().toString() })
+            2 -> {
+                val wrapped = wrappedField(field)
+                val v = wrapped?.varintValue
+                if (v != null) id = v.toULong().toString()
             }
-            field == 2 && wire == 2 -> name = r.bytes()?.decodeToString()
-            field == 3 && wire == 0 -> color = (r.varint() ?: return null).toInt()
-            field == 4 && wire == 1 -> {
-                val v = r.fixed64() ?: return null
-                guildIds.add(v.toULong().toString())
+            3 -> {
+                val wrapped = wrappedField(field)
+                val p = wrapped?.payload
+                if (p != null) {
+                    val s = runCatching { p.decodeToString() }.getOrNull()
+                    if (!s.isNullOrEmpty()) name = s
+                }
             }
-            else -> if (!r.skip(wire)) return null
+            4 -> {
+                val wrapped = wrappedField(field)
+                val v = wrapped?.varintValue
+                if (v != null) color = v.toInt()
+            }
+            else -> {}
         }
     }
-    return RawFolder(
-        id = if (hasId) id else null,
-        name = name,
-        color = color,
-        guildIds = guildIds
-    )
+    return RawFolder(id = id, name = name, color = color, guildIds = guildIds)
 }
 
-private class Reader(private val buf: ByteArray) {
-    private var pos: Int = 0
-    fun hasNext(): Boolean = pos < buf.size
+private fun wrappedField(field: ProtoField): ProtoField? {
+    val payload = field.payload ?: return null
+    return fields(payload).firstOrNull { it.number == 1 }
+}
 
-    fun key(): Pair<Int, Int>? {
-        val v = varint() ?: return null
-        return (v shr 3).toInt() to (v and 7uL).toInt()
-    }
-
-    fun varint(): ULong? {
-        var value: ULong = 0u
-        var shift = 0
-        while (pos < buf.size && shift < 64) {
-            val b = buf[pos++].toInt() and 0xff
-            value = value or ((b.toULong() and 0x7fuL) shl shift)
-            if ((b and 0x80) == 0) return value
-            shift += 7
+private fun fixed64s(field: ProtoField): List<ULong> {
+    val payload = field.payload
+    return if (payload != null) {
+        // packed fixed64 values
+        val out = ArrayList<ULong>(payload.size / 8)
+        var i = 0
+        while (i + 8 <= payload.size) {
+            var v: ULong = 0u
+            for (j in 0 until 8) {
+                v = v or ((payload[i + j].toULong() and 0xffu) shl (8 * j))
+            }
+            out.add(v)
+            i += 8
         }
-        return null
+        out
+    } else {
+        field.fixed64Value?.let { listOf(it) } ?: emptyList()
     }
+}
 
-    fun fixed64(): ULong? {
-        if (pos + 8 > buf.size) return null
-        var v: ULong = 0u
-        for (i in 0 until 8) {
-            v = v or ((buf[pos + i].toULong() and 0xffuL) shl (8 * i))
+private data class ProtoField(
+    val number: Int,
+    val wire: Int,
+    val payload: ByteArray? = null,
+    val varintValue: ULong? = null,
+    val fixed64Value: ULong? = null,
+)
+
+private fun fields(buf: ByteArray): List<ProtoField> {
+    val out = mutableListOf<ProtoField>()
+    var pos = 0
+    while (pos < buf.size) {
+        val keyStart = pos
+        val key = readVarint(buf, pos) ?: break
+        pos = key.next
+        val wire = (key.value and 7u).toInt()
+        val number = (key.value shr 3).toInt()
+        when (wire) {
+            0 -> {
+                val v = readVarint(buf, pos) ?: break
+                pos = v.next
+                out.add(ProtoField(number = number, wire = wire, varintValue = v.value))
+            }
+            1 -> {
+                if (pos + 8 > buf.size) break
+                var v: ULong = 0u
+                for (j in 0 until 8) v = v or ((buf[pos + j].toULong() and 0xffu) shl (8 * j))
+                pos += 8
+                out.add(ProtoField(number = number, wire = wire, fixed64Value = v))
+            }
+            2 -> {
+                val lenV = readVarint(buf, pos) ?: break
+                pos = lenV.next
+                val len = lenV.value.toInt()
+                if (len < 0 || pos + len > buf.size) break
+                val payload = buf.copyOfRange(pos, pos + len)
+                pos += len
+                out.add(ProtoField(number = number, wire = wire, payload = payload))
+            }
+            5 -> {
+                if (pos + 4 > buf.size) break
+                pos += 4
+                out.add(ProtoField(number = number, wire = wire))
+            }
+            else -> break
         }
-        pos += 8
-        return v
+        if (pos == keyStart) break
     }
+    return out
+}
 
-    fun bytes(): ByteArray? {
-        val len = varint()?.toInt() ?: return null
-        if (len < 0 || pos + len > buf.size) return null
-        val out = buf.copyOfRange(pos, pos + len)
-        pos += len
-        return out
-    }
+private data class VarintRead(val value: ULong, val next: Int)
 
-    fun skip(wire: Int): Boolean {
-        return when (wire) {
-            0 -> { varint() != null }
-            1 -> { if (pos + 8 > buf.size) false else { pos += 8; true } }
-            2 -> { bytes() != null }
-            5 -> { if (pos + 4 > buf.size) false else { pos += 4; true } }
-            else -> false
-        }
+private fun readVarint(buf: ByteArray, start: Int): VarintRead? {
+    var value: ULong = 0u
+    var shift = 0
+    var pos = start
+    while (pos < buf.size && shift < 64) {
+        val b = buf[pos++].toInt() and 0xff
+        value = value or ((b.toULong() and 0x7fu) shl shift)
+        if ((b and 0x80) == 0) return VarintRead(value, pos)
+        shift += 7
     }
+    return null
 }
