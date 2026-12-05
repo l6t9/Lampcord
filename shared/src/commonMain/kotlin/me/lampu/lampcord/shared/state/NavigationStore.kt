@@ -79,9 +79,14 @@ class NavigationStore(
         onChannelSelected()
     }
 
+    var lastSelectedGuild: me.lampu.lampcord.shared.model.Guild? by mutableStateOf(null)
+
     var selectedGuild: me.lampu.lampcord.shared.model.Guild?
         get() = selectionStore.selectedGuild
-        set(value) { selectionStore.selectedGuild = value }
+        set(value) {
+            if (value != null) lastSelectedGuild = value
+            selectionStore.selectedGuild = value
+        }
 
     var selectedChannel: me.lampu.lampcord.shared.model.Channel?
         get() = selectionStore.selectedChannel

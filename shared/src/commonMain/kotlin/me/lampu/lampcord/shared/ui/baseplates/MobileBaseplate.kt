@@ -203,6 +203,7 @@ private fun MobileBaseplateContentRoot(
     val presenceStore: PresenceStore = koinInject()
     val settingsStore: SettingsStore = koinInject()
     val sessionManager: SessionManager = koinInject()
+    val gatewayManager: me.lampu.lampcord.shared.gateway.GatewayManager = koinInject()
     val guildStore: GuildStore = koinInject()
     val readStateStore: ReadStateStore = koinInject()
     val allUsers by userStore.users.collectAsState()
@@ -1004,7 +1005,7 @@ private fun MobileBaseplateContentRoot(
                 val items = normalizedOrder.mapNotNull { key ->
                     when (key) {
                         "home" -> if (settingsStore.showNavHome) BottomNavItem("home", Screen.Chat) else null
-                        "dm" -> if (settingsStore.showNavDm || settingsStore.horizontalGuildBar) BottomNavItem("dm", Screen.Chat) else null
+                        "dm" -> if (settingsStore.showNavDm) BottomNavItem("dm", Screen.Chat) else null
                         "search" -> if (settingsStore.showNavSearch) BottomNavItem("search", Screen.GlobalSearch) else null
                         "mentions" -> if (settingsStore.showNavMentions) BottomNavItem("mentions", Screen.Mentions) else null
                         // The top bar's profile action replaces the You tab.
@@ -1029,10 +1030,13 @@ private fun MobileBaseplateContentRoot(
             }
 
             if (isTabRoute && navBarVisibleAmount > 0.001f) {
+                val showDmTab = settingsStore.showNavDm
                 val navItemSelected: (BottomNavItem) -> Boolean = { item ->
                     when (item.key) {
-                        "home" -> currentRoute == Screen.Chat
-                        "dm" -> false
+                        "home" -> currentRoute == Screen.Chat && if (showDmTab) {
+                            navigationStore.selectedGuild != null || navigationStore.isFavoritesSelected
+                        } else true
+                        "dm" -> currentRoute == Screen.Chat && !navigationStore.isFavoritesSelected && navigationStore.selectedGuild == null
                         "search" -> currentRoute == Screen.GlobalSearch
                         "mentions" -> currentRoute == Screen.Mentions
                         "you" -> currentRoute == Screen.You
@@ -1041,7 +1045,20 @@ private fun MobileBaseplateContentRoot(
                 }
                 val onNavItemClick: (BottomNavItem) -> Unit = { item ->
                     when (item.key) {
-                        "home", "dm" -> {
+                        "home" -> {
+                            if (showDmTab) {
+                                val lastGuild = navigationStore.lastSelectedGuild
+                                if (lastGuild != null) {
+                                    navigationStore.selectGuild(lastGuild) { gatewayManager.sendSubscription(it) }
+                                } else {
+                                    navigationStore.selectHome()
+                                }
+                            } else {
+                                navigationStore.selectHome()
+                            }
+                            navigator.navigate(Screen.Chat)
+                        }
+                        "dm" -> {
                             navigationStore.selectHome()
                             navigator.navigate(Screen.Chat)
                         }
@@ -1072,16 +1089,23 @@ private fun MobileBaseplateContentRoot(
                             )
                         }
                     } else {
+                        val showAsServersTab = item.key == "home" && settingsStore.showNavDm
                         me.lampu.lampcord.shared.ui.icons.PackIcon(
                             assetName = when (item.key) {
-                                "home" -> "HomeIcon"
+                                "home" -> if (showAsServersTab) "WorkspacesIcon" else "HomeIcon"
                                 "dm" -> "ChatIcon"
                                 "search" -> "MagnifyingGlassIcon"
                                 "mentions" -> "BellIcon"
                                 else -> "UserIcon"
                             },
                             fallback = when (item.key) {
-                                "home" -> if (selected) Icons.Filled.Home() else Icons.Rounded.Home()
+                                "home" -> if (showAsServersTab) {
+                                    if (selected) Icons.Filled.Workspaces() else Icons.Rounded.Workspaces()
+                                } else if (selected) {
+                                    Icons.Filled.Home()
+                                } else {
+                                    Icons.Rounded.Home()
+                                }
                                 "dm" -> if (selected) Icons.Filled.ChatBubble() else Icons.Rounded.ChatBubble()
                                 "search" -> Icons.Filled.Search()
                                 "mentions" -> if (selected) Icons.Filled.Notifications() else Icons.Rounded.Notifications()
@@ -1139,7 +1163,14 @@ private fun MobileBaseplateContentRoot(
                                 items = navItems.map { item ->
                                     me.lampu.lampcord.shared.ui.components.FloatingNavItem(
                                         key = item.key,
-                                        label = item.key.replaceFirstChar { it.uppercase() },
+                                        label = when (item.key) {
+                                            "home" -> if (settingsStore.showNavDm) "Servers" else "Home"
+                                            "dm" -> "Messages"
+                                            "search" -> "Search"
+                                            "mentions" -> "Notifications"
+                                            "you" -> "You"
+                                            else -> item.key.replaceFirstChar { it.uppercase() }
+                                        },
                                         icon = { selected -> navIcon(item, selected) },
                                         modifier = if (item.key == "you") {
                                             Modifier.pointerInput(Unit) {
@@ -1222,7 +1253,18 @@ private fun MobileBaseplateContentRoot(
                                         } else Modifier,
                                         onClick = { onNavItemClick(item) },
                                         icon = { navIcon(item, selected) },
-                                        label = { Text(item.key.replaceFirstChar { it.uppercase() }) },
+                                        label = {
+                                            Text(
+                                                when (item.key) {
+                                                    "home" -> if (settingsStore.showNavDm) "Servers" else "Home"
+                                                    "dm" -> "Messages"
+                                                    "search" -> "Search"
+                                                    "mentions" -> "Notifications"
+                                                    "you" -> "You"
+                                                    else -> item.key.replaceFirstChar { it.uppercase() }
+                                                }
+                                            )
+                                        },
                                         alwaysShowLabel = true
                                     )
                                 }
@@ -1565,8 +1607,13 @@ private fun MainBaseplateContent(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
                     if (activeChannel != null || navigationStore.isChannelsAndRolesVisible) {
-                        val canOpenMemberListAction = settingsStore.mobileShowMemberListButton &&
-                                me.lampu.lampcord.shared.utils.getPlatformName() !in listOf("android", "ios") &&
+                        val isMobilePlatform = me.lampu.lampcord.shared.utils.getPlatformName() in listOf("android", "ios")
+                        val canOpenMemberListAction = activeChannel != null &&
+                                !navigationStore.isChannelsAndRolesVisible &&
+                                activeChannel.type != 15 &&
+                                (isMobilePlatform || settingsStore.mobileShowMemberListButton)
+                        val canToggleMemberListButton = settingsStore.mobileShowMemberListButton &&
+                                !isMobilePlatform &&
                                 activeChannel != null &&
                                 !navigationStore.isChannelsAndRolesVisible &&
                                 activeChannel.type != 15
@@ -1590,7 +1637,7 @@ private fun MainBaseplateContent(
                             onTitleClick = if (canOpenMemberListAction) {
                                 { if (memberListVisible) panelState.close() else panelState.openEnd() }
                             } else null,
-                            showMemberListToggle = canOpenMemberListAction,
+                            showMemberListToggle = canToggleMemberListButton,
                             isMemberListVisible = memberListVisible,
                             windowInsets = TopAppBarDefaults.windowInsets,
                         )
