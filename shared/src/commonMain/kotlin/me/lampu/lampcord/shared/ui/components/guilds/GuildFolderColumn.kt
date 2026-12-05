@@ -73,11 +73,7 @@ fun GuildFolderColumn(
         ?: MaterialTheme.colorScheme.primary
 
     Surface(
-        color = lerp(
-            MaterialTheme.colorScheme.surfaceContainer,
-            folderColor,
-            0.10f
-        ),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxHeight()
             .width(FolderColumnWidth)
@@ -96,7 +92,10 @@ fun GuildFolderColumn(
                     Box(
                         modifier = Modifier
                             .size(FolderColumnIconSize)
-                            .clip(RoundedCornerShape(FolderColumnCornerRadius))
+                            .clip(
+                                if (Settings.shared.guildIconShape == "circle") androidx.compose.foundation.shape.CircleShape
+                                else RoundedCornerShape(FolderColumnCornerRadius)
+                            )
                             .background(folderColor.copy(alpha = 0.2f))
                             .clickable {
                                 Settings.shared.setGuildFolderOpen(folderKey, false)

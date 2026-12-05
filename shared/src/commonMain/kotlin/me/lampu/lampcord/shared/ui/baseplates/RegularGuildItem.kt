@@ -53,6 +53,7 @@ fun RegularGuildItem(
     shape: androidx.compose.ui.graphics.Shape? = null,
     indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.FLOATING,
     selectionSeed: String = "",
+    unreadOnLeft: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val resolvedShape = shape ?: if (Settings.shared.guildIconShape == "circle") CircleShape else RoundedCornerShape(12.dp)
@@ -154,11 +155,22 @@ fun RegularGuildItem(
                     )
                 }
             } else if (isUnread && !isMuted && !isSelected) {
-                FloatingGuildUnreadDot(
-                    modifier = Modifier
-                        .offset(y = 27.dp)
-                        .graphicsLayer(clip = false)
-                )
+                if (unreadOnLeft) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = (-4).dp)
+                            .size(width = 8.dp, height = 8.dp)
+                            .clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
+                            .background(RequiemColors.InteractiveMuted)
+                    )
+                } else {
+                    FloatingGuildUnreadDot(
+                        modifier = Modifier
+                            .offset(y = 27.dp)
+                            .graphicsLayer(clip = false)
+                    )
+                }
             }
         }
     }

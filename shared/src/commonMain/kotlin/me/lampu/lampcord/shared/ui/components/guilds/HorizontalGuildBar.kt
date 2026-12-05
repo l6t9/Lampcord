@@ -190,6 +190,7 @@ fun FloatingGuildBar(
                             horizontalDrag = true,
                             tooltipAnchor = TooltipAnchorPosition.Above,
                             indicatorStyle = GuildIndicatorStyle.FLOATING,
+                            unreadOnLeft = false,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                 navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
@@ -206,6 +207,7 @@ fun FloatingGuildBar(
                                     horizontalDrag = true,
                                     tooltipAnchor = TooltipAnchorPosition.Above,
                                     indicatorStyle = GuildIndicatorStyle.FLOATING,
+                                    unreadOnLeft = false,
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         navigationStore.selectGuild(singletonGuild) { gatewayManager.sendSubscription(it) }

@@ -227,15 +227,27 @@ fun GuildChannelList(
                         val density = androidx.compose.ui.platform.LocalDensity.current
                         val maxBannerHeight = 135.dp
                         val maxPx = with(density) { maxBannerHeight.toPx() }
-                        val collapsePx = if (hideGuildHeader) {
+                        val bannerAsCard = settingsStore.horizontalGuildBar
+                        val collapsePx = if (bannerAsCard) {
                             when {
                                 scrollState.firstVisibleItemIndex > 0 -> maxPx
                                 else -> scrollState.firstVisibleItemScrollOffset.toFloat().coerceIn(0f, maxPx)
                             }
                         } else 0f
-                        val visibleHeight = with(density) { (maxPx - collapsePx).coerceAtLeast(0f).toDp() }
+                        val targetHeight = if (!bannerAsCard) {
+                            maxBannerHeight
+                        } else {
+                            with(density) { (maxPx - collapsePx).coerceAtLeast(0f).toDp() }
+                        }
+                        val bannerHeight by androidx.compose.animation.core.animateDpAsState(
+                            targetValue = targetHeight,
+                            animationSpec = androidx.compose.animation.core.spring(
+                                stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
+                            ),
+                            label = "guildBannerHeight"
+                        )
 
-                        if (!hideGuildHeader) {
+                        if (!bannerAsCard) {
                             AsyncImage(
                                 model = bannerUrl,
                                 contentDescription = "Server Banner",
@@ -244,7 +256,7 @@ fun GuildChannelList(
                                     .fillMaxWidth()
                                     .height(maxBannerHeight)
                             )
-                        } else if (visibleHeight > 1.dp) {
+                        } else if (bannerHeight > 1.dp || targetHeight > 1.dp) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -256,7 +268,7 @@ fun GuildChannelList(
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(visibleHeight)
+                                        .height(bannerHeight)
                                         .clip(RoundedCornerShape(16.dp))
                                 )
                             }
@@ -264,7 +276,7 @@ fun GuildChannelList(
                     }
                 }
 
-                if (bannerUrl != null && !hideGuildHeader) item { Spacer(modifier = Modifier.height(8.dp)) }
+                if (bannerUrl != null && !settingsStore.horizontalGuildBar) item { Spacer(modifier = Modifier.height(8.dp)) }
 
 
 
@@ -510,7 +522,7 @@ fun GuildChannelList(
             }
                 }
 
-                if (guild?.features?.contains("COMMUNITY") == true) {
+                if (guild?.features?.contains("COMMUNITY") == true && settingsStore.showChannelsAndRolesLink) {
                     item(key = "channels-and-roles") {
                         Row(
                             modifier = Modifier

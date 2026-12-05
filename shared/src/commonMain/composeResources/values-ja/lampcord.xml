@@ -75,6 +75,8 @@
     <string name="lampcord_settings_guild_icon_shape_desc">サーバーアイコンに使う形を選びます。</string>
     <string name="lampcord_settings_guild_icon_shape_circle">円形</string>
     <string name="lampcord_settings_guild_icon_shape_rounded">角丸四角</string>
+    <string name="lampcord_settings_show_channels_and_roles">チャンネルとロールを表示</string>
+    <string name="lampcord_settings_show_channels_and_roles_desc">サーバーのチャンネル一覧に「チャンネルとロール」リンクを表示します。</string>
     <string name="lampcord_settings_top_bar">トップバー</string>
     <string name="lampcord_settings_top_bar_desc">チャンネルリストの上にトップバーを表示します。サーバー/DMヘッダー（タップでサーバーメニュー）とプロフィールタブを置き換えます。</string>
     <string name="lampcord_settings_incoming_call_sound">着信音</string>

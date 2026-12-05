@@ -500,7 +500,7 @@ fun <T> choiceSettingsItem(
                     )
                     Spacer(Modifier.width(8.dp))
                     Icon(
-                        imageVector = if (expanded) Icons.Filled.KeyboardArrowDown() else Icons.Filled.KeyboardArrowDown(),
+                        imageVector = Icons.Filled.KeyboardArrowDown(),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )

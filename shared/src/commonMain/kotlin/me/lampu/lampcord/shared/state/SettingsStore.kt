@@ -298,6 +298,14 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.guildIconShape = value
         }
 
+    private var _showChannelsAndRolesLink by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.showChannelsAndRolesLink)
+    var showChannelsAndRolesLink: Boolean
+        get() = _showChannelsAndRolesLink
+        set(value) {
+            _showChannelsAndRolesLink = value
+            me.lampu.lampcord.shared.settings.Settings.shared.showChannelsAndRolesLink = value
+        }
+
     private var _mobileTopBar by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.mobileTopBar)
     var mobileTopBar: Boolean
         get() = _mobileTopBar

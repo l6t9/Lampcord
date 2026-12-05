@@ -349,7 +349,10 @@ fun GuildFolderItem(
                             Box(
                                 modifier = Modifier
                                     .matchParentSize()
-                                    .clip(RoundedCornerShape(FolderCornerRadius))
+                                    .clip(
+                                        if (me.lampu.lampcord.shared.settings.Settings.shared.guildIconShape == "circle") CircleShape
+                                        else RoundedCornerShape(FolderCornerRadius)
+                                    )
                                     .background(folderBgColor)
                             )
                             if (expanded) {

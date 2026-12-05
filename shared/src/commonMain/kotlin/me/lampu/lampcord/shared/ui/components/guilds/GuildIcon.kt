@@ -75,7 +75,8 @@ fun GuildIcon(
     dragOffset: Float = 0f,
     horizontalDrag: Boolean = false,
     tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End,
-    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.FLOATING
+    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.FLOATING,
+    unreadOnLeft: Boolean = true
 ) {
     val canArrange = getPlatformName() == "android"
     var contextMenuRequest by remember { mutableStateOf(0) }
@@ -201,6 +202,7 @@ fun GuildIcon(
                         onClick = onClick,
                         indicatorStyle = indicatorStyle,
                         selectionSeed = guild.id,
+                        unreadOnLeft = unreadOnLeft,
                         selectedColor = if (iconUrl == null) MaterialTheme.colorScheme.primary else Color.Transparent,
                         unselectedColor = if (iconUrl == null) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
                         monogramSelectedColor = if (iconUrl == null) MaterialTheme.colorScheme.onPrimary else Color.Transparent,

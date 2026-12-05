@@ -18,6 +18,8 @@ import me.lampu.lampcord.shared.generated.resources.lampcord_settings_guild_icon
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_guild_list
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_horizontal_guild_bar
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_horizontal_guild_bar_desc
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_show_channels_and_roles
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_show_channels_and_roles_desc
 import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.ui.components.settings.*
 import me.lampu.lampcord.shared.utils.getPlatformName
@@ -65,6 +67,12 @@ private fun GuildListSettingsContent(
                     options = listOf("circle", "rounded"),
                     label = { if (it == "circle") circleLabel else roundedLabel },
                     onSelected = { settingsStore.guildIconShape = it }
+                ),
+                switchSettingsItem(
+                    title = stringResource(Res.string.lampcord_settings_show_channels_and_roles),
+                    description = stringResource(Res.string.lampcord_settings_show_channels_and_roles_desc),
+                    checked = settingsStore.showChannelsAndRolesLink,
+                    onCheckedChange = { settingsStore.showChannelsAndRolesLink = it }
                 )
             )
         )

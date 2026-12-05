@@ -75,6 +75,8 @@
     <string name="lampcord_settings_guild_icon_shape_desc">選擇伺服器圖示使用的形狀。</string>
     <string name="lampcord_settings_guild_icon_shape_circle">圓形</string>
     <string name="lampcord_settings_guild_icon_shape_rounded">圓角方形</string>
+    <string name="lampcord_settings_show_channels_and_roles">顯示頻道與身分組</string>
+    <string name="lampcord_settings_show_channels_and_roles_desc">在伺服器頻道清單中顯示「頻道與身分組」連結。</string>
     <string name="lampcord_settings_top_bar">頂欄</string>
     <string name="lampcord_settings_top_bar_desc">在頻道清單上方顯示頂欄。它將取代伺服器/私訊標題（點擊開啟伺服器選單）和個人資料分頁。</string>
     <string name="lampcord_settings_incoming_call_sound">來電音效</string>

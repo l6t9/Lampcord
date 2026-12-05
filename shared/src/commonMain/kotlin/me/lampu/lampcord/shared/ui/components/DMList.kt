@@ -233,17 +233,7 @@ fun DMList(
                         }
                     }
 
-                    if ((pinnedChannels.isNotEmpty() || categories.isNotEmpty()) && uncategorized.isNotEmpty()) {
-                        item(key = "dm_category_divider") {
-                            Box(
-                                modifier = Modifier
-                                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                            )
-                        }
-                    }
+                    // No separator between DM categories and uncategorized DMs.
 
                     items(uncategorized, key = { it.id }) { channel ->
                         DMItem(channel)
@@ -282,14 +272,15 @@ private fun DmCategoryHeader(
         Icon(
             imageVector = if (collapsed) Icons.Filled.ChevronRight() else Icons.Filled.ExpandMore(),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp)
         )
         Spacer(Modifier.width(4.dp))
         Text(
-            text = name.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = name,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f)
         )
         if (collapsed) {

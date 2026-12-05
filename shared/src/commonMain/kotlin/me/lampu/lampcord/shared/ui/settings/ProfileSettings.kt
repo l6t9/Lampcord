@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package me.lampu.lampcord.shared.ui.settings
 
 import me.lampu.lampcord.shared.generated.resources.Res
@@ -325,10 +327,16 @@ fun ProfileSettingsContent(
     }
 
     if (showGuildPicker) {
-        AlertDialog(
+        me.lampu.lampcord.shared.ui.components.DiscordBottomSheet(
             onDismissRequest = { showGuildPicker = false },
-            title = { Text("Select Server") },
-            text = {
+            sheetState = me.lampu.lampcord.shared.ui.components.rememberDiscordSheetState()
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+                Text(
+                    "Select Server",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                )
                 LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
                     item {
                         ListItem(
@@ -360,9 +368,8 @@ fun ProfileSettingsContent(
                         )
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { showGuildPicker = false }) { Text(stringResource(Res.string.cancel)) } }
-        )
+            }
+        }
     }
 
     if (showColorPicker) {

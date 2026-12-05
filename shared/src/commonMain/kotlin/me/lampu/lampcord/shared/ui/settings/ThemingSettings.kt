@@ -46,6 +46,7 @@ import me.lampu.lampcord.shared.state.ThemeStore
 import me.lampu.lampcord.shared.ui.components.AsyncImage
 import me.lampu.lampcord.shared.ui.components.ExpressiveSwitch
 import me.lampu.lampcord.shared.ui.components.settings.*
+import me.lampu.lampcord.shared.ui.components.HsvColorPicker
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.FilePicker
 import me.lampu.lampcord.shared.utils.setClipboardText
@@ -252,7 +253,75 @@ fun ThemeSettingsContent(
         }
     }
 
+    var showAccentPicker by remember { mutableStateOf(false) }
+    var accentHexInput by remember(settingsStore.accentColor) { mutableStateOf(settingsStore.accentColor) }
+
+    if (showAccentPicker) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showAccentPicker = false }) {
+            HsvColorPicker(
+                initialColor = try { Color(settingsStore.accentColor.removePrefix("#").toLong(16) or 0xFF000000) } catch (_: Exception) { Color(0xFF6750A4) },
+                onColorSelected = { color ->
+                    val hex = "#%06X".format((color.value shr 32).toLong() and 0xFFFFFF)
+                    settingsStore.accentColor = hex
+                    accentHexInput = hex
+                    showAccentPicker = false
+                },
+                onDismiss = { showAccentPicker = false }
+            )
+        }
+    }
+
     Column(modifier = Modifier.fillMaxWidth()) {
+        Material3SettingsGroup(
+            title = "Color",
+            items = buildList {
+                add(
+                    choiceSettingsItem(
+                        title = "Color source",
+                        description = if (settingsStore.materialYou) "Uses dynamic colors." else "Uses a custom accent color.",
+                        selected = if (settingsStore.materialYou) "dynamic" else "manual",
+                        options = listOf("dynamic", "manual"),
+                        label = { if (it == "dynamic") "Dynamic" else "Manual" },
+                        onSelected = { settingsStore.materialYou = (it == "dynamic") }
+                    )
+                )
+                if (!settingsStore.materialYou) {
+                    add(
+                        Material3SettingsItem(
+                            title = { Text("Accent color") },
+                            description = {
+                                OutlinedTextField(
+                                    value = accentHexInput,
+                                    onValueChange = { value ->
+                                        accentHexInput = value
+                                        val cleaned = value.trim().removePrefix("#")
+                                        if (cleaned.length == 6 && cleaned.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) {
+                                            settingsStore.accentColor = "#${cleaned.uppercase()}"
+                                        }
+                                    },
+                                    label = { Text("Hex color") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            },
+                            trailingContent = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(try { Color(settingsStore.accentColor.removePrefix("#").toLong(16) or 0xFF000000) } catch (_: Exception) { MaterialTheme.colorScheme.primary })
+                                        .clickable { showAccentPicker = true }
+                                )
+                            },
+                            onClick = { showAccentPicker = true }
+                        )
+                    )
+                }
+            }
+        )
+
+        Spacer(Modifier.height(16.dp))
+
         Material3SettingsGroup(
             title = "Theme",
             items = listOf(

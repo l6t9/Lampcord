@@ -242,20 +242,19 @@ fun ProfileBanner(
                         start = if (platform == "android" && isExpanded) 16.dp else 8.dp
                     )
             ) {
-                Surface(
+                androidx.compose.material3.FilledTonalIconButton(
                     onClick = onClose,
-                    modifier = Modifier.size(32.dp),
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.4f),
-                    contentColor = Color.White
+                    modifier = Modifier.size(36.dp),
+                    colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Filled.Close(),
-                            contentDescription = "Close",
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.Close(),
+                        contentDescription = "Close",
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
@@ -268,20 +267,19 @@ fun ProfileBanner(
                     end = if (platform == "android" && isExpanded) 16.dp else 8.dp
                 )
         ) {
-            Surface(
+            androidx.compose.material3.FilledTonalIconButton(
                 onClick = { menuExpanded = true },
-                modifier = Modifier.size(32.dp),
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.4f),
-                contentColor = Color.White
+                modifier = Modifier.size(36.dp),
+                colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreHoriz(),
-                        contentDescription = "More options",
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Filled.MoreHoriz(),
+                    contentDescription = "More options",
+                    modifier = Modifier.size(20.dp)
+                )
             }
 
             DropdownMenu(

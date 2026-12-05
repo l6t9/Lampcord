@@ -300,7 +300,8 @@ internal fun RailHomeItem(
     pendingRequestCount: Int,
     onClick: () -> Unit,
     tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End,
-    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.FLOATING
+    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.FLOATING,
+    unreadOnLeft: Boolean = true
 ) {
     ExpressiveTooltip(
         anchorPosition = tooltipAnchor,
@@ -313,6 +314,7 @@ internal fun RailHomeItem(
                     onClick = onClick,
                     indicatorStyle = indicatorStyle,
                     selectionSeed = "home",
+                    unreadOnLeft = unreadOnLeft,
                     selectedColor = MaterialTheme.colorScheme.primary,
                     unselectedColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     monogramSelectedColor = MaterialTheme.colorScheme.onPrimary,
@@ -376,7 +378,8 @@ internal fun RailFavoritesItem(
     isSelected: Boolean,
     onClick: () -> Unit,
     tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End,
-    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.FLOATING
+    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.FLOATING,
+    unreadOnLeft: Boolean = true
 ) {
     ExpressiveTooltip(
         anchorPosition = tooltipAnchor,
@@ -534,7 +537,8 @@ internal fun UnreadDmRailItem(
     userStore: UserStore,
     onClick: () -> Unit,
     tooltipAnchor: TooltipAnchorPosition = TooltipAnchorPosition.End,
-    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.FLOATING
+    indicatorStyle: GuildIndicatorStyle = GuildIndicatorStyle.FLOATING,
+    unreadOnLeft: Boolean = true
 ) {
     val currentUserId = userStore.currentUser.collectAsState().value?.id
     val recipient by remember(channel.recipients, channel.recipient_ids, currentUserId) {

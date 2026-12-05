@@ -75,6 +75,8 @@
     <string name="lampcord_settings_guild_icon_shape_desc">Выберите форму значков серверов.</string>
     <string name="lampcord_settings_guild_icon_shape_circle">Круг</string>
     <string name="lampcord_settings_guild_icon_shape_rounded">Скруглённый квадрат</string>
+    <string name="lampcord_settings_show_channels_and_roles">Показывать «Каналы и роли»</string>
+    <string name="lampcord_settings_show_channels_and_roles_desc">Показывать ссылку «Каналы и роли» в списке каналов сервера.</string>
     <string name="lampcord_settings_top_bar">Верхняя панель</string>
     <string name="lampcord_settings_top_bar_desc">Показывать верхнюю панель над списком каналов. Она заменяет заголовок сервера/ЛС (нажмите для меню сервера) и вкладку профиля.</string>
     <string name="lampcord_settings_incoming_call_sound">Звук входящего вызова</string>

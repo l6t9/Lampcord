@@ -889,6 +889,7 @@ private fun MobileBaseplateContentRoot(
                                 showNotifications = !settingsStore.showNavMentions,
                                 onOpenNotifications = { navigator.navigate(Screen.Mentions) },
                                 onOpenProfile = { navigator.navigate(Screen.You) },
+                                onLongPressProfile = { showUserStatusSheet = true },
                                 scrollBehavior = topBarScrollBehavior
                             )
                         }
@@ -2052,6 +2053,7 @@ private fun MobileTopBar(
     showNotifications: Boolean,
     onOpenNotifications: () -> Unit,
     onOpenProfile: () -> Unit,
+    onLongPressProfile: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior? = null
 ) {
     TopAppBar(
@@ -2094,7 +2096,16 @@ private fun MobileTopBar(
                     )
                 }
             }
-            IconButton(onClick = onOpenProfile) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .combinedClickable(
+                        onClick = onOpenProfile,
+                        onLongClick = onLongPressProfile
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
                 if (currentUser != null) {
                     AvatarWithDecoration(
                         avatarUrl = CdnUrls.getUserAvatarUrl(currentUser.id, currentUser.avatar, 64),
