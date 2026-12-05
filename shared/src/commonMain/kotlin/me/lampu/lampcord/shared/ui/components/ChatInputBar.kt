@@ -277,12 +277,10 @@ fun ChatInputBar(
 
     val allowedMentions = if (replyTarget == null) {
         null
-    } else if (replyShouldMention) {
-        null
     } else {
         me.lampu.lampcord.shared.model.AllowedMentions(
             parse = listOf("users", "roles", "everyone"),
-            replied_user = false
+            replied_user = replyShouldMention
         )
     }
 

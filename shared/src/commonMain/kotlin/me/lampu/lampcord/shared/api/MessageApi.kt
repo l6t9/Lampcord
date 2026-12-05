@@ -64,8 +64,7 @@ class MessageApi(private val rest: RestClient) {
         replyTo: String?,
         allowedMentions: AllowedMentions?
     ): AllowedMentions? {
-        if (allowedMentions != null) return allowedMentions
-        return if (replyTo != null) AllowedMentions(parse = listOf("users", "roles", "everyone"), replied_user = false) else null
+        return allowedMentions
     }
 
     private fun messageBody(
