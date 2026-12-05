@@ -646,6 +646,7 @@ private fun MobileBaseplateContentRoot(
                         onNavigateToUpdates = { navigator.navigate(Screen.UpdatesSettings) },
                         onNavigateToTheming = { navigator.navigate(Screen.Theming) },
                         onNavigateToNavigation = { navigator.navigate(Screen.NavigationSettings) },
+                        onNavigateToGuildList = { navigator.navigate(Screen.GuildListSettings) },
                         onDismiss = ::closeSettings
                     )
                 }
@@ -662,6 +663,7 @@ private fun MobileBaseplateContentRoot(
                 AppearanceSettings(
                     onNavigateToTheming = { navigator.navigate(Screen.Theming) },
                     onNavigateToNavigation = { navigator.navigate(Screen.NavigationSettings) },
+                    onNavigateToGuildList = { navigator.navigate(Screen.GuildListSettings) },
                     onBack = { navigator.goBack() }
                 )
             }
@@ -702,6 +704,9 @@ private fun MobileBaseplateContentRoot(
             }
             entry<Screen.NavigationSettings> {
                 NavigationSettings(onBack = { navigator.goBack() })
+            }
+            entry<Screen.GuildListSettings> {
+                GuildListSettings(onBack = { navigator.goBack() })
             }
             entry<Screen.AdvancedSettings> {
                 AdvancedSettings(onBack = { navigator.goBack() })
@@ -881,6 +886,7 @@ private fun MobileBaseplateContentRoot(
                                         navigationStore.isServerMenuVisible = true
                                     }
                                 },
+                                showNotifications = !settingsStore.showNavMentions,
                                 onOpenNotifications = { navigator.navigate(Screen.Mentions) },
                                 onOpenProfile = { navigator.navigate(Screen.You) },
                                 scrollBehavior = topBarScrollBehavior
@@ -999,14 +1005,11 @@ private fun MobileBaseplateContentRoot(
                         "home" -> if (settingsStore.showNavHome) BottomNavItem("home", Screen.Chat) else null
                         "dm" -> if (settingsStore.showNavDm || settingsStore.horizontalGuildBar) BottomNavItem("dm", Screen.Chat) else null
                         "search" -> if (settingsStore.showNavSearch) BottomNavItem("search", Screen.GlobalSearch) else null
-                        // Notifications move to the top bar when it is enabled.
-                        "mentions" -> if (settingsStore.showNavMentions && !settingsStore.mobileTopBar) {
-                            BottomNavItem("mentions", Screen.Mentions)
-                        } else null
+                        "mentions" -> if (settingsStore.showNavMentions) BottomNavItem("mentions", Screen.Mentions) else null
                         // The top bar's profile action replaces the You tab.
-                    "you" -> if (settingsStore.showNavSettings && !settingsStore.mobileTopBar) {
-                        BottomNavItem("you", Screen.You)
-                    } else null
+                        "you" -> if (settingsStore.showNavSettings && !settingsStore.mobileTopBar) {
+                            BottomNavItem("you", Screen.You)
+                        } else null
                         else -> null
                     }
                 }.let { list ->
@@ -1050,26 +1053,45 @@ private fun MobileBaseplateContentRoot(
                     }
                 }
                 val navIcon: @Composable (BottomNavItem, Boolean) -> Unit = { item, selected ->
-                    me.lampu.lampcord.shared.ui.icons.PackIcon(
-                        assetName = when (item.key) {
-                            "home" -> "HomeIcon"
-                            "dm" -> "ChatIcon"
-                            "search" -> "MagnifyingGlassIcon"
-                            "mentions" -> "BellIcon"
-                            else -> "UserIcon"
-                        },
-                        fallback = when (item.key) {
-                            "home" -> if (selected) Icons.Filled.Home() else Icons.Rounded.Home()
-                            "dm" -> if (selected) Icons.Filled.ChatBubble() else Icons.Rounded.ChatBubble()
-                            "search" -> Icons.Filled.Search()
-                            "mentions" -> if (selected) Icons.Filled.Notifications() else Icons.Rounded.Notifications()
-                            else -> Icons.Rounded.AccountCircle()
-                        },
-                        contentDescription = item.key,
-                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp)
-                    )
+                    if (item.key == "you") {
+                        val me = currentUser
+                        if (me != null) {
+                            AvatarWithDecoration(
+                                avatarUrl = CdnUrls.getUserAvatarUrl(me.id, me.avatar, 64),
+                                decorationData = if (Settings.shared.showAvatarDecorations) me.avatar_decoration_data else null,
+                                size = 24.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.AccountCircle(),
+                                contentDescription = item.key,
+                                tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    } else {
+                        me.lampu.lampcord.shared.ui.icons.PackIcon(
+                            assetName = when (item.key) {
+                                "home" -> "HomeIcon"
+                                "dm" -> "ChatIcon"
+                                "search" -> "MagnifyingGlassIcon"
+                                "mentions" -> "BellIcon"
+                                else -> "UserIcon"
+                            },
+                            fallback = when (item.key) {
+                                "home" -> if (selected) Icons.Filled.Home() else Icons.Rounded.Home()
+                                "dm" -> if (selected) Icons.Filled.ChatBubble() else Icons.Rounded.ChatBubble()
+                                "search" -> Icons.Filled.Search()
+                                "mentions" -> if (selected) Icons.Filled.Notifications() else Icons.Rounded.Notifications()
+                                else -> Icons.Rounded.AccountCircle()
+                            },
+                            contentDescription = item.key,
+                            tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
 
                 if (settingsStore.useYouBar) {
@@ -2027,6 +2049,7 @@ private fun MobileTopBar(
     isGuildHeader: Boolean,
     currentUser: me.lampu.lampcord.shared.model.User?,
     onHeaderClick: () -> Unit,
+    showNotifications: Boolean,
     onOpenNotifications: () -> Unit,
     onOpenProfile: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior? = null
@@ -2063,21 +2086,20 @@ private fun MobileTopBar(
             }
         },
         actions = {
-            IconButton(onClick = onOpenNotifications) {
-                Icon(
-                    imageVector = Icons.Rounded.Notifications(),
-                    contentDescription = stringResource(Res.string.mentions)
-                )
+            if (showNotifications) {
+                IconButton(onClick = onOpenNotifications) {
+                    Icon(
+                        imageVector = Icons.Rounded.Notifications(),
+                        contentDescription = stringResource(Res.string.mentions)
+                    )
+                }
             }
             IconButton(onClick = onOpenProfile) {
-                val avatarUrl = currentUser?.let {
-                    CdnUrls.getUserAvatarUrl(it.id, it.avatar, 64)
-                }
-                if (avatarUrl != null) {
-                    AsyncImage(
-                        model = avatarUrl,
-                        contentDescription = null,
-                        modifier = Modifier.size(28.dp).clip(CircleShape)
+                if (currentUser != null) {
+                    AvatarWithDecoration(
+                        avatarUrl = CdnUrls.getUserAvatarUrl(currentUser.id, currentUser.avatar, 64),
+                        decorationData = if (Settings.shared.showAvatarDecorations) currentUser.avatar_decoration_data else null,
+                        size = 28.dp
                     )
                 } else {
                     Icon(

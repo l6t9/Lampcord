@@ -174,6 +174,11 @@
     <string name="lampcord_settings_folders">Server Folders</string>
     <string name="lampcord_settings_circle_server_icons">Circle Server Icons</string>
     <string name="lampcord_settings_circle_server_icons_desc">Show server icons as circles instead of rounded squares.</string>
+    <string name="lampcord_settings_guild_list">Guild List</string>
+    <string name="lampcord_settings_guild_icon_shape">Server Icon Shape</string>
+    <string name="lampcord_settings_guild_icon_shape_desc">Choose the shape used for server icons.</string>
+    <string name="lampcord_settings_guild_icon_shape_circle">Circle</string>
+    <string name="lampcord_settings_guild_icon_shape_rounded">Rounded square</string>
     <string name="lampcord_settings_guild_folder_close_others">Close Other Folders</string>
     <string name="lampcord_settings_guild_folder_close_others_desc">Opening a server folder closes the ones already open.</string>
     <string name="lampcord_settings_two_fa_disabled">Two-Factor Authentication: Disabled</string>

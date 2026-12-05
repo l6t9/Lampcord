@@ -74,6 +74,7 @@ internal val navigationSavedStateConfiguration =
                     subclass(Screen.AboutSettings::class, Screen.AboutSettings.serializer())
                     subclass(Screen.DevToolsSettings::class, Screen.DevToolsSettings.serializer())
                     subclass(Screen.NavigationSettings::class, Screen.NavigationSettings.serializer())
+                    subclass(Screen.GuildListSettings::class, Screen.GuildListSettings.serializer())
                     subclass(Screen.ThemeEditor::class, Screen.ThemeEditor.serializer())
                 }
                 polymorphicDefaultSerializer(NavKey::class) { route ->

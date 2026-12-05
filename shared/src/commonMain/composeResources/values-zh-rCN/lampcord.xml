@@ -70,6 +70,11 @@
     <string name="lampcord_settings_guild_folder_close_others_desc">打开服务器文件夹时，自动关闭其他已打开的文件夹。</string>
     <string name="lampcord_settings_circle_server_icons">圆形服务器图标</string>
     <string name="lampcord_settings_circle_server_icons_desc">将服务器图标显示为圆形，而不是圆角方形。</string>
+    <string name="lampcord_settings_guild_list">服务器列表</string>
+    <string name="lampcord_settings_guild_icon_shape">服务器图标形状</string>
+    <string name="lampcord_settings_guild_icon_shape_desc">选择服务器图标使用的形状。</string>
+    <string name="lampcord_settings_guild_icon_shape_circle">圆形</string>
+    <string name="lampcord_settings_guild_icon_shape_rounded">圆角方形</string>
     <string name="lampcord_settings_top_bar">顶栏</string>
     <string name="lampcord_settings_top_bar_desc">在频道列表上方显示顶栏。它将取代服务器/私信标题（点击打开服务器菜单）和个人资料标签页。</string>
     <string name="lampcord_settings_incoming_call_sound">来电铃声</string>

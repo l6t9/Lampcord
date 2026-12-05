@@ -27,6 +27,7 @@ import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_offline_
 import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_offline_icon_pack_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_remove
 import me.lampu.lampcord.shared.generated.resources.lampcord_appearance_retry
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_guild_list
 import org.jetbrains.compose.resources.stringResource
 import me.lampu.lampcord.shared.utils.importCustomFont
 import kotlinx.coroutines.launch
@@ -36,6 +37,7 @@ import org.koin.compose.koinInject
 fun AppearanceSettings(
     onNavigateToTheming: () -> Unit,
     onNavigateToNavigation: () -> Unit,
+    onNavigateToGuildList: () -> Unit,
     onBack: () -> Unit,
     settingsStore: SettingsStore = koinInject()
 ) {
@@ -46,6 +48,7 @@ fun AppearanceSettings(
         AppearanceSettingsContent(
             onNavigateToTheming = onNavigateToTheming,
             onNavigateToNavigation = onNavigateToNavigation,
+            onNavigateToGuildList = onNavigateToGuildList,
             settingsStore = settingsStore
         )
     }
@@ -56,6 +59,7 @@ fun AppearanceSettings(
 fun AppearanceSettingsContent(
     onNavigateToTheming: () -> Unit,
     onNavigateToNavigation: () -> Unit,
+    onNavigateToGuildList: () -> Unit,
     settingsStore: SettingsStore = koinInject()
 ) {
     val platform = remember { me.lampu.lampcord.shared.utils.getPlatformName() }
@@ -175,6 +179,13 @@ fun AppearanceSettingsContent(
                         icon = { Icons.Filled.BottomAppBar() },
                         title = "Navigation Tabs",
                         onClick = { onNavigateToNavigation() }
+                    )
+                )
+                add(
+                    navigationSettingsItem(
+                        icon = { Icons.Filled.Home() },
+                        title = stringResource(Res.string.lampcord_settings_guild_list),
+                        onClick = { onNavigateToGuildList() }
                     )
                 )
             }

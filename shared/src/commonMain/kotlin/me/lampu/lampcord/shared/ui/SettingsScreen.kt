@@ -165,6 +165,7 @@ fun SettingsScreen(
     onNavigateToUpdates: () -> Unit = {},
     onNavigateToTheming: () -> Unit = {},
     onNavigateToNavigation: () -> Unit = {},
+    onNavigateToGuildList: () -> Unit = {},
     onDismiss: () -> Unit,
     navigationStore: NavigationStore = koinInject()
 ) {
@@ -315,6 +316,14 @@ fun SettingsScreen(
         val finalOnNavigateToNavigation = {
             if (isCompact) {
                 onNavigateToNavigation()
+            } else {
+                selectedCategory = SettingsSection.APPEARANCE
+            }
+        }
+
+        val finalOnNavigateToGuildList = {
+            if (isCompact) {
+                onNavigateToGuildList()
             } else {
                 selectedCategory = SettingsSection.APPEARANCE
             }
@@ -605,10 +614,12 @@ fun SettingsScreen(
                         onShowDebugLogsChanged = { showDebugLogs = it },
                         onNavigateToTheming = finalOnNavigateToTheming,
                         onNavigateToNavigation = finalOnNavigateToNavigation,
+                        onNavigateToGuildList = finalOnNavigateToGuildList,
                         onDismiss = onDismiss,
                         onCategorySelected = { selectedCategory = it },
                         onLogoutConfirmationChanged = { showLogoutConfirmation = it },
-                        finalOnNavigateToNavigation = finalOnNavigateToNavigation
+                        finalOnNavigateToNavigation = finalOnNavigateToNavigation,
+                        finalOnNavigateToGuildList = finalOnNavigateToGuildList
                     )
             }
         }
@@ -631,10 +642,12 @@ fun SettingsDesktopOverlay(
     onShowDebugLogsChanged: (Boolean) -> Unit,
     onNavigateToTheming: () -> Unit = {},
     onNavigateToNavigation: () -> Unit = {},
+    onNavigateToGuildList: () -> Unit = {},
     onDismiss: () -> Unit,
     onCategorySelected: (SettingsSection) -> Unit,
     onLogoutConfirmationChanged: (Boolean) -> Unit,
-    finalOnNavigateToNavigation: () -> Unit = {}
+    finalOnNavigateToNavigation: () -> Unit = {},
+    finalOnNavigateToGuildList: () -> Unit = {}
 ) {
     val activeCategory = selectedCategory ?: SettingsSection.ACCOUNT
     val reduceMotion = Settings.shared.reduceMotion
@@ -807,7 +820,8 @@ fun SettingsDesktopOverlay(
                                 SettingsSection.CONNECTIONS -> ConnectionsSettingsContent()
                                 SettingsSection.APPEARANCE -> AppearanceSettingsContent(
                                     onNavigateToTheming = onNavigateToTheming,
-                                    onNavigateToNavigation = finalOnNavigateToNavigation
+                                    onNavigateToNavigation = finalOnNavigateToNavigation,
+                                    onNavigateToGuildList = finalOnNavigateToGuildList
                                 )
                                 SettingsSection.ACCESSIBILITY -> AccessibilitySettingsContent()
                                 SettingsSection.LANGUAGE -> LanguageSettingsContent()

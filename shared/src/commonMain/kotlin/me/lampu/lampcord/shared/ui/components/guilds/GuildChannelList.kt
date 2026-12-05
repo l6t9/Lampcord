@@ -224,18 +224,47 @@ fun GuildChannelList(
             } else {
                 if (bannerUrl != null) {
                     item {
-                        AsyncImage(
-                            model = bannerUrl,
-                            contentDescription = "Server Banner",
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(135.dp)
-                        )
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        val maxBannerHeight = 135.dp
+                        val maxPx = with(density) { maxBannerHeight.toPx() }
+                        val collapsePx = if (hideGuildHeader) {
+                            when {
+                                scrollState.firstVisibleItemIndex > 0 -> maxPx
+                                else -> scrollState.firstVisibleItemScrollOffset.toFloat().coerceIn(0f, maxPx)
+                            }
+                        } else 0f
+                        val visibleHeight = with(density) { (maxPx - collapsePx).coerceAtLeast(0f).toDp() }
+
+                        if (!hideGuildHeader) {
+                            AsyncImage(
+                                model = bannerUrl,
+                                contentDescription = "Server Banner",
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(maxBannerHeight)
+                            )
+                        } else if (visibleHeight > 1.dp) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                AsyncImage(
+                                    model = bannerUrl,
+                                    contentDescription = "Server Banner",
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(visibleHeight)
+                                        .clip(RoundedCornerShape(16.dp))
+                                )
+                            }
+                        }
                     }
                 }
 
-                if (bannerUrl != null) item { Spacer(modifier = Modifier.height(8.dp)) }
+                if (bannerUrl != null && !hideGuildHeader) item { Spacer(modifier = Modifier.height(8.dp)) }
 
 
 
