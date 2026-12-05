@@ -55,6 +55,7 @@ data class ReadyPayload(
     val read_state: VersionedModel<ReadState>? = null,
     val user_guild_settings: VersionedModel<UserGuildSettings>? = null,
     val user_settings: JsonElement? = null,
+    val user_settings_proto: String? = null,
     val relationships: List<Relationship>? = null,
     val merged_members: List<List<Member>>? = null,
     val merged_presences: MergedPresences? = null,

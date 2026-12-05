@@ -73,13 +73,23 @@ class GatewayHandler(
                     // READY is an ingestion path too; do not bypass appearance sync.
                     settingsStore.applyDiscordAppearance(settings.theme)
                 }
+
+                val protoFolders = ready.user_settings_proto?.let { decodeGuildFoldersProto(it) }
+                if (protoFolders != null && protoFolders.folders.isNotEmpty()) {
+                    val current = settingsStore.userSettings
+                    settingsStore.userSettings = (current ?: UserSettings()).copy(
+                        guild_folders = protoFolders.folders,
+                        guild_positions = protoFolders.positions.map { kotlinx.serialization.json.JsonPrimitive(it) }
+                    )
+                }
                 
                 userGuildSettingsStore.handleReady(ready)
                 
                 val settings = settingsStore.userSettings
-                val guildOrder = settings?.guild_folders?.flatMap { folder ->
-                    folder.guild_ids.mapNotNull { it.jsonPrimitive.contentOrNull }
-                }?.takeIf { it.isNotEmpty() }
+                val guildOrder = protoFolders?.positions?.takeIf { it.isNotEmpty() }
+                    ?: settings?.guild_folders?.flatMap { folder ->
+                        folder.guild_ids.mapNotNull { it.jsonPrimitive.contentOrNull }
+                    }?.takeIf { it.isNotEmpty() }
                     ?: settings?.guild_positions?.mapNotNull { it.jsonPrimitive.contentOrNull ?: it.toString() }
                     ?: emptyList()
                 

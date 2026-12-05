@@ -107,7 +107,7 @@ class GuildStore(
         newGuilds.forEach { entityStore.updateGuild(it) }
         val sortedIds = if (order.isNotEmpty()) {
             val orderIndex = order.withIndex().associate { it.value to it.index }
-            newGuilds.map { it.id }.sortedWith(compareBy({ orderIndex[it] ?: -1 }, { it }))
+            newGuilds.map { it.id }.sortedWith(compareBy { orderIndex[it] ?: Int.MAX_VALUE })
         } else {
             newGuilds.sortedWith(Comparator { a, b ->
                 val mutedA = userGuildSettingsStore.isGuildMuted(a.id)
@@ -137,7 +137,7 @@ class GuildStore(
             val newList = _guildIds.value + guild.id
             _guildIds.value = if (order.isNotEmpty()) {
                 val orderIndex = order.withIndex().associate { it.value to it.index }
-                newList.sortedWith(compareBy({ orderIndex[it] ?: -1 }, { it }))
+                newList.sortedWith(compareBy { orderIndex[it] ?: Int.MAX_VALUE })
             } else {
                 val allGuilds = newList.mapNotNull { id -> entityStore.guilds.value[id] }
                 allGuilds.sortedWith(Comparator { a, b ->
@@ -188,7 +188,7 @@ class GuildStore(
         if (order.isEmpty()) return
         val currentIds = _guildIds.value
         val orderIndex = order.withIndex().associate { it.value to it.index }
-        val sortedIds = currentIds.sortedWith(compareBy({ orderIndex[it] ?: -1 }, { it }))
+        val sortedIds = currentIds.sortedWith(compareBy { orderIndex[it] ?: Int.MAX_VALUE })
         if (sortedIds != currentIds) {
             _guildIds.value = sortedIds
         }

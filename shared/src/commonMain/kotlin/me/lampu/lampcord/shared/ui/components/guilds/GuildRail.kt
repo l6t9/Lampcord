@@ -117,8 +117,9 @@ internal fun buildGuildRailEntries(
     val missingGuilds = guilds.filter { guild ->
         guild.id !in representedGuildIds && entries.none { it.guild?.id == guild.id }
     }
-    missingGuilds.asReversed().forEach { guild ->
-        entries.add(0, GuildRailEntry(key = "guild:${guild.id}", guild = guild))
+    // Match requiem: servers not mentioned in settings follow the rest.
+    missingGuilds.forEach { guild ->
+        entries.add(GuildRailEntry(key = "guild:${guild.id}", guild = guild))
     }
     return entries
 }
