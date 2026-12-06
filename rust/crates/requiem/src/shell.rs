@@ -1643,6 +1643,8 @@ pub fn mount_root(
 
     effects.push(mount_channel_sidebar(tree, frame, &env));
 
+    tree.mount(frame, sidebar_resize::handle());
+
     effects.push(mount_user_panel(tree, root, &env));
 
     effects.push(mount_title_bar(tree, root, &env));
