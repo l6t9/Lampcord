@@ -315,16 +315,16 @@
 
 .channel-row {
   width: 100%;
-  height: 34px;
+  height: 36px;
   flex-shrink: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
 
   gap: 8px;
-  padding: 0px 8px;
+  padding: 0px 10px;
 
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
 }
 
 /* Discord's spine sits 24px and its thread rows 36px from the list edge;
