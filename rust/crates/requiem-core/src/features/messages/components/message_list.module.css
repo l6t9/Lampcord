@@ -7,18 +7,20 @@
   flex-direction: column;
   background-color: var(--chat-background-default);
   position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
 }
 
 .channel-header {
   width: 100%;
-  height: 48px;
+  height: 52px;
   flex-shrink: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
-  background-color: var(--background-base-lower);
+  padding: 8px 12px 8px 16px;
+  background-color: var(--chat-background-default);
   border-bottom: none;
 
   border-top: none;

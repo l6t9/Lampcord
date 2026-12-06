@@ -14,7 +14,7 @@
 
   padding: 0px 0px 8px;
   gap: 8px;
-  background-color: var(--background-tertiary);
+  background-color: var(--background-base-lowest);
 }
 
 .rail-item {
@@ -41,7 +41,7 @@
   align-items: center;
   justify-content: center;
   corner-shape: squircle;
-  background-color: var(--background-mod-subtle);
+  background-color: var(--background-surface-high);
 }
 
 .rail-item:hover .home-button,

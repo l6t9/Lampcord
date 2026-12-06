@@ -5,12 +5,11 @@
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background-color: var(--background-base-lower);
+  background-color: var(--background-base-low);
 
   border-left: none;
-
-  border-top-left-radius: var(--radius-md);
-
+  border-radius: var(--radius-lg);
+  overflow: hidden;
   border-top: none;
 }
 
