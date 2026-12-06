@@ -73,7 +73,7 @@
   flex-direction: column;
   padding: 16px 24px;
   border-radius: 28px;
-  background-color: var(--background-base-lower);
+  background-color: transparent;
   overflow-y: scroll;
 
   scrollbar-width: auto;
@@ -107,7 +107,7 @@
   padding-left: 16px;
   padding-right: 4px;
   border-radius: 28px;
-  background-color: var(--background-surface-high);
+  background-color: var(--background-base-lower);
 }
 
 .settings-search-icon {
@@ -169,14 +169,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 64px;
-  padding: 12px 16px;
-  border-radius: 5px;
-  background-color: var(--background-base-lower);
+  min-height: 56px;
+  padding: 10px 16px;
+  border-radius: var(--radius-xl);
+  background-color: transparent;
 }
 
 .settings-nav-item:hover {
-  background-color: var(--background-surface-highest);
+  background-color: var(--background-mod-subtle);
 }
 
 .settings-nav-item-active {
