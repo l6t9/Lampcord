@@ -360,12 +360,16 @@ fun ProfileSections(
                                 color = theme.chipColor,
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Text(
-                                    text = "+$remaining",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = theme.chipTextColor,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "+$remaining",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = theme.chipTextColor,
+                                    )
+                                }
                             }
                         }
                     }
