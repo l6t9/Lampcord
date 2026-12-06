@@ -27,6 +27,7 @@
   background-color: var(--background-surface-high);
   border: none;
   border-radius: var(--radius-full);
+  overflow: hidden;
 }
 
 .editor {

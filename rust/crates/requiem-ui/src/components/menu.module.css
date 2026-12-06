@@ -1,23 +1,35 @@
 .panel {
   position: absolute;
-  min-width: 200px;
+  min-width: 220px;
   display: flex;
   flex-direction: column;
+  gap: 2px;
   padding: 8px;
-  border-radius: var(--radius-lg);
-  background-color: var(--background-base-lower);
+  border-radius: var(--radius-xl);
+  background-color: var(--background-surface-high);
   border: none;
   box-shadow: var(--shadow-high);
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0px;
+  border-radius: var(--radius-lg);
+  background-color: transparent;
+  overflow: hidden;
+}
+
 .item {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  border-radius: var(--radius-xs);
+  background-color: var(--background-surface-highest);
 }
 
 .label {

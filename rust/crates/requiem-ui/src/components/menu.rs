@@ -75,82 +75,99 @@ impl MenuItem {
 pub fn menu(items: Vec<MenuItem>) -> Node {
     let fonts = &font_system::resolve(None);
     let mut panel = Node::new("div", PopoverPanelWidget::new()).class(cls::PANEL);
+
+    let mut groups: Vec<Vec<MenuItem>> = vec![Vec::new()];
     for item in items {
-        panel = panel.child(match item {
-            MenuItem::Separator => super::div().class(cls::SEPARATOR),
-            MenuItem::Radio {
-                label,
-                selected,
-                on_click,
-            } => {
-                let label = text(TextProps {
-                    content: label,
-                    size: 14.0,
-                    weight: Weight::MEDIUM.into(),
-                    color: crate::colors::TEXT_DEFAULT,
-                    fonts: Some(fonts.clone()),
-                    ..Default::default()
-                })
-                .class(cls::LABEL)
-                .class(cls::LABEL_FILL);
-                let indicator = Node::new("div", RadioWidget::new(ToggleState::new(selected)))
-                    .class(cls::RADIO_INDICATOR);
-                Node::new(
-                    "button",
-                    ButtonWidget::new().with_on_click(move || on_click()),
-                )
-                .class(cls::ITEM)
-                .child(label)
-                .child(indicator)
+        match item {
+            MenuItem::Separator => {
+                if !groups.last().is_some_and(|g| g.is_empty()) {
+                    groups.push(Vec::new());
+                }
             }
-            MenuItem::Action {
-                label,
-                danger,
-                on_click,
-                leading,
-                subtitle,
-            } => {
-                let label = text(TextProps {
-                    content: label,
-                    size: 14.0,
-                    weight: Weight::MEDIUM.into(),
-                    color: crate::colors::TEXT_DEFAULT,
-                    fonts: Some(fonts.clone()),
-                    ..Default::default()
-                })
-                .class(cls::LABEL);
-                let label = match subtitle {
-                    Some(subtitle) => {
-                        let subtitle = text(TextProps {
-                            content: subtitle,
-                            size: 12.0,
-                            color: crate::colors::TEXT_MUTED,
-                            fonts: Some(fonts.clone()),
-                            ..Default::default()
-                        })
-                        .class(cls::SUBTITLE);
-                        super::div()
-                            .class(cls::TEXT_COLUMN)
-                            .child(label)
-                            .child(subtitle)
+            other => groups.last_mut().unwrap().push(other),
+        }
+    }
+
+    for group_items in groups.into_iter().filter(|g| !g.is_empty()) {
+        let mut group = super::div().class(cls::GROUP);
+        for item in group_items {
+            group = group.child(match item {
+                MenuItem::Separator => super::div(),
+                MenuItem::Radio {
+                    label,
+                    selected,
+                    on_click,
+                } => {
+                    let label = text(TextProps {
+                        content: label,
+                        size: 14.0,
+                        weight: Weight::MEDIUM.into(),
+                        color: crate::colors::TEXT_DEFAULT,
+                        fonts: Some(fonts.clone()),
+                        ..Default::default()
+                    })
+                    .class(cls::LABEL)
+                    .class(cls::LABEL_FILL);
+                    let indicator = Node::new("div", RadioWidget::new(ToggleState::new(selected)))
+                        .class(cls::RADIO_INDICATOR);
+                    Node::new(
+                        "button",
+                        ButtonWidget::new().with_on_click(move || on_click()),
+                    )
+                    .class(cls::ITEM)
+                    .child(label)
+                    .child(indicator)
+                }
+                MenuItem::Action {
+                    label,
+                    danger,
+                    on_click,
+                    leading,
+                    subtitle,
+                } => {
+                    let label = text(TextProps {
+                        content: label,
+                        size: 14.0,
+                        weight: Weight::MEDIUM.into(),
+                        color: crate::colors::TEXT_DEFAULT,
+                        fonts: Some(fonts.clone()),
+                        ..Default::default()
+                    })
+                    .class(cls::LABEL);
+                    let label = match subtitle {
+                        Some(subtitle) => {
+                            let subtitle = text(TextProps {
+                                content: subtitle,
+                                size: 12.0,
+                                color: crate::colors::TEXT_MUTED,
+                                fonts: Some(fonts.clone()),
+                                ..Default::default()
+                            })
+                            .class(cls::SUBTITLE);
+                            super::div()
+                                .class(cls::TEXT_COLUMN)
+                                .child(label)
+                                .child(subtitle)
+                        }
+                        None => label,
+                    };
+                    let mut row = Node::new(
+                        "button",
+                        ButtonWidget::new().with_on_click(move || on_click()),
+                    )
+                    .class(cls::ITEM);
+                    if let Some(leading) = leading {
+                        row = row.child(super::div().class(cls::LEADING).child(leading));
                     }
-                    None => label,
-                };
-                let mut row = Node::new(
-                    "button",
-                    ButtonWidget::new().with_on_click(move || on_click()),
-                )
-                .class(cls::ITEM);
-                if let Some(leading) = leading {
-                    row = row.child(super::div().class(cls::LEADING).child(leading));
+                    let mut row = row.child(label);
+                    if danger {
+                        row = row.class(cls::ITEM_DANGER);
+                    }
+                    row
                 }
-                let mut row = row.child(label);
-                if danger {
-                    row = row.class(cls::ITEM_DANGER);
-                }
-                row
-            }
-        });
+            });
+        }
+        panel = panel.child(group);
     }
     panel
 }
