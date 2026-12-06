@@ -219,7 +219,6 @@ fun UpdatesContent(
                 add(
                     switchSettingsItem(
                         title = "Auto-install updates",
-                        description = "Downloads updates and installs them after you stop playback or when safe.",
                         checked = settingsStore.autoInstallUpdates,
                         onCheckedChange = { settingsStore.autoInstallUpdates = it }
                     )
