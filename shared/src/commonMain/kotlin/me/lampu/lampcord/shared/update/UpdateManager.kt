@@ -163,8 +163,14 @@ class UpdateManager(
                 header("User-Agent", "Lampcord/${currentVersion()}")
             }
             val channel = response.bodyAsChannel()
-            val contentLength = response.headers["Content-Length"]?.toLongOrNull()?.takeIf { it > 0 } ?: -1L
+            val contentLength = response.headers["Content-Length"]?.toLongOrNull()?.takeIf { it > 0 }
+                ?: response.headers["content-length"]?.toLongOrNull()?.takeIf { it > 0 }
+                ?: -1L
             val total = asset.size.takeIf { it > 0 } ?: contentLength
+            if (total > 0) {
+                mutableDownloadProgress.value = 0f
+                mutableState.value = UpdateState.Downloading(release.version, release, 0f)
+            }
 
             when (
                 val outcome = storeDownload(
