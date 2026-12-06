@@ -5,37 +5,45 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-xl: 28px;
   --radius-xxl: 32px;
   --radius-round: 2147483647px;
 
-  --background-base-lowest: #121214;
-  --background-base-lower: #1a1a1e;
-  --background-base-low: #202024;
-  --background-surface-high: #242429;
-  --background-surface-higher: #28282d;
+  /* M3 dark (Tonal Spot / blurple seed) — Lampcord-aligned defaults */
+  --background-base-lowest: #121318;
+  --background-base-lower: #1e1f25;
+  --background-base-low: #1a1b21;
+  --background-surface-high: #292a2f;
+  --background-surface-higher: #292a2f;
+  --background-surface-highest: #33343a;
+  --chat-background-default: #121318;
+  --surface-container-lowest: #0d0e13;
+  --surface-container-low: #1a1b21;
+  --surface-container: #1e1f25;
+  --surface-container-high: #292a2f;
+  --surface-container-highest: #33343a;
   --background-mod-subtle: #97979f1f;
   --background-mod-normal: #97979f29;
   --background-mod-strong: #97979f33;
   --background-scrim: #000000b8;
   --background-scrim-lightbox: #000000eb;
   --background-brand: #5865f2;
-  --control-brand-foreground: #949cf7;
+  --control-brand-foreground: #bac3ff;
 
   --badge-notification-background: #d22d39;
   --background-feedback-notification: #d22d39;
 
   --gif-category-fade-blurple: #5865f2cc;
 
-  --border-subtle: #97979f1f;
-  --border-normal: #97979f33;
+  --border-subtle: #90909a1f;
+  --border-normal: #90909a33;
 
   --interactive-background-hover: #97979f1f;
   --interactive-background-active: #97979f29;
   --interactive-background-selected: #97979f33;
-  --interactive-text-default: #abacb2;
-  --interactive-text-hover: #fbfbfb;
-  --interactive-text-active: #fbfbfb;
+  --interactive-text-default: #c6c5d0;
+  --interactive-text-hover: #e3e1e9;
+  --interactive-text-active: #e3e1e9;
 
   --control-secondary-background-default: #97979f1f;
   --control-secondary-background-hover: #97979f29;
@@ -57,18 +65,18 @@
   --background-feedback-warning: #f8a30014;
   --text-feedback-critical: #f87e7a;
   --background-feedback-critical: #d22d3914;
-  --text-strong: #fbfbfb;
-  --text-default: #efeff1;
-  --text-muted: #96979e;
-  --text-subtle: #abacb2;
+  --text-strong: #e3e1e9;
+  --text-default: #e3e1e9;
+  --text-muted: #90909a;
+  --text-subtle: #c6c5d0;
   --interactive-icon-default: #abacb2;
 
   --user-profile-overlay-background: #2c2d32;
   --user-profile-overlay-background-hover: #97979f1f;
   --user-profile-border: #97979f1f;
-  --channels-default: #81828a;
+  --channels-default: #c6c5d0;
   --spine-default: #474851;
-  --icon-muted: #96979e;
+  --icon-muted: #90909a;
   --icon-subtle: #abacb2;
   --icon-strong: #fbfbfb;
   --yellow-300: #fdb833;
@@ -86,7 +94,7 @@
   --border-strong: #97979f70;
   --green-360: #3d9e60;
   --brand-500: #5865f2;
-  --text-brand: #798df9;
+  --text-brand: #bac3ff;
   --text-link: #4d96ee;
   --text-feedback-positive: #5eb479;
 

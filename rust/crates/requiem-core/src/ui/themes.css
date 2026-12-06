@@ -906,7 +906,7 @@
   --interactive-background-selected: #6750a41f;
   --interactive-icon-default: #abacb2;
   --interactive-text-active: #fbfbfb;
-  --interactive-text-default: #abacb2;
+  --interactive-text-default: #c6c5d0;
   --interactive-text-hover: #fbfbfb;
   --mention-background: #6750a42e;
   --opacity-black-24: #0000003d;
@@ -975,9 +975,9 @@
 }
 
 .theme-dark-compact {
-  --background-base-low: #202024;
-  --background-base-lower: #1a1a1e;
-  --background-base-lowest: #121214;
+  --background-base-low: #1a1b21;
+  --background-base-lower: #1e1f25;
+  --background-base-lowest: #121318;
   --background-brand: #5865f2;
   --background-feedback-critical: #cc333314;
   --background-feedback-notification: #d22d39;
@@ -989,8 +989,8 @@
   --background-mod-subtle: #94949c1f;
   --background-scrim: #000000b8;
   --background-scrim-lightbox: #000000eb;
-  --background-surface-high: #242429;
-  --background-surface-higher: #28282d;
+  --background-surface-high: #292a2f;
+  --background-surface-higher: #292a2f;
   --background-surface-highest: #2c2d32;
   --badge-notification-background: #d22d39;
   --black: #000000;
@@ -1033,7 +1033,7 @@
   --green-360: #3d9e60;
   --icon-default: #efeff1;
   --icon-feedback-warning: #ea9800;
-  --icon-muted: #96979e;
+  --icon-muted: #90909a;
   --icon-overlay-dark: #000000;
   --icon-strong: #fbfbfb;
   --icon-subtle: #abacb2;
@@ -1044,7 +1044,7 @@
   --interactive-background-selected: #9696a033;
   --interactive-icon-default: #abacb2;
   --interactive-text-active: #fbfbfb;
-  --interactive-text-default: #abacb2;
+  --interactive-text-default: #c6c5d0;
   --interactive-text-hover: #fbfbfb;
   --mention-background: #5864f23d;
   --opacity-black-24: #0000003d;
@@ -1062,15 +1062,15 @@
   --spine-default: #474851;
   --status-positive: #3d9e60;
   --status-speaking: #3d9e60;
-  --text-brand: #798df9;
-  --text-default: #efeff1;
+  --text-brand: #bac3ff;
+  --text-default: #e3e1e9;
   --text-feedback-critical: #f87e7a;
   --text-feedback-positive: #5eb479;
   --text-feedback-warning: #ea9800;
   --text-link: #4d96ee;
-  --text-muted: #96979e;
-  --text-strong: #fbfbfb;
-  --text-subtle: #abacb2;
+  --text-muted: #90909a;
+  --text-strong: #e3e1e9;
+  --text-subtle: #c6c5d0;
   --user-profile-border: #94949c1f;
   --user-profile-note-background-focus: #121214;
   --user-profile-overlay-background: #2c2d32;
@@ -1182,7 +1182,7 @@
   --interactive-background-selected: #6750a41f;
   --interactive-icon-default: #abacb2;
   --interactive-text-active: #fbfbfb;
-  --interactive-text-default: #abacb2;
+  --interactive-text-default: #c6c5d0;
   --interactive-text-hover: #fbfbfb;
   --mention-background: #6750a42e;
   --opacity-black-24: #0000003d;
@@ -1935,9 +1935,9 @@
 }
 
 .theme-dark {
-  --background-base-low: #202024;
-  --background-base-lower: #1a1a1e;
-  --background-base-lowest: #121214;
+  --background-base-low: #1a1b21;
+  --background-base-lower: #1e1f25;
+  --background-base-lowest: #121318;
   --background-brand: #5865f2;
   --background-feedback-critical: #cc333314;
   --background-feedback-notification: #d22d39;
@@ -1949,8 +1949,8 @@
   --background-mod-subtle: #94949c1f;
   --background-scrim: #000000b8;
   --background-scrim-lightbox: #000000eb;
-  --background-surface-high: #242429;
-  --background-surface-higher: #28282d;
+  --background-surface-high: #292a2f;
+  --background-surface-higher: #292a2f;
   --background-surface-highest: #2c2d32;
   --badge-notification-background: #d22d39;
   --black: #000000;
@@ -1993,7 +1993,7 @@
   --green-360: #3d9e60;
   --icon-default: #efeff1;
   --icon-feedback-warning: #ea9800;
-  --icon-muted: #96979e;
+  --icon-muted: #90909a;
   --icon-overlay-dark: #000000;
   --icon-strong: #fbfbfb;
   --icon-subtle: #abacb2;
@@ -2004,7 +2004,7 @@
   --interactive-background-selected: #9696a033;
   --interactive-icon-default: #abacb2;
   --interactive-text-active: #fbfbfb;
-  --interactive-text-default: #abacb2;
+  --interactive-text-default: #c6c5d0;
   --interactive-text-hover: #fbfbfb;
   --mention-background: #5864f23d;
   --opacity-black-24: #0000003d;
@@ -2022,15 +2022,15 @@
   --spine-default: #474851;
   --status-positive: #3d9e60;
   --status-speaking: #3d9e60;
-  --text-brand: #798df9;
-  --text-default: #efeff1;
+  --text-brand: #bac3ff;
+  --text-default: #e3e1e9;
   --text-feedback-critical: #f87e7a;
   --text-feedback-positive: #5eb479;
   --text-feedback-warning: #ea9800;
   --text-link: #4d96ee;
-  --text-muted: #96979e;
-  --text-strong: #fbfbfb;
-  --text-subtle: #abacb2;
+  --text-muted: #90909a;
+  --text-strong: #e3e1e9;
+  --text-subtle: #c6c5d0;
   --user-profile-border: #94949c1f;
   --user-profile-note-background-focus: #121214;
   --user-profile-overlay-background: #2c2d32;
