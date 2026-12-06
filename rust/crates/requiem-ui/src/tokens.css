@@ -11,12 +11,12 @@
 
   /* M3 dark (Tonal Spot / blurple seed) — Lampcord-aligned defaults */
   --background-base-lowest: #121318;
-  --background-base-lower: #1e1f25;
-  --background-base-low: #1a1b21;
+  --background-base-lower: #1a1b21;
+  --background-base-low: #1e1f25;
   --background-surface-high: #292a2f;
   --background-surface-higher: #292a2f;
   --background-surface-highest: #33343a;
-  --chat-background-default: #121318;
+  --chat-background-default: #1e1f25;
   --surface-container-lowest: #0d0e13;
   --surface-container-low: #1a1b21;
   --surface-container: #1e1f25;

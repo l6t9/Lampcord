@@ -616,22 +616,23 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
         Argb::from(hct)
     };
 
-    // Chat = M3 background/surface; side panels = surfaceContainer(Low);
-    // cards/settings = surfaceContainerHigh; rail/status/navbar = background.
-    let background = shift_color(scheme.surface());
+    // Lampcord logic: root/chat = M3 background, panels = surfaceContainer,
+    // higher surfaces = surfaceContainerHigh/Highest.
+    let background = shift_color(scheme.background());
+    let surface = shift_color(scheme.surface());
     let container_low = shift_color(scheme.surface_container_low());
     let container = shift_color(scheme.surface_container());
     let container_high = shift_color(scheme.surface_container_high());
     let container_highest = shift_color(scheme.surface_container_highest());
 
     insert_color(&mut out, "background-base-lowest", background);
-    insert_color(&mut out, "background-base-lower", container);
-    insert_color(&mut out, "background-base-low", container_low);
+    insert_color(&mut out, "background-base-lower", container_low);
+    insert_color(&mut out, "background-base-low", container);
     insert_color(&mut out, "background-surface-high", container_high);
     insert_color(&mut out, "background-surface-higher", container_high);
     insert_color(&mut out, "background-surface-highest", container_highest);
-    insert_color(&mut out, "chat-background-default", background);
-    insert_color(&mut out, "background-primary", background);
+    insert_color(&mut out, "chat-background-default", container);
+    insert_color(&mut out, "background-primary", surface);
     insert_color(&mut out, "m3-secondary-container", scheme.secondary_container());
     insert_color(&mut out, "m3-on-secondary-container", scheme.on_secondary_container());
     insert_color(&mut out, "m3-secondary", scheme.secondary());
