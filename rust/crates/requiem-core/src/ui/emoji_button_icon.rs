@@ -103,7 +103,7 @@ impl Default for EmojiButtonIconWidget {
 
 impl Widget for EmojiButtonIconWidget {
     fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, style: &ComputedStyle) {
-        if !crate::utils::iconpack::is_discord() {
+        let draw_vector = |canvas: &Canvas, rect: AbsoluteRect, style: &ComputedStyle| {
             let icon = Icon::Named("icon/ReactionIcon");
             let art = icon
                 .vector_art()
@@ -120,6 +120,17 @@ impl Widget for EmojiButtonIconWidget {
                 });
                 art.draw_fitted(canvas, (rect.x, rect.y, rect.width, rect.height), color, 1.0);
             }
+        };
+
+        if !crate::utils::iconpack::is_discord() {
+            draw_vector(canvas, rect, style);
+            return;
+        }
+
+        let has_grey = grey_sprite().is_some();
+        let has_colored = colored_sprite().is_some();
+        if !has_grey && !has_colored {
+            draw_vector(canvas, rect, style);
             return;
         }
 
