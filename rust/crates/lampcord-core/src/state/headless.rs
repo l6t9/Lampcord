@@ -77,3 +77,25 @@ impl ReadStateStore {
         self.states.values().filter(|s| s.has_unread()).count()
     }
 }
+
+impl ReadStateStore {
+    pub fn on_message_create(&mut self, channel_id: u64, message_id: u64, mention: bool, from_self: bool) {
+        let s = self.states.entry(channel_id).or_default();
+        if message_id > s.last_message_id { s.last_message_id = message_id; }
+        if from_self {
+            s.ack(message_id);
+            return;
+        }
+        if s.ack_message_id >= message_id {
+            return;
+        }
+        s.unread_count = s.unread_count.saturating_add(1);
+        if mention { s.mention_count = s.mention_count.saturating_add(1); }
+    }
+
+    pub fn ack(&mut self, channel_id: u64, message_id: u64) {
+        if let Some(s) = self.states.get_mut(&channel_id) {
+            s.ack(message_id);
+        }
+    }
+}
