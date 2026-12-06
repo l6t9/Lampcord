@@ -421,7 +421,10 @@ pub fn set_dynamic_color(on: bool) {
 }
 
 pub fn accent_source() -> AccentSource {
-    AccentSource::parse(load().accent_source.as_deref())
+    match load().accent_source.as_deref() {
+        Some(v) => AccentSource::parse(Some(v)),
+        None => AccentSource::Custom,
+    }
 }
 
 pub fn set_accent_source(source: AccentSource) {
@@ -447,7 +450,7 @@ pub fn set_palette_style(style: PaletteStyle) {
 }
 
 pub fn accent_color() -> Option<String> {
-    load().accent_color
+    load().accent_color.or_else(|| Some("#5865f2".to_string()))
 }
 
 pub fn set_accent_color(color: Option<&str>) {
