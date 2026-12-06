@@ -20,10 +20,14 @@ private fun listVoiceDevices(
     format: AudioFormat
 ): List<VoiceDevice> = buildList {
     add(VoiceDevice("", "System default"))
-    AudioSystem.getMixerInfo().forEachIndexed { index, info ->
-        val mixer = AudioSystem.getMixer(info)
-        if (mixer.isLineSupported(DataLine.Info(lineClass, format))) {
-            add(VoiceDevice(index.toString(), info.name))
+    runCatching {
+        AudioSystem.getMixerInfo().forEachIndexed { index, info ->
+            runCatching {
+                val mixer = AudioSystem.getMixer(info) ?: return@runCatching
+                if (mixer.isLineSupported(DataLine.Info(lineClass, format))) {
+                    add(VoiceDevice(index.toString(), info.name))
+                }
+            }
         }
     }
 }

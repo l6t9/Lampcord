@@ -65,7 +65,11 @@ import org.koin.core.context.stopKoin
 
 @OptIn(FlowPreview::class)
 
+private fun isGraalNativeImage(): Boolean =
+    System.getProperty("org.graalvm.nativeimage.imagecode") != null
+
 private fun preloadSkiko() {
+    if (isGraalNativeImage()) return
     val log = java.io.File(System.getProperty("java.io.tmpdir"), "lampcord-skiko-preload.log")
     fun dbg(msg: String) { runCatching { log.appendText(msg + "\n") } }
     try {

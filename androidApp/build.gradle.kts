@@ -115,6 +115,18 @@ android {
         buildConfig = true
     }
 
+    packaging {
+        resources {
+            // Fonts are loaded from Android assets (assets/font/...). The same files are also
+            // packaged as root java resources (font/...), duplicating ~1.5MB compressed.
+            excludes += listOf(
+                "font/*.otf",
+                "font/*.ttf",
+                "font/*.txt"
+            )
+        }
+    }
+
     sourceSets["main"].assets.directories.add(rootProject.layout.projectDirectory.dir("shared/src/commonMain/resources").asFile.path)
 }
 

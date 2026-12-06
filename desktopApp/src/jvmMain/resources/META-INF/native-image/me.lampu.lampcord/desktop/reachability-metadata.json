@@ -1,0 +1,10 @@
+{
+  "reflection": [
+    {
+      "type": "me.lampu.lampcord.shared.database.AppDatabase_Impl",
+      "methods": [
+        { "name": "<init>", "parameterTypes": [] }
+      ]
+    }
+  ]
+}

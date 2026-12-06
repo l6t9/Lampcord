@@ -158,8 +158,26 @@ nucleus.application {
     }
     jvmArgs += listOf(
         "--enable-native-access=ALL-UNNAMED",
-        "-Xmx1g",
-        "-Dskiko.gpu.resourceCacheLimit=64m"
+        "-XX:MaxDirectMemorySize=128m",
+        "-Xms32m",
+        "-Xmx512m",
+        "-XX:SoftMaxHeapSize=256m",
+        "-XX:+UseG1GC",
+        "-XX:MinHeapFreeRatio=10",
+        "-XX:MaxHeapFreeRatio=20",
+        "-XX:+ExplicitGCInvokesConcurrent",
+        "-XX:ParallelGCThreads=2",
+        "-XX:ConcGCThreads=1",
+        "-XX:TieredStopAtLevel=1",
+        "-XX:CICompilerCount=1",
+        "-XX:ReservedCodeCacheSize=64m",
+        "-XX:MaxMetaspaceSize=160m",
+        "-XX:TrimNativeHeapInterval=5000",
+        "-XX:+UseCompactObjectHeaders",
+        "-Djdk.nio.maxCachedBufferSize=262144",
+        "-Dskiko.gpu.resourceCacheLimit=64m",
+        "-Dorg.bytedeco.javacpp.maxPhysicalBytes=0",
+        "-Dorg.bytedeco.javacpp.maxBytes=0"
     )
     if (System.getProperty("os.name").contains("Mac")) {
         jvmArgs += listOf(
@@ -237,7 +255,11 @@ nucleus.application {
         isEnabled.set(true)
         javaLanguageVersion.set(25)
         imageName.set("lampcord")
-        buildArgs.add("-O2")
+        reflectionForProjectClasses.set(true)
+        buildArgs.addAll(
+            "-O2",
+            "--initialize-at-build-time=org.slf4j"
+        )
     }
 }
 

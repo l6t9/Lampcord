@@ -3,17 +3,18 @@ package me.lampu.lampcord.shared.playback.ffmpeg
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import javax.sound.sampled.AudioFormat
-import javax.sound.sampled.AudioSystem
-import javax.sound.sampled.DataLine
 import javax.sound.sampled.FloatControl
-import javax.sound.sampled.SourceDataLine
 import kotlin.math.log10
 
 class AudioRenderer(
     private val audioFormat: AudioFormat,
 ) {
-    private val line: SourceDataLine
-    private val masterGainControl: FloatControl?
+    private val sink: AudioSink = LinuxAudioOutput.open(
+        format = audioFormat,
+        bufferSize = (0.15 * audioFormat.sampleRate * audioFormat.frameSize).toInt()
+    ).also { it.start() }
+
+    private val masterGainControl: FloatControl? = sink.masterGainControl
 
     @Volatile
     private var volume = 1.0f
@@ -25,27 +26,12 @@ class AudioRenderer(
     private val safeLock = Object()
 
     init {
-        val info = DataLine.Info(SourceDataLine::class.java, audioFormat)
-        line =
-            (AudioSystem.getLine(info) as SourceDataLine).apply {
-                val latency = 0.15
-                val bufferSize = (latency * audioFormat.sampleRate * audioFormat.frameSize).toInt()
-                open(audioFormat, bufferSize)
-                start()
-                isPlaying = true
-            }
-
-        masterGainControl =
-            if (line.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
-                line.getControl(FloatControl.Type.MASTER_GAIN) as? FloatControl
-            } else {
-                null
-            }
+        isPlaying = true
     }
 
     fun writePcmData(data: ByteArray?) {
         if (data == null || data.isEmpty()) return
-        if (!line.isOpen || !isPlaying) return
+        if (!sink.isOpen || !isPlaying) return
 
         val currentVol = volume
         val processedData =
@@ -56,8 +42,8 @@ class AudioRenderer(
             }
 
         try {
-            if (line.isOpen && isPlaying) {
-                line.write(processedData, 0, processedData.size)
+            if (sink.isOpen && isPlaying) {
+                sink.write(processedData, 0, processedData.size)
             }
         } catch (_: Exception) {
         }
@@ -92,13 +78,13 @@ class AudioRenderer(
 
     fun resetPosition(mediaMs: Long) {
         positionAnchorMediaMs = mediaMs
-        positionAnchorLineFrame = line.getLongFramePosition()
+        positionAnchorLineFrame = sink.longFramePosition
     }
 
     fun getPlayedPositionMs(): Long {
         val sampleRate = audioFormat.sampleRate
-        return if (line.isOpen && sampleRate > 0f) {
-            positionAnchorMediaMs + (line.getLongFramePosition() - positionAnchorLineFrame) * 1000L / sampleRate.toLong()
+        return if (sink.isOpen && sampleRate > 0f) {
+            positionAnchorMediaMs + (sink.longFramePosition - positionAnchorLineFrame) * 1000L / sampleRate.toLong()
         } else {
             0L
         }
@@ -107,10 +93,10 @@ class AudioRenderer(
     fun pause() {
         synchronized(safeLock) {
             isPlaying = false
-            if (line.isOpen && line.isActive) {
+            if (sink.isOpen && sink.isActive) {
                 Thread {
                     try {
-                        line.stop()
+                        sink.stop()
                     } catch (_: Exception) {}
                 }.start()
             }
@@ -120,10 +106,10 @@ class AudioRenderer(
     fun resume() {
         synchronized(safeLock) {
             isPlaying = true
-            if (line.isOpen && !line.isActive) {
+            if (sink.isOpen && !sink.isActive) {
                 Thread {
                     try {
-                        line.start()
+                        sink.start()
                     } catch (_: Exception) {}
                 }.start()
             }
@@ -132,8 +118,8 @@ class AudioRenderer(
 
     fun flush() {
         synchronized(safeLock) {
-            if (line.isOpen) {
-                line.flush()
+            if (sink.isOpen) {
+                runCatching { sink.flush() }
             }
         }
     }
@@ -162,10 +148,10 @@ class AudioRenderer(
     fun close() {
         synchronized(safeLock) {
             isPlaying = false
-            if (line.isOpen) {
-                line.flush()
-                line.stop()
-                line.close()
+            if (sink.isOpen) {
+                runCatching { sink.flush() }
+                runCatching { sink.stop() }
+                runCatching { sink.close() }
             }
         }
     }
