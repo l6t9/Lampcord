@@ -87,7 +87,7 @@ pub fn menu(items: Vec<MenuItem>) -> Node {
                     content: label,
                     size: 14.0,
                     weight: Weight::MEDIUM.into(),
-                    color: skia_safe::Color::from_rgb(0xab, 0xac, 0xb2),
+                    color: crate::colors::TEXT_DEFAULT,
                     fonts: Some(fonts.clone()),
                     ..Default::default()
                 })
@@ -114,7 +114,7 @@ pub fn menu(items: Vec<MenuItem>) -> Node {
                     content: label,
                     size: 14.0,
                     weight: Weight::MEDIUM.into(),
-                    color: skia_safe::Color::from_rgb(0xab, 0xac, 0xb2),
+                    color: crate::colors::TEXT_DEFAULT,
                     fonts: Some(fonts.clone()),
                     ..Default::default()
                 })
@@ -124,7 +124,7 @@ pub fn menu(items: Vec<MenuItem>) -> Node {
                         let subtitle = text(TextProps {
                             content: subtitle,
                             size: 12.0,
-                            color: skia_safe::Color::from_rgb(0x96, 0x97, 0x9e),
+                            color: crate::colors::TEXT_MUTED,
                             fonts: Some(fonts.clone()),
                             ..Default::default()
                         })

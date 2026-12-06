@@ -711,21 +711,30 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_color(&mut out, "material-error", scheme.error());
     insert_color(&mut out, "gif-category-fade-blurple", brand);
     insert_alpha(&mut out, "mention-background", brand, 0x2e);
-    insert_alpha(&mut out, "background-mod-subtle", brand, 0x12);
-    insert_alpha(&mut out, "background-mod-muted", brand, 0x14);
-    insert_alpha(&mut out, "background-mod-normal", brand, 0x1f);
-    insert_alpha(&mut out, "background-mod-strong", brand, 0x2e);
-    insert_alpha(&mut out, "interactive-background-hover", brand, 0x12);
-    insert_alpha(&mut out, "interactive-background-selected", brand, 0x1f);
-    insert_alpha(&mut out, "interactive-background-active", brand, 0x2e);
-    insert_alpha(&mut out, "input-background-default", brand, 0x0a);
-    insert_alpha(&mut out, "user-profile-border", brand, 0x2e);
-    insert_alpha(&mut out, "custom-status-bubble-background-hover", brand, 0x2e);
-    insert_alpha(&mut out, "border-subtle", brand, 0x1f);
-    insert_alpha(&mut out, "border-muted", brand, 0x2e);
-    insert_alpha(&mut out, "border-normal", brand, 0x47);
-    insert_alpha(&mut out, "border-strong", brand, 0x73);
+    // M3/Lampcord interaction states: neutral on-surface overlays, selected = secondary container.
+    let selected_bg = shift_color(scheme.secondary_container());
+    let selected_fg = shift_color(scheme.on_secondary_container());
+    insert_alpha(&mut out, "background-mod-subtle", scheme.on_surface(), 0x14);
+    insert_alpha(&mut out, "background-mod-muted", scheme.on_surface(), 0x1a);
+    insert_alpha(&mut out, "background-mod-normal", scheme.on_surface(), 0x1f);
+    insert_alpha(&mut out, "background-mod-strong", scheme.on_surface(), 0x29);
+    insert_alpha(&mut out, "interactive-background-hover", scheme.on_surface(), 0x14);
+    insert_color(&mut out, "interactive-background-selected", selected_bg);
+    insert_alpha(&mut out, "interactive-background-active", scheme.on_surface(), 0x1f);
+    insert_alpha(&mut out, "input-background-default", scheme.on_surface(), 0x0f);
+    insert_alpha(&mut out, "user-profile-border", scheme.outline_variant(), 0x66);
+    insert_alpha(&mut out, "custom-status-bubble-background-hover", scheme.on_surface(), 0x1f);
+    insert_alpha(&mut out, "border-subtle", scheme.outline_variant(), 0x59);
+    insert_alpha(&mut out, "border-muted", scheme.outline_variant(), 0x73);
+    insert_alpha(&mut out, "border-normal", scheme.outline_variant(), 0x8f);
+    insert_alpha(&mut out, "border-strong", scheme.outline(), 0xb3);
     insert_alpha(&mut out, "option-pill-focus-border", brand, 0x73);
+    insert_alpha(&mut out, "background-message-hover", scheme.on_surface(), 0x0f);
+    insert_alpha(&mut out, "background-modifier-hover", scheme.on_surface(), 0x14);
+    insert_alpha(&mut out, "background-modifier-active", scheme.on_surface(), 0x1f);
+    insert_color(&mut out, "background-modifier-selected", selected_bg);
+    insert_color(&mut out, "interactive-text-active", on_surface);
+    insert_color(&mut out, "interactive-text-default", on_surface_variant);
 
     // Text and icons follow the scheme polarity so onyx never keeps dark
     // foreground tokens from a light scheme.

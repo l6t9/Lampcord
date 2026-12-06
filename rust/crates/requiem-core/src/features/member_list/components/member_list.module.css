@@ -74,19 +74,27 @@
   flex-direction: row;
   align-items: center;
   padding: 0px 8px;
-  border-radius: var(--radius-md);
-  background-color: transparent;
+  border-radius: var(--radius-xs);
+  background-color: var(--background-surface-high);
   overflow: hidden;
 }
 
 .row-card-first .row-inner {
-  border-top-left-radius: 20px;
-  border-top-right-radius: 20px;
+  border-top-left-radius: var(--radius-xl);
+  border-top-right-radius: var(--radius-xl);
+  border-bottom-left-radius: var(--radius-xs);
+  border-bottom-right-radius: var(--radius-xs);
 }
 
 .row-card-last .row-inner {
-  border-bottom-left-radius: 20px;
-  border-bottom-right-radius: 20px;
+  border-bottom-left-radius: var(--radius-xl);
+  border-bottom-right-radius: var(--radius-xl);
+  border-top-left-radius: var(--radius-xs);
+  border-top-right-radius: var(--radius-xs);
+}
+
+.row-card-first.row-card-last .row-inner {
+  border-radius: var(--radius-xl);
 }
 
 .nameplate {
@@ -102,6 +110,10 @@
 
 .row:hover .row-inner {
   background-color: var(--background-surface-highest);
+}
+
+.row-selected .row-inner {
+  background-color: var(--interactive-background-selected);
 }
 
 .row:active .row-inner {

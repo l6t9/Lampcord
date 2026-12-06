@@ -448,12 +448,11 @@
 }
 
 .channel-row:hover {
-
   background-color: var(--background-mod-subtle);
 }
 
 .channel-row-selected {
-  background-color: var(--background-message-hover);
+  background-color: var(--interactive-background-selected);
 }
 
 /* The invite icon only shows on the hovered or open channel, as on the web. */

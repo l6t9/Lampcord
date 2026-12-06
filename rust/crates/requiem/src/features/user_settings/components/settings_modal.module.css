@@ -8,7 +8,7 @@
   background-color: var(--background-base-low);
   border: none;
   border-radius: 28px;
-  box-shadow: none;
+  box-shadow: var(--shadow-high);
   overflow: hidden;
 }
 
@@ -105,9 +105,10 @@
   align-items: center;
   gap: 12px;
   padding-left: 16px;
-  padding-right: 4px;
+  padding-right: 8px;
   border-radius: 28px;
-  background-color: var(--background-base-lower);
+  background-color: var(--background-surface-high);
+  border: none;
 }
 
 .settings-search-icon {
