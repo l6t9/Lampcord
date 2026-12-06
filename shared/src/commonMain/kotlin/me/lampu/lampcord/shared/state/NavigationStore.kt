@@ -119,6 +119,20 @@ class NavigationStore(
     var isServerMenuVisible by mutableStateOf(false)
     var isServerSettingsVisible by mutableStateOf(false)
     var isChannelsAndRolesVisible by mutableStateOf(false)
+    var onboardingGuild by mutableStateOf<me.lampu.lampcord.shared.model.Guild?>(null)
+    var onboardingInitial by mutableStateOf(false)
+    private val dismissedOnboardingGuilds = mutableSetOf<String>()
+    fun openOnboarding(guild: me.lampu.lampcord.shared.model.Guild, initial: Boolean = false) {
+        onboardingInitial = initial
+        onboardingGuild = guild
+    }
+    fun closeOnboarding(dismissed: Boolean = false) {
+        val id = onboardingGuild?.id
+        if (dismissed && id != null) dismissedOnboardingGuilds += id
+        onboardingGuild = null
+        onboardingInitial = false
+    }
+    fun isOnboardingDismissed(guildId: String) = guildId in dismissedOnboardingGuilds
     var isNotificationsSettingsVisible by mutableStateOf(false)
     var isMediaPickerVisible by mutableStateOf(false)
     var isEmojiPickerVisible by mutableStateOf(false)

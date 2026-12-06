@@ -529,7 +529,7 @@ fun GuildChannelList(
             }
                 }
 
-                if (guild?.features?.contains("COMMUNITY") == true && settingsStore.showChannelsAndRolesLink) {
+                if (guild != null && settingsStore.showChannelsAndRolesLink) {
                     item(key = "channels-and-roles") {
                         Row(
                             modifier = Modifier

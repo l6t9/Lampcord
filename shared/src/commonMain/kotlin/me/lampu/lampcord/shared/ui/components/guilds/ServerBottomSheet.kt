@@ -347,7 +347,7 @@ fun ServerBottomSheet(
 
                 Spacer(Modifier.height(24.dp))
 
-                val showChannelsAndRoles = guild.features?.contains("COMMUNITY") == true
+                val showChannelsAndRoles = true
                 var allowDMs by remember { mutableStateOf(userGuildSettings[guild.id]?.message_notifications != 2) }
                 var hideMuted by remember { mutableStateOf(userGuildSettings[guild.id]?.hide_muted_channels == true) }
 

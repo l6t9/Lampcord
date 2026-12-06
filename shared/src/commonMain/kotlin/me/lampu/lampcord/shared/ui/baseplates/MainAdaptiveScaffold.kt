@@ -52,6 +52,21 @@ fun MainAdaptiveScaffold(
                 onExitApp = onExitApp
             )
         }
+
+        val channelApi: me.lampu.lampcord.shared.api.ChannelApi = koinInject()
+        val selectedGuildId = navigationStore.selectedGuild?.id
+        LaunchedEffect(selectedGuildId) {
+            val guild = navigationStore.selectedGuild ?: return@LaunchedEffect
+            if (navigationStore.isOnboardingDismissed(guild.id)) return@LaunchedEffect
+            val onboarding = runCatching { channelApi.getGuildOnboarding(guild.id) }.getOrNull() ?: return@LaunchedEffect
+            val hasInOnboarding = onboarding.prompts.any { it.in_onboarding }
+            if (hasInOnboarding) {
+                val completed = runCatching { channelApi.hasCompletedOnboarding(guild.id) }.getOrNull()
+                if (completed == false) {
+                    navigationStore.isChannelsAndRolesVisible = true
+                }
+            }
+        }
     }
 }
 

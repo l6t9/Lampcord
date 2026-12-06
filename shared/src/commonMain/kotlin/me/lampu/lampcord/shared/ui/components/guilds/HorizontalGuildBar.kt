@@ -87,6 +87,7 @@ fun FloatingGuildBar(
     val canArrange = getPlatformName() == "android"
     var draggingKey by remember { mutableStateOf<String?>(null) }
     var dragOffsetPx by remember { mutableFloatStateOf(0f) }
+    var expandedFolderKey by remember { mutableStateOf<String?>(null) }
 
     val railEntries = remember(guilds, folders) { buildGuildRailEntries(guilds, folders) }
 

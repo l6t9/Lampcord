@@ -25,6 +25,8 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -36,6 +38,8 @@ import me.lampu.lampcord.shared.model.OnboardingPrompt
 import me.lampu.lampcord.shared.model.ThreadListResponse
 import me.lampu.lampcord.shared.utils.Logging
 import me.lampu.lampcord.shared.utils.getCurrentTimeMillis
+
+private const val COMPLETED_ONBOARDING_FLAG = 1 shl 1
 
 class ChannelApi(private val rest: RestClient) {
 
@@ -350,6 +354,22 @@ class ChannelApi(private val rest: RestClient) {
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Guild", "Error fetching guild onboarding: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun hasCompletedOnboarding(guildId: String): Boolean? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/users/@me/guilds/$guildId/member") {
+                standardHeaders(rest)
+            }
+            if (!response.status.isSuccess()) return null
+            val body = json.decodeFromString<JsonElement>(response.body<String>()).jsonObject
+            val flags = body["flags"]?.jsonPrimitive?.intOrNull ?: return null
+            (flags and COMPLETED_ONBOARDING_FLAG) != 0
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Guild", "Error fetching onboarding status: ${e.message}")
             null
         }
     }
