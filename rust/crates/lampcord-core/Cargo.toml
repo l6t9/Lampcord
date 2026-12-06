@@ -1,0 +1,24 @@
+[package]
+name = "lampcord-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Headless Lampcord Discord core (gateway/rest/state/models) extracted from Requiem"
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+futures-util = "0.3"
+log = "0.4"
+percent-encoding = "2.3.2"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.149", features = ["preserve_order", "raw_value"] }
+thiserror = "2.0.18"
+tokio = { version = "1.51.1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "fs", "io-util"] }
+tracing = "0.1.44"
+uuid = { version = "1.23.0", features = ["v4"] }
+zstd = "0.13.3"
+
+[dev-dependencies]
+tokio-tungstenite = "0.29.0"
