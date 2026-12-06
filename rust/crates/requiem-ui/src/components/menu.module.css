@@ -5,7 +5,7 @@
   flex-direction: column;
   padding: 8px;
   border-radius: var(--radius-lg);
-  background-color: var(--background-surface-high);
+  background-color: var(--background-base-lower);
   border: none;
   box-shadow: var(--shadow-high);
 }

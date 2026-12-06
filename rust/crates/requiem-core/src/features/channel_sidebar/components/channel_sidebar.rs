@@ -953,13 +953,13 @@ fn thread_row(
                     .class(cls::THREAD_UNREAD),
             );
         }
-        let color = if is_selected || unread {
+        let color = colors::live(if is_selected || unread {
             TEXT_STRONG
         } else if muted {
             TEXT_MUTED
         } else {
             TEXT_SUBTLE
-        };
+        });
         let name = TextProps::styled(label.clone(), TextVariant::TEXT_SM_MEDIUM)
             .color(color)
             .line_clamp(1_u32)

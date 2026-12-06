@@ -1,13 +1,14 @@
 .user-panel-wrap {
   position: absolute;
   left: 8px;
+  right: 8px;
   bottom: 8px;
-  width: 296px;
+  width: auto;
 
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   border: none;
   background-color: var(--background-surface-high);
 }
@@ -27,13 +28,13 @@
 
 .user-panel {
   width: 100%;
-  height: 56px;
+  min-height: 56px;
   flex-shrink: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  padding: 12px;
+  padding: 8px 10px;
 }
 
 .user-panel-account-btn {
@@ -82,7 +83,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
 }
 
 .user-panel-icon-btn:hover {

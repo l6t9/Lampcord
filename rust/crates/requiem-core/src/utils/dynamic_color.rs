@@ -713,7 +713,7 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_alpha(&mut out, "mention-background", brand, 0x2e);
     // M3/Lampcord interaction states: neutral on-surface overlays, selected = secondary container.
     let selected_bg = shift_color(scheme.secondary_container());
-    let selected_fg = shift_color(scheme.on_secondary_container());
+    let _selected_fg = shift_color(scheme.on_secondary_container());
     insert_alpha(&mut out, "background-mod-subtle", scheme.on_surface(), 0x14);
     insert_alpha(&mut out, "background-mod-muted", scheme.on_surface(), 0x1a);
     insert_alpha(&mut out, "background-mod-normal", scheme.on_surface(), 0x1f);
