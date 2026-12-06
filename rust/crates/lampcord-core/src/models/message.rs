@@ -345,12 +345,8 @@ impl Message {
         let time = time::clock(&local);
         Some(match day_diff {
             0 => time,
-            -1 => requiem_i18n::t!("time-yesterday-at", time = time),
-            _ => requiem_i18n::t!(
-                "time-date-time",
-                date = time::date_numeric(&local),
-                time = time
-            ),
+            -1 => format!("Yesterday at {time}"),
+            _ => format!("{} {}", crate::utils::time::date_numeric(&local), time),
         })
     }
 }
@@ -367,13 +363,9 @@ pub fn embed_timestamp(timestamp: &str) -> Option<String> {
             .signed_duration_since(now.date_naive())
             .num_days()
         {
-            0 => requiem_i18n::t!("time-today-at", time = time),
-            -1 => requiem_i18n::t!("time-yesterday-at", time = time),
-            _ => requiem_i18n::t!(
-                "time-date-time",
-                date = time::date_numeric(&local),
-                time = time
-            ),
+            0 => format!("Today at {time}"),
+            -1 => format!("Yesterday at {time}"),
+            _ => format!("{} {}", crate::utils::time::date_numeric(&local), time),
         },
     )
 }

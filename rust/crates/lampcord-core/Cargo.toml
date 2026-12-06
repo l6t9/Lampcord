@@ -19,6 +19,8 @@ tokio = { version = "1.51.1", features = ["rt-multi-thread", "macros", "net", "t
 tracing = "0.1.44"
 uuid = { version = "1.23.0", features = ["v4"] }
 zstd = "0.13.3"
+wreq = { version = "6.0.0-rc.31", features = ["json", "stream", "ws", "cookies", "gzip", "brotli", "deflate", "zstd"] }
+wreq-util = "3.0.0-rc.14"
 
 [dev-dependencies]
 tokio-tungstenite = "0.29.0"
