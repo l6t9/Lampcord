@@ -4,20 +4,20 @@ pub fn token(name: &str, fallback: Color) -> Color {
     crate::theme_color(name, fallback)
 }
 
-const TEXT_STRONG_DARK: Color = Color::from_argb(255, 0xfb, 0xfb, 0xfb);
-const TEXT_DEFAULT_DARK: Color = Color::from_argb(255, 0xef, 0xef, 0xf1);
-const TEXT_SECONDARY_DARK: Color = Color::from_argb(255, 0xab, 0xac, 0xb2);
-const TEXT_MUTED_DARK: Color = Color::from_argb(255, 0x96, 0x97, 0x9e);
-const TEXT_SUBTLE_DARK: Color = Color::from_argb(255, 0x81, 0x82, 0x8a);
+const TEXT_STRONG_DARK: Color = Color::from_argb(255, 0xe3, 0xe1, 0xe9);
+const TEXT_DEFAULT_DARK: Color = Color::from_argb(255, 0xe3, 0xe1, 0xe9);
+const TEXT_SECONDARY_DARK: Color = Color::from_argb(255, 0xc6, 0xc5, 0xd0);
+const TEXT_MUTED_DARK: Color = Color::from_argb(255, 0x90, 0x90, 0x9a);
+const TEXT_SUBTLE_DARK: Color = Color::from_argb(255, 0x90, 0x90, 0x9a);
 const TEXT_CRITICAL_DARK: Color = Color::from_argb(255, 0xf8, 0x7e, 0x7a);
-const TEXT_LINK_DARK: Color = Color::from_argb(255, 0x79, 0x8d, 0xf9);
+const TEXT_LINK_DARK: Color = Color::from_argb(255, 0xba, 0xc3, 0xff);
 const TEXT_ANCHOR_DARK: Color = Color::from_argb(255, 0x4d, 0x96, 0xee);
 const TEXT_POSITIVE_DARK: Color = Color::from_argb(255, 0x5e, 0xb4, 0x79);
 const WARNING_DARK: Color = Color::from_argb(255, 0xea, 0x98, 0x00);
-const SURFACE_HIGH_DARK: Color = Color::from_argb(255, 0x24, 0x24, 0x29);
-const SURFACE_LOWEST_DARK: Color = Color::from_argb(255, 0x12, 0x12, 0x14);
+const SURFACE_HIGH_DARK: Color = Color::from_argb(255, 0x29, 0x2a, 0x2f);
+const SURFACE_LOWEST_DARK: Color = Color::from_argb(255, 0x0d, 0x0e, 0x13);
 const ICON_MUTED_DARK: Color = Color::from_argb(255, 0x96, 0x97, 0x9e);
-const SPINE_DEFAULT_DARK: Color = Color::from_argb(255, 0x47, 0x48, 0x51);
+const SPINE_DEFAULT_DARK: Color = Color::from_argb(255, 0x46, 0x46, 0x4f);
 
 pub fn text_strong() -> Color {
     token("text-strong", TEXT_STRONG_DARK)
@@ -194,33 +194,33 @@ pub const WARNING: Color = WARNING_DARK;
 pub const SURFACE_HIGH: Color = SURFACE_HIGH_DARK;
 pub const SPINE_DEFAULT: Color = SPINE_DEFAULT_DARK;
 
-pub const TEXT_PLACEHOLDER: Color = Color::from_argb(255, 0x6c, 0x6d, 0x76);
+pub const TEXT_PLACEHOLDER: Color = Color::from_argb(255, 0x90, 0x90, 0x9a);
 
-pub const INPUT_PLACEHOLDER: Color = Color::from_argb(255, 0x8f, 0x90, 0x97);
+pub const INPUT_PLACEHOLDER: Color = Color::from_argb(255, 0x90, 0x90, 0x9a);
 
 pub const RED_400: Color = Color::from_argb(255, 0xda, 0x3e, 0x44);
 
-pub const TEXT_MENTION: Color = Color::from_argb(255, 0xa9, 0xbb, 0xff);
+pub const TEXT_MENTION: Color = Color::from_argb(255, 0xba, 0xc3, 0xff);
 
 pub const BADGE_NOTIFICATION: Color = Color::from_argb(255, 0xd2, 0x2d, 0x39);
 
 pub const GREEN_360: Color = Color::from_argb(255, 0x3d, 0x9e, 0x60);
 
-pub const BRAND: Color = Color::from_argb(255, 0x58, 0x65, 0xf2);
+pub const BRAND: Color = Color::from_argb(255, 0xba, 0xc3, 0xff);
 
 pub const DEFAULT_ROLE: Color = Color::from_argb(255, 0x99, 0xaa, 0xb5);
 
-pub const BACKGROUND_MOD_SUBTLE: Color = Color::from_argb(0x1f, 0x97, 0x97, 0x9f);
+pub const BACKGROUND_MOD_SUBTLE: Color = Color::from_argb(0x1f, 0xc6, 0xc5, 0xd0);
 
-pub const BACKGROUND_MOD_MUTED: Color = Color::from_argb(0x14, 0x97, 0x97, 0x9f);
+pub const BACKGROUND_MOD_MUTED: Color = Color::from_argb(0x14, 0xc6, 0xc5, 0xd0);
 
-pub const BACKGROUND_MOD_NORMAL: Color = Color::from_argb(0x29, 0x97, 0x97, 0x9f);
+pub const BACKGROUND_MOD_NORMAL: Color = Color::from_argb(0x29, 0xc6, 0xc5, 0xd0);
 
-pub const SCROLLBAR_THIN_THUMB: Color = Color::from_argb(255, 0x5f, 0x60, 0x6a);
+pub const SCROLLBAR_THIN_THUMB: Color = Color::from_argb(255, 0x5f, 0x5e, 0x67);
 
-pub const SCROLLBAR_AUTO_THUMB: Color = Color::from_argb(255, 0x66, 0x67, 0x70);
+pub const SCROLLBAR_AUTO_THUMB: Color = Color::from_argb(255, 0x66, 0x65, 0x6f);
 
-pub const MENTION_BACKGROUND: Color = Color::from_argb(0x3d, 0x58, 0x64, 0xf2);
+pub const MENTION_BACKGROUND: Color = Color::from_argb(0x3d, 0x58, 0x65, 0xf2);
 
 pub const TEXT_CODE: Color = Color::from_argb(255, 0xe4, 0xe4, 0xe6);
 
@@ -246,7 +246,7 @@ pub const TEXT_CODE_DELETION: Color = Color::from_argb(255, 0xff, 0x96, 0x91);
 
 pub const BACKGROUND_CODE: Color = Color::from_argb(20, 0x58, 0x65, 0xf2);
 
-pub const BORDER_NORMAL: Color = Color::from_argb(0x33, 0x97, 0x97, 0x9f);
+pub const BORDER_NORMAL: Color = Color::from_argb(0x33, 0x90, 0x90, 0x9a);
 
 #[cfg(test)]
 mod tests {

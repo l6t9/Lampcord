@@ -31,7 +31,7 @@ use super::prefs::Prefs;
 const MAX_EXTRACTION_SIZE: u32 = 128;
 const COMMAND_TIMEOUT: Duration = Duration::from_millis(1500);
 
-pub const GOOGLE_BLUE: Argb = Argb::new(0xff, 0x1b, 0x6e, 0xf3);
+pub const GOOGLE_BLUE: Argb = Argb::new(0xff, 0x58, 0x65, 0xf2); // Lampcord/Discord blurple default
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AccentSource {
