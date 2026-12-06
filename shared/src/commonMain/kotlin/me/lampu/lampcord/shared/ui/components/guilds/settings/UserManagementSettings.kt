@@ -52,6 +52,12 @@ import me.lampu.lampcord.shared.ui.components.settings.SettingsLayout
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
 
+private fun connectedShape(index: Int, count: Int): androidx.compose.ui.graphics.Shape {
+    val top = if (index == 0) 20.dp else 4.dp
+    val bottom = if (index == count - 1) 20.dp else 4.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
 @Composable
 fun ServerMembers(guild: Guild, guildApi: GuildApi = koinInject()) {
     var members by remember { mutableStateOf<List<Member>>(emptyList()) }
@@ -70,19 +76,16 @@ fun ServerMembers(guild: Guild, guildApi: GuildApi = koinInject()) {
                     ContainedLoadingIndicator()
                 }
             } else {
-                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    members.forEach { member ->
-                        val user = member.user ?: return@forEach
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                Column {
+                    members.forEachIndexed { index, member ->
+                        val user = member.user ?: return@forEachIndexed
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
                                 val avatarUrl = user.avatar?.let { CdnUrls.getUserAvatarUrl(user.id, user.avatar, 64) }
                                 AsyncImage(
                                     model = avatarUrl,
@@ -115,6 +118,8 @@ fun ServerMembers(guild: Guild, guildApi: GuildApi = koinInject()) {
                                     }
                                 }
                             }
+                        if (index < members.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                         }
                     }
                 }
@@ -145,18 +150,15 @@ fun ServerInvites(guild: Guild, guildApi: GuildApi = koinInject()) {
             } else if (invites.isEmpty()) {
                 Text("No active invites", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             } else {
-                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    invites.forEach { invite ->
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                Column {
+                    invites.forEachIndexed { index, invite ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(invite.code, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     Text("${invite.uses ?: 0} uses • Exp: ${invite.expires_at ?: "Never"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -171,6 +173,8 @@ fun ServerInvites(guild: Guild, guildApi: GuildApi = koinInject()) {
                                     Icon(Icons.Default.Delete(), "Revoke", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
+                        if (index < invites.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                         }
                     }
                 }
@@ -201,19 +205,16 @@ fun ServerBans(guild: Guild, guildApi: GuildApi = koinInject()) {
             } else if (bans.isEmpty()) {
                 Text("No banned users", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             } else {
-                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    bans.forEach { ban ->
+                Column {
+                    bans.forEachIndexed { index, ban ->
                         val user = ban.user
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
                                 val avatarUrl = user.avatar?.let { CdnUrls.getUserAvatarUrl(user.id, user.avatar, 64) }
                                 AsyncImage(
                                     model = avatarUrl,
@@ -241,6 +242,8 @@ fun ServerBans(guild: Guild, guildApi: GuildApi = koinInject()) {
                                     Text(stringResource(Res.string.unban))
                                 }
                             }
+                        if (index < bans.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                         }
                     }
                 }

@@ -259,12 +259,13 @@ fun DiscordPanels(
                 centerPanel()
 
                 if (absProgress > 0.01f) {
-                    val scrimAlpha = absProgress * 0.3f
+                    val scrimColor = MaterialTheme.colorScheme.scrim
+                    val scrimAlpha = absProgress * scrimColor.alpha
 
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = scrimAlpha))
+                            .background(scrimColor.copy(alpha = scrimAlpha))
                             .clickableCursor(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null

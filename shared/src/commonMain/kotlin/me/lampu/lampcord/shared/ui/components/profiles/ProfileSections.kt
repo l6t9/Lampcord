@@ -88,8 +88,8 @@ fun ProfileSections(
     val currentUser by userStore.currentUser.collectAsState()
     val uriHandler = LocalUriHandler.current
 
-    val profileTextColor = theme.customTextColor ?: MaterialTheme.colorScheme.onSurface
-    val profileSecondaryTextColor = theme.customTextColor ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val profileTextColor = theme.customTextColor ?: theme.contentColor
+    val profileSecondaryTextColor = theme.customTextColor ?: theme.secondaryTextColor
 
     val bio = (guildMeta?.bio?.takeIf { it.isNotBlank() }
         ?: userMeta?.bio?.takeIf { it.isNotBlank() }

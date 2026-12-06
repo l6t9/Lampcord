@@ -54,42 +54,48 @@ import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.model.Role as DiscordRole
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
 
+private fun connectedShape(index: Int, count: Int): androidx.compose.ui.graphics.Shape {
+    val top = if (index == 0) 20.dp else 4.dp
+    val bottom = if (index == count - 1) 20.dp else 4.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
 @Composable
 fun ServerRoles(guild: Guild, onRoleClick: (DiscordRole) -> Unit) {
     SettingsLayout {
+        val roles = guild.roles.sortedByDescending { it.position }
         Material3SettingsGroup(title = "Roles") {
-            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                guild.roles.sortedByDescending { it.position }.forEach { role ->
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-                        onClick = { onRoleClick(role) }
+            Column {
+                roles.forEachIndexed { index, role ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onRoleClick(role) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .background(
-                                        if (role.color != 0) Color(role.color.toLong() or 0xFF000000L) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        CircleShape
-                                    )
-                            )
-                            RoleIcon(role, size = 18.dp)
-                            Text(role.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                            if (role.managed) {
-                                Icon(
-                                    Icons.Filled.Security(),
-                                    null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .background(
+                                    if (role.color != 0) Color(role.color.toLong() or 0xFF000000L) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    CircleShape
                                 )
-                            }
+                        )
+                        RoleIcon(role, size = 18.dp)
+                        Text(role.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        if (role.managed) {
+                            Icon(
+                                Icons.Filled.Security(),
+                                null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
+                    }
+                    if (index < roles.lastIndex) {
+                        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                     }
                 }
             }
@@ -167,35 +173,35 @@ fun RoleEditor(role: DiscordRole, guild: Guild, guildApi: GuildApi = koinInject(
             }
         }
 
+        val permissionEntries = me.lampu.lampcord.shared.utils.Permission.entries
         Material3SettingsGroup(title = "Permissions") {
-            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                me.lampu.lampcord.shared.utils.Permission.entries.forEach { permission ->
+            Column {
+                permissionEntries.forEachIndexed { index, permission ->
                     val permissionsLong = draftPermissions.toULongOrNull()?.toLong() ?: 0L
                     val isEnabled = (permissionsLong and permission.value) != 0L
-                    
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-                        onClick = {
-                            val newPerms = if (isEnabled) permissionsLong and permission.value.inv() else permissionsLong or permission.value
-                            draftPermissions = newPerms.toULong().toString()
-                        }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(12.dp)
-                        ) {
-                            Text(
-                                permission.name.lowercase().split("_").joinToString(" ") { it.replaceFirstChar { char -> char.uppercase() } },
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f)
-                            )
-                            ExpressiveSwitch(checked = isEnabled, onCheckedChange = {
-                                val newPerms = if (it) permissionsLong or permission.value else permissionsLong and permission.value.inv()
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val newPerms = if (isEnabled) permissionsLong and permission.value.inv() else permissionsLong or permission.value
                                 draftPermissions = newPerms.toULong().toString()
-                            })
-                        }
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Text(
+                            permission.name.lowercase().split("_").joinToString(" ") { it.replaceFirstChar { char -> char.uppercase() } },
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ExpressiveSwitch(checked = isEnabled, onCheckedChange = {
+                            val newPerms = if (it) permissionsLong or permission.value else permissionsLong and permission.value.inv()
+                            draftPermissions = newPerms.toULong().toString()
+                        })
+                    }
+                    if (index < permissionEntries.lastIndex) {
+                        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                     }
                 }
             }
@@ -205,7 +211,7 @@ fun RoleEditor(role: DiscordRole, guild: Guild, guildApi: GuildApi = koinInject(
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(20.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End), modifier = Modifier.padding(12.dp)) {
                     TextButton(onClick = {

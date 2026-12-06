@@ -103,8 +103,8 @@ fun ProfileHeader(
     val otherActivity = activities.find { it.type != 4 }
     val displayActivity = customStatus ?: otherActivity
 
-    val profileTextColor = theme.customTextColor ?: MaterialTheme.colorScheme.onSurface
-    val profileSecondaryTextColor = theme.customTextColor ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val profileTextColor = theme.customTextColor ?: theme.contentColor
+    val profileSecondaryTextColor = theme.customTextColor ?: theme.secondaryTextColor
 
     Row(
         verticalAlignment = Alignment.Top,

@@ -37,6 +37,12 @@ import me.lampu.lampcord.shared.ui.components.settings.SettingsLayout
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
 
+private fun connectedShape(index: Int, count: Int): androidx.compose.ui.graphics.Shape {
+    val top = if (index == 0) 20.dp else 4.dp
+    val bottom = if (index == count - 1) 20.dp else 4.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
 @Composable
 fun ServerAuditLog(guild: Guild, guildApi: GuildApi = koinInject()) {
     var auditLog by remember { mutableStateOf<AuditLog?>(null) }
@@ -57,30 +63,30 @@ fun ServerAuditLog(guild: Guild, guildApi: GuildApi = koinInject()) {
             } else if (auditLog == null || auditLog!!.audit_log_entries.isEmpty()) {
                 Text("No audit log entries", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             } else {
-                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    auditLog!!.audit_log_entries.forEach { entry ->
+                Column {
+                    val entries = auditLog!!.audit_log_entries
+                    entries.forEachIndexed { index, entry ->
                         val user = auditLog!!.users.find { it.id == entry.user_id }
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                val avatarUrl = user?.avatar?.let { CdnUrls.getUserAvatarUrl(user.id, user.avatar, 64) }
-                                AsyncImage(
-                                    model = avatarUrl,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(36.dp).clip(CircleShape)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(user?.global_name ?: user?.username ?: "Unknown User", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                                    Text(formatAuditLogAction(entry), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                            val avatarUrl = user?.avatar?.let { CdnUrls.getUserAvatarUrl(user.id, user.avatar, 64) }
+                            AsyncImage(
+                                model = avatarUrl,
+                                contentDescription = null,
+                                modifier = Modifier.size(36.dp).clip(CircleShape)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(user?.global_name ?: user?.username ?: "Unknown User", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                                Text(formatAuditLogAction(entry), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                        }
+                        if (index < entries.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                         }
                     }
                 }

@@ -106,6 +106,19 @@ enum class ServerSettingsSection(val title: String, val icon: @Composable () -> 
     BANS("Bans", { Icons.Rounded.Block() }, { Icons.Filled.Block() }, "User Management"),
 }
 
+private fun ServerSettingsSection.subtitle(): String = when (this) {
+    ServerSettingsSection.OVERVIEW -> "Server name, icon, and basic settings"
+    ServerSettingsSection.ROLES -> "Manage roles and permissions"
+    ServerSettingsSection.EMOJI -> "Upload and manage custom emoji"
+    ServerSettingsSection.STICKERS -> "Upload and manage custom stickers"
+    ServerSettingsSection.CHANNELS -> "Manage channels and categories"
+    ServerSettingsSection.AUDIT_LOG -> "See changes made to this server"
+    ServerSettingsSection.ENABLE_COMMUNITY -> "Set up community features"
+    ServerSettingsSection.MEMBERS -> "Manage members and roles"
+    ServerSettingsSection.INVITES -> "Manage active invite links"
+    ServerSettingsSection.BANS -> "View and manage banned users"
+}
+
 private val sectionPermissions = mapOf(
     ServerSettingsSection.OVERVIEW to listOf(Permission.MANAGE_GUILD),
     ServerSettingsSection.ROLES to listOf(Permission.MANAGE_ROLES),
@@ -493,7 +506,7 @@ private fun ServerSettingsNavItem(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = section.category,
+                text = section.subtitle(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

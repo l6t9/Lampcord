@@ -26,7 +26,6 @@ val DiscordSheetCornerRadius = 24.dp
 
 val DiscordSheetTopInset = 56.dp
 
-val DiscordSheetScrimColor = Color.Black.copy(alpha = 0.6f)
 
 private object InstantSheetMotionScheme : MotionScheme {
     override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = snap()
@@ -62,7 +61,7 @@ fun DiscordBottomSheet(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor: Color = contentColorFor(containerColor),
     dragHandle: @Composable (() -> Unit)? = null,
-    scrimColor: Color = DiscordSheetScrimColor,
+    scrimColor: Color = BottomSheetDefaults.ScrimColor,
     contentWindowInsets: @Composable () -> WindowInsets = { WindowInsets(0, 0, 0, 0) },
 
     fillHeight: Boolean = false,

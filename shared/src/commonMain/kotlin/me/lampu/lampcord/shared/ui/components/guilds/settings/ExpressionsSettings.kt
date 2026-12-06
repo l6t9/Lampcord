@@ -56,6 +56,12 @@ import org.koin.compose.koinInject
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
+private fun connectedShape(index: Int, count: Int): androidx.compose.ui.graphics.Shape {
+    val top = if (index == 0) 20.dp else 4.dp
+    val bottom = if (index == count - 1) 20.dp else 4.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
 @OptIn(ExperimentalEncodingApi::class)
 @Composable
 fun ServerEmoji(guild: Guild, guildApi: GuildApi = koinInject()) {
@@ -144,42 +150,41 @@ fun ServerEmoji(guild: Guild, guildApi: GuildApi = koinInject()) {
             } else if (emojis.isEmpty()) {
                 Text("No custom emojis", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             } else {
-                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    emojis.forEach { emoji ->
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-                            onClick = {
-                                newEmojiName = emoji.name ?: ""
-                                emojiToRename = emoji
-                            }
+                Column {
+                    emojis.forEachIndexed { index, emoji ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    newEmojiName = emoji.name ?: ""
+                                    emojiToRename = emoji
+                                }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                AsyncImage(
-                                    model = emoji.id?.let { customEmojiCdnUrl(it, emoji.animated == true, size = 128) },
-                                    contentDescription = emoji.name,
-                                    allowAnimation = emoji.animated == true,
-                                    modifier = Modifier.size(36.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(emoji.name ?: "unnamed", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                                    Text("Added by ${emoji.user?.global_name ?: emoji.user?.username ?: "Unknown"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                IconButton(onClick = {
-                                    scope.launch {
-                                        if (guildApi.deleteEmoji(guild.id, emoji.id!!)) {
-                                            emojis = emojis.filter { it.id != emoji.id }
-                                        }
-                                    }
-                                }) {
-                                    Icon(Icons.Default.Delete(), "Delete", tint = MaterialTheme.colorScheme.error)
-                                }
+                            AsyncImage(
+                                model = emoji.id?.let { customEmojiCdnUrl(it, emoji.animated == true, size = 128) },
+                                contentDescription = emoji.name,
+                                allowAnimation = emoji.animated == true,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(emoji.name ?: "unnamed", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                                Text("Added by ${emoji.user?.global_name ?: emoji.user?.username ?: "Unknown"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            IconButton(onClick = {
+                                scope.launch {
+                                    if (guildApi.deleteEmoji(guild.id, emoji.id!!)) {
+                                        emojis = emojis.filter { it.id != emoji.id }
+                                    }
+                                }
+                            }) {
+                                Icon(Icons.Default.Delete(), "Delete", tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        if (index < emojis.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                         }
                     }
                 }
@@ -243,44 +248,43 @@ fun ServerStickers(guild: Guild, guildApi: GuildApi = koinInject()) {
             } else if (stickers.isEmpty()) {
                 Text("No custom stickers", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             } else {
-                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    stickers.forEach { sticker ->
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-                            onClick = {
-                                newStickerName = sticker.name
-                                newStickerDescription = sticker.description ?: ""
-                                newStickerTags = sticker.tags ?: ""
-                                stickerToEdit = sticker
-                            }
+                Column {
+                    stickers.forEachIndexed { index, sticker ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    newStickerName = sticker.name
+                                    newStickerDescription = sticker.description ?: ""
+                                    newStickerTags = sticker.tags ?: ""
+                                    stickerToEdit = sticker
+                                }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                AsyncImage(
-                                    model = "https://cdn.discordapp.com/stickers/${sticker.id}.png?size=96",
-                                    contentDescription = sticker.name,
-                                    modifier = Modifier.size(36.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(sticker.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                                    Text(sticker.description ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                IconButton(onClick = {
-                                    scope.launch {
-                                        val guildId = sticker.guild_id ?: return@launch
-                                        if (guildApi.deleteSticker(guildId, sticker.id)) {
-                                            stickers = stickers.filter { it.id != sticker.id }
-                                        }
-                                    }
-                                }) {
-                                    Icon(Icons.Default.Delete(), "Delete", tint = MaterialTheme.colorScheme.error)
-                                }
+                            AsyncImage(
+                                model = "https://cdn.discordapp.com/stickers/${sticker.id}.png?size=96",
+                                contentDescription = sticker.name,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(sticker.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                                Text(sticker.description ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            IconButton(onClick = {
+                                scope.launch {
+                                    val guildId = sticker.guild_id ?: return@launch
+                                    if (guildApi.deleteSticker(guildId, sticker.id)) {
+                                        stickers = stickers.filter { it.id != sticker.id }
+                                    }
+                                }
+                            }) {
+                                Icon(Icons.Default.Delete(), "Delete", tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        if (index < stickers.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                         }
                     }
                 }

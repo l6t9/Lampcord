@@ -93,7 +93,7 @@ fun ServerOverview(guild: Guild, guildStore: GuildStore = koinInject()) {
                     .fillMaxWidth()
                     .padding(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(20.dp),
                 tonalElevation = 4.dp
             ) {
                 Row(
