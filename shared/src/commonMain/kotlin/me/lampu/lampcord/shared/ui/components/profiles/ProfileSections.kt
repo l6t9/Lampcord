@@ -215,7 +215,7 @@ fun ProfileSections(
                         roles.mapNotNull { id -> guild.roles.find { it.id == id } }
                             .sortedByDescending { it.position }
                             .forEach { role ->
-                                RoleBadge(role, containerColor = theme.buttonColor, contentColor = theme.buttonTextColor)
+                                RoleBadge(role, containerColor = theme.chipColor, contentColor = theme.chipTextColor)
                             }
                     }
                 }
@@ -351,19 +351,19 @@ fun ProfileSections(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         sortedRoles.take(3).forEach { role ->
-                            RoleBadge(role, containerColor = theme.buttonColor, contentColor = theme.buttonTextColor)
+                            RoleBadge(role, containerColor = theme.chipColor, contentColor = theme.chipTextColor)
                         }
                         val remaining = sortedRoles.size - 3
                         if (remaining > 0) {
                             Surface(
                                 onClick = { onExpand?.invoke() },
-                                color = theme.buttonColor,
+                                color = theme.chipColor,
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text(
                                     text = "+$remaining",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = theme.buttonTextColor,
+                                    color = theme.chipTextColor,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }

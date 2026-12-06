@@ -113,8 +113,8 @@ internal fun rememberProfileTheme(
                 ProfileTheme(
                     backgroundBrush = Brush.verticalGradient(0.0f to primary, 0.35f to primary, 1.0f to accent),
                     outerBorderBrush = Brush.verticalGradient(listOf(primary, accent)),
-                    bodyOverlayColor = Color.Transparent,
-                    cardColor = darkenArgb(themeColors[0], 0.55f).copy(alpha = 0.45f),
+                    bodyOverlayColor = Color.Black.copy(alpha = 0.45f),
+                    cardColor = profileScheme.surfaceContainerHigh,
                     tagColor = primary.copy(alpha = 0.35f),
                     contentColor = profileScheme.onSurface,
                     cutoutColor = primary,
@@ -124,7 +124,9 @@ internal fun rememberProfileTheme(
                     buttonTextColor = profileScheme.onSecondary,
                     isCustom = true,
                     customTextColor = null,
-                    themeColors = listOf(primary, accent)
+                    themeColors = listOf(primary, accent),
+                    chipColor = profileScheme.surfaceContainerHigh,
+                    chipTextColor = profileScheme.onSurface,
                 )
             } else {
                 val primary = colorScheme.primary
@@ -143,6 +145,8 @@ internal fun rememberProfileTheme(
                     primaryAccent = primary,
                     buttonColor = profileScheme.primary,
                     buttonTextColor = profileScheme.onPrimary,
+                    chipColor = profileScheme.surfaceContainerHigh,
+                    chipTextColor = profileScheme.onSurface,
                 )
             }
         }
