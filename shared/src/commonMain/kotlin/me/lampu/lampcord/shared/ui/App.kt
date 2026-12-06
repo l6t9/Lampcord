@@ -133,9 +133,9 @@ fun newCoilImageLoader(context: CoilPlatformContext): ImageLoader {
         }
         .memoryCache {
             CoilMemoryCache.Builder()
-                .maxSizeBytes(32 * 1024 * 1024)
+                .maxSizeBytes(if (isMobile) 32L * 1024 * 1024 else 24L * 1024 * 1024)
                 .build()
         }
-        .coilCrossfade(true)
+        .coilCrossfade(false)
         .build()
 }

@@ -62,9 +62,9 @@ class MessageStore(
     private val scope: CoroutineScope
 ) {
     private companion object {
-        const val CACHE_MAX_CHANNELS = 50
-        const val CACHE_MAX_MESSAGES_PER_CHANNEL = 300
-        const val CACHE_MAX_MESSAGES_ACTIVE_CHANNEL = 800
+        const val CACHE_MAX_CHANNELS = 20
+        const val CACHE_MAX_MESSAGES_PER_CHANNEL = 150
+        const val CACHE_MAX_MESSAGES_ACTIVE_CHANNEL = 400
         const val TYPING_EMISSION_INTERVAL_MS = 10_000L
     }
 

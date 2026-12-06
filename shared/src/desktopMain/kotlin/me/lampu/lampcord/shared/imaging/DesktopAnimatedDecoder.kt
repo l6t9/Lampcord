@@ -29,8 +29,9 @@ internal class DesktopAnimatedDecoder(
             DecodeResult(SkiaAnimatedImage(frames, timeSource, animates), isSampled = maxWidth != Int.MAX_VALUE || maxHeight != Int.MAX_VALUE)
         } else {
             val codec = Codec.makeFromData(Data.makeFromBytes(data))
-            val frameSource = SkiaCodecFrameSource(codec, codec.width, codec.height)
-            DecodeResult(SkiaAnimatedImage(frameSource, timeSource, animates), isSampled = false)
+            val (outW, outH) = scaledAnimatedSize(codec.width, codec.height, maxWidth, maxHeight)
+            val frameSource = SkiaCodecFrameSource(codec, outW, outH)
+            DecodeResult(SkiaAnimatedImage(frameSource, timeSource, animates), isSampled = outW != codec.width || outH != codec.height)
         }
     }
 
@@ -97,6 +98,13 @@ private fun readIntBigEndian(bytes: ByteArray, offset: Int): Int =
         ((bytes[offset + 1].toInt() and 0xFF) shl 16) or
         ((bytes[offset + 2].toInt() and 0xFF) shl 8) or
         (bytes[offset + 3].toInt() and 0xFF)
+
+private fun scaledAnimatedSize(srcW: Int, srcH: Int, maxW: Int, maxH: Int): Pair<Int, Int> {
+    val capW = if (maxW == Int.MAX_VALUE) 720 else maxW
+    val capH = if (maxH == Int.MAX_VALUE) 720 else maxH
+    val scale = minOf(capW.toDouble() / srcW, capH.toDouble() / srcH, 1.0)
+    return (srcW * scale).toInt().coerceAtLeast(1) to (srcH * scale).toInt().coerceAtLeast(1)
+}
 
 private fun ByteArray.startsWith(prefix: ByteArray): Boolean {
     if (size < prefix.size) return false
