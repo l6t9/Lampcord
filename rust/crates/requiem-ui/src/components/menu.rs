@@ -90,8 +90,9 @@ pub fn menu(items: Vec<MenuItem>) -> Node {
 
     for group_items in groups.into_iter().filter(|g| !g.is_empty()) {
         let mut group = super::div().class(cls::GROUP);
-        for item in group_items {
-            group = group.child(match item {
+        let len = group_items.len();
+        for (idx, item) in group_items.into_iter().enumerate() {
+            let mut node = match item {
                 MenuItem::Separator => super::div(),
                 MenuItem::Radio {
                     label,
@@ -165,7 +166,10 @@ pub fn menu(items: Vec<MenuItem>) -> Node {
                     }
                     row
                 }
-            });
+            };
+            if idx == 0 { node = node.class(cls::ITEM_FIRST); }
+            if idx + 1 == len { node = node.class(cls::ITEM_LAST); }
+            group = group.child(node);
         }
         panel = panel.child(group);
     }

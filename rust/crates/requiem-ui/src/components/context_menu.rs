@@ -476,8 +476,9 @@ fn items_nodes(
         .filter(|g| !g.is_empty())
         .map(|group_items| {
             let mut group = div().class(cls::GROUP);
-            for item in group_items {
-                let node = match item {
+            let len = group_items.len();
+            for (idx, item) in group_items.into_iter().enumerate() {
+                let mut node = match item {
                     ContextItem::Separator => div(),
                     ContextItem::Header(label) => div().class(cls::HEADER).child(text(TextProps {
                         content: label,
@@ -491,6 +492,8 @@ fn items_nodes(
                     ContextItem::Custom(node) => node,
                     ContextItem::Action(action) => item_node(action, fonts, on_dismiss, track),
                 };
+                if idx == 0 { node = node.class(cls::ITEM_FIRST); }
+                if idx + 1 == len { node = node.class(cls::ITEM_LAST); }
                 group = group.child(node);
             }
             group

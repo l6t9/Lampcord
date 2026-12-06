@@ -101,3 +101,18 @@
   flex-shrink: 0;
   margin-left: 8px;
 }
+
+
+.item-first {
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+}
+
+.item-last {
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+}
+
+.item-first.item-last {
+  border-radius: var(--radius-lg);
+}

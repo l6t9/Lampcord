@@ -11,32 +11,32 @@
 }
 
 .reaction {
-  height: 30px;
+  height: 32px;
   flex-shrink: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 2px 6px;
-  background-color: var(--background-mod-subtle);
-  border: 1px solid #00000000;
-  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  background-color: var(--background-surface-high);
+  border: none;
+  border-radius: var(--radius-full);
 }
 
 .reaction:hover {
-  background-color: var(--background-mod-normal);
-  border: 1px solid var(--border-muted);
+  background-color: var(--background-surface-highest);
+  border: none;
 }
 
 .reaction:active {
-  background-color: var(--background-mod-strong);
-  border: 1px solid var(--border-strong);
+  background-color: var(--interactive-background-active);
+  border: none;
 }
 
 .reaction-me,
 .reaction-me:hover,
 .reaction-me:active {
-  background-color: var(--mention-background);
-  border: 1px solid var(--brand-500);
+  background-color: var(--interactive-background-selected);
+  border: none;
 }
 
 .reaction-emoji {
@@ -57,12 +57,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--background-mod-subtle);
-  border-radius: var(--radius-sm);
+  background-color: var(--background-surface-high);
+  border-radius: var(--radius-lg);
 }
 
 .menu-quick-button:hover {
-  background-color: var(--background-mod-normal);
+  background-color: var(--background-surface-highest);
 }
 
 .menu-quick-emoji {
