@@ -277,7 +277,7 @@
   height: 24px;
   flex-shrink: 0;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xl);
   background-color: var(--white);
 }
 

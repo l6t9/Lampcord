@@ -137,7 +137,7 @@
   gap: 2px;
   padding-left: 8px;
   padding-right: 8px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
 
 .guild-dropdown:hover {
