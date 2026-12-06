@@ -1167,7 +1167,7 @@ private fun MobileBaseplateContentRoot(
                                             "home" -> if (settingsStore.showNavDm) "Servers" else "Home"
                                             "dm" -> "Messages"
                                             "search" -> "Search"
-                                            "mentions" -> "Notifications"
+                                            "mentions" -> "Mentions"
                                             "you" -> "You"
                                             else -> item.key.replaceFirstChar { it.uppercase() }
                                         },
@@ -1259,7 +1259,7 @@ private fun MobileBaseplateContentRoot(
                                                     "home" -> if (settingsStore.showNavDm) "Servers" else "Home"
                                                     "dm" -> "Messages"
                                                     "search" -> "Search"
-                                                    "mentions" -> "Notifications"
+                                                    "mentions" -> "Mentions"
                                                     "you" -> "You"
                                                     else -> item.key.replaceFirstChar { it.uppercase() }
                                                 }
