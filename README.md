@@ -70,8 +70,8 @@
 <h3>macOS</h3>
 <p><sub>macOS 12+ · unsigned DMG</sub></p>
 <p>
-  <a href="https://github.com/l6t9/Lampcord/releases/download/stable/lampcord-desktop-macos.dmg"><img alt="Download Lampcord for macOS (Stable)" src="assets/badges/platform/macos-apple-silicon.svg"></a>
-  <a href="https://github.com/l6t9/Lampcord/releases/tag/nightly"><img alt="Download Lampcord for macOS (Nightly)" src="assets/badges/platform/macos-intel.svg"></a>
+  <a href="https://github.com/l6t9/Lampcord/releases/download/stable/lampcord-desktop-macos-arm64.dmg"><img alt="Download Lampcord for macOS Apple Silicon (Stable)" src="assets/badges/platform/macos-apple-silicon.svg"></a>
+  <a href="https://github.com/l6t9/Lampcord/releases/download/stable/lampcord-desktop-macos-x64.dmg"><img alt="Download Lampcord for macOS Intel (Stable)" src="assets/badges/platform/macos-intel.svg"></a>
 </p>
 <p><sub>The macOS DMG is unsigned. After download, macOS may require <code>xattr -d com.apple.quarantine</code> before first launch.</sub></p>
 

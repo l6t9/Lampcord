@@ -33,14 +33,19 @@ on:
         required: false
         default: ''
         type: string
+      arch:
+        description: Target macOS architecture (arm64 or x64)
+        required: false
+        default: arm64
+        type: string
     secrets:
       GRADLE_ENCRYPTION_KEY:
         required: false
 
 jobs:
   package:
-    name: macOS
-    runs-on: macos-15
+    name: macOS (${{ inputs.arch }})
+    runs-on: ${{ inputs.arch == 'x64' && 'macos-15-intel' || 'macos-15' }}
 
     timeout-minutes: 45
     steps:
@@ -53,7 +58,7 @@ jobs:
       - name: Prepare CI Gradle
         uses: ./.github/actions/prepare-ci-gradle
         with:
-          cache-scope: desktop-macos
+          cache-scope: desktop-macos-${{ inputs.arch }}
           cache-read-only: ${{ inputs.cache-read-only }}
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
@@ -172,7 +177,7 @@ jobs:
         if: inputs.upload-artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.artifact-prefix }}desktop-macos
+          name: ${{ inputs.artifact-prefix }}desktop-macos-${{ inputs.arch }}
           path: ${{ steps.package.outputs.path }}
           if-no-files-found: error
           retention-days: 4

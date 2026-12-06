@@ -98,7 +98,8 @@ enum class UpdateTarget(val assetInfix: String?, val extension: String, val inst
     ANDROID("android", "apk"),
     LINUX("desktop-linux-x64", "AppImage"),
     WINDOWS("desktop-windows-x64", "zip", "-setup.exe"),
-    MACOS("desktop-macos", "dmg");
+    MACOS_ARM64("desktop-macos-arm64", "dmg"),
+    MACOS_X64("desktop-macos-x64", "dmg");
 
     fun matches(asset: GitHubAsset): Boolean {
         if (!matchesExtension(asset)) return false
