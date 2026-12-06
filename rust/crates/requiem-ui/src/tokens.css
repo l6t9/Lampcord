@@ -105,7 +105,7 @@
   --green-300: #73c48b;
   --black: #000000;
   --icon-overlay-dark: #000000;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --control-critical-primary-background-default: #d22d39;
   --control-critical-primary-background-hover: #a9232e;
@@ -145,7 +145,7 @@
   --control-critical-secondary-text-default: #f87e7a;
   --user-profile-toolbar-background: #2c2d32;
   --user-profile-toolbar-border: #97979f0a;
-  --user-profile-note-background-focus: #121214;
+  --user-profile-note-background-focus: #121318;
   --scrollbar-thin-thumb: #5f606a;
 
   --shadow-border: 0px 0px 0px 1px #ffffff14;
@@ -153,7 +153,7 @@
   --shadow-medium: 0px 4px 8px 0px #00000029;
   --shadow-high: 0px 12px 24px 0px #0000003d;
 
-  --legacy-elevation-border: 0px 0px 0px 1px #1e1f2299;
+  --legacy-elevation-border: 0px 0px 0px 1px #12131899;
   --legacy-elevation-high: 0px 2px 10px 0px #00000033;
 
   --option-pill-focus-border: #0078d4;

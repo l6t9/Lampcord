@@ -30,7 +30,7 @@
   overflow-y: scroll;
   padding: 8px;
   gap: 8px;
-  background-color: #313338;
+  background-color: #1e1f25;
   border-radius: 8px;
 }
 
@@ -74,7 +74,7 @@
 .members {
   width: 80px;
   height: 100%;
-  background-color: #2b2d31;
+  background-color: #1a1b21;
   border-radius: 8px;
 }
 

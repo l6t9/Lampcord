@@ -49,9 +49,9 @@
   --control-icon-only-background-hover: #9595a229;
   --control-icon-only-border-active: #9696a033;
   --control-icon-only-border-hover: #9696a033;
-  --control-icon-only-icon-active: #28282d;
+  --control-icon-only-icon-active: #292a2f;
   --control-icon-only-icon-default: #595a63;
-  --control-icon-only-icon-hover: #28282d;
+  --control-icon-only-icon-hover: #292a2f;
   --control-overlay-secondary-background-active: #0000008f;
   --control-overlay-secondary-background-default: #0000008f;
   --control-overlay-secondary-background-hover: #000000a3;
@@ -77,9 +77,9 @@
   --interactive-background-hover: #6750a412;
   --interactive-background-selected: #6750a41f;
   --interactive-icon-default: #595a63;
-  --interactive-text-active: #28282d;
+  --interactive-text-active: #292a2f;
   --interactive-text-default: #595a63;
-  --interactive-text-hover: #28282d;
+  --interactive-text-hover: #292a2f;
   --mention-background: #6750a42e;
   --opacity-black-24: #0000003d;
   --opacity-black-40: #00000066;
@@ -90,7 +90,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #cbc4d6;
   --spine-default: #cbc4d6;
@@ -187,9 +187,9 @@
   --control-icon-only-background-hover: #9595a229;
   --control-icon-only-border-active: #9696a033;
   --control-icon-only-border-hover: #9696a033;
-  --control-icon-only-icon-active: #28282d;
+  --control-icon-only-icon-active: #292a2f;
   --control-icon-only-icon-default: #595a63;
-  --control-icon-only-icon-hover: #28282d;
+  --control-icon-only-icon-hover: #292a2f;
   --control-overlay-secondary-background-active: #0000008f;
   --control-overlay-secondary-background-default: #0000008f;
   --control-overlay-secondary-background-hover: #000000a3;
@@ -207,7 +207,7 @@
   --icon-feedback-warning: #945300;
   --icon-muted: #6c6d76;
   --icon-overlay-dark: #000000;
-  --icon-strong: #28282d;
+  --icon-strong: #292a2f;
   --icon-subtle: #595a63;
   --input-background-default: #00000005;
   --input-border-default: #9696a066;
@@ -215,9 +215,9 @@
   --interactive-background-hover: #94949c1f;
   --interactive-background-selected: #96969f3d;
   --interactive-icon-default: #595a63;
-  --interactive-text-active: #28282d;
+  --interactive-text-active: #292a2f;
   --interactive-text-default: #595a63;
-  --interactive-text-hover: #28282d;
+  --interactive-text-hover: #292a2f;
   --mention-background: #5864f23d;
   --opacity-black-24: #0000003d;
   --opacity-black-40: #00000066;
@@ -228,7 +228,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #c5c6ca;
   --spine-default: #c5c6ca;
@@ -241,7 +241,7 @@
   --text-feedback-warning: #945300;
   --text-link: #006dd4;
   --text-muted: #6c6d76;
-  --text-strong: #28282d;
+  --text-strong: #292a2f;
   --text-subtle: #595a63;
   --user-profile-border: #97979e47;
   --user-profile-note-background-focus: #f3f3f4;
@@ -325,9 +325,9 @@
   --control-icon-only-background-hover: #9595a229;
   --control-icon-only-border-active: #9696a033;
   --control-icon-only-border-hover: #9696a033;
-  --control-icon-only-icon-active: #28282d;
+  --control-icon-only-icon-active: #292a2f;
   --control-icon-only-icon-default: #595a63;
-  --control-icon-only-icon-hover: #28282d;
+  --control-icon-only-icon-hover: #292a2f;
   --control-overlay-secondary-background-active: #0000008f;
   --control-overlay-secondary-background-default: #0000008f;
   --control-overlay-secondary-background-hover: #000000a3;
@@ -353,9 +353,9 @@
   --interactive-background-hover: #6750a412;
   --interactive-background-selected: #6750a41f;
   --interactive-icon-default: #595a63;
-  --interactive-text-active: #28282d;
+  --interactive-text-active: #292a2f;
   --interactive-text-default: #595a63;
-  --interactive-text-hover: #28282d;
+  --interactive-text-hover: #292a2f;
   --mention-background: #6750a42e;
   --opacity-black-24: #0000003d;
   --opacity-black-40: #00000066;
@@ -366,7 +366,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #cbc4d6;
   --spine-default: #cbc4d6;
@@ -504,7 +504,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #cbc4d6;
   --spine-default: #cbc4d6;
@@ -642,7 +642,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #595a63;
   --spine-default: #595a63;
@@ -780,7 +780,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #cbc4d6;
   --spine-default: #cbc4d6;
@@ -918,7 +918,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #cbc4d6;
   --spine-default: #cbc4d6;
@@ -934,7 +934,7 @@
   --text-strong: #f5eefa;
   --text-subtle: #cac4d0;
   --user-profile-border: #6750a447;
-  --user-profile-note-background-focus: #121214;
+  --user-profile-note-background-focus: #121318;
   --user-profile-overlay-background: #484150;
   --user-profile-overlay-background-hover: #94949c1f;
   --user-profile-toolbar-background: #484150;
@@ -1056,7 +1056,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #474851;
   --spine-default: #474851;
@@ -1072,7 +1072,7 @@
   --text-strong: #e3e1e9;
   --text-subtle: #c6c5d0;
   --user-profile-border: #94949c1f;
-  --user-profile-note-background-focus: #121214;
+  --user-profile-note-background-focus: #121318;
   --user-profile-overlay-background: #2c2d32;
   --user-profile-overlay-background-hover: #94949c1f;
   --user-profile-toolbar-background: #2c2d32;
@@ -1194,7 +1194,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #cbc4d6;
   --spine-default: #cbc4d6;
@@ -1210,7 +1210,7 @@
   --text-strong: #f5eefa;
   --text-subtle: #cac4d0;
   --user-profile-border: #6750a447;
-  --user-profile-note-background-focus: #121214;
+  --user-profile-note-background-focus: #121318;
   --user-profile-overlay-background: #484150;
   --user-profile-overlay-background-hover: #94949c1f;
   --user-profile-toolbar-background: #484150;
@@ -1332,7 +1332,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #cbc4d6;
   --spine-default: #cbc4d6;
@@ -1404,7 +1404,7 @@
   --background-scrim: #000000b8;
   --background-scrim-lightbox: #000000eb;
   --background-surface-high: #0a0a0c;
-  --background-surface-higher: #121214;
+  --background-surface-higher: #121318;
   --background-surface-highest: #17181b;
   --badge-notification-background: #d22d39;
   --black: #000000;
@@ -1470,7 +1470,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #383940;
   --spine-default: #383940;
@@ -1608,7 +1608,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #cbc4d6;
   --spine-default: #cbc4d6;
@@ -1705,9 +1705,9 @@
   --control-icon-only-background-hover: #9595a229;
   --control-icon-only-border-active: #9696a033;
   --control-icon-only-border-hover: #9696a033;
-  --control-icon-only-icon-active: #28282d;
+  --control-icon-only-icon-active: #292a2f;
   --control-icon-only-icon-default: #595a63;
-  --control-icon-only-icon-hover: #28282d;
+  --control-icon-only-icon-hover: #292a2f;
   --control-overlay-secondary-background-active: #0000008f;
   --control-overlay-secondary-background-default: #0000008f;
   --control-overlay-secondary-background-hover: #000000a3;
@@ -1725,7 +1725,7 @@
   --icon-feedback-warning: #945300;
   --icon-muted: #6c6d76;
   --icon-overlay-dark: #000000;
-  --icon-strong: #28282d;
+  --icon-strong: #292a2f;
   --icon-subtle: #595a63;
   --input-background-default: #00000005;
   --input-border-default: #9696a066;
@@ -1733,9 +1733,9 @@
   --interactive-background-hover: #94949c1f;
   --interactive-background-selected: #96969f3d;
   --interactive-icon-default: #595a63;
-  --interactive-text-active: #28282d;
+  --interactive-text-active: #292a2f;
   --interactive-text-default: #595a63;
-  --interactive-text-hover: #28282d;
+  --interactive-text-hover: #292a2f;
   --mention-background: #5864f23d;
   --opacity-black-24: #0000003d;
   --opacity-black-40: #00000066;
@@ -1746,7 +1746,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #c5c6ca;
   --spine-default: #c5c6ca;
@@ -1759,7 +1759,7 @@
   --text-feedback-warning: #945300;
   --text-link: #006dd4;
   --text-muted: #6c6d76;
-  --text-strong: #28282d;
+  --text-strong: #292a2f;
   --text-subtle: #595a63;
   --user-profile-border: #97979e47;
   --user-profile-note-background-focus: #f3f3f4;
@@ -1881,7 +1881,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #595a63;
   --spine-default: #595a63;
@@ -2016,7 +2016,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #474851;
   --spine-default: #474851;
@@ -2032,7 +2032,7 @@
   --text-strong: #e3e1e9;
   --text-subtle: #c6c5d0;
   --user-profile-border: #94949c1f;
-  --user-profile-note-background-focus: #121214;
+  --user-profile-note-background-focus: #121318;
   --user-profile-overlay-background: #2c2d32;
   --user-profile-overlay-background-hover: #94949c1f;
   --user-profile-toolbar-background: #2c2d32;
@@ -2085,7 +2085,7 @@
   --background-scrim: #000000b8;
   --background-scrim-lightbox: #000000eb;
   --background-surface-high: #0a0a0c;
-  --background-surface-higher: #121214;
+  --background-surface-higher: #121318;
   --background-surface-highest: #17181b;
   --badge-notification-background: #d22d39;
   --black: #000000;
@@ -2151,7 +2151,7 @@
   --opacity-white-8: #ffffff14;
   --primary-400: #84858d;
   --primary-500: #4f505a;
-  --primary-700: #1e1f22;
+  --primary-700: #121318;
   --red-400: #da3e44;
   --slider-track-background: #383940;
   --spine-default: #383940;
