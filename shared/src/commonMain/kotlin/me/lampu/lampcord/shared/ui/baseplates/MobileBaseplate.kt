@@ -326,12 +326,19 @@ private fun MobileBaseplateContentRoot(
     LaunchedEffect(navigationStore.requestGlobalSearch) {
         if (navigationStore.requestGlobalSearch) {
             navigationStore.requestGlobalSearch = false
+            panelState.close()
             navigator.navigate(Screen.GlobalSearch)
         }
     }
     LaunchedEffect(navigationStore.isSearchVisible) {
-        if (navigationStore.isSearchVisible) navigator.navigate(Screen.Search)
-        else if (navigationState.topLevelRoute == Screen.Search) navigator.goBack()
+        if (navigationStore.isSearchVisible) {
+            panelState.close()
+            navigator.navigate(Screen.Search)
+        } else if (navigationState.topLevelRoute == Screen.Search) navigator.goBack()
+    }
+
+    LaunchedEffect(navigationState.topLevelRoute) {
+        if (navigationState.topLevelRoute == Screen.GlobalSearch) panelState.close()
     }
     LaunchedEffect(navigationStore.isPinsVisible) {
         if (navigationStore.isPinsVisible) navigator.navigate(Screen.Pins)
@@ -448,7 +455,7 @@ private fun MobileBaseplateContentRoot(
         currentRoute == Screen.UpdatesSettings ||
         currentRoute == Screen.UpdateDetails
     val isTabRoute = currentRoute in setOf(
-        Screen.Chat, Screen.Mentions, Screen.GlobalSearch
+        Screen.Chat, Screen.Mentions
     )
 
     val targetNavBarVisibleAmount = remember(panelState.progress, panelState.currentValue, currentRoute, isTabRoute) {
@@ -941,25 +948,29 @@ private fun MobileBaseplateContentRoot(
                     Box(Modifier.fillMaxSize()) {
                         val currentEntry = entries.lastOrNull()
                         if (currentEntry != null) {
-                            AnimatedContent(
+                            val previousEntryState = remember { mutableStateOf(currentEntry) }
+                            val lastEntryState = remember { mutableStateOf(currentEntry) }
+                            val stackSizeState = remember { mutableIntStateOf(entries.size) }
+                            val isPopState = remember { mutableStateOf(false) }
+                            if (currentEntry.contentKey != lastEntryState.value.contentKey) {
+                                previousEntryState.value = lastEntryState.value
+                                isPopState.value = entries.size < stackSizeState.value
+                                lastEntryState.value = currentEntry
+                                stackSizeState.value = entries.size
+                            }
+                            val routeKey = currentEntry.contentKey.toString()
+                            val prevKey = previousEntryState.value.contentKey.toString()
+                            val disableMotion = me.lampu.lampcord.shared.settings.Settings.shared.reduceMotion ||
+                                routeKey.contains("You") || prevKey.contains("You")
+
+                            me.lampu.lampcord.shared.ui.navigation.PredictiveNavigationContent(
                                 targetState = currentEntry,
-                                transitionSpec = {
-                                    if (me.lampu.lampcord.shared.settings.Settings.shared.reduceMotion) {
-                                        EnterTransition.None togetherWith ExitTransition.None
-                                    } else {
-                                        val targetKey = targetState.contentKey.toString()
-                                        val initialKey = initialState.contentKey.toString()
-                                        if (targetKey.contains("You") || initialKey.contains("You")) {
-                                            // The You page animates itself (bottom spring);
-                                            // give the route no transition at all.
-                                            EnterTransition.None togetherWith ExitTransition.None
-                                        } else {
-                                            fadeIn(quickEffectsSpec) togetherWith fadeOut(quickEffectsSpec)
-                                        }
-                                    }
-                                },
-                                contentKey = { it.contentKey },
-                                label = "MainContentTransition"
+                                previousState = previousEntryState.value,
+                                backEnabled = navigator.canGoBack,
+                                onBack = { navigator.goBack() },
+                                modifier = Modifier.fillMaxSize(),
+                                isPop = isPopState.value,
+                                motionEnabled = !disableMotion,
                             ) { entry ->
                                 entry.Content()
                             }

@@ -341,7 +341,6 @@ fun GuildFolderItem(
                                                 Settings.shared.setGuildFolderOpen(folderKey, opening)
                                             }
                                         }
-                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                                     }
                                 ),
                             contentAlignment = Alignment.Center
@@ -464,7 +463,6 @@ fun GuildFolderItem(
                                 isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == guild.id,
                                 onClick = {
                                     navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
-                                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                 }
                             )
                         }
@@ -582,7 +580,6 @@ private fun FolderOverlayPopup(
                                             indicatorStyle = GuildIndicatorStyle.FLOATING,
                                             onClick = {
                                                 navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
-                                                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                                 onDismiss()
                                             }
                                         )

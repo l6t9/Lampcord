@@ -468,7 +468,8 @@ fun MessageItem(
         val messageBackground by animateColorAsState(
             targetValue = when {
                 isHighlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                isMentioned -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
+                isMentioned && (isHovered || showReactionPicker) -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
+                isMentioned -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f)
                 message.isDeleted -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
                 isHovered || showReactionPicker -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.12f)
                 message.sendError != null -> MaterialTheme.colorScheme.error.copy(alpha = 0.1f)
@@ -486,7 +487,7 @@ fun MessageItem(
                 .alpha(messageAlpha)
         ) {
             if (isMentioned || message.isDeleted) {
-                val barColor = if (message.isDeleted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                val barColor = if (message.isDeleted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
                 Spacer(
                     modifier = Modifier
                         .matchParentSize()
@@ -989,7 +990,7 @@ fun MessageItem(
 
                             val bubbleColor = when {
                                 isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                isMentioned -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                                isMentioned -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
                                 message.isDeleted -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
                                 message.sendError != null -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
                                 isHovered || showReactionPicker -> MaterialTheme.colorScheme.surfaceContainerHighest
@@ -1058,23 +1059,19 @@ fun MessageItem(
                 add(Triple<@Composable () -> ImageVector, String, () -> Unit>({ Icons.Filled.MoreHoriz() }, "More") { showMessageContextMenu = true })
             }
 
+            val actionOffsetY = with(androidx.compose.ui.platform.LocalDensity.current) { (-16).dp.roundToPx() }
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(end = 16.dp)
                     .zIndex(2f)
-                    .graphicsLayer {
-                        clip = false
-                        translationY = -16.dp.toPx()
-                    }
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        layout(placeable.width, 0) {
-                            placeable.placeRelative(0, 0)
-                        }
-                    }
             ) {
-                ButtonGroup(
+                androidx.compose.ui.window.Popup(
+                    alignment = Alignment.TopEnd,
+                    offset = androidx.compose.ui.unit.IntOffset(0, actionOffsetY),
+                    properties = androidx.compose.ui.window.PopupProperties(clippingEnabled = false)
+                ) {
+                    ButtonGroup(
                     modifier = Modifier
                         .height(32.dp)
                         .handCursor(),
@@ -1129,6 +1126,7 @@ fun MessageItem(
                             }
                         )
                     }
+                }
                 }
             }
         }

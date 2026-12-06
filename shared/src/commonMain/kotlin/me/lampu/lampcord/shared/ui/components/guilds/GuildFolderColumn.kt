@@ -99,7 +99,6 @@ fun GuildFolderColumn(
                             .background(folderColor.copy(alpha = 0.2f))
                             .clickable {
                                 Settings.shared.setGuildFolderOpen(folderKey, false)
-                                haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -122,7 +121,6 @@ fun GuildFolderColumn(
                                 isSelected = !navigationStore.isFavoritesSelected &&
                                     navigationStore.selectedGuild?.id == guild.id,
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                     navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
                                 }
                             )

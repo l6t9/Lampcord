@@ -135,7 +135,6 @@ fun Sidebar(
                                     onBack = { showAddServer = false },
                                     onJoined = { joined ->
                                         guildStore.joinCompleted(joined)
-                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                                         showAddServer = false
                                     }
                                 )

@@ -413,8 +413,8 @@ fun DesktopBaseplate(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .width(searchWidth)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(MaterialTheme.colorScheme.surface)
                         ) {
                             SearchScreen(
                                 onDismiss = { navigationStore.isSearchVisible = false },

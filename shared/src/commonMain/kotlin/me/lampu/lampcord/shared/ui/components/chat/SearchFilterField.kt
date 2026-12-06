@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -506,8 +507,8 @@ fun SearchInputBar(
 
 @Composable
 private fun SearchChipView(chip: SearchChip, selected: Boolean, onRemove: () -> Unit, onClick: () -> Unit) {
-    val containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
-    val contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    val containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+    val contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     InputChip(
         selected = selected,
         onClick = onClick,
@@ -519,19 +520,28 @@ private fun SearchChipView(chip: SearchChip, selected: Boolean, onRemove: () -> 
                 style = MaterialTheme.typography.labelLarge
             )
         },
-        modifier = Modifier.heightIn(min = 36.dp),
-        shape = MaterialTheme.shapes.medium,
+        trailingIcon = {
+            Icon(
+                Icons.Filled.Close(),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp).clickable(onClick = onRemove)
+            )
+        },
+        modifier = Modifier.heightIn(min = 32.dp),
+        shape = CircleShape,
         border = InputChipDefaults.inputChipBorder(
             enabled = true,
             selected = selected,
-            borderColor = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-            selectedBorderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f)
+            borderColor = Color.Transparent,
+            selectedBorderColor = Color.Transparent
         ),
         colors = InputChipDefaults.inputChipColors(
             containerColor = containerColor,
             labelColor = contentColor,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            trailingIconColor = contentColor,
+            selectedTrailingIconColor = contentColor
         )
     )
 }

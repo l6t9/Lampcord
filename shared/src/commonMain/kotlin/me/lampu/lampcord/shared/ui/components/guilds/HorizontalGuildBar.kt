@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -86,7 +87,6 @@ fun FloatingGuildBar(
     val canArrange = getPlatformName() == "android"
     var draggingKey by remember { mutableStateOf<String?>(null) }
     var dragOffsetPx by remember { mutableFloatStateOf(0f) }
-    var expandedFolderKey by remember { mutableStateOf<String?>(null) }
 
     val railEntries = remember(guilds, folders) { buildGuildRailEntries(guilds, folders) }
 
@@ -113,9 +113,9 @@ fun FloatingGuildBar(
     Row(modifier = rowModifier) {
         Surface(
             modifier = if (floating) {
-                Modifier.weight(1f, fill = false).height(HorizontalGuildBarHeight)
+                Modifier.weight(1f, fill = false).heightIn(min = HorizontalGuildBarHeight)
             } else {
-                Modifier.fillMaxWidth().height(HorizontalGuildBarHeight)
+                Modifier.fillMaxWidth().heightIn(min = HorizontalGuildBarHeight)
             },
             shape = if (floating) CircleShape else androidx.compose.ui.graphics.RectangleShape,
             color = MaterialTheme.colorScheme.surfaceContainer,
@@ -140,7 +140,6 @@ fun FloatingGuildBar(
                             pendingRequestCount = pendingRequestCount,
                             onClick = {
                                 navigationStore.selectHome()
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             },
                             tooltipAnchor = tooltipAnchor,
                             indicatorStyle = GuildIndicatorStyle.FLOATING
@@ -155,7 +154,6 @@ fun FloatingGuildBar(
                         isSelected = navigationStore.selectedChannel?.id == channel.id,
                         userStore = userStore,
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                             me.lampu.lampcord.shared.settings.Settings.shared.setLastChannel("home", channel.id)
                             navigationStore.selectHome()
                             navigationStore.selectChannel(channel, explicitlySelected = true)
@@ -171,7 +169,6 @@ fun FloatingGuildBar(
                             isSelected = navigationStore.isFavoritesSelected,
                             onClick = {
                                 navigationStore.selectFavorites()
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             },
                             tooltipAnchor = tooltipAnchor,
                             indicatorStyle = GuildIndicatorStyle.FLOATING
@@ -198,7 +195,6 @@ fun FloatingGuildBar(
                             indicatorStyle = GuildIndicatorStyle.FLOATING,
                             unreadOnLeft = false,
                             onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                 navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
                             }
                         )
@@ -215,7 +211,6 @@ fun FloatingGuildBar(
                                     indicatorStyle = GuildIndicatorStyle.FLOATING,
                                     unreadOnLeft = false,
                                     onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         navigationStore.selectGuild(singletonGuild) { gatewayManager.sendSubscription(it) }
                                     }
                                 )
@@ -230,11 +225,6 @@ fun FloatingGuildBar(
                                 onDragCancel = ::cancelDrag,
                                 isDragging = draggingKey == entry.key,
                                 dragOffset = dragOffsetPx,
-                                expandAsOverlay = true,
-                                overlayExpanded = expandedFolderKey == entry.key,
-                                onOverlayExpandedChange = { open ->
-                                    expandedFolderKey = if (open) entry.key else null
-                                },
                                 horizontalDrag = true,
                                 tooltipAnchor = TooltipAnchorPosition.Above
                             )

@@ -191,7 +191,6 @@ fun DMItem(
                 ),
             onClick = {
                 navigationStore.selectChannel(channel, explicitlySelected = true)
-                haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
             },
             color = when {
                 isSelected -> MaterialTheme.colorScheme.secondaryContainer

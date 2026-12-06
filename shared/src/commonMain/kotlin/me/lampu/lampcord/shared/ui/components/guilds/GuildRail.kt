@@ -205,7 +205,6 @@ fun GuildRail(
                     pendingRequestCount = pendingRequestCount,
                     onClick = {
                         navigationStore.selectHome()
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
                 )
             }
@@ -218,7 +217,6 @@ fun GuildRail(
                 isSelected = navigationStore.selectedChannel?.id == channel.id,
                 userStore = userStore,
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                     me.lampu.lampcord.shared.settings.Settings.shared.setLastChannel("home", channel.id)
                     navigationStore.selectHome()
                     navigationStore.selectChannel(channel, explicitlySelected = true)
@@ -232,7 +230,6 @@ fun GuildRail(
                     isSelected = navigationStore.isFavoritesSelected,
                     onClick = {
                         navigationStore.selectFavorites()
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
                 )
             }
@@ -254,7 +251,6 @@ fun GuildRail(
                     onDragEnd = ::finishDrag,
                     onDragCancel = ::cancelDrag,
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         navigationStore.selectGuild(guild) { gatewayManager.sendSubscription(it) }
                     }
                 )
@@ -267,7 +263,6 @@ fun GuildRail(
                             guild = singletonGuild,
                             isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == singletonGuild.id,
                             onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 navigationStore.selectGuild(singletonGuild) { gatewayManager.sendSubscription(it) }
                             }
                         )

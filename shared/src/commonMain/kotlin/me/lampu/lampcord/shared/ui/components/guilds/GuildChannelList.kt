@@ -256,11 +256,12 @@ fun GuildChannelList(
                                     .fillMaxWidth()
                                     .height(maxBannerHeight)
                             )
-                        } else if (bannerHeight > 1.dp || targetHeight > 1.dp) {
+                        } else {
+                            val visible = bannerHeight > 1.dp || targetHeight > 1.dp
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .padding(horizontal = if (visible) 12.dp else 0.dp, vertical = if (visible) 8.dp else 0.dp)
                             ) {
                                 Box(
                                     modifier = Modifier

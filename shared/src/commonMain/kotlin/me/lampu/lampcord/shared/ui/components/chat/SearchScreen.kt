@@ -105,7 +105,7 @@ fun SearchScreen(
     if (isMobile || embedded) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surfaceContainer
+            color = MaterialTheme.colorScheme.surface
         ) {
             SearchScreenContent(onDismiss)
         }
@@ -287,7 +287,7 @@ private fun SearchScreenContent(
                     PrimaryScrollableTabRow(
                         selectedTabIndex = selectedTabIndex,
                         edgePadding = 12.dp,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        containerColor = Color.Transparent,
                         divider = {}
                     ) {
                         SEARCH_TABS.forEachIndexed { index, tab ->

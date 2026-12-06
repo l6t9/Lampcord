@@ -1,16 +1,18 @@
 package me.lampu.lampcord.shared.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,65 +44,69 @@ fun FinderResultRow(
         presenceStore.getUserStatus(it.id, presences[it.id], currentUser?.id, "online")
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer
-        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
             if (user != null) {
                 UserAvatar(user = user, size = 40.dp)
                 if (status != null) {
-                    Box(modifier = Modifier.offset(x = 0.dp, y = 0.dp)) {
-                        StatusIndicator(
-                            status = status,
-                            size = 14.dp,
-                            borderColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                        )
-                    }
+                    StatusIndicator(
+                        status = status,
+                        size = 14.dp,
+                        borderColor = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.align(Alignment.BottomEnd).offset(2.dp, 2.dp)
+                    )
                 }
             } else {
-                Icon(
-                    imageVector = when (result) {
-                        is FinderResult.Guild -> Icons.Filled.Dns()
-                        is FinderResult.Channel -> when (result.channel.type) {
-                            2, 13 -> Icons.Filled.VolumeUp()
-                            5 -> Icons.Filled.Campaign()
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = when (result) {
+                            is FinderResult.Guild -> Icons.Filled.Dns()
+                            is FinderResult.Channel -> when (result.channel.type) {
+                                2, 13 -> Icons.Filled.VolumeUp()
+                                5 -> Icons.Filled.Campaign()
+                                else -> Icons.Filled.Tag()
+                            }
                             else -> Icons.Filled.Tag()
-                        }
-
-                        else -> Icons.Filled.Tag()
-                    },
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
+        }
 
-            Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(16.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = result.title(),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            result.subtitle()?.let { subtitle ->
                 Text(
-                    text = result.title(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                result.subtitle()?.let { subtitle ->
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }
