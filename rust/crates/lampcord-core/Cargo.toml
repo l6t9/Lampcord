@@ -24,3 +24,14 @@ wreq-util = "3.0.0-rc.14"
 
 [dev-dependencies]
 tokio-tungstenite = "0.29.0"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies.jni]
+version = "0.21"
+optional = true
+
+[features]
+default = []
+jni = ["dep:jni"]
