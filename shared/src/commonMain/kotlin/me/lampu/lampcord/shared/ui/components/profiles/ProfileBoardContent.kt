@@ -160,7 +160,12 @@ private fun BoardWidgetSection(
 }
 
 @Composable
-private fun GameWidgetCard(entry: BoardGameEntry, info: BoardGameInfo?) {
+private fun GameWidgetCard(
+    entry: BoardGameEntry,
+    info: BoardGameInfo?,
+    contentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    secondaryContentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     val name = info?.name ?: entry.gameId
     val comment = entry.comment?.takeIf { it.isNotBlank() }
     val tags = entry.tags
@@ -333,7 +338,7 @@ private fun ApplicationBoard(application: BoardApplication) {
                         application.name,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = contentColor
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     application.title?.let {
                         Text(
@@ -400,7 +405,7 @@ private fun ApplicationBoardMissing(onRetry: () -> Unit) {
             Text(
                 "Application details unavailable. Tap to retry.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = secondaryContentColor
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

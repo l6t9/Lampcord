@@ -337,9 +337,7 @@ private fun MobileBaseplateContentRoot(
         } else if (navigationState.topLevelRoute == Screen.Search) navigator.goBack()
     }
 
-    LaunchedEffect(navigationState.topLevelRoute) {
-        if (navigationState.topLevelRoute == Screen.GlobalSearch) panelState.closeEnd()
-    }
+    // Keep GlobalSearch as a tab route (no panel-state side effects).
     LaunchedEffect(navigationStore.isPinsVisible) {
         if (navigationStore.isPinsVisible) navigator.navigate(Screen.Pins)
         else if (navigationState.topLevelRoute == Screen.Pins) navigator.goBack()

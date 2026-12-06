@@ -9,6 +9,7 @@ import me.lampu.lampcord.shared.api.ApplicationApi
 import me.lampu.lampcord.shared.api.AuthApi
 import me.lampu.lampcord.shared.api.ChannelApi
 import me.lampu.lampcord.shared.api.GuildApi
+import me.lampu.lampcord.shared.api.OnboardingApi
 import me.lampu.lampcord.shared.captcha.CaptchaCoordinator
 import me.lampu.lampcord.shared.api.MediaApi
 import me.lampu.lampcord.shared.api.MessageApi
@@ -63,6 +64,7 @@ val apiModule = module {
     single { ChannelApi(get()) }
     single { MessageApi(get()) }
     single { GuildApi(get()) }
+    single { OnboardingApi(get()) }
     single { UserApi(get()) }
     single { MediaApi(get()) }
     single { ApplicationApi(get()) }
