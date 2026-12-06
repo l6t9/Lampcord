@@ -105,6 +105,8 @@ class Settings(private val settings: KmpSettings) {
     var showInAppNotifications by preferenceBoolean("show_in_app_notifications", true)
     var notificationSound by preferenceBoolean("notification_sound", true)
     var incomingCallSound by preferenceBoolean("incoming_call_sound", true)
+    var disableAllSounds by preferenceBoolean("disable_all_sounds", false)
+    var disabledAppSounds by preference("disabled_app_sounds", "")
 
     var bypassUploadLimit by preferenceBoolean("bypass_upload_limit", true)
     var showContextMenuMessage by preferenceBoolean("show_context_menu_message", false)

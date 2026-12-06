@@ -11,6 +11,8 @@ import me.lampu.lampcord.shared.model.*
 import me.lampu.lampcord.shared.voice.notifyIncomingCall
 import me.lampu.lampcord.shared.voice.startVoiceSession
 import me.lampu.lampcord.shared.voice.stopVoiceSession
+import me.lampu.lampcord.shared.sounds.AppSound
+import me.lampu.lampcord.shared.sounds.playAppSound
 
 class VoiceStore(
     private val gatewayManager: GatewayManager,
