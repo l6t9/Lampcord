@@ -113,9 +113,9 @@ fun FloatingGuildBar(
     Row(modifier = rowModifier) {
         Surface(
             modifier = if (floating) {
-                Modifier.weight(1f, fill = false).heightIn(min = HorizontalGuildBarHeight)
+                Modifier.weight(1f, fill = false).height(HorizontalGuildBarHeight)
             } else {
-                Modifier.fillMaxWidth().heightIn(min = HorizontalGuildBarHeight)
+                Modifier.fillMaxWidth().height(HorizontalGuildBarHeight)
             },
             shape = if (floating) CircleShape else androidx.compose.ui.graphics.RectangleShape,
             color = MaterialTheme.colorScheme.surfaceContainer,
@@ -225,6 +225,11 @@ fun FloatingGuildBar(
                                 onDragCancel = ::cancelDrag,
                                 isDragging = draggingKey == entry.key,
                                 dragOffset = dragOffsetPx,
+                                expandAsOverlay = true,
+                                overlayExpanded = expandedFolderKey == entry.key,
+                                onOverlayExpandedChange = { open ->
+                                    expandedFolderKey = if (open) entry.key else null
+                                },
                                 horizontalDrag = true,
                                 tooltipAnchor = TooltipAnchorPosition.Above
                             )
