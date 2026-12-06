@@ -40,8 +40,8 @@ enum class IconPack {
 
 enum class FontOption {
     SYSTEM,
-    INTER,
-    MAPLE_MONO,
+    GG_SANS,
+    GOOGLE_SANS_FLEX,
     CUSTOM,
 }
 

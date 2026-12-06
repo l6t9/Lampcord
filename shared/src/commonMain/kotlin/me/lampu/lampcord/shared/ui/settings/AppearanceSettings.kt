@@ -237,8 +237,8 @@ fun AppearanceSettingsContent(
                         label = {
                             when (it) {
                                 FontOption.SYSTEM -> "System"
-                                FontOption.INTER -> "Inter"
-                                FontOption.MAPLE_MONO -> "Maple Mono"
+                                FontOption.GG_SANS -> "gg sans"
+                                FontOption.GOOGLE_SANS_FLEX -> "Google Sans Flex"
                                 FontOption.CUSTOM -> "Custom"
                             }
                         },

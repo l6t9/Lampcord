@@ -14,8 +14,10 @@ expect fun loadFont(
 
 fun appFontFamily(option: FontOption, customFontPath: String): FontFamily = when (option) {
     FontOption.SYSTEM -> FontFamily.Default
-    FontOption.INTER -> bundledFont("Inter", "otf")
-    FontOption.MAPLE_MONO -> bundledFont("MapleMono", "ttf")
+    FontOption.GG_SANS -> bundledFont("ggsans", "ttf")
+        .takeIf { it != FontFamily.Default } ?: bundledFont("gg_sans", "ttf")
+    FontOption.GOOGLE_SANS_FLEX -> bundledVariableFont("GoogleSansFlex")
+        .takeIf { it != FontFamily.Default } ?: bundledFont("GoogleSansFlex", "ttf")
     FontOption.CUSTOM -> if (customFontPath.isNotEmpty()) {
         runCatching { FontFamily(loadFont(customFontPath)) }.getOrDefault(FontFamily.Default)
     } else {
@@ -60,4 +62,17 @@ private fun bundledFont(prefix: String, extension: String): FontFamily {
         runCatching { loadFont("font/$prefix-$name.$extension", weight) }.getOrNull()
     }
     return if (fonts.isEmpty()) FontFamily.Default else FontFamily(fonts)
+}
+
+private fun bundledVariableFont(name: String): FontFamily {
+    val candidates = listOf(
+        "font/$name.ttf",
+        "font/$name.otf",
+        "font/$name-Regular.ttf",
+        "font/$name-Regular.otf",
+    )
+    val font = candidates.firstNotNullOfOrNull { path ->
+        runCatching { loadFont(path) }.getOrNull()
+    }
+    return if (font != null) FontFamily(font) else FontFamily.Default
 }
