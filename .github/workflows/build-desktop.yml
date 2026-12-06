@@ -78,13 +78,27 @@ jobs:
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
-  macos:
-    name: macOS
+  macos-arm64:
+    name: macOS (arm64)
     if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'macos'
     uses: ./.github/workflows/reusable-desktop-macos.yml
     permissions:
       contents: read
     with:
+      arch: arm64
+      upload-artifact: true
+      cache-read-only: ${{ github.event_name == 'pull_request' }}
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+  macos-x64:
+    name: macOS (x64)
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'macos'
+    uses: ./.github/workflows/reusable-desktop-macos.yml
+    permissions:
+      contents: read
+    with:
+      arch: x64
       upload-artifact: true
       cache-read-only: ${{ github.event_name == 'pull_request' }}
     secrets:

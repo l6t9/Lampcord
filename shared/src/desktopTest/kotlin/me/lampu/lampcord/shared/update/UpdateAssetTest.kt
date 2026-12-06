@@ -25,6 +25,8 @@ class UpdateAssetTest {
         val linux = asset("lampcord-desktop-linux-x64-1.0.0.AppImage")
         val windows = asset("lampcord-desktop-windows-x64-1.0.0.zip")
         val android = asset("lampcord-android-1.0.0.apk")
+        val macArm64 = asset("lampcord-desktop-macos-arm64-1.0.0.dmg")
+        val macX64 = asset("lampcord-desktop-macos-x64-1.0.0.dmg")
 
         assertTrue(UpdateTarget.LINUX.matches(linux))
         assertFalse(UpdateTarget.LINUX.matches(windows))
@@ -35,6 +37,12 @@ class UpdateAssetTest {
 
         assertTrue(UpdateTarget.ANDROID.matches(android))
         assertFalse(UpdateTarget.ANDROID.matches(linux))
+
+        assertTrue(UpdateTarget.MACOS_ARM64.matches(macArm64))
+        assertFalse(UpdateTarget.MACOS_ARM64.matches(macX64))
+
+        assertTrue(UpdateTarget.MACOS_X64.matches(macX64))
+        assertFalse(UpdateTarget.MACOS_X64.matches(macArm64))
     }
 
     @Test

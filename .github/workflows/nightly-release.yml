@@ -90,12 +90,27 @@ jobs:
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
-  macos:
+  macos-arm64:
     needs: version
     uses: ./.github/workflows/reusable-desktop-macos.yml
     permissions:
       contents: read
     with:
+      arch: arm64
+      upload-artifact: true
+      artifact-prefix: nightly-
+      version: ${{ needs.version.outputs.value }}
+      nightly-commit: ${{ needs.version.outputs.commit }}
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+  macos-x64:
+    needs: version
+    uses: ./.github/workflows/reusable-desktop-macos.yml
+    permissions:
+      contents: read
+    with:
+      arch: x64
       upload-artifact: true
       artifact-prefix: nightly-
       version: ${{ needs.version.outputs.value }}
@@ -161,8 +176,8 @@ jobs:
 
   publish:
     name: Publish nightly prerelease
-    needs: [version, notes, android, linux, windows, macos]
-    if: always() && needs.version.result == 'success' && needs.notes.result == 'success' && (needs.android.result == 'success' || needs.linux.result == 'success' || needs.windows.result == 'success' || needs.macos.result == 'success')
+    needs: [version, notes, android, linux, windows, macos-arm64, macos-x64]
+    if: always() && needs.version.result == 'success' && needs.notes.result == 'success' && (needs.android.result == 'success' || needs.linux.result == 'success' || needs.windows.result == 'success' || needs.macos-arm64.result == 'success' || needs.macos-x64.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -195,11 +210,18 @@ jobs:
           name: nightly-desktop-windows
           path: artifacts/windows
 
-      - name: Download macOS package
-        if: needs.macos.result == 'success'
+      - name: Download macOS arm64 package
+        if: needs.macos-arm64.result == 'success'
         uses: actions/download-artifact@v4
         with:
-          name: nightly-desktop-macos
+          name: nightly-desktop-macos-arm64
+          path: artifacts/macos
+
+      - name: Download macOS x64 package
+        if: needs.macos-x64.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: nightly-desktop-macos-x64
           path: artifacts/macos
 
       - name: Prepare nightly assets
