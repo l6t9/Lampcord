@@ -1,0 +1,86 @@
+name: Build Desktop Native (GraalVM)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Native target
+        type: choice
+        default: linux-x64
+        options:
+          - linux-x64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-native-${{ inputs.platform }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux-x64:
+    name: Linux x64 native
+    if: inputs.platform == 'linux-x64'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare CI Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: desktop-linux-native
+          cache-read-only: false
+
+      - name: Install native build dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential patchelf zlib1g-dev libfreetype-dev libasound2-dev \
+            libx11-dev libxext-dev libxrender-dev libxtst-dev libxi-dev \
+            libgl1-mesa-dri libdrm2 libegl1 libfontconfig1 libgl1 libpulse0 \
+            libva-drm2 libva2 libxcb-shm0
+
+      - name: Cache Nucleus GraalVM
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/nucleus
+          key: nucleus-graalvm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('desktopApp/build.gradle.kts', 'gradle/libs.versions.toml') }}
+
+      - name: Build GraalVM native distributable
+        shell: bash
+        run: |
+          ./gradlew :desktopApp:packageGraalvmNativeDistributionForCurrentOS --no-daemon --no-configuration-cache
+
+      - name: Collect native output
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/native
+          found=""
+          for candidate in \
+            desktopApp/build/compose/binaries/main-release/native \
+            desktopApp/build/compose/binaries/main/native \
+            desktopApp/build/compose/binaries; do
+            if [ -e "$candidate" ]; then found="$candidate"; break; fi
+          done
+          if [ -z "$found" ]; then
+            echo "No native output found" >&2
+            find desktopApp/build -maxdepth 6 -type f | head -200
+            exit 1
+          fi
+          tar -C "$(dirname "$found")" -czf dist/native/lampcord-desktop-linux-x64-native.tar.gz "$(basename "$found")"
+          ls -lh dist/native
+
+      - name: Upload native artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lampcord-desktop-linux-x64-native
+          path: dist/native/*
+          if-no-files-found: error
+          retention-days: 7
