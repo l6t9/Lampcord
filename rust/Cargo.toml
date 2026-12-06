@@ -211,6 +211,10 @@ tracing = "0.1.44"
 tracing-log = "0.2"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["env-filter", "fmt", "std", "ansi"] }
 
+[profile.dev]
+# lto is enabled by default if opt-level != 0, but it causes a massive slowdown for hot dev builds
+lto = false
+
 [profile.dev.package."*"]
 opt-level = 2
 

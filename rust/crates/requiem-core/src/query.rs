@@ -185,7 +185,7 @@ impl QueryClient {
         let entries = self.entries.clone();
         let on_change = self.on_change.clone();
 
-        self.runtime.spawn(async move {
+        self.spawn_boxed(async move {
             if let Err(err) = mutation().await {
                 log::warn!("mutation failed: {err}");
             }
@@ -201,6 +201,15 @@ impl QueryClient {
         });
     }
 
+    /// improve compile times by avoiding the monomorphization of [`Handle::spawn`] for every query
+    fn spawn_boxed(
+        &self,
+        task: impl Future<Output = ()> + Send + 'static,
+    ) {
+        let task: Pin<Box<dyn Future<Output = ()> + Send>> = Box::pin(task);
+        self.runtime.spawn(task);
+    }
+
     fn spawn_fetch<T, Fut, E>(&self, key: String, fetch: impl FnOnce() -> Fut + Send + 'static)
     where
         T: Send + Sync + 'static,
@@ -210,7 +219,7 @@ impl QueryClient {
         let entries = self.entries.clone();
         let on_change = self.on_change.clone();
 
-        self.runtime.spawn(async move {
+        self.spawn_boxed(async move {
             let outcome = fetch().await;
 
             {
