@@ -109,7 +109,6 @@ internal fun rememberProfileTheme(
             if (themeColors != null && themeColors.size >= 2) {
                 val primary = Color(themeColors[0] or 0xFF000000.toInt())
                 val accent = Color(themeColors[1] or 0xFF000000.toInt())
-                val ring = darkenArgb(themeColors[0], 0.40f)
 
                 ProfileTheme(
                     backgroundBrush = Brush.verticalGradient(0.0f to primary, 0.35f to primary, 1.0f to accent),
@@ -118,7 +117,7 @@ internal fun rememberProfileTheme(
                     cardColor = darkenArgb(themeColors[0], 0.55f).copy(alpha = 0.45f),
                     tagColor = primary.copy(alpha = 0.35f),
                     contentColor = profileScheme.onSurface,
-                    cutoutColor = ring,
+                    cutoutColor = primary,
                     pfpBorderBrush = Brush.verticalGradient(listOf(primary, accent)),
                     primaryAccent = primary,
                     buttonColor = profileScheme.secondary,

@@ -215,7 +215,7 @@ fun ProfileSections(
                         roles.mapNotNull { id -> guild.roles.find { it.id == id } }
                             .sortedByDescending { it.position }
                             .forEach { role ->
-                                RoleBadge(role)
+                                RoleBadge(role, containerColor = theme.buttonColor, contentColor = theme.buttonTextColor)
                             }
                     }
                 }
@@ -351,19 +351,19 @@ fun ProfileSections(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         sortedRoles.take(3).forEach { role ->
-                            RoleBadge(role)
+                            RoleBadge(role, containerColor = theme.buttonColor, contentColor = theme.buttonTextColor)
                         }
                         val remaining = sortedRoles.size - 3
                         if (remaining > 0) {
                             Surface(
                                 onClick = { onExpand?.invoke() },
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                color = theme.buttonColor,
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text(
                                     text = "+$remaining",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = theme.buttonTextColor,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }
@@ -376,7 +376,11 @@ fun ProfileSections(
 }
 
 @Composable
-private fun RoleBadge(role: me.lampu.lampcord.shared.model.Role) {
+private fun RoleBadge(
+    role: me.lampu.lampcord.shared.model.Role,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+) {
     val roleColors = remember<List<Color>?>(role) {
         val c = role.colors
         if (c?.secondary_color != null) {
@@ -427,7 +431,7 @@ private fun RoleBadge(role: me.lampu.lampcord.shared.model.Role) {
         } else null
     }
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = containerColor,
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(
@@ -447,7 +451,7 @@ private fun RoleBadge(role: me.lampu.lampcord.shared.model.Role) {
             Text(
                 text = role.name,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = contentColor,
                 maxLines = 1,
                 modifier = if (!Settings.shared.marqueeEnabled) Modifier else Modifier.basicMarquee(
                     iterations = if (getPlatformName() == "windows") 1 else Int.MAX_VALUE,
