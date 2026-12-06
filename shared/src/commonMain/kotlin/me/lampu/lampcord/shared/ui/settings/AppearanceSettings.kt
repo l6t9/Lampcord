@@ -173,14 +173,15 @@ fun AppearanceSettingsContent(
                         onSelected = { settingsStore.messageSpacingMode = it }
                     )
                 )
-                if (!isMobile) return@buildList
-                add(
-                    navigationSettingsItem(
-                        icon = { Icons.Filled.BottomAppBar() },
-                        title = "Navigation Tabs",
-                        onClick = { onNavigateToNavigation() }
+                if (isMobile) {
+                    add(
+                        navigationSettingsItem(
+                            icon = { Icons.Filled.BottomAppBar() },
+                            title = "Navigation Tabs",
+                            onClick = { onNavigateToNavigation() }
+                        )
                     )
-                )
+                }
                 add(
                     navigationSettingsItem(
                         icon = { Icons.Filled.Home() },

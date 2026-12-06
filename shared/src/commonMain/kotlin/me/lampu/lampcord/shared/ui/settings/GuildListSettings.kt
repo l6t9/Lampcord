@@ -45,7 +45,6 @@ private fun GuildListSettingsContent(
     settingsStore: SettingsStore
 ) {
     val isMobile = remember { getPlatformName() == "android" || getPlatformName() == "ios" }
-    if (!isMobile) return
 
     val circleLabel = stringResource(Res.string.lampcord_settings_guild_icon_shape_circle)
     val roundedLabel = stringResource(Res.string.lampcord_settings_guild_icon_shape_rounded)

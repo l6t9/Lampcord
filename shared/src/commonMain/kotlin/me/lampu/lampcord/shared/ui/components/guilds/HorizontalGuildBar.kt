@@ -60,7 +60,8 @@ fun FloatingGuildBar(
     readStateStore: ReadStateStore = koinInject(),
     relationshipStore: RelationshipStore = koinInject(),
     modifier: Modifier = Modifier,
-    onAddServer: (() -> Unit)? = null
+    onAddServer: (() -> Unit)? = null,
+    floating: Boolean = true,
 ) {
     val railScrollState = rememberLazyListState()
     val guilds by guildStore.guilds.collectAsState()
@@ -106,15 +107,20 @@ fun FloatingGuildBar(
         dragOffsetPx = 0f
     }
 
-    Row(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    val tooltipAnchor = if (floating) TooltipAnchorPosition.Above else TooltipAnchorPosition.Below
+    val indicatorStyle = GuildIndicatorStyle.FLOATING
+    val rowModifier = if (floating) modifier.fillMaxWidth().padding(horizontal = 16.dp) else modifier.fillMaxWidth()
+    Row(modifier = rowModifier) {
         Surface(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .height(HorizontalGuildBarHeight),
-            shape = CircleShape,
+            modifier = if (floating) {
+                Modifier.weight(1f, fill = false).height(HorizontalGuildBarHeight)
+            } else {
+                Modifier.fillMaxWidth().height(HorizontalGuildBarHeight)
+            },
+            shape = if (floating) CircleShape else androidx.compose.ui.graphics.RectangleShape,
             color = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = HorizontalGuildBarShadow
+            shadowElevation = if (floating) HorizontalGuildBarShadow else 0.dp
         ) {
             LazyRow(
                 state = railScrollState,
@@ -136,7 +142,7 @@ fun FloatingGuildBar(
                                 navigationStore.selectHome()
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             },
-                            tooltipAnchor = TooltipAnchorPosition.Above,
+                            tooltipAnchor = tooltipAnchor,
                             indicatorStyle = GuildIndicatorStyle.FLOATING
                         )
                     }
@@ -154,7 +160,7 @@ fun FloatingGuildBar(
                             navigationStore.selectHome()
                             navigationStore.selectChannel(channel, explicitlySelected = true)
                         },
-                        tooltipAnchor = TooltipAnchorPosition.Above,
+                        tooltipAnchor = tooltipAnchor,
                         indicatorStyle = GuildIndicatorStyle.FLOATING
                     )
                 }
@@ -167,7 +173,7 @@ fun FloatingGuildBar(
                                 navigationStore.selectFavorites()
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             },
-                            tooltipAnchor = TooltipAnchorPosition.Above,
+                            tooltipAnchor = tooltipAnchor,
                             indicatorStyle = GuildIndicatorStyle.FLOATING
                         )
                     }
@@ -188,7 +194,7 @@ fun FloatingGuildBar(
                             onDragEnd = ::finishDrag,
                             onDragCancel = ::cancelDrag,
                             horizontalDrag = true,
-                            tooltipAnchor = TooltipAnchorPosition.Above,
+                            tooltipAnchor = tooltipAnchor,
                             indicatorStyle = GuildIndicatorStyle.FLOATING,
                             unreadOnLeft = false,
                             onClick = {
@@ -205,7 +211,7 @@ fun FloatingGuildBar(
                                     guild = singletonGuild,
                                     isSelected = !navigationStore.isFavoritesSelected && navigationStore.selectedGuild?.id == singletonGuild.id,
                                     horizontalDrag = true,
-                                    tooltipAnchor = TooltipAnchorPosition.Above,
+                                    tooltipAnchor = tooltipAnchor,
                                     indicatorStyle = GuildIndicatorStyle.FLOATING,
                                     unreadOnLeft = false,
                                     onClick = {

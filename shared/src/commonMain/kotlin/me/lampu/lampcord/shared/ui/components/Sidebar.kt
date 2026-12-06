@@ -67,10 +67,9 @@ fun Sidebar(
 ) {
 
     val isDesktop = getPlatformName() != "android" && getPlatformName() != "ios"
-    // On mobile the guild list can move into a horizontal floating bar above
-    // the bottom navigation bar (Navigation settings); when it does, the
-    // vertical rail disappears and the channel list takes the full width.
-    val showVerticalRail = isDesktop || !settingsStore.horizontalGuildBar
+    // The guild list can move into a horizontal bar (mobile: floating above nav;
+    // desktop: inline below top bar). When it does, the vertical rail disappears.
+    val showVerticalRail = !settingsStore.horizontalGuildBar
     var showAddServer by remember { mutableStateOf(false) }
     val guildStore: GuildStore = koinInject()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current

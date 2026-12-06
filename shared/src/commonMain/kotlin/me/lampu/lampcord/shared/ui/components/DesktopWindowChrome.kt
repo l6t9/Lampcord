@@ -27,8 +27,12 @@ val LocalDesktopWindowDragModifier = staticCompositionLocalOf<Modifier> { Modifi
 
 @Composable
 fun DesktopWindowTitleBarControls(modifier: Modifier = Modifier) {
-    val chrome = LocalDesktopWindowChrome.current ?: return
-    if (chrome.isFullscreen || Settings.shared.enableSystemWindowFrame || getPlatformName() == "macos") return
+    val chrome = LocalDesktopWindowChrome.current
+    val hidden = chrome == null || chrome.isFullscreen || Settings.shared.enableSystemWindowFrame || getPlatformName() == "macos"
+    if (hidden) {
+        androidx.compose.foundation.layout.Spacer(modifier = modifier.size(width = 120.dp, height = 40.dp))
+        return
+    }
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = chrome.minimize,

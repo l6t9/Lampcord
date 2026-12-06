@@ -74,6 +74,7 @@ fun ProfileSections(
     showMutualsInConnections: Boolean = true,
     onOpenFriends: (() -> Unit)? = null,
     onExpand: (() -> Unit)? = null,
+    showActivity: Boolean = true,
     guildStore: GuildStore = koinInject(),
     presenceStore: PresenceStore = koinInject(),
     userStore: UserStore = koinInject(),

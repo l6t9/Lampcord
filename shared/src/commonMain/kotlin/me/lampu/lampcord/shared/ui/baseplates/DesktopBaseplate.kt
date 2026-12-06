@@ -115,12 +115,15 @@ fun DesktopBaseplate(
     navigationStore: NavigationStore = koinInject(),
     profileStore: ProfileStore = koinInject(),
     voiceStore: VoiceStore = koinInject(),
-    widthBreakpoint: WindowWidthBreakpoint = WindowWidthBreakpoint.EXPANDED
+    widthBreakpoint: WindowWidthBreakpoint = WindowWidthBreakpoint.EXPANDED,
+    settingsStore: me.lampu.lampcord.shared.state.SettingsStore = koinInject(),
+    guildStore: me.lampu.lampcord.shared.state.GuildStore = koinInject(),
 ) {
     val selectedChannel = navigationStore.selectedChannel
     val selectedThread = navigationStore.selectedThread
     val activeChannel = selectedThread ?: selectedChannel
     val isDesktopSystem = getPlatformName() != "android" && getPlatformName() != "ios"
+    var showAddServer by remember { mutableStateOf(false) }
 
     data class DesktopLocation(
         val channel: Channel?,
@@ -184,6 +187,13 @@ fun DesktopBaseplate(
                         }
                     }
                 )
+                if (settingsStore.horizontalGuildBar) {
+                    me.lampu.lampcord.shared.ui.components.guilds.FloatingGuildBar(
+                        onAddServer = { showAddServer = true },
+                        floating = false,
+                        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+                    )
+                }
             }
             Row(
                 modifier = Modifier
@@ -514,8 +524,19 @@ fun DesktopBaseplate(
     }
 
     if (navigationStore.isSettingsVisible) {
-        Box(modifier = Modifier.fillMaxSize().padding(top = 48.dp)) {
+        Box(modifier = Modifier.fillMaxSize()) {
             SettingsScreen(onDismiss = { navigationStore.isSettingsVisible = false })
+        }
+        if (isDesktopSystem) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                DesktopWindowTitleBarControls()
+            }
         }
     }
 
@@ -576,6 +597,18 @@ fun DesktopBaseplate(
         FloatingGlobalSearchOverlay(
             onDismiss = { navigationStore.isFloatingSearchVisible = false }
         )
+    }
+
+    if (showAddServer) {
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
+            me.lampu.lampcord.shared.ui.components.guilds.AddServerPage(
+                onBack = { showAddServer = false },
+                onJoined = { joined ->
+                    guildStore.joinCompleted(joined)
+                    showAddServer = false
+                }
+            )
+        }
     }
 
     // Search is rendered as a right-side drawer in the main desktop row.
@@ -746,7 +779,12 @@ private fun DesktopTopBar(
                 AsyncImage(
                     model = guildIconUrl,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp).clip(RoundedCornerShape(6.dp))
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(
+                            if (me.lampu.lampcord.shared.settings.Settings.shared.guildIconShape == "circle") androidx.compose.foundation.shape.CircleShape
+                            else RoundedCornerShape(6.dp)
+                        )
                 )
             } else if (useDiscordMark) {
                 me.lampu.lampcord.shared.ui.icons.PackIcon(
@@ -760,7 +798,7 @@ private fun DesktopTopBar(
                 Box(
                     modifier = Modifier
                         .size(20.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(if (me.lampu.lampcord.shared.settings.Settings.shared.guildIconShape == "circle") androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(6.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                     contentAlignment = Alignment.Center
                 ) {
