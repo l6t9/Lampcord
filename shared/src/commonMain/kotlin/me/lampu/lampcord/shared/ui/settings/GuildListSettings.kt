@@ -41,7 +41,7 @@ fun GuildListSettings(
 }
 
 @Composable
-private fun GuildListSettingsContent(
+internal fun GuildListSettingsContent(
     settingsStore: SettingsStore
 ) {
     val isMobile = remember { getPlatformName() == "android" || getPlatformName() == "ios" }

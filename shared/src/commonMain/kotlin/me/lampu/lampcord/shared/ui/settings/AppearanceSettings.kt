@@ -68,6 +68,19 @@ fun AppearanceSettingsContent(
     var useSystemWindowFrame by remember { mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.enableSystemWindowFrame) }
     var minimizeToTrayOnClose by remember { mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.minimizeToTrayOnClose) }
     var desktopTrayToggleOnClick by remember { mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.desktopTrayToggleOnClick) }
+    var showGuildList by remember { mutableStateOf(false) }
+
+    if (showGuildList && isDesktop) {
+        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { showGuildList = false }) {
+                Icon(Icons.Rounded.ChevronLeft(), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Appearance")
+            }
+            GuildListSettingsContent(settingsStore)
+        }
+        return
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Material3SettingsGroup(
@@ -186,7 +199,9 @@ fun AppearanceSettingsContent(
                     navigationSettingsItem(
                         icon = { Icons.Filled.Home() },
                         title = stringResource(Res.string.lampcord_settings_guild_list),
-                        onClick = { onNavigateToGuildList() }
+                        onClick = {
+                            if (isMobile) onNavigateToGuildList() else showGuildList = true
+                        }
                     )
                 )
             }
