@@ -299,18 +299,18 @@
 
 .composer-box {
   width: 100%;
-  min-height: 58px;
+  min-height: 56px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-sm);
-  background-color: var(--background-base-lower);
+  border-radius: var(--radius-xl);
+  background-color: var(--background-surface-high);
 }
 
 .composer-line {
   width: 100%;
-  /* The box is 58px with its 1px border. */
-  min-height: 56px;
+  /* The box is 56px with its 1px border. */
+  min-height: 54px;
   flex-shrink: 0;
   display: flex;
   flex-direction: row;
