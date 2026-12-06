@@ -14,7 +14,7 @@
 
   padding: 0px 0px 8px;
   gap: 8px;
-  background-color: var(--background-base-lowest);
+  background-color: var(--background-base-low);
 }
 
 .rail-item {
