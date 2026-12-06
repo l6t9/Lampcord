@@ -214,6 +214,17 @@ fun DMItem(
                 }
 
                 val showUnread = unread && !isSelected
+                val showUnreadDot = unread && !isSelected && mentionCount == 0 && !isMuted
+                if (showUnreadDot) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = (-4).dp)
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurface)
+                    )
+                }
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp).fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically
@@ -223,17 +234,6 @@ fun DMItem(
                         showUnread -> MaterialTheme.colorScheme.onSurface
                         isHovered -> MaterialTheme.colorScheme.onSurface
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                    val showUnreadDot = unread && !isSelected && mentionCount == 0 && !isMuted
-                    if (showUnreadDot) {
-                        // TSX MessagesItemChannelBase: 8x8 unread dot, far left.
-                        Box(
-                            modifier = Modifier
-                                .padding(end = 6.dp)
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onSurface)
-                        )
                     }
                     Box(modifier = Modifier.size(32.dp)) {
                         if (isGroupDm) {

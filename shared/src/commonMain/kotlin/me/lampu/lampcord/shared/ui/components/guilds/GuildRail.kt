@@ -565,6 +565,7 @@ internal fun UnreadDmRailItem(
                 RegularGuildItem(
                     isSelected = isSelected,
                     isUnread = true,
+                    unreadOnLeft = true,
                     isMonogram = avatarUrl == null,
                     onClick = onClick,
                     indicatorStyle = indicatorStyle,
