@@ -223,42 +223,19 @@ impl GifButtonIconWidget {
 
 impl Widget for GifButtonIconWidget {
     fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, style: &ComputedStyle) {
-        if !crate::utils::iconpack::is_discord() {
-            let icon = Icon::Named("icon/GifIcon");
-            let art = icon.vector_art().or_else(|| icon.art());
-            if let Some(art) = art {
-                let color = colors::live(if style.is_hovered {
-                    TEXT_STRONG
-                } else {
-                    ui::TEXT_SECONDARY
-                });
-                art.draw_fitted(canvas, (rect.x, rect.y, rect.width, rect.height), color, 1.0);
-            }
-            return;
+        let icon = Icon::Named("icon/GifIcon");
+        let art = icon.vector_art().or_else(|| icon.art()).or_else(|| {
+            let fallback = Icon::Named("icon/ImageIcon");
+            fallback.vector_art().or_else(|| fallback.art())
+        });
+        if let Some(art) = art {
+            let color = colors::live(if style.is_hovered {
+                TEXT_STRONG
+            } else {
+                ui::TEXT_SECONDARY
+            });
+            art.draw_fitted(canvas, (rect.x, rect.y, rect.width, rect.height), color, 1.0);
         }
-
-        if style.is_hovered && self.hover_started_at.get().is_none() {
-            self.hover_started_at.set(Some(Instant::now()));
-        } else if !style.is_hovered {
-            self.hover_started_at.set(None);
-        }
-
-        let frame = match self.hover_started_at.get() {
-            Some(hover_started_at) => {
-                let hover_span = (GIF_BUTTON_HOVER_END - GIF_BUTTON_HOVER_START) / GIF_BUTTON_FPS;
-                let hover_elapsed = hover_started_at.elapsed().as_secs_f64();
-                GIF_BUTTON_HOVER_START + hover_elapsed.min(hover_span) * GIF_BUTTON_FPS
-            }
-            None => GIF_BUTTON_IDLE_FRAME,
-        };
-
-        let icon = if style.is_hovered {
-            &self.icon_white
-        } else {
-            &self.icon_gray
-        };
-        icon.set_scene(frame, frame, false);
-        icon.paint(canvas, rect, style);
     }
 }
 
@@ -292,40 +269,18 @@ impl StickerButtonIconWidget {
 
 impl Widget for StickerButtonIconWidget {
     fn paint(&self, canvas: &Canvas, rect: AbsoluteRect, style: &ComputedStyle) {
-        if !crate::utils::iconpack::is_discord() {
-            if let Some(art) = &self.art {
-                let color = colors::live(if style.is_hovered {
-                    TEXT_STRONG
-                } else {
-                    ui::TEXT_SECONDARY
-                });
-                art.draw_fitted(canvas, (rect.x, rect.y, rect.width, rect.height), color, 1.0);
-            }
-            return;
-        }
-
-        if style.is_hovered && self.hover_started_at.get().is_none() {
-            self.hover_started_at.set(Some(Instant::now()));
-        } else if !style.is_hovered {
-            self.hover_started_at.set(None);
-        }
-
-        let frame = match self.hover_started_at.get() {
-            Some(hover_started_at) => {
-                let hover_span = (GIF_BUTTON_HOVER_END - GIF_BUTTON_HOVER_START) / GIF_BUTTON_FPS;
-                let hover_elapsed = hover_started_at.elapsed().as_secs_f64();
-                GIF_BUTTON_HOVER_START + hover_elapsed.min(hover_span) * GIF_BUTTON_FPS
-            }
-            None => GIF_BUTTON_IDLE_FRAME,
-        };
-
-        let icon = if style.is_hovered {
-            &self.icon_white
+        let icon = Icon::Named("icon/StickerIcon");
+        let art = icon.vector_art().or_else(|| icon.art());
+        let color = colors::live(if style.is_hovered {
+            TEXT_STRONG
         } else {
-            &self.icon_gray
-        };
-        icon.set_scene(frame, frame, false);
-        icon.paint(canvas, rect, style);
+            ui::TEXT_SECONDARY
+        });
+        if let Some(art) = art {
+            art.draw_fitted(canvas, (rect.x, rect.y, rect.width, rect.height), color, 1.0);
+        } else if let Some(art) = &self.art {
+            art.draw_fitted(canvas, (rect.x, rect.y, rect.width, rect.height), color, 1.0);
+        }
     }
 }
 

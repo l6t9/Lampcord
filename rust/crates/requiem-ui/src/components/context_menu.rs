@@ -459,21 +459,41 @@ fn items_nodes(
     on_dismiss: &Rc<dyn Fn()>,
     track: bool,
 ) -> Vec<Node> {
-    items
+    let mut groups: Vec<Vec<ContextItem>> = vec![Vec::new()];
+    for item in items {
+        match item {
+            ContextItem::Separator => {
+                if !groups.last().is_some_and(|g| g.is_empty()) {
+                    groups.push(Vec::new());
+                }
+            }
+            other => groups.last_mut().unwrap().push(other),
+        }
+    }
+
+    groups
         .into_iter()
-        .map(|item| match item {
-            ContextItem::Separator => div().class(cls::SEPARATOR),
-            ContextItem::Header(label) => div().class(cls::HEADER).child(text(TextProps {
-                content: label,
-                size: 14.0,
-                line_height: Some(20.0),
-                weight: Weight::MEDIUM.into(),
-                color: Color::from_rgb(0x96, 0x97, 0x9e),
-                fonts: Some(fonts.clone()),
-                ..Default::default()
-            })),
-            ContextItem::Custom(node) => node,
-            ContextItem::Action(action) => item_node(action, fonts, on_dismiss, track),
+        .filter(|g| !g.is_empty())
+        .map(|group_items| {
+            let mut group = div().class(cls::GROUP);
+            for item in group_items {
+                let node = match item {
+                    ContextItem::Separator => div(),
+                    ContextItem::Header(label) => div().class(cls::HEADER).child(text(TextProps {
+                        content: label,
+                        size: 14.0,
+                        line_height: Some(20.0),
+                        weight: Weight::MEDIUM.into(),
+                        color: Color::from_rgb(0x96, 0x97, 0x9e),
+                        fonts: Some(fonts.clone()),
+                        ..Default::default()
+                    })),
+                    ContextItem::Custom(node) => node,
+                    ContextItem::Action(action) => item_node(action, fonts, on_dismiss, track),
+                };
+                group = group.child(node);
+            }
+            group
         })
         .collect()
 }
