@@ -68,7 +68,9 @@ fun ProfileBoardContent(
     modifier: Modifier = Modifier,
     boardApi: ProfileBoardApi = koinInject(),
     loadedBoard: ProfileBoard? = null,
-    onBoardLoaded: (ProfileBoard?) -> Unit = {}
+    onBoardLoaded: (ProfileBoard?) -> Unit = {},
+    contentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    secondaryContentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val userId = profile.user.id
     var board by remember(userId) { mutableStateOf<ProfileBoard?>(null) }
@@ -225,7 +227,7 @@ private fun GameWidgetCard(entry: BoardGameEntry, info: BoardGameInfo?) {
                     text = name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = contentColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -246,12 +248,12 @@ private fun GameWidgetCard(entry: BoardGameEntry, info: BoardGameInfo?) {
                             imageVector = Icons.Rounded.FormatQuote(),
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = secondaryContentColor
                         )
                         Text(
                             text = comment,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = secondaryContentColor,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -331,7 +333,7 @@ private fun ApplicationBoard(application: BoardApplication) {
                         application.name,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = contentColor
                     )
                     application.title?.let {
                         Text(
@@ -398,7 +400,7 @@ private fun ApplicationBoardMissing(onRetry: () -> Unit) {
             Text(
                 "Application details unavailable. Tap to retry.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = secondaryContentColor
             )
         }
     }

@@ -84,10 +84,10 @@ fun GlobalSearchScreen(
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onDismiss) {
+                    IconButton(onClick = { }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack(),
-                            contentDescription = stringResource(Res.string.back)
+                            Icons.Filled.Search(),
+                            contentDescription = stringResource(Res.string.search)
                         )
                     }
                     Box(modifier = Modifier.weight(1f)) {

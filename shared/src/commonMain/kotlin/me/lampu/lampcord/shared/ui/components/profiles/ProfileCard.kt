@@ -441,7 +441,9 @@ fun ProfileCard(
                                 onBoardLoaded = { loaded ->
                                     boardData = loaded
                                     if (loaded != null) boardResolved = true
-                                }
+                                },
+                                contentColor = theme.contentColor,
+                                secondaryContentColor = theme.secondaryTextColor
                             )
                         }
                         if (contentBottomPadding > 0.dp) {

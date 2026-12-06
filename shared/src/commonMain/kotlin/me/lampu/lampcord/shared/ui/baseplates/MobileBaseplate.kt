@@ -338,7 +338,7 @@ private fun MobileBaseplateContentRoot(
     }
 
     LaunchedEffect(navigationState.topLevelRoute) {
-        if (navigationState.topLevelRoute == Screen.GlobalSearch) panelState.close()
+        if (navigationState.topLevelRoute == Screen.GlobalSearch) panelState.closeEnd()
     }
     LaunchedEffect(navigationStore.isPinsVisible) {
         if (navigationStore.isPinsVisible) navigator.navigate(Screen.Pins)
@@ -455,7 +455,7 @@ private fun MobileBaseplateContentRoot(
         currentRoute == Screen.UpdatesSettings ||
         currentRoute == Screen.UpdateDetails
     val isTabRoute = currentRoute in setOf(
-        Screen.Chat, Screen.Mentions
+        Screen.Chat, Screen.Mentions, Screen.GlobalSearch
     )
 
     val targetNavBarVisibleAmount = remember(panelState.progress, panelState.currentValue, currentRoute, isTabRoute) {

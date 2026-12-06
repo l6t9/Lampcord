@@ -109,16 +109,18 @@ internal fun rememberProfileTheme(
             if (themeColors != null && themeColors.size >= 2) {
                 val primary = Color(themeColors[0] or 0xFF000000.toInt())
                 val accent = Color(themeColors[1] or 0xFF000000.toInt())
+                val primaryDark = darkenArgb(themeColors[0], 0.60f)
+                val accentDark = darkenArgb(themeColors[1], 0.60f)
 
                 ProfileTheme(
-                    backgroundBrush = Brush.verticalGradient(0.0f to primary, 0.35f to primary, 1.0f to accent),
-                    outerBorderBrush = Brush.verticalGradient(listOf(primary, accent)),
-                    bodyOverlayColor = Color.Black.copy(alpha = 0.6f),
-                    cardColor = darkenArgb(themeColors[0], 0.68f).copy(alpha = 0.72f),
-                    tagColor = primary.copy(alpha = 0.30f),
+                    backgroundBrush = Brush.verticalGradient(0.0f to primaryDark, 0.35f to primaryDark, 1.0f to accentDark),
+                    outerBorderBrush = Brush.verticalGradient(listOf(primaryDark, accentDark)),
+                    bodyOverlayColor = Color.Black.copy(alpha = 0.22f),
+                    cardColor = darkenArgb(themeColors[0], 0.72f).copy(alpha = 0.72f),
+                    tagColor = primaryDark.copy(alpha = 0.45f),
                     contentColor = profileScheme.onSurface,
-                    cutoutColor = primary,
-                    pfpBorderBrush = Brush.verticalGradient(listOf(primary, accent)),
+                    cutoutColor = primaryDark,
+                    pfpBorderBrush = Brush.verticalGradient(listOf(primaryDark, accentDark)),
                     primaryAccent = primary,
                     buttonColor = profileScheme.secondary,
                     buttonTextColor = profileScheme.onSecondary,

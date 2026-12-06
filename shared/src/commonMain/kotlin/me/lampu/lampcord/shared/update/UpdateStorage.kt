@@ -54,7 +54,7 @@ internal suspend fun storeDownload(
     var written = 0L
 
     return try {
-        while (true) {
+        while (!source.isClosedForRead) {
             if (shouldCancel()) {
                 sink.abort()
                 return StoreOutcome.Cancelled
@@ -65,6 +65,15 @@ internal suspend fun storeDownload(
                 yield()
                 continue
             }
+            written += read
+            sink.write(chunk, 0, read)
+            digest.write(chunk, 0, read)
+            onProgress(written)
+        }
+        // drain any remaining buffered bytes
+        while (true) {
+            val read = source.readAvailable(chunk, 0, chunk.size)
+            if (read <= 0) break
             written += read
             sink.write(chunk, 0, read)
             digest.write(chunk, 0, read)
