@@ -616,8 +616,8 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
         Argb::from(hct)
     };
 
-    // Lampcord logic: root/chat = M3 background, panels = surfaceContainer,
-    // higher surfaces = surfaceContainerHigh/Highest.
+    // Lampcord logic (M3): root/chat = background, lists = surfaceContainerLow,
+    // bars/panels = surfaceContainer, high surfaces = surfaceContainerHigh.
     let background = shift_color(scheme.background());
     let surface = shift_color(scheme.surface());
     let container_low = shift_color(scheme.surface_container_low());
@@ -631,7 +631,7 @@ pub fn theme_overrides(prefs: &Prefs, theme: DiscordTheme) -> HashMap<String, St
     insert_color(&mut out, "background-surface-high", container_high);
     insert_color(&mut out, "background-surface-higher", container_high);
     insert_color(&mut out, "background-surface-highest", container_highest);
-    insert_color(&mut out, "chat-background-default", container);
+    insert_color(&mut out, "chat-background-default", background);
     insert_color(&mut out, "background-primary", surface);
     insert_color(&mut out, "m3-secondary-container", scheme.secondary_container());
     insert_color(&mut out, "m3-on-secondary-container", scheme.on_secondary_container());
