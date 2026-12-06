@@ -428,7 +428,8 @@ fun ProfileCard(
                                 isExpanded = isExpanded,
                                 showMemberSince = showMemberSince,
                                 showMutualsInConnections = showMutualsInConnections,
-                                onOpenFriends = onOpenFriends
+                                onOpenFriends = onOpenFriends,
+                                onExpand = onExpand
                             )
                         } else {
                             ProfileBoardContent(

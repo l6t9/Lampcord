@@ -73,6 +73,7 @@ fun ProfileSections(
     showMemberSince: Boolean = false,
     showMutualsInConnections: Boolean = true,
     onOpenFriends: (() -> Unit)? = null,
+    onExpand: (() -> Unit)? = null,
     guildStore: GuildStore = koinInject(),
     presenceStore: PresenceStore = koinInject(),
     userStore: UserStore = koinInject()
@@ -339,6 +340,38 @@ fun ProfileSections(
                 }
             }
         }
+
+        if (!isExpanded && !roles.isNullOrEmpty() && guild != null && getPlatformName() !in setOf("android", "ios")) {
+            val sortedRoles = roles.mapNotNull { id -> guild.roles.find { it.id == id } }.sortedByDescending { it.position }
+            if (sortedRoles.isNotEmpty()) {
+                Column {
+                    ProfileSectionHeader("Roles", profileTextColor)
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        sortedRoles.take(3).forEach { role ->
+                            RoleBadge(role)
+                        }
+                        val remaining = sortedRoles.size - 3
+                        if (remaining > 0) {
+                            Surface(
+                                onClick = { onExpand?.invoke() },
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    text = "+$remaining",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -394,9 +427,8 @@ private fun RoleBadge(role: me.lampu.lampcord.shared.model.Role) {
         } else null
     }
     Surface(
-        color = baseColor.copy(alpha = 0.16f),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, baseColor.copy(alpha = 0.28f))
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(12.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
