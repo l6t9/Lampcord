@@ -111,8 +111,54 @@ private fun preloadSkiko() {
         dbg("err ${t.stackTraceToString()}")
     }
 }
+private fun runCoreBenchIfRequested() {
+    if (System.getProperty("lampcord.benchCore") != "true") return
+    val ok = me.lampu.lampcord.core.NativeCore.load()
+    println("lampcord.core.loaded=$ok")
+    if (!ok) {
+        kotlin.system.exitProcess(2)
+    }
+    println("lampcord.core.ping=${me.lampu.lampcord.core.NativeCore.ping()}")
+    val msg = """{"id":"123456789012345678","channel_id":"1","author":{"id":"2","username":"u","discriminator":"0","avatar":null},"content":"hello world","timestamp":"2024-01-01T00:00:00.000000+00:00","edited_timestamp":null,"tts":false,"mention_everyone":false,"mentions":[],"mention_roles":[],"attachments":[],"embeds":[],"pinned":false,"type":0}"""
+    val batch = buildString { append('['); repeat(1000) { i -> if (i>0) append(','); append(msg) }; append(']') }
+    val unread = buildString { append('['); repeat(5000) { i -> if (i>0) append(','); append("{\"c\":${100000+i},\"l\":${2000+i},\"a\":${1990+i},\"m\":${if (i%3==0) 1 else 0}}") }; append(']') }
+    repeat(200) { me.lampu.lampcord.core.NativeCore.parseMessageId(msg); me.lampu.lampcord.core.NativeCore.parseMessagesBatch(batch); me.lampu.lampcord.core.NativeCore.computeUnreadJson(unread) }
+    val iters = 5000
+    var sink = 0L
+    val t0 = System.nanoTime()
+    repeat(iters) { sink += javaParseMessageId(msg) }
+    val t1 = System.nanoTime()
+    repeat(iters) { sink += me.lampu.lampcord.core.NativeCore.parseMessageId(msg) }
+    val t2 = System.nanoTime()
+    val batchIters = 200
+    val t3 = System.nanoTime()
+    repeat(batchIters) { sink += me.lampu.lampcord.core.NativeCore.parseMessagesBatch(batch) }
+    val t4 = System.nanoTime()
+    val unreadIters = 500
+    val t5 = System.nanoTime()
+    repeat(unreadIters) { sink += me.lampu.lampcord.core.NativeCore.computeUnreadJson(unread) }
+    val t6 = System.nanoTime()
+    println("java_parseMessageId_us=${(t1-t0)/1000.0/iters}")
+    println("rust_jni_parseMessageId_us=${(t2-t1)/1000.0/iters}")
+    println("rust_jni_parseMessagesBatch_1000_us=${(t4-t3)/1000.0/batchIters}")
+    println("rust_jni_computeUnreadJson_5000_us=${(t6-t5)/1000.0/unreadIters}")
+    println("sink=$sink")
+    kotlin.system.exitProcess(0)
+}
+
+private fun javaParseMessageId(json: String): Long {
+    val i = json.indexOf("\"id\"")
+    if (i < 0) return 0
+    val c = json.indexOf(':', i)
+    val q1 = json.indexOf('"', c + 1)
+    val q2 = json.indexOf('"', q1 + 1)
+    if (q1 < 0 || q2 < 0) return 0
+    return json.substring(q1 + 1, q2).toLongOrNull() ?: 0
+}
+
 fun main() {
     preloadSkiko()
+    runCoreBenchIfRequested()
     Logging.debugEnabled = Settings.shared.verboseLogging
 
     fun initApp() {

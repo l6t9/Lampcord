@@ -6,5 +6,16 @@
         { "name": "<init>", "parameterTypes": [] }
       ]
     }
+  ],
+  "jni": [
+    {
+      "type": "me.lampu.lampcord.core.NativeCore",
+      "methods": [
+        { "name": "ping", "parameterTypes": [] },
+        { "name": "parseMessageId", "parameterTypes": ["java.lang.String"] },
+        { "name": "parseMessagesBatch", "parameterTypes": ["java.lang.String"] },
+        { "name": "computeUnreadJson", "parameterTypes": ["java.lang.String"] }
+      ]
+    }
   ]
 }
