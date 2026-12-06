@@ -76,7 +76,8 @@ fun ProfileSections(
     onExpand: (() -> Unit)? = null,
     guildStore: GuildStore = koinInject(),
     presenceStore: PresenceStore = koinInject(),
-    userStore: UserStore = koinInject()
+    userStore: UserStore = koinInject(),
+    profileStore: ProfileStore = koinInject()
 ) {
     val user = profile.user
     val userMeta = profile.user_profile
@@ -187,7 +188,7 @@ fun ProfileSections(
             }
         }
 
-        if (activities.isNotEmpty()) {
+        if (showActivity && activities.isNotEmpty()) {
             Column {
                 ProfileSectionHeader("Activity", profileTextColor)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -356,18 +357,19 @@ fun ProfileSections(
                         val remaining = sortedRoles.size - 3
                         if (remaining > 0) {
                             Surface(
-                                onClick = { onExpand?.invoke() },
+                                onClick = { profileStore.openFullProfile() },
                                 color = theme.chipColor,
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Box(
+                                Row(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
                                         text = "+$remaining",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = theme.chipTextColor,
+                                        maxLines = 1
                                     )
                                 }
                             }

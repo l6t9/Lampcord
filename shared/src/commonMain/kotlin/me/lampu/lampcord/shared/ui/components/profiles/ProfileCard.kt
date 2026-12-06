@@ -293,6 +293,7 @@ fun ProfileCard(
     showFrameArt: Boolean = true,
     showBottomFrame: Boolean = true,
     contentBottomPadding: Dp = 0.dp,
+    showActivity: Boolean = true,
     userStore: UserStore = koinInject(),
     clientProfileStore: ClientProfileStore = koinInject(),
     settingsStore: me.lampu.lampcord.shared.state.SettingsStore = koinInject(),
@@ -429,7 +430,8 @@ fun ProfileCard(
                                 showMemberSince = showMemberSince,
                                 showMutualsInConnections = showMutualsInConnections,
                                 onOpenFriends = onOpenFriends,
-                                onExpand = onExpand
+                                onExpand = onExpand,
+                                showActivity = showActivity
                             )
                         } else {
                             ProfileBoardContent(

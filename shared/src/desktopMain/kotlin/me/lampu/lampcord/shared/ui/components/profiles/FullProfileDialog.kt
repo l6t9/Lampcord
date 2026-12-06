@@ -195,6 +195,7 @@ fun FullProfileDialog(
                                     customProfileOverride = customProfile,
                                     scrollState = scrollState,
                                     showMutualsInConnections = false,
+                                    showActivity = false,
                                     onDismiss = onDismiss
                                 )
                                 VerticalScrollbar(
