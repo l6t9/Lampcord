@@ -19,10 +19,6 @@
   <a href="https://github.com/sponsors/l6t9"><img src="https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor" height="32" /></a>
 </p>
 
-<p align="center">
-  <a href="README.md"><img src="assets/readme/ui/theme-dark-on.svg" height="40" alt="Dark theme" /></a><a href="README.light.md"><img src="assets/readme/ui/theme-light-off.svg" height="40" alt="Light theme" /></a>
-</p>
-
 > [!WARNING]
 > **Lampcord is in beta.** It is still in development and may not be ready for day-to-day use.
 >
