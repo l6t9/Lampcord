@@ -1,23 +1,23 @@
 .panel {
   position: absolute;
-  min-width: 188px;
+  min-width: 200px;
   display: flex;
   flex-direction: column;
   padding: 8px;
-  border-radius: var(--radius-sm);
-  background-color: var(--background-surface-higher);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background-color: var(--background-surface-high);
+  border: none;
   box-shadow: var(--shadow-high);
 }
 
 .item {
   width: 100%;
-  min-height: 32px;
+  min-height: 40px;
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 8px;
-  border-radius: var(--radius-xs);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
 }
 
 .label {

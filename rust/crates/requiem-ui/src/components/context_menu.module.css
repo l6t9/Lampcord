@@ -16,12 +16,12 @@
 
 .panel {
   position: absolute;
-  min-width: 188px;
+  min-width: 200px;
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-sm);
-  background-color: var(--background-surface-higher);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background-color: var(--background-surface-high);
+  border: none;
   box-shadow: var(--shadow-high);
 }
 
@@ -56,12 +56,12 @@
 }
 
 .submenu {
-  min-width: 188px;
+  min-width: 200px;
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-sm);
-  background-color: var(--background-surface-higher);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background-color: var(--background-surface-high);
+  border: none;
   box-shadow: var(--shadow-high);
 }
 
@@ -77,15 +77,16 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 8px;
-  border-radius: var(--radius-xs);
+  padding: 10px 12px;
+  min-height: 40px;
+  border-radius: var(--radius-md);
   transition: background-color 100ms ease-out;
 }
 
 .item:hover,
 .item-active {
   background-color: var(--interactive-background-hover);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-md);
 }
 
 .item:active {
