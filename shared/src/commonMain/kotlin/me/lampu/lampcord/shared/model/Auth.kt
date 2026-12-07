@@ -63,6 +63,22 @@ data class MFALoginRequest(
 )
 
 @Serializable
+data class PasswordlessLoginStartResponse(
+    val ticket: String? = null,
+    val challenge: String? = null,
+    val code: Int? = null,
+    val message: String? = null,
+)
+
+@Serializable
+data class PasswordlessLoginFinishRequest(
+    val ticket: String,
+    val credential: String,
+    val login_source: String? = null,
+    val gift_code_sku_id: String? = null,
+)
+
+@Serializable
 data class FingerprintResponse(
     val fingerprint: String? = null
 )

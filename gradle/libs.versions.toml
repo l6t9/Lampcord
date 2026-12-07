@@ -31,6 +31,7 @@ securityCrypto = "1.1.0"
 qrcode = "4.5.0"
 camerax = "1.6.0"
 mlkitBarcode = "17.3.0"
+credentials = "1.5.0"
 slf4j = "2.1.0-alpha1"
 navigation3 = "1.2.0"
 navigationEvent = "1.2.0"
@@ -112,6 +113,8 @@ androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.r
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkitBarcode" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

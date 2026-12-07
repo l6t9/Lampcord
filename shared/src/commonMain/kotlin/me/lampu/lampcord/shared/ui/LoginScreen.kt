@@ -118,6 +118,10 @@ import me.lampu.lampcord.shared.generated.resources.lampcord_login_other_login_q
 import me.lampu.lampcord.shared.generated.resources.lampcord_login_other_methods
 import me.lampu.lampcord.shared.generated.resources.lampcord_login_other_options
 import me.lampu.lampcord.shared.generated.resources.lampcord_login_passkey_only
+import me.lampu.lampcord.shared.generated.resources.lampcord_login_passkey_sign_in
+import me.lampu.lampcord.shared.generated.resources.lampcord_login_passkey_subtitle
+import me.lampu.lampcord.shared.generated.resources.lampcord_login_passkey_title
+import me.lampu.lampcord.shared.generated.resources.lampcord_login_passkey_use
 import me.lampu.lampcord.shared.generated.resources.lampcord_login_password_hide
 import me.lampu.lampcord.shared.generated.resources.lampcord_login_password_show
 import me.lampu.lampcord.shared.generated.resources.lampcord_login_qr_approve
@@ -164,6 +168,7 @@ import qrcode.raw.ErrorCorrectionLevel
 import kotlin.math.min
 
 private enum class MfaMethod(val apiType: String) {
+    WebAuthn("webauthn"),
     Totp("totp"),
     Sms("sms"),
     Backup("backup")
@@ -210,7 +215,9 @@ fun LoginScreen(
     var mfaMethods by remember { mutableStateOf<List<MfaMethod>>(emptyList()) }
     var mfaMethod by remember { mutableStateOf(MfaMethod.Totp) }
     var mfaPasskeyOnly by remember { mutableStateOf(false) }
+    var mfaWebauthnChallenge by remember { mutableStateOf<String?>(null) }
     var mfaPhone by remember { mutableStateOf<String?>(null) }
+    val passkeySupported = remember { sessionManager.isPasskeySupported() }
 
     var verificationMode by remember { mutableStateOf<VerificationMode?>(null) }
     var verificationTarget by remember { mutableStateOf("") }
@@ -288,6 +295,7 @@ fun LoginScreen(
         mfaInstanceId = null
         mfaMethods = emptyList()
         mfaPasskeyOnly = false
+        mfaWebauthnChallenge = null
         mfaPhone = null
         mfaCode = ""
     }
@@ -318,18 +326,21 @@ fun LoginScreen(
     }
 
     suspend fun startMfa(response: LoginResponse) {
+        val webauthnChallenge = response.webauthn
         val available = buildList {
+            if (passkeySupported && !webauthnChallenge.isNullOrBlank()) add(MfaMethod.WebAuthn)
             if (SMS_LOGIN_ENABLED && response.sms == true) add(MfaMethod.Sms)
             if (response.totp == true) add(MfaMethod.Totp)
             if (response.backup == true) add(MfaMethod.Backup)
         }
         val methods = when {
             available.isNotEmpty() -> available
-            response.webauthn != null -> emptyList()
+            !webauthnChallenge.isNullOrBlank() -> emptyList() // passkey exists but platform unsupported
             else -> listOf(MfaMethod.Totp)
         }
         mfaTicket = response.ticket
         mfaInstanceId = response.login_instance_id
+        mfaWebauthnChallenge = webauthnChallenge
         mfaMethods = methods
         mfaPasskeyOnly = methods.isEmpty()
         mfaPhone = null
@@ -350,9 +361,54 @@ fun LoginScreen(
         if (res?.token != null) {
             password = ""
             completeAuth(res.token)
+        } else if (res?.captchaCancelled == true) {
+            errorMessage = captchaCancelledError
+            mfaCode = ""
         } else {
             errorMessage = res?.message ?: invalidMfaError
             mfaCode = ""
+        }
+    }
+
+    suspend fun passkeyLogin() {
+        val response = sessionManager.loginWithPasskey()
+        when {
+            response == null -> errorMessage = loginFailedError
+            response.captchaCancelled -> Unit
+            response.token != null -> {
+                password = ""
+                completeAuth(response.token)
+            }
+            response.mfa == true && response.ticket != null -> startMfa(response)
+            response.failure == LoginFailure.VERIFICATION_REQUIRED -> {
+                verificationTarget = login.trim()
+                verificationMode = if (login.contains('@')) VerificationMode.EmailLink else VerificationMode.Phone
+                verificationInput = ""
+                clearError()
+                step = LoginStep.Verification
+            }
+            else -> {
+                errorMessage = response.message ?: loginFailedError
+                failure = response.failure
+            }
+        }
+    }
+
+    suspend fun verifyPasskeyMfa() {
+        val ticket = mfaTicket ?: return
+        val challenge = mfaWebauthnChallenge ?: run {
+            errorMessage = invalidMfaError
+            return
+        }
+        val res = sessionManager.verifyMfaPasskey(ticket, challenge, mfaInstanceId)
+        when {
+            res == null -> errorMessage = invalidMfaError
+            res.captchaCancelled -> Unit
+            res.token != null -> {
+                password = ""
+                completeAuth(res.token)
+            }
+            else -> errorMessage = res.message ?: invalidMfaError
         }
     }
 
@@ -430,7 +486,7 @@ fun LoginScreen(
     fun submit(undelete: Boolean = false) = busy {
         when (step) {
             LoginStep.Verification -> completeVerification()
-            LoginStep.Mfa -> verifyMfa()
+            LoginStep.Mfa -> if (mfaMethod == MfaMethod.WebAuthn) verifyPasskeyMfa() else verifyMfa()
             LoginStep.Credentials -> credentialLogin(undelete)
             LoginStep.Token -> {
                 val authToken = token.trim()
@@ -644,6 +700,17 @@ fun LoginScreen(
                                         loading = isLoading,
                                         onClick = { submit() }
                                     )
+                                    if (passkeySupported) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        FilledTonalButton(
+                                            onClick = { busy { passkeyLogin() } },
+                                            enabled = !isLoading,
+                                            modifier = Modifier.fillMaxWidth().height(48.dp).handCursor(),
+                                            shape = MaterialTheme.shapes.large
+                                        ) {
+                                            Text(stringResource(Res.string.lampcord_login_passkey_sign_in))
+                                        }
+                                    }
                                     if (canRestoreAccount) {
                                         Spacer(modifier = Modifier.height(8.dp))
                                         FilledTonalButton(
@@ -747,12 +814,14 @@ fun LoginScreen(
                                 LoginStep.Mfa -> {
                                     StepHeading(
                                         title = when (mfaMethod) {
+                                            MfaMethod.WebAuthn -> stringResource(Res.string.lampcord_login_passkey_title)
                                             MfaMethod.Totp -> stringResource(Res.string.lampcord_login_mfa_title)
                                             MfaMethod.Sms -> stringResource(Res.string.lampcord_login_sms_title)
                                             MfaMethod.Backup -> stringResource(Res.string.lampcord_login_backup_title)
                                         },
                                         subtitle = when {
                                             mfaPasskeyOnly -> stringResource(Res.string.lampcord_login_passkey_only)
+                                            mfaMethod == MfaMethod.WebAuthn -> stringResource(Res.string.lampcord_login_passkey_subtitle)
                                             mfaMethod == MfaMethod.Totp -> stringResource(Res.string.lampcord_login_mfa_subtitle)
                                             mfaMethod == MfaMethod.Sms && mfaPhone != null ->
                                                 stringResource(Res.string.lampcord_login_sms_subtitle, mfaPhone.orEmpty())
@@ -762,36 +831,44 @@ fun LoginScreen(
                                     )
                                     if (!mfaPasskeyOnly) {
                                         Spacer(modifier = Modifier.height(20.dp))
-                                        if (mfaMethod == MfaMethod.Backup) {
-                                            OutlinedTextField(
-                                                value = mfaCode,
-                                                onValueChange = { clearError(); mfaCode = it.take(32) },
-                                                label = { Text(stringResource(Res.string.lampcord_login_backup_code_label)) },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                singleLine = true,
-                                                enabled = !isLoading,
-                                                isError = errorMessage != null,
-                                                keyboardOptions = KeyboardOptions(
-                                                    keyboardType = KeyboardType.Text,
-                                                    imeAction = ImeAction.Done
-                                                ),
-                                                keyboardActions = KeyboardActions(onDone = { submit() })
-                                            )
-                                        } else {
-                                            OtpInput(
-                                                value = mfaCode,
-                                                onValueChange = { clearError(); mfaCode = it },
-                                                enabled = !isLoading,
-                                                isError = errorMessage != null,
-                                                autoFocus = true,
-                                                keyboardActions = KeyboardActions(onDone = { submit() })
-                                            )
+                                        when (mfaMethod) {
+                                            MfaMethod.Backup -> {
+                                                OutlinedTextField(
+                                                    value = mfaCode,
+                                                    onValueChange = { clearError(); mfaCode = it.take(32) },
+                                                    label = { Text(stringResource(Res.string.lampcord_login_backup_code_label)) },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    singleLine = true,
+                                                    enabled = !isLoading,
+                                                    isError = errorMessage != null,
+                                                    keyboardOptions = KeyboardOptions(
+                                                        keyboardType = KeyboardType.Text,
+                                                        imeAction = ImeAction.Done
+                                                    ),
+                                                    keyboardActions = KeyboardActions(onDone = { submit() })
+                                                )
+                                            }
+                                            MfaMethod.WebAuthn -> Unit
+                                            else -> {
+                                                OtpInput(
+                                                    value = mfaCode,
+                                                    onValueChange = { clearError(); mfaCode = it },
+                                                    enabled = !isLoading,
+                                                    isError = errorMessage != null,
+                                                    autoFocus = true,
+                                                    keyboardActions = KeyboardActions(onDone = { submit() })
+                                                )
+                                            }
                                         }
                                     }
                                     ErrorBanner(errorMessage)
                                     if (!mfaPasskeyOnly) {
                                         PrimaryButton(
-                                            text = stringResource(Res.string.verify),
+                                            text = if (mfaMethod == MfaMethod.WebAuthn) {
+                                                stringResource(Res.string.lampcord_login_passkey_use)
+                                            } else {
+                                                stringResource(Res.string.verify)
+                                            },
                                             enabled = !isLoading,
                                             loading = isLoading,
                                             onClick = { submit() }
@@ -828,6 +905,7 @@ fun LoginScreen(
                                                     ) {
                                                         Text(
                                                             when (method) {
+                                                                MfaMethod.WebAuthn -> stringResource(Res.string.lampcord_login_passkey_use)
                                                                 MfaMethod.Totp -> stringResource(Res.string.lampcord_login_use_authenticator)
                                                                 MfaMethod.Sms -> stringResource(Res.string.lampcord_login_use_sms)
                                                                 MfaMethod.Backup -> stringResource(Res.string.lampcord_login_use_backup)

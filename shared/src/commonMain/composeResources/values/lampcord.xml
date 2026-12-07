@@ -39,7 +39,11 @@
     <string name="lampcord_language_description">Select your preferred language</string>
     <string name="lampcord_language_system">System</string>
     <string name="lampcord_language_system_description">Use your device language</string>
-    <string name="lampcord_login_passkey_only">This account only has a passkey, which Lampcord doesn't support yet. Sign in with a backup code or authenticator app instead, or use Discord in a browser.</string>
+    <string name="lampcord_login_passkey_only">This account only has a passkey, but passkeys aren\'t supported on this device. Sign in with a backup code or authenticator app instead, or use Discord in a browser.</string>
+    <string name="lampcord_login_passkey_title">Passkey</string>
+    <string name="lampcord_login_passkey_subtitle">Use your passkey to confirm it\'s you.</string>
+    <string name="lampcord_login_passkey_use">Use passkey</string>
+    <string name="lampcord_login_passkey_sign_in">Sign in with a passkey</string>
     <string name="lampcord_login_resend_sms">Resend code</string>
     <string name="lampcord_login_sms_subtitle">Enter the 6-digit code sent to %1$s.</string>
     <string name="lampcord_login_sms_title">Enter SMS Code</string>

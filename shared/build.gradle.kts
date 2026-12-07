@@ -203,6 +203,8 @@ kotlin {
                 implementation(libs.mlkit.barcode.scanning)
                 implementation(libs.androidx.security.crypto)
                 implementation(libs.androidx.core.ktx)
+                implementation(libs.androidx.credentials)
+                implementation(libs.androidx.credentials.play.services)
                 implementation(libs.coil.gif)
                 implementation(libs.shizuku.api)
                 implementation(libs.shizuku.provider)

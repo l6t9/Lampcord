@@ -12,6 +12,8 @@ import me.lampu.lampcord.shared.gateway.GatewayManager
 import me.lampu.lampcord.shared.utils.Logging
 import me.lampu.lampcord.shared.gateway.VoiceGatewayManager
 import me.lampu.lampcord.shared.api.ForgotPasswordResult
+import me.lampu.lampcord.shared.auth.PasskeyProvider
+import me.lampu.lampcord.shared.auth.PasskeyResult
 import me.lampu.lampcord.shared.model.LoginRequest
 import me.lampu.lampcord.shared.model.LoginResponse
 import me.lampu.lampcord.shared.model.MFALoginRequest
@@ -209,5 +211,32 @@ class SessionManager(
         val fingerprint = loginFlowFingerprint()
         val request = MFALoginRequest(code = code, ticket = ticket, login_instance_id = loginInstanceId)
         return authApi.loginMFA(request, fingerprint, type)
+    }
+
+    fun isPasskeySupported(): Boolean = PasskeyProvider.isSupported()
+
+    suspend fun loginWithPasskey(): LoginResponse? {
+        val fingerprint = loginFlowFingerprint()
+        val start = authApi.startPasswordlessLogin(fingerprint).getOrElse { e ->
+            return LoginResponse(message = e.message ?: "Could not start passkey login.")
+        }
+        val challenge = start.challenge ?: return LoginResponse(message = "Discord did not return a passkey challenge.")
+        val ticket = start.ticket ?: return LoginResponse(message = "Discord did not return a passkey ticket.")
+        return when (val result = PasskeyProvider.authenticate(challenge)) {
+            is PasskeyResult.Success -> authApi.finishPasswordlessLogin(ticket, result.responseJson, fingerprint)
+            PasskeyResult.Cancelled -> LoginResponse(captchaCancelled = true)
+            is PasskeyResult.Failure -> LoginResponse(message = result.message)
+            PasskeyResult.Unsupported -> LoginResponse(message = "Passkeys are not supported on this device.")
+        }
+    }
+
+    suspend fun verifyMfaPasskey(ticket: String, challenge: String, loginInstanceId: String? = null): LoginResponse? {
+        val fingerprint = loginFlowFingerprint()
+        return when (val result = PasskeyProvider.authenticate(challenge)) {
+            is PasskeyResult.Success -> verifyMFA(result.responseJson, ticket, "webauthn", loginInstanceId)
+            PasskeyResult.Cancelled -> LoginResponse(captchaCancelled = true)
+            is PasskeyResult.Failure -> LoginResponse(message = result.message)
+            PasskeyResult.Unsupported -> LoginResponse(message = "Passkeys are not supported on this device.")
+        }
     }
 }

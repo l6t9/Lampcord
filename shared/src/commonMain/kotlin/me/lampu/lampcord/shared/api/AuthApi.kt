@@ -22,6 +22,8 @@ import me.lampu.lampcord.shared.model.LoginFailure
 import me.lampu.lampcord.shared.model.LoginRequest
 import me.lampu.lampcord.shared.model.LoginResponse
 import me.lampu.lampcord.shared.model.MFALoginRequest
+import me.lampu.lampcord.shared.model.PasswordlessLoginFinishRequest
+import me.lampu.lampcord.shared.model.PasswordlessLoginStartResponse
 import me.lampu.lampcord.shared.utils.Logging
 
 sealed class ForgotPasswordResult {
@@ -96,6 +98,72 @@ class AuthApi(
             throw e
         } catch (e: Exception) {
             Logging.e("Auth", "Error verifying MFA: ${e.message}")
+            networkFailure()
+        }
+    }
+
+    suspend fun startPasswordlessLogin(fingerprint: String): Result<PasswordlessLoginStartResponse> {
+        return try {
+            val response = rest.httpClient.post("${rest.apiBase}/auth/passwordless/start") {
+                loginHeaders(rest, fingerprint)
+                contentType(ContentType.Application.Json)
+            }
+            val body = response.bodyAsText()
+            Logging.i("Auth", "Passwordless start: HTTP ${response.status.value}")
+            if (response.status.isSuccess()) {
+                val parsed = runCatching {
+                    rest.json.decodeFromString<PasswordlessLoginStartResponse>(body)
+                }.getOrNull()
+                if (parsed == null || parsed.ticket.isNullOrBlank() || parsed.challenge.isNullOrBlank()) {
+                    Result.failure(IllegalStateException("Discord did not return a passkey challenge."))
+                } else {
+                    Result.success(parsed)
+                }
+            } else {
+                val discord = rest.discordError(body)
+                Result.failure(
+                    IllegalStateException(
+                        httpFallbackMessage(
+                            status = response.status.value,
+                            discordMessage = discord?.message?.takeIf { it.isNotBlank() },
+                            fallback = "Could not start passkey login (HTTP ${response.status.value})."
+                        )
+                    )
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logging.e("Auth", "Error starting passwordless login: ${e.message}")
+            Result.failure(IllegalStateException(NETWORK_ERROR_MESSAGE))
+        }
+    }
+
+    suspend fun finishPasswordlessLogin(
+        ticket: String,
+        credential: String,
+        fingerprint: String
+    ): LoginResponse? {
+        return try {
+            val response = rest.httpClient.post("${rest.apiBase}/auth/conditional/finish") {
+                loginHeaders(rest, fingerprint)
+                contentType(ContentType.Application.Json)
+                setBody(PasswordlessLoginFinishRequest(ticket = ticket, credential = credential))
+            }
+            val body = response.bodyAsText()
+            Logging.i("Auth", "Passwordless finish: HTTP ${response.status.value}")
+            if (response.status.isSuccess()) {
+                decodeLogin(body)?.let { completeLogin(it) }
+            } else {
+                Logging.e("Auth", "Passwordless finish failed HTTP ${response.status.value}, discord code ${rest.discordError(body)?.code}")
+                loginFailure(body, response.status.value)
+            }
+        } catch (e: CaptchaCancelledException) {
+            LoginResponse(captchaCancelled = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logging.e("Auth", "Error finishing passwordless login: ${e.message}")
             networkFailure()
         }
     }
