@@ -68,6 +68,7 @@ class ReadStateStore(
     private val joinedAt = mutableMapOf<String, Long>()
     private val ackTokens = mutableMapOf<String, String>()
     private val timers = mutableMapOf<String, Job>()
+    private val stateLock = Any()
 
     private var viewing: String? = null
     private var atBottom: Boolean = true
@@ -125,16 +126,18 @@ class ReadStateStore(
         settings.readStateAcks = json.encodeToString(localAcks)
     }
 
-    private fun entry(channelId: String): Entry = entries.getOrPut(channelId) { Entry() }
+    private fun entry(channelId: String): Entry = synchronized(stateLock) { entries.getOrPut(channelId) { Entry() } }
 
     private fun longOf(id: String?): Long = id?.toLongOrNull() ?: 0L
 
     fun rememberChannel(channel: Channel, guildId: String? = null) {
-        meta[channel.id] = Meta(
-            guildId = guildId ?: channel.guild_id,
-            type = channel.type ?: 0,
-            parentId = channel.parent_id
-        )
+        synchronized(stateLock) {
+            meta[channel.id] = Meta(
+                guildId = guildId ?: channel.guild_id,
+                type = channel.type ?: 0,
+                parentId = channel.parent_id
+            )
+        }
         channel.lastMessageId()?.let { raiseLastMessage(channel.id, it) }
     }
 
@@ -144,33 +147,39 @@ class ReadStateStore(
     }
 
     fun handleReady(ready: ReadyPayload) {
-        val partial = ready.read_state?.partial == true
-        if (!partial) {
-            entries.clear()
-            meta.clear()
-            joinedAt.clear()
-        }
+        synchronized(stateLock) {
+            val partial = ready.read_state?.partial == true
+            if (!partial) {
+                entries.clear()
+                meta.clear()
+                joinedAt.clear()
+            }
 
+            ready.guilds.forEach { guild ->
+                joinedAt[guild.id] = joinedAt[guild.id] ?: snowflakeOfTimestamp(userStore.getCurrentMember(guild.id)?.joined_at)
+            }
+        }
         ready.guilds.forEach { guild ->
-            joinedAt[guild.id] = joinedAt[guild.id] ?: snowflakeOfTimestamp(userStore.getCurrentMember(guild.id)?.joined_at)
             guild.channels?.forEach { channel -> rememberChannel(channel, guild.id) }
         }
         ready.private_channels.forEach { dm ->
             rememberChannel(dm, dm.guild_id)
         }
 
-        ready.read_state?.entries?.forEach { state ->
-            val id = state.id
-            val ack = state.lastMessageId()?.takeIf { longOf(it) != 0L }
-            val e = entry(id)
-            e.ackMessageId = ack
-            e.mentionCount = state.mention_count
-        }
+        synchronized(stateLock) {
+            ready.read_state?.entries?.forEach { state ->
+                val id = state.id
+                val ack = state.lastMessageId()?.takeIf { longOf(it) != 0L }
+                val e = entries.getOrPut(id) { Entry() }
+                e.ackMessageId = ack
+                e.mentionCount = state.mention_count
+            }
 
-        localAcks.forEach { (channelId, ackedId) ->
-            val e = entries.getOrPut(channelId) { Entry() }
-            if (longOf(ackedId) > longOf(e.ackMessageId)) {
-                e.ackMessageId = ackedId
+            localAcks.forEach { (channelId, ackedId) ->
+                val e = entries.getOrPut(channelId) { Entry() }
+                if (longOf(ackedId) > longOf(e.ackMessageId)) {
+                    e.ackMessageId = ackedId
+                }
             }
         }
 
@@ -178,14 +187,16 @@ class ReadStateStore(
     }
 
     fun clear() {
-        entries.clear()
-        meta.clear()
-        joinedAt.clear()
-        timers.values.forEach { it.cancel() }
-        timers.clear()
-        ackTokens.clear()
-        localAcks = mutableMapOf()
-        liveMentions.clear()
+        synchronized(stateLock) {
+            entries.clear()
+            meta.clear()
+            joinedAt.clear()
+            timers.values.forEach { it.cancel() }
+            timers.clear()
+            ackTokens.clear()
+            localAcks = mutableMapOf()
+            liveMentions.clear()
+        }
         viewing = null
         atBottom = true
         publish()
@@ -198,16 +209,18 @@ class ReadStateStore(
         }
         val previous = viewing
         viewing = channelId
-        if (previous != null) {
-            entries[previous]?.apply {
-                isManualAck = false
-                oldestUnread = null
-                ackAtSelect = null
+        synchronized(stateLock) {
+            if (previous != null) {
+                entries[previous]?.apply {
+                    isManualAck = false
+                    oldestUnread = null
+                    ackAtSelect = null
+                }
             }
-        }
-        if (channelId != null) {
-            val e = entry(channelId)
-            e.ackAtSelect = e.ackMessageId ?: fallbackAck(channelId)
+            if (channelId != null) {
+                val e = entries.getOrPut(channelId) { Entry() }
+                e.ackAtSelect = e.ackMessageId ?: fallbackAck(channelId)
+            }
         }
         publish()
         channelId?.let { tryAutoAck(it) }
@@ -603,35 +616,37 @@ class ReadStateStore(
     }
 
     private fun publish() {
-        val badgeMap = meta.keys.associateWith { badgeFor(it) }
-        _badges.value = badgeMap
+        synchronized(stateLock) {
+            val badgeMap = meta.keys.associateWith { badgeFor(it) }
+            _badges.value = badgeMap
 
-        val guildIds = meta.values.mapNotNull { it.guildId }.toSet()
-        val guildMap = guildIds.associateWith { computeGuildBadge(it) }
-        _guildBadges.value = guildMap
+            val guildIds = meta.values.mapNotNull { it.guildId }.toSet()
+            val guildMap = guildIds.associateWith { computeGuildBadge(it) }
+            _guildBadges.value = guildMap
 
-        var dmUnread = false
-        var dmMentions = 0
-        meta.forEach { (channelId, m) ->
-            if (m.guildId == null && m.type in listOf(1, 3)) {
-                val badge = badgeFor(channelId)
-                if (badge.unread) dmUnread = true
-                dmMentions += badge.mentions
+            var dmUnread = false
+            var dmMentions = 0
+            meta.forEach { (channelId, m) ->
+                if (m.guildId == null && m.type in listOf(1, 3)) {
+                    val badge = badgeFor(channelId)
+                    if (badge.unread) dmUnread = true
+                    dmMentions += badge.mentions
+                }
             }
-        }
-        _dmUnread.value = dmUnread
-        _dmMentions.value = dmMentions
-        _totalMentions.value = guildMap.values.sumOf { it.mentions } + dmMentions
-        _anyUnread.value = dmUnread || guildMap.values.any { it.unread }
+            _dmUnread.value = dmUnread
+            _dmMentions.value = dmMentions
+            _totalMentions.value = guildMap.values.sumOf { it.mentions } + dmMentions
+            _anyUnread.value = dmUnread || guildMap.values.any { it.unread }
 
-        _readStates.value = entries.mapValues { (channelId, e) ->
-            ReadState(
-                id = channelId,
-                last_message_id = e.ackMessageId?.let { JsonPrimitive(it) },
-                mention_count = e.mentionCount
-            )
+            _readStates.value = entries.mapValues { (channelId, e) ->
+                ReadState(
+                    id = channelId,
+                    last_message_id = e.ackMessageId?.let { JsonPrimitive(it) },
+                    mention_count = e.mentionCount
+                )
+            }
+            _recentIds.value = entries.mapNotNull { (channelId, e) -> e.lastMessageId?.let { channelId to it } }.toMap()
         }
-        _recentIds.value = entries.mapNotNull { (channelId, e) -> e.lastMessageId?.let { channelId to it } }.toMap()
     }
 
     private fun snowflakeOfTimestamp(isoTimestamp: String?): Long {
