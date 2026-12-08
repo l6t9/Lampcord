@@ -20,6 +20,7 @@ class PresenceStore(private val userApi: UserApi) {
     val allPresences: StateFlow<Map<String, PresenceUpdate>> = flattenedPresences.asStateFlow()
 
     private val userStates = mutableMapOf<String, MutableState<PresenceUpdate?>>()
+    private val userStatesLock = Any()
 
     private companion object {
         const val MAX_OBSERVED_PRESENCE_STATES = 4000
@@ -38,9 +39,10 @@ class PresenceStore(private val userApi: UserApi) {
         }
     }
 
-    fun presenceState(userId: String): State<PresenceUpdate?> =
+    fun presenceState(userId: String): State<PresenceUpdate?> = synchronized(userStatesLock) {
         userStates.getOrPut(userId) { mutableStateOf(flattenedPresences.value[userId]) }
             .also { trimObservedStates() }
+    }
 
     private fun flattenOne(presences: Collection<PresenceUpdate>): PresenceUpdate =
         presences.find { it.status == "online" }
@@ -52,7 +54,9 @@ class PresenceStore(private val userApi: UserApi) {
     private fun rebuildFlattened() {
         val next = _presences.value.mapValues { (_, guildMap) -> flattenOne(guildMap.values) }
         flattenedPresences.value = next
-        userStates.forEach { (userId, state) -> state.value = next[userId] }
+        synchronized(userStatesLock) {
+            userStates.forEach { (userId, state) -> state.value = next[userId] }
+        }
     }
 
     private fun updateFlattened(changed: Set<String>) {
@@ -60,10 +64,12 @@ class PresenceStore(private val userApi: UserApi) {
         val source = _presences.value
         flattenedPresences.update { current ->
             val next = current.toMutableMap()
-            for (userId in changed) {
-                val guildMap = source[userId]
-                if (guildMap == null) next.remove(userId) else next[userId] = flattenOne(guildMap.values)
-                userStates[userId]?.value = next[userId]
+            synchronized(userStatesLock) {
+                for (userId in changed) {
+                    val guildMap = source[userId]
+                    if (guildMap == null) next.remove(userId) else next[userId] = flattenOne(guildMap.values)
+                    userStates[userId]?.value = next[userId]
+                }
             }
             next
         }
@@ -177,8 +183,10 @@ class PresenceStore(private val userApi: UserApi) {
     fun clear() {
         _presences.value = emptyMap()
         flattenedPresences.value = emptyMap()
-        userStates.values.forEach { it.value = null }
-        userStates.clear()
+        synchronized(userStatesLock) {
+            userStates.values.forEach { it.value = null }
+            userStates.clear()
+        }
     }
 
     fun getUserStatus(userId: String, currentUserId: String?, currentUserStatus: String?): String {

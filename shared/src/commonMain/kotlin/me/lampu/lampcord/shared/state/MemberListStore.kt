@@ -14,6 +14,7 @@ class MemberListStore(
 
     private val guildCaches = mutableMapOf<String, MutableMap<String, MemberListCacheEntry>>()
     private val guildCacheOrder = mutableListOf<String>()
+    private val cacheLock = Any()
 
     private companion object {
         const val MAX_CACHED_GUILDS = 10
@@ -43,21 +44,23 @@ class MemberListStore(
         var memberCount: Int? = null
     )
 
-    private fun cacheFor(guildId: String): MutableMap<String, MemberListCacheEntry> {
+    private fun cacheFor(guildId: String): MutableMap<String, MemberListCacheEntry> = synchronized(cacheLock) {
         guildCacheOrder.remove(guildId)
         guildCacheOrder.add(guildId)
         while (guildCacheOrder.size > MAX_CACHED_GUILDS) {
             val oldest = guildCacheOrder.removeAt(0)
             if (oldest != guildId) guildCaches.remove(oldest)
         }
-        return guildCaches.getOrPut(guildId) { mutableMapOf() }
+        guildCaches.getOrPut(guildId) { mutableMapOf() }
     }
 
     fun clear() {
         memberListItems.clear()
         memberListGroups.clear()
-        guildCaches.clear()
-        guildCacheOrder.clear()
+        synchronized(cacheLock) {
+            guildCaches.clear()
+            guildCacheOrder.clear()
+        }
         guildOnlineCounts.clear()
         guildMemberCounts.clear()
         currentGuildId = null

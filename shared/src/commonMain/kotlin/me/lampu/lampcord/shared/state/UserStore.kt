@@ -23,6 +23,7 @@ class UserStore {
 
     private val memberStates = mutableMapOf<String, MutableState<Member?>>()
     private val userStates = mutableMapOf<String, MutableState<User?>>()
+    private val observedStatesLock = Any()
 
     private companion object {
         const val MAX_OBSERVED_USER_STATES = 4000
@@ -44,15 +45,17 @@ class UserStore {
         }
     }
 
-    fun memberState(guildId: String, userId: String): State<Member?> =
+    fun memberState(guildId: String, userId: String): State<Member?> = synchronized(observedStatesLock) {
         memberStates.getOrPut(memberKey(guildId, userId)) {
             mutableStateOf(_members.value[guildId]?.get(userId))
         }.also { trimObservedStates(memberStates, MAX_OBSERVED_MEMBER_STATES) }
+    }
 
-    fun userState(userId: String): State<User?> =
+    fun userState(userId: String): State<User?> = synchronized(observedStatesLock) {
         userStates.getOrPut(userId) {
             mutableStateOf(_users.value[userId])
         }.also { trimObservedStates(userStates, MAX_OBSERVED_USER_STATES) }
+    }
 
     fun setCurrentUser(user: User?, raw: JsonObject? = null) {
         Logging.i("UserStore", "Setting current user: ${user?.username} (${user?.id})")
@@ -71,8 +74,10 @@ class UserStore {
             for ((user, raw) in updates) next[user.id] = mergeUser(next[user.id], user, raw)
             next
         }
-        updates.forEach { (user, _) ->
-            userStates[user.id]?.value = _users.value[user.id]
+        synchronized(observedStatesLock) {
+            updates.forEach { (user, _) ->
+                userStates[user.id]?.value = _users.value[user.id]
+            }
         }
         val currentId = _currentUser.value?.id ?: return
         if (updates.any { it.first.id == currentId }) {
@@ -111,8 +116,10 @@ class UserStore {
             }
             current + (guildId to guildMembers)
         }
-        members.forEach { (userId, _) ->
-            memberStates[memberKey(guildId, userId)]?.value = _members.value[guildId]?.get(userId)
+        synchronized(observedStatesLock) {
+            members.forEach { (userId, _) ->
+                memberStates[memberKey(guildId, userId)]?.value = _members.value[guildId]?.get(userId)
+            }
         }
         val users = ArrayList<Pair<User, JsonObject?>>(members.size)
         members.forEachIndexed { i, (_, member) ->
@@ -151,19 +158,23 @@ class UserStore {
         _members.update { current ->
             if (!current.containsKey(guildId)) current else current - guildId
         }
-        memberStates.keys
-            .filter { it.startsWith("$guildId\u0000") }
-            .forEach { memberStates.remove(it)?.value = null }
+        synchronized(observedStatesLock) {
+            memberStates.keys
+                .filter { it.startsWith("$guildId\u0000") }
+                .forEach { memberStates.remove(it)?.value = null }
+        }
     }
 
     fun clear() {
         _users.value = emptyMap()
         _members.value = emptyMap()
         _currentUser.value = null
-        memberStates.values.forEach { it.value = null }
-        memberStates.clear()
-        userStates.values.forEach { it.value = null }
-        userStates.clear()
+        synchronized(observedStatesLock) {
+            memberStates.values.forEach { it.value = null }
+            memberStates.clear()
+            userStates.values.forEach { it.value = null }
+            userStates.clear()
+        }
     }
 
     fun getCurrentMember(guildId: String?): Member? {
