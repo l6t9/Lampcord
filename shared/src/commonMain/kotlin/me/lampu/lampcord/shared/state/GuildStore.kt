@@ -287,29 +287,91 @@ class GuildStore(
     fun isChannelOptedIn(guildId: String, channelId: String, parentId: String? = null): Boolean {
         val effectiveGuildId = if (guildId == "@me") null else guildId
         val settings = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId]
+        if (!isOptInChannelsEnabled(guildId)) return true
+
         val override = settings?.channel_overrides?.find { it.channel_id == channelId }
-        if (override != null) return (override.flags and CHANNEL_OPT_IN_FLAG) != 0
+        if (override != null && (override.flags and CHANNEL_OPT_IN_FLAG) != 0) return true
+
         if (parentId != null) {
             val parentOverride = settings?.channel_overrides?.find { it.channel_id == parentId }
-            if (parentOverride != null) return (parentOverride.flags and CHANNEL_OPT_IN_FLAG) != 0
+            if (parentOverride != null && (parentOverride.flags and CHANNEL_OPT_IN_FLAG) != 0) return true
         }
-        return !isOptInChannelsEnabled(guildId)
+
+        if (override != null) return false
+        if (parentId != null) {
+            val parentOverride = settings?.channel_overrides?.find { it.channel_id == parentId }
+            if (parentOverride != null) return false
+        }
+        return false
+    }
+
+    private fun materializeOptInOverrides(
+        guildId: String,
+        settings: UserGuildSettings,
+        channels: Collection<Channel>
+    ): MutableList<ChannelOverride> {
+        val overrides = settings.channel_overrides.toMutableList()
+        val indexByChannel = overrides.mapIndexed { index, override -> override.channel_id to index }.toMap().toMutableMap()
+        val guild = entityStore.guilds.value[guildId]
+        val member = userStore.getCurrentMember(guildId)
+        val userId = userStore.currentUser.value?.id
+
+        fun ensureOptIn(channelId: String) {
+            val idx = indexByChannel[channelId]
+            if (idx != null) {
+                val existing = overrides[idx]
+                if ((existing.flags and CHANNEL_OPT_IN_FLAG) == 0) {
+                    overrides[idx] = existing.copy(flags = existing.flags or CHANNEL_OPT_IN_FLAG)
+                }
+            } else {
+                indexByChannel[channelId] = overrides.size
+                overrides.add(ChannelOverride(channel_id = channelId, flags = CHANNEL_OPT_IN_FLAG))
+            }
+        }
+
+        channels.forEach { channel ->
+            if (channel.type == 1 || channel.type == 3) return@forEach
+            val canView = if (guild == null || member == null) true
+            else PermissionHelper.canViewChannel(member, guild, channel, userId)
+            if (!canView) return@forEach
+
+            val optedIn = isChannelOptedIn(guildId, channel.id, channel.parent_id)
+            if (optedIn) ensureOptIn(channel.id)
+
+            // Preserve visibility for channels currently visible through an opted-in category.
+            val parentId = channel.parent_id
+            if (parentId != null && isChannelOptedIn(guildId, parentId)) {
+                ensureOptIn(parentId)
+            }
+        }
+        return overrides
     }
 
     fun setShowAllChannels(guildId: String, showAll: Boolean) {
         val effectiveGuildId = if (guildId == "@me") null else guildId
         val settings = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId]
             ?: UserGuildSettings(guild_id = effectiveGuildId)
+        val currentlyShowAll = (settings.flags and GUILD_OPT_IN_CHANNELS_ON) == 0
         val newFlags = if (showAll) {
             (settings.flags or GUILD_OPT_IN_CHANNELS_OFF) and GUILD_OPT_IN_CHANNELS_ON.inv()
         } else {
             (settings.flags or GUILD_OPT_IN_CHANNELS_ON) and GUILD_OPT_IN_CHANNELS_OFF.inv()
         }
-        userGuildSettingsStore.handlePartialUpdate(
+
+        val partial = if (!showAll && currentlyShowAll) {
+            val seeded = materializeOptInOverrides(
+                guildId = guildId,
+                settings = settings,
+                channels = entityStore.channels.value.values.filter { it.guild_id == guildId }
+            )
+            UserGuildSettings.Partial(guild_id = effectiveGuildId, flags = newFlags, channel_overrides = seeded)
+        } else {
             UserGuildSettings.Partial(guild_id = effectiveGuildId, flags = newFlags)
-        )
+        }
+
+        userGuildSettingsStore.handlePartialUpdate(partial)
         scope.launch {
-            guildApi.updateUserGuildSettings(guildId, UserGuildSettings.Partial(flags = newFlags))
+            guildApi.updateUserGuildSettings(guildId, partial)
         }
     }
 
@@ -317,7 +379,16 @@ class GuildStore(
         val effectiveGuildId = if (guildId == "@me") null else guildId
         val settings = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId]
             ?: UserGuildSettings(guild_id = effectiveGuildId)
-        val overrides = settings.channel_overrides.toMutableList()
+        val currentlyShowAll = (settings.flags and GUILD_OPT_IN_CHANNELS_ON) == 0
+        val overrides = if (!followed && currentlyShowAll) {
+            materializeOptInOverrides(
+                guildId = guildId,
+                settings = settings,
+                channels = entityStore.channels.value.values.filter { it.guild_id == guildId }
+            )
+        } else {
+            settings.channel_overrides.toMutableList()
+        }
         val index = overrides.indexOfFirst { it.channel_id == categoryId }
         val existingFlags = if (index != -1) overrides[index].flags else 0
         val channelFlags = if (followed) {
@@ -329,7 +400,7 @@ class GuildStore(
         else ChannelOverride(channel_id = categoryId, flags = channelFlags)
         if (index != -1) overrides[index] = updated else overrides.add(updated)
 
-        val guildFlags = if (!followed) {
+        val guildFlags = if (!followed && currentlyShowAll) {
             (settings.flags or GUILD_OPT_IN_CHANNELS_ON) and GUILD_OPT_IN_CHANNELS_OFF.inv()
         } else {
             settings.flags
@@ -348,7 +419,16 @@ class GuildStore(
         val effectiveGuildId = if (guildId == "@me") null else guildId
         val guildSettings = userGuildSettingsStore.userGuildSettings.value[effectiveGuildId]
             ?: UserGuildSettings(guild_id = effectiveGuildId)
-        val currentOverrides = guildSettings.channel_overrides.toMutableList()
+        val currentlyShowAll = (guildSettings.flags and GUILD_OPT_IN_CHANNELS_ON) == 0
+        val currentOverrides = if (!enabled && currentlyShowAll) {
+            materializeOptInOverrides(
+                guildId = guildId,
+                settings = guildSettings,
+                channels = entityStore.channels.value.values.filter { it.guild_id == guildId }
+            )
+        } else {
+            guildSettings.channel_overrides.toMutableList()
+        }
         val index = currentOverrides.indexOfFirst { it.channel_id == channelId }
         val existingFlags = if (index != -1) currentOverrides[index].flags else 0
         val newFlags = if (enabled) existingFlags or CHANNEL_OPT_IN_FLAG else existingFlags and CHANNEL_OPT_IN_FLAG.inv()
@@ -361,11 +441,19 @@ class GuildStore(
 
         if (index != -1) currentOverrides[index] = newOverride else currentOverrides.add(newOverride)
 
-        userGuildSettingsStore.handlePartialUpdate(
-            UserGuildSettings.Partial(guild_id = effectiveGuildId, channel_overrides = currentOverrides)
+        val guildFlags = if (!enabled && currentlyShowAll) {
+            (guildSettings.flags or GUILD_OPT_IN_CHANNELS_ON) and GUILD_OPT_IN_CHANNELS_OFF.inv()
+        } else {
+            guildSettings.flags
+        }
+        val partial = UserGuildSettings.Partial(
+            guild_id = effectiveGuildId,
+            flags = guildFlags,
+            channel_overrides = currentOverrides
         )
+        userGuildSettingsStore.handlePartialUpdate(partial)
         scope.launch {
-            guildApi.updateUserGuildSettings(guildId, UserGuildSettings.Partial(channel_overrides = currentOverrides))
+            guildApi.updateUserGuildSettings(guildId, partial)
         }
     }
 

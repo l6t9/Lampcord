@@ -323,13 +323,15 @@ private fun BrowseChannelsTab(
     channelApi: ChannelApi = koinInject(),
     guildStore: GuildStore = koinInject(),
     navigationStore: NavigationStore = koinInject(),
-    userGuildSettingsStore: UserGuildSettingsStore = koinInject()
+    userGuildSettingsStore: UserGuildSettingsStore = koinInject(),
+    userStore: UserStore = koinInject()
 ) {
     val guildSettings by userGuildSettingsStore.userGuildSettings.collectAsState()
     val channels by remember(guildId) {
         if (guildId == null) kotlinx.coroutines.flow.MutableStateFlow(emptyList<Channel>())
         else guildStore.channelsForGuild(guildId)
     }.collectAsState()
+    val currentUser by userStore.currentUser.collectAsState()
 
     if (guildId == null || channels.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -338,11 +340,22 @@ private fun BrowseChannelsTab(
         return
     }
 
+    val guild = navigationStore.selectedGuild?.takeIf { it.id == guildId }
+    val member = remember(guildId, currentUser?.id) {
+        val uid = currentUser?.id ?: return@remember null
+        userStore.getMember(guildId, uid)
+    }
     val scope = rememberCoroutineScope()
     var savingCategoryId by remember { mutableStateOf<String?>(null) }
     var categoryError by remember { mutableStateOf<String?>(null) }
     val showAllChannels = !guildStore.isOptInChannelsEnabled(guildId)
-    val browsable = channels.filter { it.type != CATEGORY && it.type != 1 && it.type != 3 }
+    val browsable = channels.filter { channel ->
+        if (channel.type == CATEGORY || channel.type == 1 || channel.type == 3) return@filter false
+        if (channel.name.equals("server-hub", ignoreCase = true)) return@filter false
+        val g = guild ?: return@filter true
+        val m = member ?: return@filter true
+        PermissionHelper.canViewChannel(m, g, channel, currentUser?.id)
+    }
     val order = compareBy<Channel>(
         { if (it.type in VOICE_TYPES || it.type in FORUM_TYPES) 1 else 0 },
         { it.position ?: 0 }
@@ -364,8 +377,7 @@ private fun BrowseChannelsTab(
             }
     }
 
-    fun setFollowed(channel: Channel, wanted: Boolean, parentId: String? = null) {
-        if (!wanted && showAllChannels) guildStore.setShowAllChannels(guildId, false)
+    fun setFollowed(channel: Channel, wanted: Boolean) {
         guildStore.setChannelOptIn(guildId, channel.id, wanted)
     }
 

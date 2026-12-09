@@ -184,7 +184,8 @@ fun GuildChannelList(
                 if (currentMember == null) return@filter true
                 if (!PermissionHelper.canViewChannel(currentMember, g, channel, u?.id)) return@filter false
                 val optIn = guildStore.isOptInChannelsEnabled(g.id)
-                if (optIn && channel.type in setOf(0, 5, 10, 11, 12, 15, 16) &&
+                val browsableChannel = channel.type != 4 && channel.type != 14
+                if (optIn && browsableChannel &&
                     !guildStore.isChannelOptedIn(g.id, channel.id, channel.parent_id)
                 ) return@filter false
                 true
