@@ -40,6 +40,7 @@ import me.lampu.lampcord.shared.state.*
 import me.lampu.lampcord.shared.ui.components.AsyncImage
 import me.lampu.lampcord.shared.ui.components.ExpressiveSwitch
 import me.lampu.lampcord.shared.ui.icons.Icons
+import me.lampu.lampcord.shared.utils.PermissionHelper
 import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.ui.components.ContainedLoadingIndicator
 
@@ -456,7 +457,7 @@ private fun BrowseChannelsTab(
                         channel = channel,
                         checked = categoryFollowed || guildStore.isChannelOptedIn(guildId, channel.id, channel.parent_id),
                         enabled = !categoryFollowed,
-                        onCheckedChange = { wanted -> setFollowed(channel, wanted, channel.parent_id) }
+                        onCheckedChange = { wanted -> setFollowed(channel, wanted) }
                     )
                 }
             }
