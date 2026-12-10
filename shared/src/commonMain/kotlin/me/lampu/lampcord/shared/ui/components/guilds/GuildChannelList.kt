@@ -194,7 +194,17 @@ fun GuildChannelList(
 
         val allChannelsForThisGuild = guildChannels
 
-        val categories = visibleChannels.filter { it.type == 4 }.distinctBy { it.id }.sortedBy { it.position ?: 0 }
+        val visibleChannelIds = visibleChannels.asSequence().map { it.id }.toSet()
+        val categories = allChannelsForThisGuild
+            .asSequence()
+            .filter { it.type == 4 }
+            .filter { !it.name.equals("server-hub", ignoreCase = true) }
+            .distinctBy { it.id }
+            .filter { category ->
+                category.id in visibleChannelIds || visibleChannels.any { it.parent_id == category.id }
+            }
+            .sortedBy { it.position ?: 0 }
+            .toList()
         val rootChannels = visibleChannels.filter { it.parent_id == null && it.type != 4 }
             .distinctBy { it.id }
             .sortedWith(compareBy({ it.type == 2 || it.type == 13 }, { it.position ?: 0 }))
