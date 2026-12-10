@@ -33,6 +33,9 @@ internal object OAuthUrlParser {
         "guilds.join",
     )
 
+    // RPC AUTHORIZE is a local IPC flow; the `rpc` scope is expected there (per Discord RPC docs).
+    private val RPC_REJECTED_SCOPES = REJECTED_SCOPES - "rpc"
+
     internal data class ParsedUrl(
         val scheme: String,
         val authority: String,
@@ -142,13 +145,21 @@ internal object OAuthUrlParser {
         if (!CLIENT_ID.matches(clientId)) return null
 
         val state = query["state"]?.trim()
-        if (state.isNullOrEmpty() || state.length > MAX_STATE_LENGTH) return null
-        if (state.any { it.isISOControl() || it.isWhitespace() }) return null
+        if (state != null) {
+            if (state.isEmpty() || state.length > MAX_STATE_LENGTH) return null
+            if (state.any { it.isISOControl() || it.isWhitespace() }) return null
+        } else if (source != OAuthRequestSource.DESKTOP_RPC) {
+            // Browser/deeplink OAuth flows require state for CSRF protection.
+            // Desktop RPC AUTHORIZE does not include state (per Discord RPC API).
+            return null
+        }
 
         val scopeValue = query["scope"]?.trim().orEmpty()
         if (scopeValue.isEmpty() || scopeValue.length > MAX_SCOPE_LENGTH) return null
         val scopes = scopeValue.split(' ').filter { it.isNotEmpty() }.distinct()
-        if (scopes.isEmpty() || scopes.any { it in REJECTED_SCOPES }) return null
+        if (scopes.isEmpty()) return null
+        val rejectedScopes = if (source == OAuthRequestSource.DESKTOP_RPC) RPC_REJECTED_SCOPES else REJECTED_SCOPES
+        if (scopes.any { it in rejectedScopes }) return null
 
         val redirectUri = query["redirect_uri"]?.trim()?.takeIf { it.isNotEmpty() }
         if (redirectUri != null) {

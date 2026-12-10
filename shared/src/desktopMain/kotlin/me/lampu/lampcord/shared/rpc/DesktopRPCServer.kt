@@ -136,19 +136,30 @@ class DesktopRPCServer(
         payload: JsonObject,
         nonce: String?,
     ) {
-        val request = requestFromRpcArgs(payload["args"]?.jsonObject)
+        val args = payload["args"]?.jsonObject
+        val request = requestFromRpcArgs(args)
         if (request == null) {
+            val clientId = args?.get("client_id")?.jsonPrimitive?.contentOrNull
+            Logging.w("RPC", "Rejected RPC AUTHORIZE: invalid_request (client_id=$clientId, args=$args)")
             sendAuthorizeError(nonce, "invalid_request")
             return
         }
+
+        Logging.i("RPC", "RPC AUTHORIZE request: client_id=${request.clientId}, scopes=${request.scopes}, hasRedirect=${request.redirectUri != null}, hasState=${request.state != null}")
 
         val reply = launch {
             val result = withTimeoutOrNull(AUTHORIZE_TIMEOUT) {
                 oauthAuthorizationHandler.results.first { it.requestId == request.id }
             }
             if (result == null) {
+                Logging.w("RPC", "RPC AUTHORIZE timed out for client_id=${request.clientId}")
                 sendAuthorizeError(nonce, "authorization_timeout")
                 return@launch
+            }
+            when (result) {
+                is OAuthResult.Success -> Logging.i("RPC", "RPC AUTHORIZE succeeded for client_id=${request.clientId}")
+                is OAuthResult.Denied -> Logging.w("RPC", "RPC AUTHORIZE denied for client_id=${request.clientId}: ${result.error}")
+                is OAuthResult.Failed -> Logging.w("RPC", "RPC AUTHORIZE failed for client_id=${request.clientId}: ${result.error} ${result.message ?: ""}".trim())
             }
             send(buildJsonObject {
                 put("cmd", "AUTHORIZE")
@@ -175,6 +186,7 @@ class DesktopRPCServer(
 
         if (!oauthAuthorizationHandler.beginAuthorization(request)) {
             reply.cancel()
+            Logging.w("RPC", "RPC AUTHORIZE request expired before prompt: client_id=${request.clientId}")
             sendAuthorizeError(nonce, "expired_request")
         }
     }

@@ -65,6 +65,30 @@ class OAuthUrlParserTest {
     }
 
     @Test
+    fun `parses desktop rpc authorize without state`() {
+        val request = OAuthUrlParser.parse(
+            "$baseUrl?response_type=code&client_id=157730590492196864&scope=rpc%20identify",
+            OAuthRequestSource.DESKTOP_RPC,
+        )
+
+        assertNotNull(request)
+        assertEquals(OAuthRequestSource.DESKTOP_RPC, request.source)
+        assertEquals(listOf("rpc", "identify"), request.scopes)
+        assertNull(request.state)
+        assertNull(request.redirectUri)
+    }
+
+    @Test
+    fun `rejects non-rpc authorize without state`() {
+        assertNull(
+            OAuthUrlParser.parse(
+                "$baseUrl?response_type=code&client_id=157730590492196864&scope=identify",
+                OAuthRequestSource.DESKTOP_URL,
+            )
+        )
+    }
+
+    @Test
     fun `rejects unsafe or malformed requests`() {
         assertNull(
             OAuthUrlParser.parse(
