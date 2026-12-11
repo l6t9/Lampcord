@@ -24,11 +24,13 @@ internal object OAuthRedirectPolicy {
         // For RPC we never navigate to the redirect; we only extract the code.
         // Skip navigation-safety checks that don't apply to this local IPC flow.
         if (!fromRpc) {
-            if (isCustom && parsed.path != "/authorize/callback") {
+            if (request.redirectUri != null) {
+                if (!matchesRequestedRedirect(parsed, request.redirectUri)) {
+                    return Validation(error = "redirect_mismatch")
+                }
+            } else if (isCustom && parsed.path != "/authorize/callback") {
+                // No explicit redirect to match against; require the conventional callback path.
                 return Validation(error = "invalid_redirect")
-            }
-            if (request.redirectUri != null && !matchesRequestedRedirect(parsed, request.redirectUri)) {
-                return Validation(error = "redirect_mismatch")
             }
         }
 
