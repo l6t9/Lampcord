@@ -69,5 +69,6 @@ data class OAuthPreviewApplication(
 
 @Serializable
 data class OAuthAuthorizeResponse(
+    val location: String? = null,
     val url: String? = null,
 )

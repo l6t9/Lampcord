@@ -56,8 +56,9 @@ class OAuthApi(private val rest: RestClient) {
             val body = runCatching { response.bodyAsText() }.getOrDefault("")
             throw IllegalStateException("Authorize failed (${response.status.value})${if (body.isNotBlank()) ": $body" else ""}")
         }
-        val url = response.body<OAuthAuthorizeResponse>().url
-        if (url.isNullOrBlank()) throw IllegalStateException("Authorize returned no redirect URL")
+        val body = response.body<OAuthAuthorizeResponse>()
+        val url = body.location?.takeIf { it.isNotBlank() } ?: body.url?.takeIf { it.isNotBlank() }
+        if (url == null) throw IllegalStateException("Authorize returned no redirect URL")
         Result.success(url)
     } catch (e: CancellationException) {
         throw e
