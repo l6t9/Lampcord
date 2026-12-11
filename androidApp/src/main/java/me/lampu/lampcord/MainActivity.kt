@@ -11,18 +11,27 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import me.lampu.lampcord.shared.oauth.OAuthAuthorizationHandler
 import me.lampu.lampcord.shared.oauth.OAuthRequestSource
 import me.lampu.lampcord.shared.state.ChannelNavigator
 import me.lampu.lampcord.shared.state.DiscordLinkHandler
 import me.lampu.lampcord.shared.state.NavigationStore
+import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.ui.App
 import org.koin.core.context.GlobalContext
 
 open class MainActivity : ComponentActivity() {
 
     protected open val isBubble: Boolean = false
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val requestNotificationsPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -37,6 +46,26 @@ open class MainActivity : ComponentActivity() {
         }
         super.onCreate(savedInstanceState)
         requestNotificationsPermissionIfNeeded()
+
+        val koin = GlobalContext.get()
+        val navigationStore = koin.get<NavigationStore>()
+        val settingsStore = koin.get<SettingsStore>()
+        scope.launch {
+            snapshotFlow {
+                (navigationStore.isConnected || navigationStore.isConnecting) &&
+                    settingsStore.notificationsEnabled && settingsStore.backgroundGatewayEnabled
+            }.collect { shouldRun ->
+                if (shouldRun) {
+                    ContextCompat.startForegroundService(
+                        this@MainActivity,
+                        Intent(this@MainActivity, GatewayKeepAliveService::class.java)
+                    )
+                } else {
+                    stopService(Intent(this@MainActivity, GatewayKeepAliveService::class.java))
+                }
+            }
+        }
+
         setContent {
             App(onExitApp = ::finish)
         }
@@ -60,6 +89,11 @@ open class MainActivity : ComponentActivity() {
     override fun onPause() {
         me.lampu.lampcord.shared.update.AndroidUpdateInstallManager.setForegroundActivity(this, false)
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     private fun requestNotificationsPermissionIfNeeded() {

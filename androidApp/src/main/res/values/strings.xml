@@ -19,5 +19,9 @@
     <string name="notification_voice_mute">Mute</string>
     <string name="notification_voice_unmute">Unmute</string>
     <string name="notification_voice_end">End call</string>
+    <string name="notification_channel_gateway">Background connection</string>
+    <string name="notification_gateway_title">Lampcord is keeping notifications active</string>
+    <string name="notification_gateway_text">Background gateway connection</string>
+    <string name="notification_gateway_stop">Stop background connection</string>
     <string name="music_presence_label">Music Presence</string>
 </resources>
