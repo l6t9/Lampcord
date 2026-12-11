@@ -51,11 +51,12 @@ internal fun groupContextMenuItems(items: List<ContextMenuItem>): List<Pair<Stri
 internal fun matchMenuGroupCorners(item: Shape, group: Shape, index: Int, count: Int): Shape {
     val itemShape = item as? CornerBasedShape ?: return item
     val outer = androidx.compose.foundation.shape.CornerSize(16.dp)
+    val inner = androidx.compose.foundation.shape.CornerSize(4.dp)
     return itemShape.copy(
-        topStart = if (index == 0) outer else itemShape.topStart,
-        topEnd = if (index == 0) outer else itemShape.topEnd,
-        bottomStart = if (index == count - 1) outer else itemShape.bottomStart,
-        bottomEnd = if (index == count - 1) outer else itemShape.bottomEnd
+        topStart = if (index == 0) outer else inner,
+        topEnd = if (index == 0) outer else inner,
+        bottomStart = if (index == count - 1) outer else inner,
+        bottomEnd = if (index == count - 1) outer else inner
     )
 }
 

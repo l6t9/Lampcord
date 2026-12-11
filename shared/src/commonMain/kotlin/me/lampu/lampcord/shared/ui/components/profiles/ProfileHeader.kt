@@ -159,7 +159,8 @@ fun ProfileHeader(
                     } else null,
                     size = 82.dp * avatarScale,
                     status = status,
-                    isHovered = animateDecorations
+                    isHovered = animateDecorations,
+                    forceAnimate = true
                 )
 
                 if (onEditAvatar != null && isAvatarHovered) {

@@ -186,15 +186,12 @@ private fun Any?.toStaticDiscordGif(): Any? {
     val gifSuffix = url.indexOf(".gif", ignoreCase = true)
     if (gifSuffix < 0) return this
 
-    val suffixEnd = gifSuffix + 4
-    if (suffixEnd == url.length || url[suffixEnd] == '?') {
-        return url.substring(0, gifSuffix) + ".png" + url.substring(suffixEnd)
-    }
-
+    // Keep the path intact (cdn.discordapp.com serves the exact object key).
+    // Use query params to request a static frame from the media proxy.
     return if (url.contains(FORMAT_PARAM)) {
         url.replace(FORMAT_PARAM_VALUE, "${'$'}1png")
     } else {
-        "$url${if (url.contains("?")) "&" else "?"}format=png"
+        "$url${if (url.contains("?")) "&" else "?"}format=png&animated=false"
     }
 }
 

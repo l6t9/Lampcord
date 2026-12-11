@@ -150,6 +150,8 @@ fun MessageItem(
     }
 
     var isHovered by remember { mutableStateOf(false) }
+    var isActionsHovered by remember { mutableStateOf(false) }
+    var hoverExitRequested by remember { mutableStateOf(false) }
     var isPressed by remember { mutableStateOf(false) }
     var showReactionPicker by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -419,8 +421,13 @@ fun MessageItem(
                             while (true) {
                                 val event = awaitPointerEvent()
                                 when (event.type) {
-                                    PointerEventType.Enter -> isHovered = true
-                                    PointerEventType.Exit -> isHovered = false
+                                    PointerEventType.Enter -> {
+                                        isHovered = true
+                                        hoverExitRequested = false
+                                    }
+                                    PointerEventType.Exit -> {
+                                        hoverExitRequested = true
+                                    }
                                 }
                             }
                         }
@@ -1044,7 +1051,20 @@ fun MessageItem(
 
         val isMe = message.author?.id == currentUser?.id
         val isMobile = getPlatformName() == "android" || getPlatformName() == "ios"
-        val showActions = !isMobile && (isHovered || showReactionPicker || showMessageContextMenu)
+        LaunchedEffect(hoverExitRequested, isActionsHovered, showReactionPicker, showMessageContextMenu) {
+            if (hoverExitRequested && !isActionsHovered && !showReactionPicker && !showMessageContextMenu) {
+                kotlinx.coroutines.delay(150)
+                if (hoverExitRequested && !isActionsHovered && !showReactionPicker && !showMessageContextMenu) {
+                    isHovered = false
+                    hoverExitRequested = false
+                }
+            }
+        }
+        val showActions = !isMobile && (isHovered || isActionsHovered || showReactionPicker || showMessageContextMenu)
+        if (!showActions) {
+            isActionsHovered = false
+            if (!showReactionPicker && !showMessageContextMenu) hoverExitRequested = false
+        }
         if (showActions) {
             val actions = buildList {
                 if (canAddReaction) {
@@ -1074,7 +1094,18 @@ fun MessageItem(
                     ButtonGroup(
                     modifier = Modifier
                         .height(32.dp)
-                        .handCursor(),
+                        .handCursor()
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    when (event.type) {
+                                        androidx.compose.ui.input.pointer.PointerEventType.Enter -> isActionsHovered = true
+                                        androidx.compose.ui.input.pointer.PointerEventType.Exit -> isActionsHovered = false
+                                    }
+                                }
+                            }
+                        },
                     overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
                     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
                 ) {
