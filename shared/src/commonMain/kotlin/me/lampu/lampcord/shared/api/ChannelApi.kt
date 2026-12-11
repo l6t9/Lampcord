@@ -228,6 +228,31 @@ class ChannelApi(private val rest: RestClient) {
         }
     }
 
+    suspend fun pinDmChannel(channelId: String): Boolean {
+        return try {
+            val response = rest.httpClient.put("${rest.apiBase}/users/@me/channels/pins/$channelId") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            Logging.e("Channel", "Error pinning DM: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun unpinDmChannel(channelId: String): Boolean {
+        return try {
+            val response = rest.httpClient.delete("${rest.apiBase}/users/@me/channels/pins/$channelId") {
+                standardHeaders(rest)
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            Logging.e("Channel", "Error unpinning DM: ${e.message}")
+            false
+        }
+    }
+
     suspend fun getPrivateChannels(): List<Channel> {
         return try {
             val response = rest.httpClient.get("${rest.apiBase}/users/@me/channels") {

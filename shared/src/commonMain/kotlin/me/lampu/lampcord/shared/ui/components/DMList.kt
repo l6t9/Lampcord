@@ -215,16 +215,7 @@ fun DMList(
                     val uncategorized = distinctChannels.filter { it.id !in categorizedIds && it.id !in pinnedIds }
 
                     if (pinnedChannels.isNotEmpty()) {
-                        item(key = "dm_category_pinned") {
-                            DmCategoryHeader(
-                                name = "Pinned",
-                                collapsed = false,
-                                count = pinnedChannels.size,
-                                onToggle = {},
-                                onDelete = null
-                            )
-                        }
-                        items(pinnedChannels, key = { "dm_category_pinned_${it.id}" }) { channel ->
+                        items(pinnedChannels, key = { "dm_pinned_${it.id}" }) { channel ->
                             DMItem(channel)
                         }
                     }

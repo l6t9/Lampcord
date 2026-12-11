@@ -127,6 +127,14 @@ fun DMItem(
         items.add(ContextMenuItem("Pinned Messages", { Icons.Filled.PushPin() }, onClick = {
             navigationStore.isPinsVisible = true
         }, group = "Primary"))
+        items.add(
+            ContextMenuItem(
+                if (channel.isPinned()) "Unpin DM" else "Pin DM",
+                { Icons.Filled.PushPin() },
+                onClick = { navigationStore.setDmPinned(channel.id, !channel.isPinned()) },
+                group = "Primary"
+            )
+        )
         if (!isGroupDm && recipient != null) {
             items.add(ContextMenuItem("Profile", { Icons.Filled.AccountCircle() }, onClick = { profileStore.showProfile(recipient.id) }, group = "Primary"))
         }
@@ -292,6 +300,16 @@ fun DMItem(
                         recipient?.let { 
                             UserTagView(it, modifier = Modifier.padding(start = 4.dp)) 
                         }
+                    }
+
+                    if (channel.isPinned()) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Filled.PushPin(),
+                            contentDescription = "Pinned",
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
 
                     if (mentionCount > 0) {

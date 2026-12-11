@@ -133,6 +133,13 @@ fun DmContextMenuSheet(
                 navigationStore.isPinsVisible = true
                 onDismiss()
             }
+            DmSheetAction(
+                icon = Icons.Filled.PushPin(),
+                label = if (channel.isPinned()) "Unpin DM" else "Pin DM"
+            ) {
+                navigationStore.setDmPinned(channel.id, !channel.isPinned())
+                onDismiss()
+            }
             if (!isGroupDm && recipient != null) {
                 DmSheetAction(icon = Icons.Filled.AccountCircle(), label = "Profile") {
                     profileStore.showProfile(recipient.id)

@@ -220,6 +220,22 @@ class NavigationStore(
         }
     }
 
+    fun setDmPinned(channelId: String, pinned: Boolean) {
+        scope.launch {
+            val existing = guildStore.privateChannels.value.find { it.id == channelId } ?: return@launch
+            val currentFlags = existing.flags ?: 0
+            val newFlags = if (pinned) currentFlags or (1 shl 1) else currentFlags and (1 shl 1).inv()
+            // Optimistic update
+            guildStore.handleChannelCreateOrUpdate(existing.copy(flags = newFlags))
+
+            val ok = if (pinned) channelApi.pinDmChannel(channelId) else channelApi.unpinDmChannel(channelId)
+            if (!ok) {
+                // Revert on failure
+                guildStore.handleChannelCreateOrUpdate(existing.copy(flags = currentFlags))
+            }
+        }
+    }
+
     var isAttachmentViewerVisible by mutableStateOf(false)
     var attachmentViewerItems by mutableStateOf<List<me.lampu.lampcord.shared.model.DiscordMedia>>(emptyList())
     var attachmentViewerIndex by mutableStateOf(0)
