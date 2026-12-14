@@ -316,19 +316,21 @@ fun GuildChannelList(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
-                                modifier = Modifier.clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    onClick = {
-                                        savedScrollIndex = scrollState.firstVisibleItemIndex
-                                        savedScrollOffset = scrollState.firstVisibleItemScrollOffset
-                                        if (getPlatformName() == "android" || getPlatformName() == "ios") {
-                                            navigationStore.isServerMenuVisible = true
-                                        } else {
-                                            menuExpanded = true
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = {
+                                            savedScrollIndex = scrollState.firstVisibleItemIndex
+                                            savedScrollOffset = scrollState.firstVisibleItemScrollOffset
+                                            if (getPlatformName() == "android" || getPlatformName() == "ios") {
+                                                navigationStore.isServerMenuVisible = true
+                                            } else {
+                                                menuExpanded = true
+                                            }
                                         }
-                                    }
-                                ),
+                                    ),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
@@ -339,7 +341,8 @@ fun GuildChannelList(
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 Spacer(Modifier.width(4.dp))
                                 Icon(
@@ -349,7 +352,7 @@ fun GuildChannelList(
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Spacer(Modifier.weight(1f))
+                            Spacer(Modifier.width(8.dp))
                             ButtonGroup(
                                 modifier = Modifier.height(40.dp),
                                 overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },

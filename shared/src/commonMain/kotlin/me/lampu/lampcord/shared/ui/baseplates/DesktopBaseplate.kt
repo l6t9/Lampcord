@@ -235,7 +235,7 @@ fun DesktopBaseplate(
                             orientation = Orientation.Horizontal,
                             state = rememberDraggableState { deltaPx ->
                                 val deltaDp = with(density) { deltaPx.toDp() }
-                                sidebarWidth = (sidebarWidth + deltaDp).coerceIn(200.dp, 460.dp)
+                                sidebarWidth = (sidebarWidth + deltaDp).coerceIn(280.dp, 460.dp)
                             }
                         ),
                     contentAlignment = Alignment.Center

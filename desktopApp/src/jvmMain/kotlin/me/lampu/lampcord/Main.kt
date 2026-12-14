@@ -52,6 +52,9 @@ import me.lampu.lampcord.shared.settings.ThemeMode
 import me.lampu.lampcord.shared.ui.App
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.utils.Logging
+import java.awt.Desktop
+import java.awt.desktop.QuitHandler
+import javax.swing.SwingUtilities
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
@@ -239,6 +242,26 @@ fun main() {
             val windowTypography = MaterialTheme.typography
             val windowShapes = MaterialTheme.shapes
 
+            DisposableEffect(Unit) {
+                if (getPlatformName() == "macos" && Desktop.isDesktopSupported()) {
+                    val desktop = Desktop.getDesktop()
+                    if (desktop.isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
+                        desktop.setQuitHandler(QuitHandler { _, response ->
+                            SwingUtilities.invokeLater { exitApplication() }
+                            response.cancelQuit()
+                        })
+                    }
+                }
+                onDispose {
+                    if (getPlatformName() == "macos" && Desktop.isDesktopSupported()) {
+                        val desktop = Desktop.getDesktop()
+                        if (desktop.isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
+                            desktop.setQuitHandler(null)
+                        }
+                    }
+                }
+            }
+
             Tray(
                 icon = dynamicIcon,
                 tooltip = "Lampcord",
@@ -274,13 +297,25 @@ fun main() {
                 state = windowState,
                 undecorated = !Settings.shared.enableSystemWindowFrame && getPlatformName() != "macos",
                 onPreviewKeyEvent = { event ->
-                    if (event.type == KeyEventType.KeyDown &&
-                        (event.isCtrlPressed || event.isMetaPressed) &&
-                        (event.key == Key.K || event.key == Key.F)
-                    ) {
-                        navigationStore.isFloatingSearchVisible =
-                            !navigationStore.isFloatingSearchVisible
-                        true
+                    if (event.type == KeyEventType.KeyDown) {
+                        val isMac = getPlatformName() == "macos"
+                        when {
+                            isMac && event.isMetaPressed && event.key == Key.Q -> {
+                                exitApplication()
+                                true
+                            }
+                            isMac && event.isMetaPressed && (event.key == Key.W || event.key == Key.M) -> {
+                                windowState.isMinimized = true
+                                true
+                            }
+                            (event.isCtrlPressed || event.isMetaPressed) &&
+                                (event.key == Key.K || event.key == Key.F) -> {
+                                navigationStore.isFloatingSearchVisible =
+                                    !navigationStore.isFloatingSearchVisible
+                                true
+                            }
+                            else -> false
+                        }
                     } else {
                         false
                     }
