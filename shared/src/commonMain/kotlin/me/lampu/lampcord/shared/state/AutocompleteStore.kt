@@ -215,9 +215,7 @@ class AutocompleteStore(
             AutocompleteType.COMMAND -> {
                 val commands = (commandStore.availableCommands +
                     commandStore.availableBuiltInCommands(selectedGuild, selectedChannel))
-                    .filter { cmd ->
-                        cmd.name.contains(query, ignoreCase = true)
-                    }
+                    .filter { cmd -> cmd.name.contains(query, ignoreCase = true) }
                     .take(10)
                 results.addAll(commands.map { command ->
                     val app = commandStore.availableApplications.find { it.id == command.application_id }

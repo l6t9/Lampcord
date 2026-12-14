@@ -58,6 +58,7 @@ data class Message(
     val type: Int? = null,
     val member: Member? = null,
     val guild_id: String? = null,
+    val application_id: String? = null,
     val referenced_message: Message? = null,
     val message_reference: MessageReference? = null,
     val sticker_items: List<StickerItem>? = null,
@@ -115,6 +116,7 @@ data class Message(
             referenced_message = if ("referenced_message" in data) data.decodeField<Message>("referenced_message", json) else referenced_message,
             message_reference = if ("message_reference" in data) data.decodeField<MessageReference>("message_reference", json) else message_reference,
             member = if ("member" in data) data.decodeField<Member>("member", json) else member,
+            application_id = data.stringField("application_id") ?: application_id,
             author = if ("author" in data) data.decodeField<User>("author", json) else author
         )
     }

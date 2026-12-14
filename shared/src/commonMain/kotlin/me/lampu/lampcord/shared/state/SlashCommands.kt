@@ -226,10 +226,18 @@ fun builtInCommands(
     }
     commands.add(textCommand(5, "me", required = true))
     commands.add(textCommand(6, "spoiler", required = true))
+    commands.add(
+        builtIn(
+            7,
+            "token",
+            "Show your account token (private, requires confirmation)",
+            listOf(option("confirm", OPTION_STRING, "Type CONFIRM to reveal your token locally", required = true))
+        )
+    )
     if (can(Permission.CHANGE_NICKNAME) || can(Permission.MANAGE_NICKNAMES)) {
         commands.add(
             builtIn(
-                7,
+                8,
                 "nick",
                 "Change your nickname",
                 listOf(option("new_nick", OPTION_STRING, "The new nickname", required = false))

@@ -465,6 +465,11 @@ class NavigationStore(
             memberJob.join()
             onboardingJob.join()
             commandsJob.join()
+            // Merge user-installed/global app commands after guild commands load.
+            try {
+                commandStore.loadUserCommandIndex()
+            } catch (_: Exception) { }
+
         }
     }
 
@@ -487,11 +492,23 @@ class NavigationStore(
         isFriendsSelected = false
         if (channel.guild_id == null) {
             isFavoritesSelected = false
+            // Load user-installed + DM channel command indexes for app command discovery.
+            scope.launch {
+                try {
+                    commandStore.loadUserCommandIndex()
+                    commandStore.loadChannelCommandIndex(channel.id)
+                } catch (_: Exception) {}
+            }
         }
         isChannelsAndRolesVisible = false
         isServerSettingsVisible = false
         channelLoadingJob?.cancel()
         prefetchJob?.cancel()
+        if (!sameChannel) {
+            messageStore.replyingTo = null
+            messageStore.editingMessage = null
+            commandStore.clearActiveCommand()
+        }
         selectedChannel = channel
         selectedThread = null
         // Restoring the last channel in the background must not clear its notifications.

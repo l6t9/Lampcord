@@ -133,6 +133,8 @@ val storeModule = module {
     single {
         CommandStore(
             guildApi = get(),
+            userApi = get(),
+            restClient = get(),
             messageStore = get(),
             userStore = get(),
             errorStore = get(),

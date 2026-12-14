@@ -80,3 +80,23 @@ data class InteractionOption(
     val focused: Boolean? = null,
     val options: List<InteractionOption>? = null
 )
+
+@Serializable
+data class MessageComponentInteractionRequest(
+    val type: Int,
+    val application_id: String,
+    val guild_id: String? = null,
+    val channel_id: String,
+    val session_id: String,
+    val data: MessageComponentInteractionData,
+    val nonce: String? = null,
+    val message_flags: Int = 0,
+    val message_id: String? = null
+)
+
+@Serializable
+data class MessageComponentInteractionData(
+    val component_type: Int,
+    val custom_id: String,
+    val values: List<String>? = null
+)

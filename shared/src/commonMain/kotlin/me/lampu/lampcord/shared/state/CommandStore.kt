@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.*
 import me.lampu.lampcord.shared.api.GuildApi
+import me.lampu.lampcord.shared.api.UserApi
 import me.lampu.lampcord.shared.gateway.GatewayManager
 import me.lampu.lampcord.shared.model.*
 import me.lampu.lampcord.shared.utils.getCurrentTimeMillis
@@ -15,6 +16,8 @@ import kotlin.random.Random
 
 class CommandStore(
     private val guildApi: GuildApi,
+    private val userApi: UserApi,
+    private val restClient: me.lampu.lampcord.shared.api.RestClient,
     private val messageStore: MessageStore,
     private val userStore: UserStore,
     private val errorStore: AppErrorStore,
@@ -45,6 +48,18 @@ class CommandStore(
         activeOptionName = null
     }
 
+    fun setActiveOption(name: String?) {
+        activeOptionName = name
+    }
+
+    fun updateOption(name: String, value: JsonElement?) {
+        if (value == null) commandOptions.remove(name) else commandOptions[name] = value
+    }
+
+    fun isGroupSelected() = selectedGroup != null
+    fun selectGroup(option: ApplicationCommandOption?) { selectedGroup = option; selectedSubCommand = null }
+    fun selectSubCommand(option: ApplicationCommandOption?) { selectedSubCommand = option }
+
     fun setCommands(commands: List<ApplicationCommand>, applications: List<Application>) {
         availableCommands.clear()
         availableCommands.addAll(commands)
@@ -52,10 +67,40 @@ class CommandStore(
         availableApplications.addAll(applications)
     }
 
+    fun mergeCommands(commands: List<ApplicationCommand>, applications: List<Application>) {
+        val commandIds = availableCommands.map { it.id }.toMutableSet()
+        commands.forEach { if (commandIds.add(it.id)) availableCommands.add(it) }
+        val appIds = availableApplications.map { it.id }.toMutableSet()
+        applications.forEach { if (appIds.add(it.id)) availableApplications.add(it) }
+    }
+
+    suspend fun loadUserCommandIndex() {
+        val index = userApi.getCommandIndex() ?: return
+        mergeCommands(index.application_commands, index.applications)
+    }
+
+    suspend fun loadChannelCommandIndex(channelId: String) {
+        val index = guildApi.getChannelCommandIndex(channelId) ?: return
+        mergeCommands(index.application_commands, index.applications)
+    }
+
     fun availableBuiltInCommands(guild: Guild?, channel: Channel?): List<ApplicationCommand> {
         val user = userStore.currentUser.value
         val member = if (guild != null && user != null) userStore.getMember(guild.id, user.id) else null
         return builtInCommands(guild, channel, member, user?.id)
+    }
+
+    fun addEphemeralLocalMessage(channelId: String, content: String) {
+        val now = kotlin.time.Clock.System.now().toString()
+        val msg = Message(
+            id = "local-${getCurrentTimeMillis()}-${Random.nextInt(100000, 999999)}",
+            channel_id = channelId,
+            author = userStore.currentUser.value,
+            content = content,
+            timestamp = now,
+            flags = 64
+        )
+        messageStore.insertLocalMessage(channelId, msg)
     }
 
     fun resetSubCommand() {
@@ -209,6 +254,27 @@ class CommandStore(
             return
         }
 
+        if (command.name == "token") {
+            val confirm = text("confirm").trim()
+            if (confirm != "CONFIRM") {
+                addEphemeralLocalMessage(
+                    channel.id,
+                    "Token was **not** revealed. Run `/token confirm:CONFIRM` to show it locally (ephemeral). Never share it."
+                )
+                return
+            }
+            val token = restClient.token
+            if (token.isNullOrBlank()) {
+                addEphemeralLocalMessage(channel.id, "No token is currently stored.")
+            } else {
+                addEphemeralLocalMessage(
+                    channel.id,
+                    "⚠️ **Your account token (ephemeral, local only):**\n||`$token`||\nDo not share this. Anyone with it can control your account."
+                )
+            }
+            return
+        }
+
         val guildId = channel.guild_id ?: return
         val reason = text("reason").ifBlank { null }
         scope.launch {
@@ -231,6 +297,46 @@ class CommandStore(
                 else -> false
             }
             if (!succeeded) errorStore.pushError("Failed to run /${command.name}.")
+        }
+    }
+
+    fun sendComponentInteraction(
+        message: Message,
+        customId: String,
+        componentType: Int,
+        values: List<String>? = null
+    ) {
+        val applicationId = message.interaction_metadata?.id?.let {
+            // interaction_metadata doesn't carry application_id; fall back to message author for bots
+            null
+        }
+        // For message components, Discord expects the application_id of the app that authored the message.
+        val appId = message.application_id
+            ?: message.author?.id?.takeIf { message.author.bot == true }
+            ?: run {
+                errorStore.pushError("Cannot use this component: missing application id.")
+                return
+            }
+        val nonce = "${getCurrentTimeMillis()}${Random.nextInt(1000, 9999)}"
+        scope.launch {
+            val sent = guildApi.sendMessageComponentInteraction(
+                MessageComponentInteractionRequest(
+                    type = 3,
+                    application_id = appId,
+                    guild_id = message.guild_id,
+                    channel_id = message.channel_id,
+                    session_id = gatewayManager.sessionId ?: "",
+                    data = MessageComponentInteractionData(
+                        component_type = componentType,
+                        custom_id = customId,
+                        values = values
+                    ),
+                    nonce = nonce,
+                    message_id = message.id,
+                    message_flags = message.flags ?: 0
+                )
+            )
+            if (!sent) errorStore.pushError("Failed to use this button/menu.")
         }
     }
 

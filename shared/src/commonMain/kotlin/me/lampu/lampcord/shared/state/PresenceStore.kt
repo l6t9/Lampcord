@@ -44,12 +44,55 @@ class PresenceStore(private val userApi: UserApi) {
             .also { trimObservedStates() }
     }
 
-    private fun flattenOne(presences: Collection<PresenceUpdate>): PresenceUpdate =
-        presences.find { it.status == "online" }
-            ?: presences.find { it.status == "idle" }
-            ?: presences.find { it.status == "dnd" }
-            ?: presences.firstOrNull()
-            ?: PresenceUpdate(status = "offline")
+    private fun flattenOne(presences: Collection<PresenceUpdate>): PresenceUpdate {
+        if (presences.isEmpty()) return PresenceUpdate(status = "offline")
+        fun rank(status: String?): Int = when (status) {
+            "online" -> 4
+            "idle" -> 3
+            "dnd" -> 2
+            "invisible", "offline", "unknown", null -> 0
+            else -> 1
+        }
+        val best = presences.maxWithOrNull(
+            compareBy<PresenceUpdate> { rank(it.status) }
+                .thenBy { if (it.client_status != null) 1 else 0 }
+                .thenBy { it.activities?.size ?: 0 }
+        ) ?: return PresenceUpdate(status = "offline")
+
+        // Merge client_status across sources so desktop online is not lost when another
+        // source reports mobile-only/partial status (matches Discord's effective presence).
+        var desktop: String? = null
+        var mobile: String? = null
+        var web: String? = null
+        var embedded: String? = null
+        var vr: String? = null
+        fun merge(platform: String?, current: String?): String? {
+            if (platform == null) return current
+            return if (rank(platform) >= rank(current)) platform else current
+        }
+        for (p in presences) {
+            val cs = p.client_status ?: continue
+            desktop = merge(cs.desktop, desktop)
+            mobile = merge(cs.mobile, mobile)
+            web = merge(cs.web, web)
+            embedded = merge(cs.embedded, embedded)
+            vr = merge(cs.vr, vr)
+        }
+        val mergedClientStatus = if (desktop == null && mobile == null && web == null && embedded == null && vr == null) {
+            best.client_status
+        } else {
+            me.lampu.lampcord.shared.model.ClientStatus(
+                desktop = desktop,
+                mobile = mobile,
+                web = web,
+                embedded = embedded,
+                vr = vr
+            )
+        }
+        val effectiveStatus = listOf(best.status, desktop, mobile, web, embedded, vr)
+            .maxByOrNull { rank(it) } ?: best.status
+        return best.copy(status = effectiveStatus, client_status = mergedClientStatus ?: best.client_status)
+    }
 
     private fun rebuildFlattened() {
         val next = _presences.value.mapValues { (_, guildMap) -> flattenOne(guildMap.values) }
@@ -142,16 +185,30 @@ class PresenceStore(private val userApi: UserApi) {
         // prefer it over a single active session when it is present.
         val activitySession = sessions.find { it.session_id == "all" } ?: activeSession
 
+        fun pickStatus(client: String): String? =
+            sessions.filter { it.client_info?.client == client }
+                .maxByOrNull { statusRank(it.status) }?.status
+
         val clientStatus = me.lampu.lampcord.shared.model.ClientStatus(
-            desktop = sessions.find { it.client_info?.client == "desktop" }?.status,
-            mobile = sessions.find { it.client_info?.client == "mobile" }?.status,
-            web = sessions.find { it.client_info?.client == "web" }?.status,
-            embedded = sessions.find { it.client_info?.client == "embedded" }?.status,
-            vr = sessions.find { it.client_info?.client == "vr" }?.status
+            desktop = pickStatus("desktop"),
+            mobile = pickStatus("mobile"),
+            web = pickStatus("web"),
+            embedded = pickStatus("embedded"),
+            vr = pickStatus("vr")
         )
 
+        val aggregateStatus = listOf(
+            activeSession.status,
+            clientStatus.desktop,
+            clientStatus.web,
+            clientStatus.mobile,
+            clientStatus.embedded,
+            clientStatus.vr,
+            existing?.status
+        ).maxByOrNull { statusRank(it) } ?: "online"
+
         val newPresence = (existing ?: PresenceUpdate(user_id = userId)).copy(
-            status = activeSession.status ?: existing?.status ?: "online",
+            status = aggregateStatus,
             activities = activitySession.activities,
             hidden_activities = activitySession.hidden_activities,
             client_status = clientStatus
@@ -162,6 +219,14 @@ class PresenceStore(private val userApi: UserApi) {
             current + (userId to userMap)
         }
         updateFlattened(setOf(userId))
+    }
+
+    private fun statusRank(status: String?): Int = when (status) {
+        "online" -> 4
+        "idle" -> 3
+        "dnd" -> 2
+        "invisible", "offline", "unknown", null -> 0
+        else -> 1
     }
 
     fun removeGuild(guildId: String) {
@@ -194,32 +259,25 @@ class PresenceStore(private val userApi: UserApi) {
     }
 
     fun getUserStatus(userId: String, presence: PresenceUpdate?, currentUserId: String?, currentUserStatus: String?): String {
-        val p = presence ?: flattenedPresences.value[userId]
+        val p = presence ?: flattenedPresences.value[userId] ?: return if (userId == currentUserId) (currentUserStatus ?: "offline") else "offline"
 
-        if (p != null) {
-            val status = presenceStatus(p)
-            if (userId == currentUserId && (status == "streaming" || status == "mobile")) {
-                return status
-            }
-        }
+        val isStreaming = p.activities?.any { it.type == 1 } == true
+        if (isStreaming) return "streaming"
 
-        if (userId == currentUserId) return currentUserStatus ?: "online"
-        if (p == null) return "offline"
-        return presenceStatus(p)
+        val status = p.status
+        if (status == "offline" || status == "invisible") return status
+
+        val cs = p.client_status
+        val desktopActive = isActiveClient(cs?.desktop)
+        val webActive = isActiveClient(cs?.web) || isActiveClient(cs?.embedded)
+        val mobileActive = isActiveClient(cs?.mobile)
+        if (mobileActive && !desktopActive && !webActive) return "mobile"
+
+        return status
     }
 
-    private fun presenceStatus(p: PresenceUpdate): String {
-        if (p.activities.any { it.type == 1 }) return "streaming"
-
-        if (p.status == "online") {
-            val cs = p.client_status
-            if (cs.mobile == "online" && cs.desktop != "online" && cs.web != "online") {
-                return "mobile"
-            }
-        }
-
-        return p.status
-    }
+    private fun isActiveClient(status: String?): Boolean =
+        status == "online" || status == "idle" || status == "dnd"
 
     suspend fun updateStatus(status: String): Boolean {
         return userApi.updateStatus(status)

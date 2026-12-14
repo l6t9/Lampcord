@@ -651,29 +651,29 @@ class MessageApi(private val rest: RestClient) {
         }
     }
 
-    suspend fun votePollAnswer(channelId: String, messageId: String, answerId: Int): Message? {
+    suspend fun votePollAnswer(channelId: String, messageId: String, answerId: Int): Boolean {
         return try {
             val response = rest.httpClient.put("${rest.apiBase}/channels/$channelId/polls/$messageId/answers/$answerId") {
                 standardHeaders(rest)
             }
-            if (response.status.isSuccess()) response.body() else null
+            response.status.isSuccess()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Poll", "Error voting on poll answer $answerId: ${e.message}")
-            null
+            false
         }
     }
 
-    suspend fun unvotePollAnswer(channelId: String, messageId: String, answerId: Int): Message? {
+    suspend fun unvotePollAnswer(channelId: String, messageId: String, answerId: Int): Boolean {
         return try {
             val response = rest.httpClient.delete("${rest.apiBase}/channels/$channelId/polls/$messageId/answers/$answerId") {
                 standardHeaders(rest)
             }
-            if (response.status.isSuccess()) response.body() else null
+            response.status.isSuccess()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Poll", "Error removing vote on poll answer $answerId: ${e.message}")
-            null
+            false
         }
     }
 
