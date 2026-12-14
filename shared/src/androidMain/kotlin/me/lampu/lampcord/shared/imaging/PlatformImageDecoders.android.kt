@@ -6,6 +6,7 @@ import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
 
 actual fun platformImageDecoders(): List<Decoder.Factory> = buildList {
+    add(AndroidApngDecoder.Factory())
     if (Build.VERSION.SDK_INT >= 28) {
         add(AnimatedImageDecoder.Factory())
     } else {

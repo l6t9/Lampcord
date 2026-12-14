@@ -64,7 +64,7 @@ private fun isAnimatable(source: BufferedSource): Boolean {
     source.peek().use { peeked -> peeked.read(head, HEADER_BYTES) }
     val bytes = head.snapshot().toByteArray()
 
-    if (bytes.startsWith(PNG_SIGNATURE)) return hasApngChunk(bytes)
+    if (bytes.startsWith(PNG_SIGNATURE)) return hasApngChunk(source)
 
     if (bytes.size >= 6) {
         val header = String(bytes, 0, 6, Charsets.US_ASCII)
@@ -79,6 +79,21 @@ private fun isAnimatable(source: BufferedSource): Boolean {
     }
     return false
 }
+
+private fun hasApngChunk(source: BufferedSource): Boolean = runCatching {
+    source.peek().use { peeked ->
+        peeked.skip(8L)
+        while (true) {
+            val length = peeked.readInt()
+            if (length < 0) return@use false
+            val type = peeked.readUtf8(4L)
+            if (type == "acTL") return@use true
+            if (type == "IDAT" || type == "IEND") return@use false
+            peeked.skip(length.toLong() + 4L)
+        }
+        false
+    }
+}.getOrDefault(false)
 
 private fun hasApngChunk(bytes: ByteArray): Boolean {
     var pos = 8

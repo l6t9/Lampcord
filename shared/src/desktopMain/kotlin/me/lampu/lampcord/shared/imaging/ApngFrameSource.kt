@@ -58,7 +58,7 @@ internal class ApngFrameSource private constructor(
         private const val DISPOSE_PREVIOUS = 2
         private const val BLEND_SOURCE = 0
 
-        private const val MAX_COMPOSITED_PIXELS = 24_000_000L
+        private const val MAX_COMPOSITED_PIXELS = 48_000_000L
 
         fun parse(bytes: ByteArray, maxWidth: Int = Int.MAX_VALUE, maxHeight: Int = Int.MAX_VALUE): ApngFrameSource? {
             if (bytes.size < 8) return null
@@ -149,14 +149,16 @@ internal class ApngFrameSource private constructor(
             if (frameStreams.isEmpty()) return null
 
             val scale = minOf(1.0, maxWidth.toDouble() / width, maxHeight.toDouble() / height)
-            val outWidth = (width * scale).toInt().coerceIn(1, width)
-            val outHeight = (height * scale).toInt().coerceIn(1, height)
+            var outWidth = (width * scale).toInt().coerceIn(1, width)
+            var outHeight = (height * scale).toInt().coerceIn(1, height)
 
-            val keep = if (frameStreams.size.toLong() * outWidth * outHeight <= MAX_COMPOSITED_PIXELS) {
-                frameStreams.size
-            } else {
-                1
+            val totalPixels = frameStreams.size.toLong() * outWidth * outHeight
+            if (totalPixels > MAX_COMPOSITED_PIXELS) {
+                val budgetScale = kotlin.math.sqrt(MAX_COMPOSITED_PIXELS.toDouble() / totalPixels.toDouble())
+                outWidth = (outWidth * budgetScale).toInt().coerceIn(1, outWidth)
+                outHeight = (outHeight * budgetScale).toInt().coerceIn(1, outHeight)
             }
+            val keep = frameStreams.size
 
             val canvasBitmap = Bitmap()
 

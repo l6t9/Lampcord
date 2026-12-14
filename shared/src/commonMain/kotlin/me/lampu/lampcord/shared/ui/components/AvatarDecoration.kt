@@ -93,7 +93,8 @@ fun AvatarWithDecoration(
                 filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
                 showPlaceholder = false,
                 size = decorationPx,
-                allowAnimation = shouldAnimate
+                allowAnimation = shouldAnimate,
+                assumeAnimated = shouldAnimate
             )
         }
 
