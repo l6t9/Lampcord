@@ -12,6 +12,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -352,7 +353,8 @@ fun ProfileSections(
                     ProfileSectionHeader("Roles", profileTextColor)
                     androidx.compose.foundation.layout.FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
                     ) {
                         sortedRoles.take(3).forEach { role ->
                             RoleBadge(role, containerColor = theme.chipColor, contentColor = theme.chipTextColor)
@@ -360,9 +362,11 @@ fun ProfileSections(
                         val remaining = sortedRoles.size - 3
                         if (remaining > 0) {
                             Surface(
-                                onClick = { profileStore.openFullProfile() },
                                 color = theme.chipColor,
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { profileStore.openFullProfile() }
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),

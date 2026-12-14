@@ -255,7 +255,7 @@ fun UserProfileDialog(
                             if (isExpanded) {
                                 Modifier.width(availableCardWidth).heightIn(max = minOf(800.dp, availableCardHeight))
                             } else {
-                                Modifier.width(availableCardWidth).heightIn(max = availableCardHeight).wrapContentHeight()
+                                Modifier.width(availableCardWidth).heightIn(max = minOf(620.dp, availableCardHeight)).wrapContentHeight()
                             }
                         )
                         .onSizeChanged { cardHeightPx = it.height }
@@ -332,20 +332,20 @@ fun ProfileCard(
         val effectProduct = if (showFrameOverlay) effectSku?.let { profileStore.getEffect(it) } else null
         val frameProduct = if (showFrameArt) frameSku?.let { profileStore.getFrame(it) } else null
 
+        val contentShape = when {
+            showBorder -> innerShape
+            !isSidebar -> when {
+                isExpanded && topShape != null -> topShape
+                isExpanded -> expandedShape
+                else -> sheetShape
+            }
+            else -> null
+        }
+
         Column(
             modifier = Modifier
                 .then(if (isSidebar) Modifier.fillMaxSize() else if (fillAvailableHeight) Modifier.fillMaxWidth().fillMaxHeight() else Modifier.fillMaxWidth().wrapContentHeight())
-                .then(
-                    if (showBorder) Modifier.clip(innerShape)
-                    else if (!isSidebar) Modifier.clip(
-                        when {
-                            isExpanded && topShape != null -> topShape
-                            isExpanded -> expandedShape
-                            else -> sheetShape
-                        }
-                    )
-                    else Modifier
-                )
+                .then(if (contentShape != null) Modifier.clip(contentShape) else Modifier)
                 .background(theme.backgroundBrush)
         ) {
             CompositionLocalProvider(LocalContentColor provides theme.contentColor) {
@@ -385,7 +385,7 @@ fun ProfileCard(
                             theme = theme,
                             isExpanded = isExpanded,
                             avatarScale = avatarScale,
-                            animateDecorations = animateProfileMedia,
+                            animateDecorations = !Settings.shared.reduceMotion && (!isSidebar || animateProfileMedia),
                             onExpand = onExpand,
                             onDismiss = onDismiss,
                             onEditAvatar = onEditAvatar,
@@ -457,8 +457,10 @@ fun ProfileCard(
         if (showFrameOverlay && effectProduct != null && Settings.shared.showProfileEffects) {
             ProfileEffectOverlay(
                 product = effectProduct,
-                modifier = Modifier.matchParentSize(),
-                animate = animateProfileMedia
+                modifier = Modifier
+                    .matchParentSize()
+                    .then(if (contentShape != null) Modifier.clip(contentShape) else Modifier),
+                animate = !Settings.shared.reduceMotion && (!isSidebar || animateProfileMedia)
             )
         }
 
