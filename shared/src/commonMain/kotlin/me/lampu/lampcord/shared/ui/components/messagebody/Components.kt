@@ -31,6 +31,15 @@ import me.lampu.lampcord.shared.ui.rememberLinkOpener
 import me.lampu.lampcord.shared.ui.theme.DiscordGreen
 import me.lampu.lampcord.shared.ui.theme.DiscordRed
 import org.koin.compose.koinInject
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.staticCompositionLocalOf
+
+data class ComponentInteractionHandler(
+    val onComponent: (customId: String, componentType: Int, values: List<String>?) -> Unit = { _, _, _ -> }
+)
+
+val LocalComponentInteraction = staticCompositionLocalOf { ComponentInteractionHandler() }
 
 @Composable
 fun MessageComponentsRow(
@@ -207,8 +216,15 @@ private fun ComponentButton(component: MessageComponent) {
         else -> ButtonDefaults.buttonColors()
     }
     val openLink = rememberLinkOpener()
+    val interaction = LocalComponentInteraction.current
     Button(
-        onClick = { if (isLink && component.url != null) openLink(component.url) },
+        onClick = {
+            if (isLink) {
+                component.url?.let(openLink)
+            } else {
+                component.custom_id?.let { interaction.onComponent(it, 2, null) }
+            }
+        },
         colors = buttonColor,
         shape = RoundedCornerShape(4.dp),
         modifier = Modifier.height(32.dp),
@@ -233,23 +249,89 @@ private fun ComponentButton(component: MessageComponent) {
 
 @Composable
 fun SelectMenuView(component: MessageComponent) {
-    Surface(
-        modifier = Modifier.padding(vertical = 4.dp).widthIn(max = 425.dp).fillMaxWidth().height(40.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(4.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        onClick = { /* TODO */ },
-        enabled = component.disabled != true
-    ) {
-        Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                text = component.placeholder ?: "Select an option...",
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (component.disabled == true) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Icon(imageVector = Icons.Filled.ExpandMore(), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    val interaction = LocalComponentInteraction.current
+    val options = component.options.orEmpty()
+    var expanded by remember(component.id, component.custom_id) { mutableStateOf(false) }
+    var selected by remember(component.id, component.custom_id) {
+        mutableStateOf(options.filter { it.default }.map { it.value }.toSet())
+    }
+    val minValues = component.min_values ?: 1
+    val maxValues = component.max_values ?: 1
+    val isMulti = maxValues > 1 || component.type != 3
+    val enabled = component.disabled != true && component.custom_id != null
+
+    val label = when {
+        selected.isEmpty() -> component.placeholder ?: "Select an option..."
+        else -> options.filter { it.value in selected }.joinToString(", ") { it.label }.ifBlank { component.placeholder ?: "Select an option..." }
+    }
+
+    Box(modifier = Modifier.padding(vertical = 4.dp).widthIn(max = 425.dp).fillMaxWidth()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().height(40.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(4.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            onClick = { if (enabled && options.isNotEmpty()) expanded = true },
+            enabled = enabled
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (!enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(imageVector = Icons.Filled.ExpandMore(), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                val isSelected = option.value in selected
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(option.label, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal)
+                            option.description?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    },
+                    onClick = {
+                        val customId = component.custom_id ?: return@DropdownMenuItem
+                        if (isMulti) {
+                            val next = selected.toMutableSet().also { set ->
+                                if (isSelected) set.remove(option.value) else if (set.size < maxValues) set.add(option.value)
+                            }
+                            selected = next
+                            if (next.size >= minValues) {
+                                interaction.onComponent(customId, component.type, next.toList())
+                            }
+                        } else {
+                            selected = setOf(option.value)
+                            expanded = false
+                            interaction.onComponent(customId, component.type, listOf(option.value))
+                        }
+                    },
+                    trailingIcon = if (isSelected) {
+                        { Icon(Icons.Filled.Check(), contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                    } else null
+                )
+            }
+            if (isMulti) {
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text("Done") },
+                    onClick = { expanded = false },
+                    enabled = selected.size >= minValues
+                )
+            }
         }
     }
 }

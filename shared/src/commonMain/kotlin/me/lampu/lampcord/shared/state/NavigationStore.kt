@@ -440,12 +440,12 @@ class NavigationStore(
             }
 
             try {
-                val index = guildApi.getCommandIndex(guild.id)
                 commandStore.clear()
-                index?.let {
-                    commandStore.setCommands(it.application_commands, it.applications)
-                }
-            } catch (e: Exception) { }
+                val guildIndex = guildApi.getCommandIndex(guild.id)
+                guildIndex?.let { commandStore.setCommands(it.application_commands, it.applications) }
+                // Include user-installed/global app commands so user apps show across servers.
+                commandStore.loadUserCommandIndex()
+            } catch (_: Exception) { }
         }
     }
 
@@ -468,10 +468,22 @@ class NavigationStore(
         isFriendsSelected = false
         if (channel.guild_id == null) {
             isFavoritesSelected = false
+            // Load user-installed + DM channel command indexes for app command discovery.
+            scope.launch {
+                try {
+                    commandStore.loadUserCommandIndex()
+                    commandStore.loadChannelCommandIndex(channel.id)
+                } catch (_: Exception) {}
+            }
         }
         isChannelsAndRolesVisible = false
         isServerSettingsVisible = false
         channelLoadingJob?.cancel()
+        if (!sameChannel) {
+            messageStore.replyingTo = null
+            messageStore.editingMessage = null
+            commandStore.clearActiveCommand()
+        }
         selectedChannel = channel
         selectedThread = null
         // Restoring the last channel in the background must not clear its notifications.

@@ -40,6 +40,14 @@ import me.lampu.lampcord.shared.state.AutocompleteStore
 import me.lampu.lampcord.shared.ui.icons.Icons
 import org.koin.compose.koinInject
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import me.lampu.lampcord.shared.state.CommandStore
 
 @Composable
 fun AutocompletePicker(
@@ -48,12 +56,32 @@ fun AutocompletePicker(
     selectedIndex: Int,
     isSearch: Boolean = false,
     autocompleteStore: AutocompleteStore = koinInject(),
+    commandStore: CommandStore = koinInject(),
     modifier: Modifier = Modifier,
     onItemSelected: (AutocompleteItem) -> Unit
 ) {
-    val items = if (isSearch) autocompleteStore.searchAutocompleteItems else autocompleteStore.autocompleteItems
+    val baseItems = if (isSearch) autocompleteStore.searchAutocompleteItems else autocompleteStore.autocompleteItems
+    var selectedCommandAppId by remember(type) { mutableStateOf<String?>(null) }
+    val commandApps = if (type == AutocompleteType.COMMAND) {
+        val apps = commandStore.availableApplications
+        val usedIds = commandStore.availableCommands.map { it.application_id }.toSet()
+        buildList {
+            add(null to "All")
+            add("__builtin__" to "Lampcord")
+            apps.filter { it.id in usedIds }.forEach { app -> add(app.id to (app.name ?: "App")) }
+        }.distinctBy { it.first }
+    } else emptyList()
 
-    if (items.isEmpty()) return
+
+    val items = if (type == AutocompleteType.COMMAND && selectedCommandAppId != null) {
+        baseItems.filter { item ->
+            val cmd = item.commandObj ?: return@filter false
+            if (selectedCommandAppId == "__builtin__") cmd.application_id == me.lampu.lampcord.shared.state.BUILT_IN_APPLICATION_ID
+            else cmd.application_id == selectedCommandAppId
+        }
+    } else baseItems
+
+    if (baseItems.isEmpty()) return
 
     val scrollState = rememberLazyListState()
     
@@ -106,6 +134,29 @@ fun AutocompletePicker(
                 }
             }
             
+            if (type == AutocompleteType.COMMAND && commandApps.size > 1) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(commandApps, key = { it.first ?: "all" }) { (appId, label) ->
+                        val selected = selectedCommandAppId == appId
+                        Surface(
+                            onClick = { selectedCommandAppId = appId },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+                        ) {
+                            Text(
+                                text = label,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
 
             LazyColumn(

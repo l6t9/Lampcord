@@ -330,10 +330,12 @@ class MessageStore(
     private fun recordAccess(channelId: String) {
         channelAccessOrder.remove(channelId)
         channelAccessOrder.add(channelId)
-        if (channelAccessOrder.size > CACHE_MAX_CHANNELS) {
-            val oldest = channelAccessOrder.removeAt(0)
+        while (channelAccessOrder.size > CACHE_MAX_CHANNELS) {
+            val active = selectionStore.activeChannelIdFlow.value
+            val oldestIndex = channelAccessOrder.indexOfFirst { it != active }
+            if (oldestIndex == -1) break
+            val oldest = channelAccessOrder.removeAt(oldestIndex)
             messageCache.remove(oldest)
-            publishMessages(oldest)
             _hasMoreHistory.update { it + (oldest to true) }
         }
         trimChannelMessages(channelId)
@@ -718,6 +720,13 @@ class MessageStore(
             forwardFrom = message,
             guildId = targetChannel.guild_id
         )
+    }
+
+    fun insertLocalMessage(channelId: String, message: Message) {
+        val channelMessages = messageCache.getOrPut(channelId) { mutableListOf() }.toMutableList()
+        channelMessages.add(preprocess(message))
+        messageCache[channelId] = channelMessages
+        publishMessages(channelId)
     }
 
     fun sendMessageDraft(

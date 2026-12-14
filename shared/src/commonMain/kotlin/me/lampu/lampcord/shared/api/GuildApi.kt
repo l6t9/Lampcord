@@ -38,6 +38,7 @@ import me.lampu.lampcord.shared.model.Ban
 import me.lampu.lampcord.shared.model.Emoji
 import me.lampu.lampcord.shared.model.Guild
 import me.lampu.lampcord.shared.model.InteractionRequest
+import me.lampu.lampcord.shared.model.MessageComponentInteractionRequest
 import me.lampu.lampcord.shared.model.Invite
 import me.lampu.lampcord.shared.model.Member
 import me.lampu.lampcord.shared.model.Role
@@ -506,6 +507,19 @@ class GuildApi(
         }
     }
 
+    suspend fun getChannelCommandIndex(channelId: String): ApplicationCommandIndex? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/channels/$channelId/application-command-index") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Command", "Error getting channel command index: ${e.message}")
+            null
+        }
+    }
+
     suspend fun sendInteraction(request: InteractionRequest): Boolean {
         return try {
             val response = rest.httpClient.post("${rest.apiBase}/interactions") {
@@ -517,6 +531,21 @@ class GuildApi(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Interaction", "Error sending interaction: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun sendMessageComponentInteraction(request: MessageComponentInteractionRequest): Boolean {
+        return try {
+            val response = rest.httpClient.post("${rest.apiBase}/interactions") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Interaction", "Error sending component interaction: ${e.message}")
             false
         }
     }

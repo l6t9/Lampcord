@@ -53,6 +53,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -110,6 +111,8 @@ import me.lampu.lampcord.shared.ui.components.UserTagView
 import me.lampu.lampcord.shared.ui.components.UsernameView
 import me.lampu.lampcord.shared.ui.components.messagebody.MessageBody
 import me.lampu.lampcord.shared.ui.components.messagebody.ReactionsView
+import me.lampu.lampcord.shared.ui.components.messagebody.ComponentInteractionHandler
+import me.lampu.lampcord.shared.ui.components.messagebody.LocalComponentInteraction
 import me.lampu.lampcord.shared.ui.icons.Icons
 import me.lampu.lampcord.shared.ui.kit.UserAvatar
 import me.lampu.lampcord.shared.utils.*
@@ -776,7 +779,21 @@ fun MessageItem(
                         }
                     }
 
-                    MessageBody(message)
+                    val commandStore = koinInject<me.lampu.lampcord.shared.state.CommandStore>()
+    CompositionLocalProvider(
+        LocalComponentInteraction provides ComponentInteractionHandler { customId, componentType, values ->
+            if (!message.isPending) {
+                commandStore.sendComponentInteraction(
+                    message = message,
+                    customId = customId,
+                    componentType = componentType,
+                    values = values
+                )
+            }
+        }
+    ) {
+        MessageBody(message)
+    }
 
                     message.message_snapshots?.firstOrNull()?.let {
                         ForwardedMessage(message)
@@ -954,7 +971,21 @@ fun MessageItem(
                                     }
                                 }
 
-                                MessageBody(message)
+                                val commandStore = koinInject<me.lampu.lampcord.shared.state.CommandStore>()
+    CompositionLocalProvider(
+        LocalComponentInteraction provides ComponentInteractionHandler { customId, componentType, values ->
+            if (!message.isPending) {
+                commandStore.sendComponentInteraction(
+                    message = message,
+                    customId = customId,
+                    componentType = componentType,
+                    values = values
+                )
+            }
+        }
+    ) {
+        MessageBody(message)
+    }
 
                                 message.message_snapshots?.firstOrNull()?.let {
                                     ForwardedMessage(message)
