@@ -113,6 +113,7 @@ class DiscordInputOutputTransformation(
             textDecoration = TextDecoration.None
         )
 
+        val commandMode = rawText.firstOrNull() == '/'
         var rangeIndex = 0
         var i = 0
         while (i < textLength) {
@@ -131,7 +132,7 @@ class DiscordInputOutputTransformation(
             }
 
             val char = rawText[i]
-            if (char == '@' || char == '#' || char == '/' || char == ':') {
+            if (char == '@' || char == '#' || char == ':') {
                 if (i == 0 || rawText[i - 1].isWhitespace()) {
                     val isEmoji = char == ':'
                     var end = i + 1
@@ -158,6 +159,28 @@ class DiscordInputOutputTransformation(
                     }
                     i = end
                     continue
+                }
+            }
+
+            // Command parameter token: "name:" (Discord-style param label)
+            if (commandMode && (i == 0 || rawText[i - 1].isWhitespace()) && char != '/' && !char.isWhitespace()) {
+                var end = i
+                while (end < textLength && !rawText[end].isWhitespace()) end++
+                val token = rawText.subSequence(i, end).toString()
+                val colon = token.indexOf(':')
+                if (colon > 0 && colon == token.lastIndex) {
+                    val name = token.substring(0, colon)
+                    val isParamName = name.all { it.isLetterOrDigit() || it == '_' || it == '-' }
+                    if (isParamName) {
+                        val paramStyle = SpanStyle(
+                            color = primaryColor,
+                            fontWeight = FontWeight.SemiBold,
+                            background = primaryColor.copy(alpha = 0.18f)
+                        )
+                        addStyle(paramStyle, i, end)
+                        i = end
+                        continue
+                    }
                 }
             }
             i++
@@ -337,14 +360,13 @@ fun ChatInputBar(
                 from = found + marker.length
             }
         }
+        if (marks.isEmpty()) return null
         marks.sortBy { it.first }
         val activeName = marks.lastOrNull { it.first <= textFieldState.selection.start }?.second
-            ?: options.first().name
+            ?: marks.first().second
         val option = options.firstOrNull { it.name == activeName } ?: options.first()
         val marker = "${option.name}:"
-        val markerStart = offset + 1 + entry.display.length + 1
-        val existing = marks.firstOrNull { it.second == option.name }?.first
-        val tokenStart = existing ?: markerStart
+        val tokenStart = marks.firstOrNull { it.second == option.name }?.first ?: return null
         val tokenEnd = currentText.length
         return CommandContext(
             command = entry.command,
@@ -371,6 +393,40 @@ fun ChatInputBar(
         }
     }
 
+    fun setCommandText(text: String, cursor: Int = text.length, closeAutocomplete: Boolean = true) {
+        lastHandledText = text
+        lastHandledSelection = TextRange(cursor.coerceIn(0, text.length))
+        textFieldState.edit {
+            replace(0, length, text)
+            selection = TextRange(cursor.coerceIn(0, text.length))
+        }
+        mentionRanges = emptyMap()
+        if (closeAutocomplete) {
+            autocompleteStore.updateAutocomplete(null, "", navigationStore.selectedGuild, channel)
+        }
+        focusRequester.requestFocus()
+    }
+
+    fun showCommandParameters(entry: SlashCommandEntry) {
+        val items = entry.options.map { opt ->
+            AutocompleteItem(
+                id = "opt:${entry.display}:${opt.name}",
+                title = opt.name,
+                subtitle = opt.description,
+                iconType = { Icons.Filled.Terminal() },
+                replacement = "${opt.name}:",
+                inputText = "${opt.name}:",
+                isCommand = false
+            )
+        }
+        autocompleteStore.autocompleteType = AutocompleteType.COMMAND
+        autocompleteStore.autocompleteQuery = ""
+        autocompleteStore.autocompleteStart = ("/${entry.display} ").length
+        autocompleteStore.autocompleteItems.clear()
+        autocompleteStore.autocompleteItems.addAll(items)
+        autocompleteStore.autocompleteSelectedIndex = 0
+    }
+
     fun removeActiveCommandParameter() {
         val context = commandContext() ?: return
         val base = "/${context.entry.display} "
@@ -381,19 +437,8 @@ fun ChatInputBar(
             replace(0, length, base)
             selection = TextRange(base.length)
         }
-        commandStore.activeOptionName = context.option.name
-    }
-
-    fun setCommandText(text: String, cursor: Int = text.length) {
-        lastHandledText = text
-        lastHandledSelection = TextRange(cursor.coerceIn(0, text.length))
-        textFieldState.edit {
-            replace(0, length, text)
-            selection = TextRange(cursor.coerceIn(0, text.length))
-        }
-        mentionRanges = emptyMap()
-        autocompleteStore.updateAutocomplete(null, "", navigationStore.selectedGuild, channel)
-        focusRequester.requestFocus()
+        commandStore.activeOptionName = null
+        showCommandParameters(context.entry)
     }
 
     fun insertCommand(command: ApplicationCommand, display: String = command.name) {
@@ -402,25 +447,42 @@ fun ChatInputBar(
         commandStore.activateCommand(command)
         val entry = flattenCommandEntries(listOf(command)).firstOrNull { it.display.equals(display, ignoreCase = true) }
             ?: flattenCommandEntries(listOf(command)).firstOrNull()
-        val option = entry?.options?.firstOrNull()
-        val commandText = buildString {
-            append('/')
-            append(display)
-            append(' ')
-            if (option != null) {
-                append(option.name)
-                append(':')
-            }
+        val commandText = "/$display "
+        suppressCommandParamAutoInsertFor = display.lowercase() // show params in popout; don't auto-insert token
+        setCommandText(commandText, closeAutocomplete = false)
+        if (entry != null && entry.options.isNotEmpty()) {
+            showCommandParameters(entry)
+        } else {
+            autocompleteStore.updateAutocomplete(null, "", navigationStore.selectedGuild, channel)
         }
-        commandStore.activeOptionName = option?.name
-        setCommandText(commandText)
+    }
+
+    fun activeCommandEntry(currentText: String = textFieldState.text.toString()): SlashCommandEntry? {
+        val trimmed = currentText.trimStart()
+        if (!trimmed.startsWith('/')) return null
+        val rest = trimmed.substring(1)
+        val lowered = rest.lowercase()
+        val entries = (commandStore.availableCommands +
+            commandStore.availableBuiltInCommands(navigationStore.selectedGuild, channel))
+            .let { flattenCommandEntries(it) }
+        return entries
+            .filter { candidate ->
+                val name = candidate.display.lowercase()
+                lowered.startsWith(name) &&
+                    (lowered.length == name.length || lowered[name.length].isWhitespace())
+            }
+            .maxByOrNull { it.display.length }
     }
 
     fun syncCommandStateFromText(currentText: String) {
         val context = commandContext(currentText)
-        commandStore.syncActiveCommand(context?.command)
+        val entry = context?.entry ?: activeCommandEntry(currentText)
+        commandStore.syncActiveCommand(entry?.command)
         commandStore.activeOptionName = context?.option?.name
-        if (context == null) suppressCommandParamAutoInsertFor = null
+        val suppressed = suppressCommandParamAutoInsertFor
+        if (suppressed != null && entry?.display?.lowercase() != suppressed) {
+            suppressCommandParamAutoInsertFor = null
+        }
     }
 
     fun maybeAutoInsertCommandParameters(currentText: String) {
@@ -434,17 +496,10 @@ fun ChatInputBar(
             .let { flattenCommandEntries(it) }
         val exact = entries.firstOrNull { it.display.equals(rest, ignoreCase = true) }
         if (exact != null) {
-            if (suppressCommandParamAutoInsertFor == exact.display.lowercase()) return
-            val option = exact.options.firstOrNull() ?: return
-            val next = "/${exact.display} ${option.name}:"
-            if (currentText != next) {
-                commandStore.activateCommand(exact.command)
-                commandStore.activeOptionName = option.name
-                setCommandText(next)
-            }
+            // Don't auto-insert param token; show params when user adds a space/selects.
             return
         }
-        // User typed "/cmd " manually - add first param token if missing.
+        // User typed "/cmd " manually - show available params in popout instead of auto-inserting.
         val lower = rest.lowercase()
         val matched = entries
             .filter { candidate ->
@@ -454,14 +509,17 @@ fun ChatInputBar(
             .maxByOrNull { it.display.length } ?: return
         val after = rest.substring(matched.display.length)
         if (after.any { !it.isWhitespace() }) return
-        if (suppressCommandParamAutoInsertFor == matched.display.lowercase()) return
-        val option = matched.options.firstOrNull() ?: return
-        val next = "/${matched.display} ${option.name}:"
-        if (currentText != next) {
-            commandStore.activateCommand(matched.command)
-            commandStore.activeOptionName = option.name
-            setCommandText(next)
+        if (suppressCommandParamAutoInsertFor == matched.display.lowercase()) {
+            // Already suppressed/handled; keep popout available.
+            if (autocompleteStore.autocompleteType != AutocompleteType.COMMAND && matched.options.isNotEmpty()) {
+                showCommandParameters(matched)
+            }
+            return
         }
+        if (matched.options.isEmpty()) return
+        suppressCommandParamAutoInsertFor = matched.display.lowercase()
+        commandStore.activateCommand(matched.command)
+        showCommandParameters(matched)
     }
 
     fun applyAutocomplete(item: AutocompleteItem, startOverride: Int? = null) {

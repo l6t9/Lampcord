@@ -511,7 +511,7 @@ fun ProfileSettingsContent(
                             Icon(Icons.Rounded.Edit(), null, modifier = Modifier.size(16.dp))
                         }
                     }
-                    Box(Modifier.padding(start = 16.dp, top = (-36).dp)) {
+                    Box(Modifier.offset(x = 16.dp, y = (-36).dp)) {
                         Box(Modifier.size(84.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(4.dp).clip(CircleShape).clickableCursor { showAvatarMenu = true }) {
                             if (avatarModel != null) {
                                 AsyncImage(model = avatarModel, contentDescription = "Avatar", modifier = Modifier.fillMaxSize().clip(CircleShape))

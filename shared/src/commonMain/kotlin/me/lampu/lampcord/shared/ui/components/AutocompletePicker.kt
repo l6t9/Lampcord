@@ -111,57 +111,7 @@ fun AutocompletePicker(
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
     ) {
         Column {
-            if (type == AutocompleteType.COMMAND && commandFilters.size > 1) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(commandFilters, key = { it.id ?: "all" }) { filter ->
-                        val selected = selectedCommandAppId == filter.id
-                        Surface(
-                            onClick = {
-                                autocompleteStore.setCommandAppFilter(
-                                    filter.id,
-                                    navigationStore.selectedGuild,
-                                    navigationStore.selectedChannel
-                                )
-                            },
-                            shape = CircleShape,
-                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                            )
-                        ) {
-                            Box(
-                                modifier = Modifier.size(36.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (filter.iconUrl != null) {
-                                    AsyncImage(
-                                        model = filter.iconUrl,
-                                        contentDescription = filter.label,
-                                        modifier = Modifier.size(24.dp).clip(CircleShape),
-                                        contentScale = ContentScale.Crop
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = if (filter.id == "__builtin__") Icons.Filled.Terminal()
-                                        else Icons.Filled.Group(),
-                                        contentDescription = filter.label,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
-            } else if (type != AutocompleteType.COMMAND) {
+            if (type != AutocompleteType.COMMAND) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -199,7 +149,7 @@ fun AutocompletePicker(
 
             LazyColumn(
                 state = scrollState,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 contentPadding = PaddingValues(6.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
@@ -304,7 +254,58 @@ fun AutocompletePicker(
                 }
             }
 
-
+            val isParamMode = type == AutocompleteType.COMMAND && items.firstOrNull()?.id?.startsWith("opt:") == true
+            if (type == AutocompleteType.COMMAND && commandFilters.size > 1 && query.isBlank() && !isParamMode) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(commandFilters, key = { it.id ?: "all" }) { filter ->
+                        val selected = selectedCommandAppId == filter.id
+                        Surface(
+                            onClick = {
+                                autocompleteStore.setCommandAppFilter(
+                                    filter.id,
+                                    navigationStore.selectedGuild,
+                                    navigationStore.selectedChannel
+                                )
+                            },
+                            shape = CircleShape,
+                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                            )
+                        ) {
+                            Box(
+                                modifier = Modifier.size(36.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (filter.iconUrl != null) {
+                                    AsyncImage(
+                                        model = filter.iconUrl,
+                                        contentDescription = filter.label,
+                                        modifier = Modifier.size(24.dp).clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = if (filter.id == "__builtin__") Icons.Filled.Terminal()
+                                        else Icons.Filled.Group(),
+                                        contentDescription = filter.label,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
