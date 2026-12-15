@@ -346,7 +346,7 @@ fun ProfileCard(
             modifier = Modifier
                 .then(if (isSidebar) Modifier.fillMaxSize() else if (fillAvailableHeight) Modifier.fillMaxWidth().fillMaxHeight() else Modifier.fillMaxWidth().wrapContentHeight())
                 .then(if (contentShape != null) Modifier.clip(contentShape) else Modifier)
-                .background(theme.cutoutColor)
+                .background(theme.backgroundBrush)
         ) {
             CompositionLocalProvider(LocalContentColor provides theme.contentColor) {
                 var bodyTab by remember(profile) { mutableStateOf(0) }
@@ -379,7 +379,7 @@ fun ProfileCard(
                 ) {
                     ProfileBanner(profile, theme, isExpanded, bannerHeightOverride, topShape, bannerHeightRatio, bannerContentScale, onDismiss = onDismiss, onEdit = onEditBanner, onClose = onClose, customProfileOverride = customProfile)
 
-                    Column(modifier = Modifier.padding(start = if (isExpanded) { 16.dp } else 10.dp, end = 16.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(theme.cutoutColor).padding(start = if (isExpanded) { 16.dp } else 10.dp, end = 16.dp)) {
                         ProfileHeader(
                             profile = profile,
                             theme = theme,

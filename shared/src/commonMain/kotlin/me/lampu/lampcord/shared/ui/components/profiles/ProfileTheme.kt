@@ -130,7 +130,8 @@ internal fun rememberProfileTheme(
                 val modalBg = discordModalBackground(primaryInt, secondaryInt, isDarkTheme)
                 val buttonBg = discordButtonColor(primaryInt)
                 val buttonFg = if (argbLuminance(buttonBg) > 0.5) 0xFF1A1A1A.toInt() else 0xFFFFFFFF.toInt()
-                val overlay = if (isDarkTheme) Color.Black.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.10f)
+                // Web uses a themed overlay over the profile gradient; modalBg (v2) is the themed dark/light surface.
+                val overlay = Color(modalBg).copy(alpha = if (isDarkTheme) 0.72f else 0.62f)
                 val bodyCard = mixArgb(modalBg, baseArgb, 0.35f)
                 val chip = mixArgb(modalBg, baseArgb, 0.20f)
                 val textColor = Color(textArgb)
