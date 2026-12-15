@@ -300,7 +300,9 @@ fun main() {
                     if (event.type == KeyEventType.KeyDown) {
                         val isMac = getPlatformName() == "macos"
                         when {
-                            isMac && event.isMetaPressed && event.key == Key.Q -> {
+                            (isMac && event.isMetaPressed && event.key == Key.Q) ||
+                                (!isMac && event.isMetaPressed && event.key == Key.Q) ||
+                                (!isMac && event.isCtrlPressed && event.key == Key.Q) -> {
                                 exitApplication()
                                 true
                             }
