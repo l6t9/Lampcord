@@ -379,7 +379,7 @@ fun ProfileCard(
                 ) {
                     ProfileBanner(profile, theme, isExpanded, bannerHeightOverride, topShape, bannerHeightRatio, bannerContentScale, onDismiss = onDismiss, onEdit = onEditBanner, onClose = onClose, customProfileOverride = customProfile)
 
-                    Column(modifier = Modifier.fillMaxWidth().background(theme.cutoutColor).padding(start = if (isExpanded) { 16.dp } else 10.dp, end = 16.dp)) {
+                    Column(modifier = Modifier.padding(start = if (isExpanded) { 16.dp } else 10.dp, end = 16.dp)) {
                         ProfileHeader(
                             profile = profile,
                             theme = theme,
