@@ -481,6 +481,10 @@ private fun RoleBadge(
                     velocity = 30.dp
                 )
             )
+            if (role.icon != null || role.unicode_emoji != null) {
+                Spacer(Modifier.width(6.dp))
+                me.lampu.lampcord.shared.ui.components.RoleIcon(role, size = 14.dp)
+            }
         }
     }
 }

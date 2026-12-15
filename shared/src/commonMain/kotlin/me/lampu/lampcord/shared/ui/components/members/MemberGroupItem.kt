@@ -54,10 +54,6 @@ fun MemberGroupItem(
         contentAlignment = Alignment.CenterStart
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (role != null && (role.icon != null || role.unicode_emoji != null)) {
-                RoleIcon(role, size = 14.dp)
-                Spacer(Modifier.width(6.dp))
-            }
             Text(
                 text = "$roleName — $displayCount",
                 style = MaterialTheme.typography.bodyLarge.copy(
