@@ -94,10 +94,10 @@ internal fun rememberProfileTheme(
         }
 
         val isLightProfile = remember(themeColors) {
-            if (themeColors == null || themeColors.size < 2) return@remember false
-            // Same threshold as ModernProfiles plugin: only treat as light when both colors are very light.
+            if (themeColors == null || themeColors.isEmpty()) return@remember false
+            // Match ModernProfiles: light only when BOTH source colors are very light.
             val base1Lum = argbLuminance(themeColors[0])
-            val base2Lum = argbLuminance(themeColors[1])
+            val base2Lum = argbLuminance(themeColors.getOrElse(1) { themeColors[0] })
             base1Lum > 0.7 && base2Lum > 0.75
         }
 
