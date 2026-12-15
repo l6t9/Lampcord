@@ -149,9 +149,7 @@ fun RegularGuildItem(
                             .offset(x = (-4).dp)
                             .size(width = 8.dp, height = if (isSelected) 40.dp else 8.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(
-                                if (isSelected || showHoverIndicator) MaterialTheme.colorScheme.onSurface else RequiemColors.InteractiveMuted
-                            )
+                            .background(MaterialTheme.colorScheme.onSurface)
                     )
                 }
             } else if (isUnread && !isMuted && !isSelected) {
@@ -162,7 +160,7 @@ fun RegularGuildItem(
                             .offset(x = (-4).dp)
                             .size(width = 8.dp, height = 8.dp)
                             .clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
-                            .background(RequiemColors.InteractiveMuted)
+                            .background(MaterialTheme.colorScheme.onSurface)
                     )
                 } else {
                     FloatingGuildUnreadDot(
@@ -215,7 +213,7 @@ internal fun FloatingGuildWell(
 @Composable
 internal fun FloatingGuildUnreadDot(
     modifier: Modifier = Modifier,
-    color: Color = RequiemColors.InteractiveMuted
+    color: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Box(
         modifier = modifier

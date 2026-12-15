@@ -232,7 +232,7 @@ fun GuildFolderItem(
                 .graphicsLayer(clip = false),
             contentAlignment = Alignment.Center
         ) {
-            val showIndicator = (!expanded && isAnyChildSelected) || (isUnread && !expanded)
+            val showIndicator = !expanded && (isAnyChildSelected || isUnread)
             if (expandAsOverlay) {
                 // M3E treatment for the horizontal bar: a cookie-shaped well in
                 // the folder color frames the button while a child server is
@@ -247,8 +247,12 @@ fun GuildFolderItem(
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
+                        .offset(x = (-4).dp)
                         .size(width = 8.dp, height = if (isAnyChildSelected) 40.dp else 8.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(
+                            if (isAnyChildSelected) RoundedCornerShape(4.dp)
+                            else RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)
+                        )
                         .background(MaterialTheme.colorScheme.onSurface)
                 )
             }
