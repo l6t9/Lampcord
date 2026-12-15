@@ -14,7 +14,7 @@ class MemberListStore(
 
     private val guildCaches = mutableMapOf<String, MutableMap<String, MemberListCacheEntry>>()
     private val guildCacheOrder = mutableListOf<String>()
-    private val cacheLock = Any()
+    private val cacheLock = me.lampu.lampcord.shared.utils.PlatformLock()
 
     private companion object {
         const val MAX_CACHED_GUILDS = 10
@@ -44,7 +44,7 @@ class MemberListStore(
         var memberCount: Int? = null
     )
 
-    private fun cacheFor(guildId: String): MutableMap<String, MemberListCacheEntry> = synchronized(cacheLock) {
+    private fun cacheFor(guildId: String): MutableMap<String, MemberListCacheEntry> = me.lampu.lampcord.shared.utils.platformSynchronized(cacheLock) {
         guildCacheOrder.remove(guildId)
         guildCacheOrder.add(guildId)
         while (guildCacheOrder.size > MAX_CACHED_GUILDS) {
@@ -57,7 +57,7 @@ class MemberListStore(
     fun clear() {
         memberListItems.clear()
         memberListGroups.clear()
-        synchronized(cacheLock) {
+        me.lampu.lampcord.shared.utils.platformSynchronized(cacheLock) {
             guildCaches.clear()
             guildCacheOrder.clear()
         }

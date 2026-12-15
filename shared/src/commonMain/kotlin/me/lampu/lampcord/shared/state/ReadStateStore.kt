@@ -68,7 +68,7 @@ class ReadStateStore(
     private val joinedAt = mutableMapOf<String, Long>()
     private val ackTokens = mutableMapOf<String, String>()
     private val timers = mutableMapOf<String, Job>()
-    private val stateLock = Any()
+    private val stateLock = me.lampu.lampcord.shared.utils.PlatformLock()
 
     private var viewing: String? = null
     private var atBottom: Boolean = true
@@ -126,12 +126,12 @@ class ReadStateStore(
         settings.readStateAcks = json.encodeToString(localAcks)
     }
 
-    private fun entry(channelId: String): Entry = synchronized(stateLock) { entries.getOrPut(channelId) { Entry() } }
+    private fun entry(channelId: String): Entry = me.lampu.lampcord.shared.utils.platformSynchronized(stateLock) { entries.getOrPut(channelId) { Entry() } }
 
     private fun longOf(id: String?): Long = id?.toLongOrNull() ?: 0L
 
     fun rememberChannel(channel: Channel, guildId: String? = null) {
-        synchronized(stateLock) {
+        me.lampu.lampcord.shared.utils.platformSynchronized(stateLock) {
             meta[channel.id] = Meta(
                 guildId = guildId ?: channel.guild_id,
                 type = channel.type ?: 0,
@@ -147,7 +147,7 @@ class ReadStateStore(
     }
 
     fun handleReady(ready: ReadyPayload) {
-        synchronized(stateLock) {
+        me.lampu.lampcord.shared.utils.platformSynchronized(stateLock) {
             val partial = ready.read_state?.partial == true
             if (!partial) {
                 entries.clear()
@@ -166,7 +166,7 @@ class ReadStateStore(
             rememberChannel(dm, dm.guild_id)
         }
 
-        synchronized(stateLock) {
+        me.lampu.lampcord.shared.utils.platformSynchronized(stateLock) {
             ready.read_state?.entries?.forEach { state ->
                 val id = state.id
                 val ack = state.lastMessageId()?.takeIf { longOf(it) != 0L }
@@ -187,7 +187,7 @@ class ReadStateStore(
     }
 
     fun clear() {
-        synchronized(stateLock) {
+        me.lampu.lampcord.shared.utils.platformSynchronized(stateLock) {
             entries.clear()
             meta.clear()
             joinedAt.clear()
@@ -209,7 +209,7 @@ class ReadStateStore(
         }
         val previous = viewing
         viewing = channelId
-        synchronized(stateLock) {
+        me.lampu.lampcord.shared.utils.platformSynchronized(stateLock) {
             if (previous != null) {
                 entries[previous]?.apply {
                     isManualAck = false
@@ -616,7 +616,7 @@ class ReadStateStore(
     }
 
     private fun publish() {
-        synchronized(stateLock) {
+        me.lampu.lampcord.shared.utils.platformSynchronized(stateLock) {
             val badgeMap = meta.keys.associateWith { badgeFor(it) }
             _badges.value = badgeMap
 

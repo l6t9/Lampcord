@@ -16,6 +16,7 @@ import me.lampu.lampcord.shared.state.SettingsStore
 import com.materialkolor.PaletteStyle
 import me.lampu.lampcord.shared.ui.theme.rememberPlatformColorScheme
 import me.lampu.lampcord.shared.utils.Logging
+import kotlin.math.pow
 
 internal data class ResolvedProfileTheme(
     val theme: ProfileTheme,
@@ -92,7 +93,15 @@ internal fun rememberProfileTheme(
             }
         }
 
-        val isDark = colorScheme.surface.luminance() < 0.5f
+        val isLightProfile = remember(themeColors) {
+            if (themeColors == null || themeColors.size < 2) return@remember false
+            // Same threshold as ModernProfiles plugin: only treat as light when both colors are very light.
+            val base1Lum = argbLuminance(themeColors[0])
+            val base2Lum = argbLuminance(themeColors[1])
+            base1Lum > 0.7 && base2Lum > 0.75
+        }
+
+        val isDark = if (themeColors != null && themeColors.size >= 2) !isLightProfile else colorScheme.surface.luminance() < 0.5f
 
         val profileSeed = remember(themeColors) {
             themeColors?.get(0)?.let { Color(it or 0xFF000000.toInt()) } ?: colorScheme.primary
@@ -105,32 +114,62 @@ internal fun rememberProfileTheme(
             useMaterialYou = false
         )
 
-        val theme = remember(themeColors, colorScheme, profileScheme) {
+        val theme = remember(themeColors, colorScheme, profileScheme, isLightProfile) {
             if (themeColors != null && themeColors.size >= 2) {
                 val primary = Color(themeColors[0] or 0xFF000000.toInt())
                 val accent = Color(themeColors[1] or 0xFF000000.toInt())
-                val primaryDark = darkenArgb(themeColors[0], 0.60f)
-                val accentDark = darkenArgb(themeColors[1], 0.60f)
 
-                ProfileTheme(
-                    backgroundBrush = Brush.verticalGradient(0.0f to primaryDark, 0.35f to primaryDark, 1.0f to accentDark),
-                    outerBorderBrush = Brush.verticalGradient(listOf(primaryDark, accentDark)),
-                    bodyOverlayColor = Color.Black.copy(alpha = 0.22f),
-                    cardColor = darkenArgb(themeColors[0], 0.72f).copy(alpha = 0.72f),
-                    tagColor = primaryDark.copy(alpha = 0.45f),
-                    contentColor = profileScheme.onSurface,
-                    cutoutColor = primaryDark,
-                    pfpBorderBrush = Brush.verticalGradient(listOf(primaryDark, accentDark)),
-                    primaryAccent = primary,
-                    buttonColor = profileScheme.secondary,
-                    buttonTextColor = profileScheme.onSecondary,
-                    isCustom = true,
-                    customTextColor = null,
-                    themeColors = listOf(primary, accent),
-                    chipColor = profileScheme.surfaceContainerHigh,
-                    chipTextColor = profileScheme.onSurface,
-                    secondaryTextColor = profileScheme.onSurfaceVariant,
-                )
+                if (isLightProfile) {
+                    // Keep our blending structure, but invert for light profiles so light Nitro themes stay light.
+                    val primarySoft = mixArgb(themeColors[0], 0xFFFFFFFF.toInt(), 0.18f)
+                    val accentSoft = mixArgb(themeColors[1], 0xFFFFFFFF.toInt(), 0.18f)
+                    val primaryEdge = mixArgb(themeColors[0], 0xFFFFFFFF.toInt(), 0.08f)
+                    val accentEdge = mixArgb(themeColors[1], 0xFFFFFFFF.toInt(), 0.08f)
+                    val card = mixArgb(themeColors[0], 0xFFFFFFFF.toInt(), 0.38f).copy(alpha = 0.72f)
+
+                    ProfileTheme(
+                        backgroundBrush = Brush.verticalGradient(0.0f to primarySoft, 0.35f to primarySoft, 1.0f to accentSoft),
+                        outerBorderBrush = Brush.verticalGradient(listOf(primaryEdge, accentEdge)),
+                        bodyOverlayColor = Color.White.copy(alpha = 0.18f),
+                        cardColor = card,
+                        tagColor = primarySoft.copy(alpha = 0.55f),
+                        contentColor = profileScheme.onSurface,
+                        cutoutColor = primarySoft,
+                        pfpBorderBrush = Brush.verticalGradient(listOf(primaryEdge, accentEdge)),
+                        primaryAccent = primary,
+                        buttonColor = profileScheme.secondary,
+                        buttonTextColor = profileScheme.onSecondary,
+                        isCustom = true,
+                        customTextColor = null,
+                        themeColors = listOf(primary, accent),
+                        chipColor = profileScheme.surfaceContainerHigh,
+                        chipTextColor = profileScheme.onSurface,
+                        secondaryTextColor = profileScheme.onSurfaceVariant,
+                    )
+                } else {
+                    val primaryDark = darkenArgb(themeColors[0], 0.60f)
+                    val accentDark = darkenArgb(themeColors[1], 0.60f)
+
+                    ProfileTheme(
+                        backgroundBrush = Brush.verticalGradient(0.0f to primaryDark, 0.35f to primaryDark, 1.0f to accentDark),
+                        outerBorderBrush = Brush.verticalGradient(listOf(primaryDark, accentDark)),
+                        bodyOverlayColor = Color.Black.copy(alpha = 0.22f),
+                        cardColor = darkenArgb(themeColors[0], 0.72f).copy(alpha = 0.72f),
+                        tagColor = primaryDark.copy(alpha = 0.45f),
+                        contentColor = profileScheme.onSurface,
+                        cutoutColor = primaryDark,
+                        pfpBorderBrush = Brush.verticalGradient(listOf(primaryDark, accentDark)),
+                        primaryAccent = primary,
+                        buttonColor = profileScheme.secondary,
+                        buttonTextColor = profileScheme.onSecondary,
+                        isCustom = true,
+                        customTextColor = null,
+                        themeColors = listOf(primary, accent),
+                        chipColor = profileScheme.surfaceContainerHigh,
+                        chipTextColor = profileScheme.onSurface,
+                        secondaryTextColor = profileScheme.onSurfaceVariant,
+                    )
+                }
             } else {
                 val primary = colorScheme.primary
                 val surface = colorScheme.surfaceContainer
@@ -177,4 +216,25 @@ private fun darkenArgb(color: Int, amount: Float): Color {
     val ng = (g * (1f - amount)).toInt().coerceIn(0, 255)
     val nb = (b * (1f - amount)).toInt().coerceIn(0, 255)
     return Color((0xFF shl 24) or (nr shl 16) or (ng shl 8) or nb)
+}
+
+private fun mixArgb(a: Int, b: Int, t: Float): Color {
+    val ar = (a shr 16) and 0xFF
+    val ag = (a shr 8) and 0xFF
+    val ab = a and 0xFF
+    val br = (b shr 16) and 0xFF
+    val bg = (b shr 8) and 0xFF
+    val bb = b and 0xFF
+    val rr = (ar * (1f - t) + br * t).toInt().coerceIn(0, 255)
+    val rg = (ag * (1f - t) + bg * t).toInt().coerceIn(0, 255)
+    val rb = (ab * (1f - t) + bb * t).toInt().coerceIn(0, 255)
+    return Color((0xFF shl 24) or (rr shl 16) or (rg shl 8) or rb)
+}
+
+private fun argbLuminance(color: Int): Double {
+    val r = ((color shr 16) and 0xFF) / 255.0
+    val g = ((color shr 8) and 0xFF) / 255.0
+    val b = (color and 0xFF) / 255.0
+    fun channel(v: Double): Double = if (v <= 0.03928) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 }

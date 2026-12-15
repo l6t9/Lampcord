@@ -20,7 +20,7 @@ class PresenceStore(private val userApi: UserApi) {
     val allPresences: StateFlow<Map<String, PresenceUpdate>> = flattenedPresences.asStateFlow()
 
     private val userStates = mutableMapOf<String, MutableState<PresenceUpdate?>>()
-    private val userStatesLock = Any()
+    private val userStatesLock = me.lampu.lampcord.shared.utils.PlatformLock()
 
     private companion object {
         const val MAX_OBSERVED_PRESENCE_STATES = 4000
@@ -39,7 +39,7 @@ class PresenceStore(private val userApi: UserApi) {
         }
     }
 
-    fun presenceState(userId: String): State<PresenceUpdate?> = synchronized(userStatesLock) {
+    fun presenceState(userId: String): State<PresenceUpdate?> = me.lampu.lampcord.shared.utils.platformSynchronized(userStatesLock) {
         userStates.getOrPut(userId) { mutableStateOf(flattenedPresences.value[userId]) }
             .also { trimObservedStates() }
     }
@@ -97,7 +97,7 @@ class PresenceStore(private val userApi: UserApi) {
     private fun rebuildFlattened() {
         val next = _presences.value.mapValues { (_, guildMap) -> flattenOne(guildMap.values) }
         flattenedPresences.value = next
-        synchronized(userStatesLock) {
+        me.lampu.lampcord.shared.utils.platformSynchronized(userStatesLock) {
             userStates.forEach { (userId, state) -> state.value = next[userId] }
         }
     }
@@ -107,7 +107,7 @@ class PresenceStore(private val userApi: UserApi) {
         val source = _presences.value
         flattenedPresences.update { current ->
             val next = current.toMutableMap()
-            synchronized(userStatesLock) {
+            me.lampu.lampcord.shared.utils.platformSynchronized(userStatesLock) {
                 for (userId in changed) {
                     val guildMap = source[userId]
                     if (guildMap == null) next.remove(userId) else next[userId] = flattenOne(guildMap.values)
@@ -248,7 +248,7 @@ class PresenceStore(private val userApi: UserApi) {
     fun clear() {
         _presences.value = emptyMap()
         flattenedPresences.value = emptyMap()
-        synchronized(userStatesLock) {
+        me.lampu.lampcord.shared.utils.platformSynchronized(userStatesLock) {
             userStates.values.forEach { it.value = null }
             userStates.clear()
         }

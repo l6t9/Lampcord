@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonObject
 import me.lampu.lampcord.shared.model.*
 import me.lampu.lampcord.shared.utils.Logging
+import me.lampu.lampcord.shared.utils.PlatformLock
+import me.lampu.lampcord.shared.utils.platformSynchronized
 
 class UserStore {
     private val _currentUser = MutableStateFlow<User?>(null)
@@ -23,7 +25,7 @@ class UserStore {
 
     private val memberStates = mutableMapOf<String, MutableState<Member?>>()
     private val userStates = mutableMapOf<String, MutableState<User?>>()
-    private val observedStatesLock = Any()
+    private val observedStatesLock = PlatformLock()
 
     private companion object {
         const val MAX_OBSERVED_USER_STATES = 4000
@@ -45,13 +47,13 @@ class UserStore {
         }
     }
 
-    fun memberState(guildId: String, userId: String): State<Member?> = synchronized(observedStatesLock) {
+    fun memberState(guildId: String, userId: String): State<Member?> = platformSynchronized(observedStatesLock) {
         memberStates.getOrPut(memberKey(guildId, userId)) {
             mutableStateOf(_members.value[guildId]?.get(userId))
         }.also { trimObservedStates(memberStates, MAX_OBSERVED_MEMBER_STATES) }
     }
 
-    fun userState(userId: String): State<User?> = synchronized(observedStatesLock) {
+    fun userState(userId: String): State<User?> = platformSynchronized(observedStatesLock) {
         userStates.getOrPut(userId) {
             mutableStateOf(_users.value[userId])
         }.also { trimObservedStates(userStates, MAX_OBSERVED_USER_STATES) }
@@ -74,7 +76,7 @@ class UserStore {
             for ((user, raw) in updates) next[user.id] = mergeUser(next[user.id], user, raw)
             next
         }
-        synchronized(observedStatesLock) {
+        platformSynchronized(observedStatesLock) {
             updates.forEach { (user, _) ->
                 userStates[user.id]?.value = _users.value[user.id]
             }
@@ -116,7 +118,7 @@ class UserStore {
             }
             current + (guildId to guildMembers)
         }
-        synchronized(observedStatesLock) {
+        platformSynchronized(observedStatesLock) {
             members.forEach { (userId, _) ->
                 memberStates[memberKey(guildId, userId)]?.value = _members.value[guildId]?.get(userId)
             }
@@ -158,7 +160,7 @@ class UserStore {
         _members.update { current ->
             if (!current.containsKey(guildId)) current else current - guildId
         }
-        synchronized(observedStatesLock) {
+        platformSynchronized(observedStatesLock) {
             memberStates.keys
                 .filter { it.startsWith("$guildId\u0000") }
                 .forEach { memberStates.remove(it)?.value = null }
@@ -169,7 +171,7 @@ class UserStore {
         _users.value = emptyMap()
         _members.value = emptyMap()
         _currentUser.value = null
-        synchronized(observedStatesLock) {
+        platformSynchronized(observedStatesLock) {
             memberStates.values.forEach { it.value = null }
             memberStates.clear()
             userStates.values.forEach { it.value = null }

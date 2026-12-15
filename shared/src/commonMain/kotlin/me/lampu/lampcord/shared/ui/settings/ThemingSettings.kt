@@ -261,7 +261,8 @@ fun ThemeSettingsContent(
             HsvColorPicker(
                 initialColor = try { Color(settingsStore.accentColor.removePrefix("#").toLong(16) or 0xFF000000) } catch (_: Exception) { Color(0xFF6750A4) },
                 onColorSelected = { color ->
-                    val hex = "#%06X".format((color.value shr 32).toLong() and 0xFFFFFF)
+                    val rgb = ((color.red * 255).toInt() shl 16) or ((color.green * 255).toInt() shl 8) or (color.blue * 255).toInt()
+                    val hex = "#${rgb.toUInt().toString(16).padStart(6, '0').uppercase()}"
                     settingsStore.accentColor = hex
                     accentHexInput = hex
                     showAccentPicker = false
