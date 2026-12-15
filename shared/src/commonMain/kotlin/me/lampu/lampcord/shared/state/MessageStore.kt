@@ -105,6 +105,7 @@ class MessageStore(
 
     var scrollToMessageId by mutableStateOf<String?>(null)
     var highlightedMessageId by mutableStateOf<String?>(null)
+    var hoveredMessageId by mutableStateOf<String?>(null)
 
     private val queues = mutableMapOf<String, PendingSendQueue>()
     private val queuesMutex = Mutex()

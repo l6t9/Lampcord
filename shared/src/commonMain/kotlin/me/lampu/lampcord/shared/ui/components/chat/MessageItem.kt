@@ -425,6 +425,7 @@ fun MessageItem(
                                 val event = awaitPointerEvent()
                                 when (event.type) {
                                     PointerEventType.Enter -> {
+                                        messageStore.hoveredMessageId = message.id
                                         isHovered = true
                                         hoverExitRequested = false
                                     }
@@ -1088,7 +1089,16 @@ fun MessageItem(
                 if (hoverExitRequested && !isActionsHovered && !showReactionPicker && !showMessageContextMenu) {
                     isHovered = false
                     hoverExitRequested = false
+                    if (messageStore.hoveredMessageId == message.id) {
+                        messageStore.hoveredMessageId = null
+                    }
                 }
+            }
+        }
+        LaunchedEffect(messageStore.hoveredMessageId) {
+            if (messageStore.hoveredMessageId != message.id && !showReactionPicker && !showMessageContextMenu && !isActionsHovered) {
+                isHovered = false
+                hoverExitRequested = false
             }
         }
         val showActions = !isMobile && (isHovered || isActionsHovered || showReactionPicker || showMessageContextMenu)
