@@ -30,12 +30,21 @@ class AutocompleteStore(
     var autocompleteSelectedIndex by mutableStateOf(0)
     var autocompleteStart by mutableStateOf(-1)
     val autocompleteItems = mutableStateListOf<AutocompleteItem>()
+    var commandAppFilter by mutableStateOf<String?>(null)
     
     var searchAutocompleteType by mutableStateOf<AutocompleteType?>(null)
     var searchAutocompleteQuery by mutableStateOf("")
     var searchAutocompleteSelectedIndex by mutableStateOf(0)
     var searchAutocompleteStart by mutableStateOf(-1)
     val searchAutocompleteItems = mutableStateListOf<AutocompleteItem>()
+
+    private var lastGuild: Guild? = null
+    private var lastChannel: Channel? = null
+
+    fun setCommandAppFilter(filter: String?, selectedGuild: Guild?, selectedChannel: Channel?) {
+        commandAppFilter = filter
+        updateAutocomplete(AutocompleteType.COMMAND, autocompleteQuery, selectedGuild, selectedChannel, isSearch = false, start = autocompleteStart)
+    }
 
     fun updateAutocomplete(
         type: AutocompleteType?,
@@ -45,6 +54,8 @@ class AutocompleteStore(
         isSearch: Boolean = false,
         start: Int = -1
     ) {
+        lastGuild = selectedGuild
+        lastChannel = selectedChannel
         memberSearchJob?.cancel()
         if (type == null) {
             if (isSearch) {
@@ -57,6 +68,7 @@ class AutocompleteStore(
                 autocompleteQuery = ""
                 autocompleteStart = -1
                 autocompleteItems.clear()
+                commandAppFilter = null
             }
             return
         }
@@ -217,23 +229,33 @@ class AutocompleteStore(
                     commandStore.availableBuiltInCommands(selectedGuild, selectedChannel))
                     .distinctBy { it.id }
                     .filter { cmd ->
-                        cmd.name.contains(query, ignoreCase = true) ||
-                            cmd.description?.contains(query, ignoreCase = true) == true
+                        (query.isBlank() ||
+                            cmd.name.contains(query, ignoreCase = true) ||
+                            cmd.description?.contains(query, ignoreCase = true) == true)
                     }
                     .sortedWith(compareBy(
-                        { !(it.name.startsWith(query, ignoreCase = true)) },
+                        { query.isNotBlank() && !(it.name.startsWith(query, ignoreCase = true)) },
                         { it.name }
                     ))
-                results.addAll(commands.map { command ->
+                val filtered = commands.filter { cmd ->
+                    when (commandAppFilter) {
+                        null -> true
+                        "__builtin__" -> isBuiltInCommand(cmd)
+                        else -> cmd.application_id == commandAppFilter
+                    }
+                }
+                val entries = flattenCommandEntries(filtered)
+                results.addAll(entries.map { entry ->
+                    val command = entry.command
                     val app = commandStore.availableApplications.find { it.id == command.application_id }
                     AutocompleteItem(
-                        id = command.id,
-                        title = "/${command.name}",
-                        subtitle = command.description,
+                        id = "${command.id}:${entry.display}",
+                        title = "/${entry.display}",
+                        subtitle = entry.description.ifBlank { command.description },
                         icon = app?.icon?.let { "https://cdn.discordapp.com/app-icons/${app.id}/$it.png?size=64" },
                         iconType = if (isBuiltInCommand(command)) ({ Icons.Filled.Terminal() }) else null,
-                        replacement = command.name,
-                        inputText = "/${command.name} ",
+                        replacement = entry.display,
+                        inputText = "/${entry.display} ",
                         isCommand = true,
                         commandObj = command
                     )

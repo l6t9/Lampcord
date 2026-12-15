@@ -396,21 +396,23 @@ fun ChatInputBar(
         focusRequester.requestFocus()
     }
 
-    fun insertCommand(command: ApplicationCommand) {
+    fun insertCommand(command: ApplicationCommand, display: String = command.name) {
         if (!canSend) return
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         commandStore.activateCommand(command)
-        val firstOption = commandStore.firstFillableOptionName()
+        val entry = flattenCommandEntries(listOf(command)).firstOrNull { it.display.equals(display, ignoreCase = true) }
+            ?: flattenCommandEntries(listOf(command)).firstOrNull()
+        val option = entry?.options?.firstOrNull()
         val commandText = buildString {
             append('/')
-            append(command.name)
+            append(display)
             append(' ')
-            if (firstOption != null) {
-                append(firstOption)
+            if (option != null) {
+                append(option.name)
                 append(':')
             }
         }
-        commandStore.activeOptionName = firstOption
+        commandStore.activeOptionName = option?.name
         setCommandText(commandText)
     }
 
@@ -486,13 +488,21 @@ fun ChatInputBar(
             val commandCtx = commandContext(text)
             val isCommandOptionValue = commandCtx != null && !item.isCommand && actualStart >= commandCtx.valueStart
 
-            val inputText = when {
+            var inputText = when {
                 isCommandOptionValue -> when (commandCtx!!.option.type) {
                     OPTION_USER, OPTION_ROLE, OPTION_MENTIONABLE -> "<@${item.replacement}> "
                     OPTION_CHANNEL -> "<#${item.replacement}> "
                     else -> "${item.replacement} "
                 }
                 else -> item.inputText ?: item.replacement
+            }
+            if (isCommandOptionValue) {
+                val opts = commandCtx!!.entry.options
+                val idx = opts.indexOfFirst { it.name == commandCtx.option.name }
+                val next = if (idx >= 0) opts.drop(idx + 1).firstOrNull() else null
+                if (next != null && !inputText.endsWith("\n")) {
+                    inputText = inputText + "${next.name}:"
+                }
             }
             val newText = text.replaceRange(actualStart, cursor, inputText)
             val newCursor = actualStart + inputText.length
@@ -815,7 +825,7 @@ fun ChatInputBar(
                                 },
                             onItemSelected = { item ->
                                 if (item.isCommand && item.commandObj != null) {
-                                    insertCommand(item.commandObj)
+                                    insertCommand(item.commandObj, item.replacement)
                                 } else {
                                     applyAutocomplete(item)
                                 }
@@ -1243,7 +1253,7 @@ fun ChatInputBar(
                                                                     if (itemCount > 0 && autocompleteStore.autocompleteSelectedIndex in 0 until itemCount) {
                                                                         val item = autocompleteStore.autocompleteItems[autocompleteStore.autocompleteSelectedIndex]
                                                                         if (item.isCommand && item.commandObj != null) {
-                                                                            insertCommand(item.commandObj)
+                                                                            insertCommand(item.commandObj, item.replacement)
                                                                         } else {
                                                                             applyAutocomplete(item)
                                                                         }

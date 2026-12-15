@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import me.lampu.lampcord.shared.state.CommandStore
+import me.lampu.lampcord.shared.state.NavigationStore
 
 private data class CommandAppFilter(
     val id: String?,
@@ -63,14 +64,16 @@ fun AutocompletePicker(
     isSearch: Boolean = false,
     autocompleteStore: AutocompleteStore = koinInject(),
     commandStore: CommandStore = koinInject(),
+    navigationStore: NavigationStore = koinInject(),
     modifier: Modifier = Modifier,
     onItemSelected: (AutocompleteItem) -> Unit
 ) {
     val baseItems = if (isSearch) autocompleteStore.searchAutocompleteItems else autocompleteStore.autocompleteItems
-    var selectedCommandAppId by remember(type) { mutableStateOf<String?>(null) }
+    val selectedCommandAppId = autocompleteStore.commandAppFilter
     val commandFilters = if (type == AutocompleteType.COMMAND) {
         val apps = commandStore.availableApplications
-        val usedIds = commandStore.availableCommands.map { it.application_id }.toSet()
+        val usedIds = (commandStore.availableCommands + commandStore.availableBuiltInCommands(navigationStore.selectedGuild, navigationStore.selectedChannel))
+            .map { it.application_id }.toSet()
         buildList {
             add(CommandAppFilter(null, "All apps"))
             add(CommandAppFilter("__builtin__", "Lampcord"))
@@ -86,16 +89,9 @@ fun AutocompletePicker(
         }.distinctBy { it.id }
     } else emptyList()
 
+    val items = baseItems
 
-    val items = if (type == AutocompleteType.COMMAND && selectedCommandAppId != null) {
-        baseItems.filter { item ->
-            val cmd = item.commandObj ?: return@filter false
-            if (selectedCommandAppId == "__builtin__") cmd.application_id == me.lampu.lampcord.shared.state.BUILT_IN_APPLICATION_ID
-            else cmd.application_id == selectedCommandAppId
-        }
-    } else baseItems
-
-    if (baseItems.isEmpty()) return
+    if (items.isEmpty() && !(type == AutocompleteType.COMMAND && commandFilters.size > 1)) return
 
     val scrollState = rememberLazyListState()
     
@@ -115,7 +111,57 @@ fun AutocompletePicker(
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
     ) {
         Column {
-            if (type != AutocompleteType.COMMAND) {
+            if (type == AutocompleteType.COMMAND && commandFilters.size > 1) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(commandFilters, key = { it.id ?: "all" }) { filter ->
+                        val selected = selectedCommandAppId == filter.id
+                        Surface(
+                            onClick = {
+                                autocompleteStore.setCommandAppFilter(
+                                    filter.id,
+                                    navigationStore.selectedGuild,
+                                    navigationStore.selectedChannel
+                                )
+                            },
+                            shape = CircleShape,
+                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                            )
+                        ) {
+                            Box(
+                                modifier = Modifier.size(36.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (filter.iconUrl != null) {
+                                    AsyncImage(
+                                        model = filter.iconUrl,
+                                        contentDescription = filter.label,
+                                        modifier = Modifier.size(24.dp).clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = if (filter.id == "__builtin__") Icons.Filled.Terminal()
+                                        else Icons.Filled.Group(),
+                                        contentDescription = filter.label,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
+            } else if (type != AutocompleteType.COMMAND) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -258,51 +304,7 @@ fun AutocompletePicker(
                 }
             }
 
-            if (type == AutocompleteType.COMMAND && commandFilters.size > 1) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(commandFilters, key = { it.id ?: "all" }) { filter ->
-                        val selected = selectedCommandAppId == filter.id
-                        Surface(
-                            onClick = { selectedCommandAppId = filter.id },
-                            shape = CircleShape,
-                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                            )
-                        ) {
-                            Box(
-                                modifier = Modifier.size(36.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (filter.iconUrl != null) {
-                                    AsyncImage(
-                                        model = filter.iconUrl,
-                                        contentDescription = filter.label,
-                                        modifier = Modifier.size(24.dp).clip(CircleShape),
-                                        contentScale = ContentScale.Crop
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = if (filter.id == "__builtin__") Icons.Filled.Terminal()
-                                        else Icons.Filled.Group(),
-                                        contentDescription = filter.label,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+
         }
     }
 }
