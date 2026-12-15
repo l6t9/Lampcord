@@ -724,7 +724,8 @@ class MessageStore(
 
     fun insertLocalMessage(channelId: String, message: Message) {
         val channelMessages = messageCache.getOrPut(channelId) { mutableListOf() }.toMutableList()
-        channelMessages.add(preprocess(message))
+        // The chat list is reverse-layout, so index 0 is the newest message.
+        channelMessages.add(0, preprocess(message))
         messageCache[channelId] = channelMessages
         publishMessages(channelId)
     }

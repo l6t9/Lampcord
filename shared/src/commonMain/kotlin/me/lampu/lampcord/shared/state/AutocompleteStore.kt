@@ -215,8 +215,15 @@ class AutocompleteStore(
             AutocompleteType.COMMAND -> {
                 val commands = (commandStore.availableCommands +
                     commandStore.availableBuiltInCommands(selectedGuild, selectedChannel))
-                    .filter { cmd -> cmd.name.contains(query, ignoreCase = true) }
-                    .take(10)
+                    .distinctBy { it.id }
+                    .filter { cmd ->
+                        cmd.name.contains(query, ignoreCase = true) ||
+                            cmd.description?.contains(query, ignoreCase = true) == true
+                    }
+                    .sortedWith(compareBy(
+                        { !(it.name.startsWith(query, ignoreCase = true)) },
+                        { it.name }
+                    ))
                 results.addAll(commands.map { command ->
                     val app = commandStore.availableApplications.find { it.id == command.application_id }
                     AutocompleteItem(
@@ -224,7 +231,9 @@ class AutocompleteStore(
                         title = "/${command.name}",
                         subtitle = command.description,
                         icon = app?.icon?.let { "https://cdn.discordapp.com/app-icons/${app.id}/$it.png?size=64" },
+                        iconType = if (isBuiltInCommand(command)) ({ Icons.Filled.Terminal() }) else null,
                         replacement = command.name,
+                        inputText = "/${command.name} ",
                         isCommand = true,
                         commandObj = command
                     )

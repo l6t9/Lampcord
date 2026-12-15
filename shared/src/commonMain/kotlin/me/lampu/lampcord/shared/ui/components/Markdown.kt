@@ -24,12 +24,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.input.pointer.*
 import me.lampu.lampcord.shared.ui.icons.Icon
 import me.lampu.lampcord.shared.ui.icons.Icons
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.Placeholder
@@ -243,6 +249,39 @@ fun DiscordMarkdownText(
             Text(
                 text = annotatedString,
                 modifier = modifier
+                    .drawBehind {
+                        val layout = textLayoutResult ?: return@drawBehind
+                        annotatedString.getStringAnnotations("PILL", 0, annotatedString.length)
+                            .forEach { annotation ->
+                                val pillColor = annotation.item.toIntOrNull()?.let(::Color)
+                                    ?: return@forEach
+                                if (annotation.start >= annotation.end) return@forEach
+
+                                val boxes = mutableMapOf<Int, Rect>()
+                                for (offset in annotation.start until annotation.end) {
+                                    val box = layout.getBoundingBox(offset)
+                                    val line = layout.getLineForOffset(offset)
+                                    val existing = boxes[line]
+                                    boxes[line] = if (existing == null) box else Rect(
+                                        minOf(existing.left, box.left),
+                                        minOf(existing.top, box.top),
+                                        maxOf(existing.right, box.right),
+                                        maxOf(existing.bottom, box.bottom)
+                                    )
+                                }
+
+                                boxes.values.forEach { box ->
+                                    val height = box.height - 2f
+                                    if (height <= 0f) return@forEach
+                                    drawRoundRect(
+                                        color = pillColor,
+                                        topLeft = Offset(box.left - 4f, box.top + 1f),
+                                        size = Size(box.width + 8f, height),
+                                        cornerRadius = CornerRadius(height / 2f, height / 2f)
+                                    )
+                                }
+                            }
+                    }
                     .pointerInput(annotatedString) {
                         if (getPlatformName() == "android") {
                             awaitEachGesture {
@@ -584,16 +623,18 @@ private fun AnnotatedString.Builder.appendDiscordMarkdown(
                 val epoch = match!!.groupValues[1].toLongOrNull() ?: 0L
                 val format = match.groupValues[2].ifEmpty { "f" }
                 val formatted = DateTimeUtils.formatDiscordTimestamp(epoch, format)
-                withStyle(SpanStyle(background = Color.Gray.copy(alpha = 0.1f))) {
-                    append(formatted)
-                }
+                pushStringAnnotation("PILL", Color.Gray.copy(alpha = 0.1f).toArgb().toString())
+                append(formatted)
+                pop()
             }
             "SLASH_COMMAND" -> {
                 val name = match!!.groupValues[1]
                 val mentionBg = primaryColor.copy(alpha = 0.1f)
-                withStyle(style = SpanStyle(color = primaryColor, fontWeight = FontWeight.Medium, background = mentionBg)) {
+                pushStringAnnotation("PILL", mentionBg.toArgb().toString())
+                withStyle(style = SpanStyle(color = primaryColor, fontWeight = FontWeight.Medium)) {
                     append("/$name")
                 }
+                pop()
             }
             "MENTION", "CHANNEL", "ROLE", "EVERYONE", "HERE" -> {
                 val id = if (tag == "EVERYONE" || tag == "HERE") "" else match!!.groupValues[1]
@@ -633,11 +674,11 @@ private fun AnnotatedString.Builder.appendDiscordMarkdown(
                 }
 
                 val isMentionLink = tag == "MENTION"
+                pushStringAnnotation("PILL", mentionBg.toArgb().toString())
                 withStyle(
                     style = SpanStyle(
                         color = mentionColor,
                         fontWeight = FontWeight.Bold,
-                        background = mentionBg,
                         textDecoration = TextDecoration.None
                     )
                 ) {
@@ -649,6 +690,7 @@ private fun AnnotatedString.Builder.appendDiscordMarkdown(
                         pop()
                     }
                 }
+                pop()
             }
         }
 

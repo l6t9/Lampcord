@@ -49,6 +49,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import me.lampu.lampcord.shared.state.CommandStore
 
+private data class CommandAppFilter(
+    val id: String?,
+    val label: String,
+    val iconUrl: String? = null
+)
+
 @Composable
 fun AutocompletePicker(
     type: AutocompleteType,
@@ -62,14 +68,22 @@ fun AutocompletePicker(
 ) {
     val baseItems = if (isSearch) autocompleteStore.searchAutocompleteItems else autocompleteStore.autocompleteItems
     var selectedCommandAppId by remember(type) { mutableStateOf<String?>(null) }
-    val commandApps = if (type == AutocompleteType.COMMAND) {
+    val commandFilters = if (type == AutocompleteType.COMMAND) {
         val apps = commandStore.availableApplications
         val usedIds = commandStore.availableCommands.map { it.application_id }.toSet()
         buildList {
-            add(null to "All")
-            add("__builtin__" to "Lampcord")
-            apps.filter { it.id in usedIds }.forEach { app -> add(app.id to (app.name ?: "App")) }
-        }.distinctBy { it.first }
+            add(CommandAppFilter(null, "All apps"))
+            add(CommandAppFilter("__builtin__", "Lampcord"))
+            apps.filter { it.id in usedIds }.forEach { app ->
+                add(
+                    CommandAppFilter(
+                        id = app.id,
+                        label = app.name ?: "App",
+                        iconUrl = app.icon?.let { "https://cdn.discordapp.com/app-icons/${app.id}/$it.png?size=64" }
+                    )
+                )
+            }
+        }.distinctBy { it.id }
     } else emptyList()
 
 
@@ -101,63 +115,41 @@ fun AutocompletePicker(
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
     ) {
         Column {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                val headerTitle = when(type) {
-                    AutocompleteType.MENTION -> "Members & Roles"
-                    AutocompleteType.USER -> "Members"
-                    AutocompleteType.CHANNEL -> "Channels"
-                    AutocompleteType.COMMAND -> "Commands"
-                    AutocompleteType.EMOJI -> "Emojis"
-                    AutocompleteType.ROLE -> ""
-                }
-                
-                Text(
-                    text = headerTitle.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 0.5.sp
-                )
-
-                if (query.isNotEmpty()) {
-                    Text(
-                        text = "Matching \"$query\"",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            
-            if (type == AutocompleteType.COMMAND && commandApps.size > 1) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+            if (type != AutocompleteType.COMMAND) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    items(commandApps, key = { it.first ?: "all" }) { (appId, label) ->
-                        val selected = selectedCommandAppId == appId
-                        Surface(
-                            onClick = { selectedCommandAppId = appId },
-                            shape = RoundedCornerShape(999.dp),
-                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-                        ) {
-                            Text(
-                                text = label,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    val headerTitle = when(type) {
+                        AutocompleteType.MENTION -> "Members & Roles"
+                        AutocompleteType.USER -> "Members"
+                        AutocompleteType.CHANNEL -> "Channels"
+                        AutocompleteType.EMOJI -> "Emojis"
+                        else -> ""
+                    }
+
+                    Text(
+                        text = headerTitle.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.5.sp
+                    )
+
+                    if (query.isNotEmpty()) {
+                        Text(
+                            text = "Matching \"$query\"",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
-            }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
+            }
 
             LazyColumn(
                 state = scrollState,
@@ -258,6 +250,52 @@ fun AutocompletePicker(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (type == AutocompleteType.COMMAND && commandFilters.size > 1) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(commandFilters, key = { it.id ?: "all" }) { filter ->
+                        val selected = selectedCommandAppId == filter.id
+                        Surface(
+                            onClick = { selectedCommandAppId = filter.id },
+                            shape = CircleShape,
+                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                            )
+                        ) {
+                            Box(
+                                modifier = Modifier.size(36.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (filter.iconUrl != null) {
+                                    AsyncImage(
+                                        model = filter.iconUrl,
+                                        contentDescription = filter.label,
+                                        modifier = Modifier.size(24.dp).clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = if (filter.id == "__builtin__") Icons.Filled.Terminal()
+                                        else Icons.Filled.Group(),
+                                        contentDescription = filter.label,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }

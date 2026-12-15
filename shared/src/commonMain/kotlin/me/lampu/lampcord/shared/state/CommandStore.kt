@@ -7,6 +7,7 @@ import me.lampu.lampcord.shared.api.GuildApi
 import me.lampu.lampcord.shared.api.UserApi
 import me.lampu.lampcord.shared.gateway.GatewayManager
 import me.lampu.lampcord.shared.model.*
+import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.utils.getCurrentTimeMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -263,7 +264,8 @@ class CommandStore(
                 )
                 return
             }
-            val token = restClient.token
+            val token = restClient.token?.takeIf { it.isNotBlank() }
+                ?: Settings.shared.discordToken.takeIf { it.isNotBlank() }
             if (token.isNullOrBlank()) {
                 addEphemeralLocalMessage(channel.id, "No token is currently stored.")
             } else {
