@@ -447,8 +447,17 @@ fun ChatInputBar(
         commandStore.activateCommand(command)
         val entry = flattenCommandEntries(listOf(command)).firstOrNull { it.display.equals(display, ignoreCase = true) }
             ?: flattenCommandEntries(listOf(command)).firstOrNull()
-        val commandText = "/$display "
-        suppressCommandParamAutoInsertFor = display.lowercase() // show params in popout; don't auto-insert token
+        val firstOption = entry?.options?.firstOrNull()
+        val shouldAutoInsert = firstOption?.required == true
+        val commandText = if (shouldAutoInsert && firstOption != null) {
+            "/$display ${firstOption.name}:"
+        } else {
+            "/$display "
+        }
+        suppressCommandParamAutoInsertFor = if (shouldAutoInsert) null else display.lowercase()
+        if (shouldAutoInsert && firstOption != null) {
+            commandStore.activeOptionName = firstOption.name
+        }
         setCommandText(commandText, closeAutocomplete = false)
         if (entry != null && entry.options.isNotEmpty()) {
             showCommandParameters(entry)
@@ -496,10 +505,30 @@ fun ChatInputBar(
             .let { flattenCommandEntries(it) }
         val exact = entries.firstOrNull { it.display.equals(rest, ignoreCase = true) }
         if (exact != null) {
-            // Don't auto-insert param token; show params when user adds a space/selects.
+            // Exact command name typed: auto-insert first required param, but keep popout open.
+            val option = exact.options.firstOrNull() ?: return
+            if (suppressCommandParamAutoInsertFor == exact.display.lowercase()) {
+                if (autocompleteStore.autocompleteType != AutocompleteType.COMMAND && exact.options.isNotEmpty()) {
+                    showCommandParameters(exact)
+                }
+                return
+            }
+            if (option.required != true) {
+                suppressCommandParamAutoInsertFor = exact.display.lowercase()
+                commandStore.activateCommand(exact.command)
+                showCommandParameters(exact)
+                return
+            }
+            val next = "/${exact.display} ${option.name}:"
+            if (currentText != next) {
+                commandStore.activateCommand(exact.command)
+                commandStore.activeOptionName = option.name
+                setCommandText(next, closeAutocomplete = false)
+                showCommandParameters(exact)
+            }
             return
         }
-        // User typed "/cmd " manually - show available params in popout instead of auto-inserting.
+        // User typed "/cmd " manually - add first required param token if missing; keep popout open.
         val lower = rest.lowercase()
         val matched = entries
             .filter { candidate ->
@@ -510,16 +539,24 @@ fun ChatInputBar(
         val after = rest.substring(matched.display.length)
         if (after.any { !it.isWhitespace() }) return
         if (suppressCommandParamAutoInsertFor == matched.display.lowercase()) {
-            // Already suppressed/handled; keep popout available.
             if (autocompleteStore.autocompleteType != AutocompleteType.COMMAND && matched.options.isNotEmpty()) {
                 showCommandParameters(matched)
             }
             return
         }
-        if (matched.options.isEmpty()) return
-        suppressCommandParamAutoInsertFor = matched.display.lowercase()
+        val option = matched.options.firstOrNull() ?: return
         commandStore.activateCommand(matched.command)
-        showCommandParameters(matched)
+        if (option.required != true) {
+            suppressCommandParamAutoInsertFor = matched.display.lowercase()
+            showCommandParameters(matched)
+            return
+        }
+        val next = "/${matched.display} ${option.name}:"
+        if (currentText != next) {
+            commandStore.activeOptionName = option.name
+            setCommandText(next, closeAutocomplete = false)
+            showCommandParameters(matched)
+        }
     }
 
     fun applyAutocomplete(item: AutocompleteItem, startOverride: Int? = null) {
