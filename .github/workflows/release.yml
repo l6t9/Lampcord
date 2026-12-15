@@ -341,11 +341,9 @@ jobs:
           APP_VERSION: ${{ needs.prepare.outputs.version }}
           BUILD_VERSION: ${{ needs.prepare.outputs.build-version }}
           STAGING_RELEASE_TAG: ${{ needs.stage.outputs.tag || 'tester-package-staging' }}
-          PIXELDRAIN_API_KEY: ${{ secrets.PIXELDRAIN_API_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_UPDATE_WEBHOOK_URL }}
         run: |
           set -euo pipefail
-          test -n "$PIXELDRAIN_API_KEY" || { echo "PIXELDRAIN_API_KEY is not configured" >&2; exit 1; }
           test -n "$DISCORD_WEBHOOK_URL" || { echo "DISCORD_WEBHOOK_URL is not configured" >&2; exit 1; }
 
           expected=(
@@ -414,63 +412,6 @@ jobs:
             sha256sum -- * > SHA256SUMS
           )
 
-      - name: Upload Android APK to Pixeldrain
-        id: pixeldrain-android
-        uses: ./.github/actions/upload-pixeldrain
-        env:
-          PIXELDRAIN_API_KEY: ${{ secrets.PIXELDRAIN_API_KEY }}
-        with:
-          file-path: release-assets/lampcord-android-${{ needs.prepare.outputs.version }}.apk
-
-      - name: Upload Linux AppImage to Pixeldrain
-        id: pixeldrain-linux
-        uses: ./.github/actions/upload-pixeldrain
-        env:
-          PIXELDRAIN_API_KEY: ${{ secrets.PIXELDRAIN_API_KEY }}
-        with:
-          file-path: release-assets/lampcord-desktop-linux-x64-${{ needs.prepare.outputs.version }}.AppImage
-
-      - name: Upload Windows ZIP to Pixeldrain
-        id: pixeldrain-windows
-        uses: ./.github/actions/upload-pixeldrain
-        env:
-          PIXELDRAIN_API_KEY: ${{ secrets.PIXELDRAIN_API_KEY }}
-        with:
-          file-path: release-assets/lampcord-desktop-windows-x64-${{ needs.prepare.outputs.version }}.zip
-
-      - name: Upload iOS IPA to Pixeldrain
-        id: pixeldrain-ios
-        uses: ./.github/actions/upload-pixeldrain
-        env:
-          PIXELDRAIN_API_KEY: ${{ secrets.PIXELDRAIN_API_KEY }}
-        with:
-          file-path: release-assets/lampcord-ios-${{ needs.prepare.outputs.version }}.ipa
-
-      - name: Upload macOS arm64 DMG to Pixeldrain
-        id: pixeldrain-macos-arm64
-        uses: ./.github/actions/upload-pixeldrain
-        env:
-          PIXELDRAIN_API_KEY: ${{ secrets.PIXELDRAIN_API_KEY }}
-        with:
-          file-path: release-assets/lampcord-desktop-macos-arm64-${{ needs.prepare.outputs.version }}.dmg
-
-      - name: Upload macOS x64 DMG to Pixeldrain
-        id: pixeldrain-macos-x64
-        uses: ./.github/actions/upload-pixeldrain
-        env:
-          PIXELDRAIN_API_KEY: ${{ secrets.PIXELDRAIN_API_KEY }}
-        with:
-          file-path: release-assets/lampcord-desktop-macos-x64-${{ needs.prepare.outputs.version }}.dmg
-
-      - name: Upload checksums to Pixeldrain
-        id: pixeldrain-checksums
-        uses: ./.github/actions/upload-pixeldrain
-        env:
-          PIXELDRAIN_API_KEY: ${{ secrets.PIXELDRAIN_API_KEY }}
-        with:
-          file-path: release-assets/SHA256SUMS
-          upload-filename: lampcord-${{ needs.prepare.outputs.version }}-SHA256SUMS.txt
-
       - name: Create GitHub Release
         shell: bash
         env:
@@ -483,11 +424,14 @@ jobs:
             gh release delete "$tag" --yes --repo "$GITHUB_REPOSITORY"
           fi
 
+          base_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
+          notes="Downloads: [Android]($base_url/lampcord-android-${APP_VERSION}.apk) | [iOS]($base_url/lampcord-ios-${APP_VERSION}.ipa) | [Windows]($base_url/lampcord-desktop-windows-x64-${APP_VERSION}.zip) | [macOS arm64]($base_url/lampcord-desktop-macos-arm64-${APP_VERSION}.dmg) | [macOS x64]($base_url/lampcord-desktop-macos-x64-${APP_VERSION}.dmg) | [Linux]($base_url/lampcord-desktop-linux-x64-${APP_VERSION}.AppImage). See CHANGELOG.md for details."
+
           gh release create "$tag" \
             release-assets/* \
             --target "$GITHUB_SHA" \
             --title "Lampcord $APP_VERSION" \
-            --notes "See CHANGELOG.md attachment for details." \
+            --notes "$notes" \
             --repo "$GITHUB_REPOSITORY"
 
       - name: Publish stable download aliases
@@ -521,13 +465,7 @@ jobs:
         env:
           APP_VERSION: ${{ needs.prepare.outputs.version }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_UPDATE_WEBHOOK_URL }}
-          ANDROID_URL: ${{ steps.pixeldrain-android.outputs.pixeldrain_url }}
-          LINUX_URL: ${{ steps.pixeldrain-linux.outputs.pixeldrain_url }}
-          WINDOWS_URL: ${{ steps.pixeldrain-windows.outputs.pixeldrain_url }}
-          IOS_URL: ${{ steps.pixeldrain-ios.outputs.pixeldrain_url }}
-          MACOS_ARM64_URL: ${{ steps.pixeldrain-macos-arm64.outputs.pixeldrain_url }}
-          MACOS_X64_URL: ${{ steps.pixeldrain-macos-x64.outputs.pixeldrain_url }}
-          CHECKSUMS_URL: ${{ steps.pixeldrain-checksums.outputs.pixeldrain_url }}
+          RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/v${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
 
@@ -535,10 +473,18 @@ jobs:
           role2="1534740463481913415"
           role3="1534719840307253359"
 
+          android_url="$RELEASE_URL/lampcord-android-${APP_VERSION}.apk"
+          linux_url="$RELEASE_URL/lampcord-desktop-linux-x64-${APP_VERSION}.AppImage"
+          windows_url="$RELEASE_URL/lampcord-desktop-windows-x64-${APP_VERSION}.zip"
+          ios_url="$RELEASE_URL/lampcord-ios-${APP_VERSION}.ipa"
+          macos_arm64_url="$RELEASE_URL/lampcord-desktop-macos-arm64-${APP_VERSION}.dmg"
+          macos_x64_url="$RELEASE_URL/lampcord-desktop-macos-x64-${APP_VERSION}.dmg"
+          checksums_url="$RELEASE_URL/SHA256SUMS"
+
           downloads="$(printf '%s\n%s\n%s' \
-            "[Android]($ANDROID_URL) | [iOS unsigned IPA]($IOS_URL)" \
-            "[Windows x64]($WINDOWS_URL) | [macOS arm64]($MACOS_ARM64_URL) | [macOS x64]($MACOS_X64_URL) | [Linux x64]($LINUX_URL)" \
-            "[SHA-256 checksums]($CHECKSUMS_URL)")"
+            "[Android]($android_url) | [iOS unsigned IPA]($ios_url)" \
+            "[Windows x64]($windows_url) | [macOS arm64]($macos_arm64_url) | [macOS x64]($macos_x64_url) | [Linux x64]($linux_url)" \
+            "[SHA-256 checksums]($checksums_url)")"
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           timestamp="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
 
