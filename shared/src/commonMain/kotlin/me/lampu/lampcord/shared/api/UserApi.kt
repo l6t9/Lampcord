@@ -159,6 +159,34 @@ class UserApi(private val rest: RestClient) {
         }
     }
 
+    suspend fun patchUserProfileRaw(body: kotlinx.serialization.json.JsonObject): Boolean {
+        return try {
+            val response = rest.httpClient.patch("${rest.apiBase}/users/@me/profile") {
+                standardHeaders(rest)
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("User", "Error patching user profile: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun getCollectiblesPurchases(): JsonElement? {
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/users/@me/collectibles-purchases") {
+                standardHeaders(rest)
+            }
+            if (response.status.isSuccess()) response.body<JsonElement>() else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("Profile", "Error fetching collectibles purchases: ${e.message}")
+            null
+        }
+    }
+
     suspend fun getCollectibleProduct(skuId: String): JsonObject? {
         return try {
             val response = rest.httpClient.get("${rest.apiBase}/collectibles-products/$skuId") {

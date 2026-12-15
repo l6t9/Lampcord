@@ -151,7 +151,8 @@ data class UserProfileMetadata(
         val theme_colors: List<Int>? = null,
         val pronouns: String? = null,
         val display_name_styles: DisplayNameStyles? = null,
-        val profile_effect: ProfileEffect? = null
+        val profile_effect: ProfileEffect? = null,
+        val profile_frame: ProfileEffect? = null
     )
 }
 
