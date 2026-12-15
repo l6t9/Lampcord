@@ -580,48 +580,47 @@ fun ProfileSettingsContent(
                 Button(onClick = { saveProfile() }, shape = CircleShape) { Text(stringResource(Res.string.save_changes)) }
             }
 
-            // tabs
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+            // tabs (M3)
+            TabRow(selectedTabIndex = profileTab, containerColor = Color.Transparent) {
+                Tab(
                     selected = profileTab == 0,
                     onClick = { profileTab = 0; selectedGuildId = null },
-                    label = { Text("Main Profile") }
+                    text = { Text("Main Profile") }
                 )
-                FilterChip(
+                Tab(
                     selected = profileTab == 1,
                     onClick = { profileTab = 1; showGuildPicker = true },
-                    label = { Text("Per-server Profiles") }
+                    text = { Text("Per-server Profiles") }
                 )
             }
 
-            if (isLoadingProfile) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
-            } else {
-                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                    val isCompact = maxWidth < 700.dp
-                    if (isCompact) {
-                        EditorFields(Modifier.fillMaxSize())
-                    } else {
-                        // desktop: left side menu + editor
-                        Row(Modifier.fillMaxSize()) {
-                            Surface(
-                                modifier = Modifier.width(220.dp).fillMaxHeight().padding(12.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.25f)
-                            ) {
-                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("Profiles", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                    NavigationDrawerItem(label = { Text("Main Profile") }, selected = selectedGuildId == null, onClick = { selectedGuildId = null; profileTab = 0 }, icon = { Icon(Icons.Rounded.Person(), null) })
-                                    NavigationDrawerItem(label = { Text("Per-server Profiles") }, selected = selectedGuildId != null, onClick = { showGuildPicker = true }, icon = { Icon(Icons.Rounded.Public(), null) })
-                                    if (selectedGuild != null) {
-                                        Spacer(Modifier.height(8.dp))
-                                        Text("Editing: ${selectedGuild.name}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val isCompact = maxWidth < 700.dp
+                if (isCompact) {
+                    EditorFields(Modifier.fillMaxSize())
+                } else {
+                    // desktop: left side menu + editor
+                    Row(Modifier.fillMaxSize()) {
+                        Surface(
+                            modifier = Modifier.width(220.dp).fillMaxHeight().padding(12.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.25f)
+                        ) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Profiles", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                NavigationDrawerItem(label = { Text("Main Profile") }, selected = selectedGuildId == null, onClick = { selectedGuildId = null; profileTab = 0 }, icon = { Icon(Icons.Rounded.Person(), null) })
+                                NavigationDrawerItem(label = { Text("Per-server Profiles") }, selected = selectedGuildId != null, onClick = { showGuildPicker = true }, icon = { Icon(Icons.Rounded.Public(), null) })
+                                if (selectedGuild != null) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("Editing: ${selectedGuild.name}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                            EditorFields(Modifier.weight(1f).fillMaxHeight())
                         }
+                        EditorFields(Modifier.weight(1f).fillMaxHeight())
                     }
+                }
+                if (isLoadingProfile) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
                 }
             }
         }

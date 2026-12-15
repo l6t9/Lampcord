@@ -346,7 +346,7 @@ fun ProfileCard(
             modifier = Modifier
                 .then(if (isSidebar) Modifier.fillMaxSize() else if (fillAvailableHeight) Modifier.fillMaxWidth().fillMaxHeight() else Modifier.fillMaxWidth().wrapContentHeight())
                 .then(if (contentShape != null) Modifier.clip(contentShape) else Modifier)
-                .background(theme.backgroundBrush)
+                .background(theme.cutoutColor)
         ) {
             CompositionLocalProvider(LocalContentColor provides theme.contentColor) {
                 var bodyTab by remember(profile) { mutableStateOf(0) }

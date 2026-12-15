@@ -168,7 +168,10 @@ fun ProfileBanner(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(theme.primaryAccent.copy(alpha = if (bannerUrl == null) 0.5f else 0.2f))
+                        .then(
+                            if (bannerUrl == null && theme.isCustom) Modifier.background(theme.backgroundBrush)
+                            else Modifier.background(theme.primaryAccent.copy(alpha = if (bannerUrl == null) 0.5f else 0.2f))
+                        )
                 )
             }
 

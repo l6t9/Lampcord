@@ -137,6 +137,7 @@ internal fun rememberProfileTheme(
                 val secondaryText = Color(textArgb).copy(alpha = if (isDarkTheme) 0.78f else 0.72f)
 
                 ProfileTheme(
+                    // Gradient is the raw profile primary/secondary (Discord web --profile-gradient-primary/secondary-color).
                     backgroundBrush = Brush.verticalGradient(listOf(primary, accent)),
                     outerBorderBrush = Brush.verticalGradient(
                         listOf(
@@ -148,6 +149,7 @@ internal fun rememberProfileTheme(
                     cardColor = bodyCard.copy(alpha = 0.78f),
                     tagColor = Color(modalBg).copy(alpha = 0.65f),
                     contentColor = textColor,
+                    // Main modal/body surface uses web modal background (v2), not the raw gradient.
                     cutoutColor = Color(modalBg),
                     pfpBorderBrush = Brush.verticalGradient(listOf(primary, accent)),
                     primaryAccent = primary,
