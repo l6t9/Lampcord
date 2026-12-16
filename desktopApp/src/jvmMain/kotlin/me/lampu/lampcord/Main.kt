@@ -252,18 +252,6 @@ fun main() {
                         })
                     }
                 }
-                val keyDispatcher = java.awt.KeyEventDispatcher { e ->
-                    if (e.id == java.awt.event.KeyEvent.KEY_PRESSED &&
-                        e.keyCode == java.awt.event.KeyEvent.VK_Q &&
-                        (e.isMetaDown || e.isControlDown)
-                    ) {
-                        SwingUtilities.invokeLater { exitApplication() }
-                        true
-                    } else {
-                        false
-                    }
-                }
-                java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keyDispatcher)
                 onDispose {
                     if (getPlatformName() == "macos" && Desktop.isDesktopSupported()) {
                         val desktop = Desktop.getDesktop()
@@ -271,7 +259,6 @@ fun main() {
                             desktop.setQuitHandler(null)
                         }
                     }
-                    java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(keyDispatcher)
                 }
             }
 
