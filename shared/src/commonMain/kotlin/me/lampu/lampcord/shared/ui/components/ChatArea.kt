@@ -165,7 +165,8 @@ fun ChatArea(
                         navigationStore.setChatInteraction(channelId, atBottom)
                         readStateStore.setAtBottom(channelId, atBottom)
                     }
-                    if (channelId != null && lastVisibleItemIndex >= currentMessages.size - 5) {
+                    val total = scrollState.layoutInfo.totalItemsCount
+                    if (channelId != null && total > 0 && lastVisibleItemIndex >= total - 5) {
                         messageStore.loadMoreMessages(
                             channelId,
                             navigationStore.selectedGuild?.id,

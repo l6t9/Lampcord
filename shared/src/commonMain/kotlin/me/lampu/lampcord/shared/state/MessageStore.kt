@@ -64,7 +64,7 @@ class MessageStore(
     private companion object {
         const val CACHE_MAX_CHANNELS = 120
         const val CACHE_MAX_MESSAGES_PER_CHANNEL = 150
-        const val CACHE_MAX_MESSAGES_ACTIVE_CHANNEL = 400
+        const val CACHE_MAX_MESSAGES_ACTIVE_CHANNEL = 4000
         const val TYPING_EMISSION_INTERVAL_MS = 10_000L
     }
 
@@ -194,7 +194,9 @@ class MessageStore(
         scope.launch {
             var previousChannelId: String? = null
             selectionStore.activeChannelIdFlow.collect { channelId ->
-                previousChannelId?.let { trimChannelMessages(it) }
+                // Don't trim on switch: trimming the previous channel to the
+                // inactive limit discards loaded history and makes backscroll
+                // appear broken when returning. LRU eviction bounds total cache.
                 previousChannelId = channelId
                 _activeMessages.value =
                     if (channelId == null) emptyList() else messageCache[channelId] ?: emptyList()

@@ -94,6 +94,7 @@ import me.lampu.lampcord.shared.utils.getPlatformName
 import org.koin.compose.koinInject
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
+import me.lampu.lampcord.shared.utils.performIfEnabled
 
 class DiscordInputOutputTransformation(
     val primaryColor: Color,
@@ -443,7 +444,7 @@ fun ChatInputBar(
 
     fun insertCommand(command: ApplicationCommand, display: String = command.name) {
         if (!canSend) return
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        haptic.performIfEnabled(HapticFeedbackType.TextHandleMove)
         commandStore.activateCommand(command)
         val entry = flattenCommandEntries(listOf(command)).firstOrNull { it.display.equals(display, ignoreCase = true) }
             ?: flattenCommandEntries(listOf(command)).firstOrNull()
@@ -560,7 +561,7 @@ fun ChatInputBar(
     }
 
     fun applyAutocomplete(item: AutocompleteItem, startOverride: Int? = null) {
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        haptic.performIfEnabled(HapticFeedbackType.TextHandleMove)
         val currentSelection = textFieldState.selection
         if (currentSelection.collapsed) {
             val cursor = currentSelection.start
@@ -774,7 +775,7 @@ fun ChatInputBar(
 
     fun insertEmoji(emoji: me.lampu.lampcord.shared.model.Emoji) {
         if (!canSend) return
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        haptic.performIfEnabled(HapticFeedbackType.TextHandleMove)
         val hasNitro = (currentUser?.premium_type ?: 0) > 0
         val serverReplacement = if (emoji.id != null) {
             val forceF = settings.freeNitroEmojis && settings.realmojis && !hasNitro
@@ -838,7 +839,7 @@ fun ChatInputBar(
     }
 
     fun onAttachClick() {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        haptic.performIfEnabled(HapticFeedbackType.LongPress)
         if (getPlatformName() == "android") {
             if (navigationStore.isMediaPickerVisible) {
                 switchToSystemKeyboard()
@@ -853,7 +854,7 @@ fun ChatInputBar(
     }
 
     fun onSendClick() {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        haptic.performIfEnabled(HapticFeedbackType.LongPress)
         val currentText = textFieldState.text.toString()
         if (messageStore.editingMessage != null) {
             messageStore.editMessage(messageStore.editingMessage!!, resolveContent(currentText))
@@ -1198,7 +1199,7 @@ fun ChatInputBar(
                                                 val mentionOn = navigationStore.shouldMentionReply
                                                 TextButton(
                                                     onClick = {
-                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        haptic.performIfEnabled(HapticFeedbackType.TextHandleMove)
                                                         navigationStore.shouldMentionReply = !navigationStore.shouldMentionReply
                                                     },
                                                     contentPadding = PaddingValues(horizontal = 8.dp),
@@ -1458,7 +1459,7 @@ fun ChatInputBar(
                                         ) {
                                             IconButton(
                                                 onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    haptic.performIfEnabled(HapticFeedbackType.TextHandleMove)
                                                     settingsStore.silentTyping = !settingsStore.silentTyping
                                                 },
                                                 modifier = Modifier.size(composerActionSize)
@@ -1482,7 +1483,7 @@ fun ChatInputBar(
                                                 !settingsStore.silentTyping
                                             IconButton(
                                                 onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    haptic.performIfEnabled(HapticFeedbackType.TextHandleMove)
                                                     if (navigationStore.isEmojiPickerVisible && showKeyboardIcon) {
                                                         switchToSystemKeyboard()
                                                     } else {

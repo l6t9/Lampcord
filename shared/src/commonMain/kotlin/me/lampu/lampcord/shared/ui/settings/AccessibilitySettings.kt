@@ -69,6 +69,12 @@ fun AccessibilitySettingsContent(settingsStore: SettingsStore = koinInject()) {
                     description = stringResource(Res.string.lampcord_settings_reduced_motion_desc),
                     checked = Settings.shared.reduceMotion,
                     onCheckedChange = { Settings.shared.reduceMotion = it }
+                ),
+                switchSettingsItem(
+                    title = "Haptic feedback",
+                    description = "Vibrate for actions like long press and gestures",
+                    checked = Settings.shared.hapticFeedback,
+                    onCheckedChange = { Settings.shared.hapticFeedback = it }
                 )
             )
         )

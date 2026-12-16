@@ -52,6 +52,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.TimeSource
+import me.lampu.lampcord.shared.utils.performIfEnabled
 
 private val KeyboardSheetTopInset = 56.dp
 private val CustomKeyboardHeight = 253.dp
@@ -268,7 +269,7 @@ fun DraggableKeyboardSheet(
     val screenReader = screenReaderActive()
 
     DisposableEffect(state, haptic) {
-        state.onSettled = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+        state.onSettled = { haptic.performIfEnabled(HapticFeedbackType.TextHandleMove) }
         onDispose {
             state.onSettled = null
         }

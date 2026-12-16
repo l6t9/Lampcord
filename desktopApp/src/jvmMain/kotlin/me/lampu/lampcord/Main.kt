@@ -226,6 +226,16 @@ fun main() {
                 position = WindowPosition.PlatformDefault,
                 size = DpSize(savedWidth.dp, savedHeight.dp),
             )
+        var windowVisible by remember { mutableStateOf(true) }
+
+        fun showWindow() {
+            windowState.isMinimized = false
+            windowVisible = true
+        }
+
+        fun hideWindow() {
+            windowVisible = false
+        }
 
         LaunchedEffect(windowState) {
             snapshotFlow {
@@ -287,17 +297,17 @@ fun main() {
                 tooltip = "Lampcord",
                 primaryAction = {
                     if (Settings.shared.desktopTrayToggleOnClick) {
-                        windowState.isMinimized = !windowState.isMinimized
+                        if (windowVisible) hideWindow() else showWindow()
                     } else {
-                        windowState.isMinimized = false
+                        showWindow()
                     }
                 }
             ) {
-                Item(if (windowState.isMinimized) "Show Lampcord" else "Hide Lampcord") {
-                    windowState.isMinimized = !windowState.isMinimized
+                Item(if (windowVisible) "Hide Lampcord" else "Show Lampcord") {
+                    if (windowVisible) hideWindow() else showWindow()
                 }
                 Item("Settings") {
-                    windowState.isMinimized = false
+                    showWindow()
                     navigationStore.isSettingsVisible = true
                 }
                 Divider()
@@ -307,11 +317,12 @@ fun main() {
             Window(
                 onCloseRequest = {
                     if (Settings.shared.minimizeToTrayOnClose) {
-                        windowState.isMinimized = true
+                        hideWindow()
                     } else {
                         exitApplication()
                     }
                 },
+                visible = windowVisible,
                 title = "Lampcord",
                 icon = dynamicIcon,
                 state = windowState,
@@ -327,7 +338,7 @@ fun main() {
                                 true
                             }
                             isMac && event.isMetaPressed && (event.key == Key.W || event.key == Key.M) -> {
-                                windowState.isMinimized = true
+                                hideWindow()
                                 true
                             }
                             (event.isCtrlPressed || event.isMetaPressed) &&

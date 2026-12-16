@@ -329,20 +329,48 @@ fun ReplyBar(
 
         Spacer(modifier = Modifier.width(4.dp))
 
+        val imageAttachment = referencedMessage.attachments.firstOrNull { att ->
+            att.content_type?.startsWith("image/") == true || att.filename.endsWith(".png", true) ||
+                att.filename.endsWith(".jpg", true) || att.filename.endsWith(".jpeg", true) ||
+                att.filename.endsWith(".gif", true) || att.filename.endsWith(".webp", true)
+        }
         val replyContent = when {
             referencedMessage.previewText.isNotBlank() -> referencedMessage.previewText
-            referencedMessage.attachments.isNotEmpty() -> "Click to see attachment"
+            imageAttachment != null -> null
+            referencedMessage.attachments.isNotEmpty() -> referencedMessage.attachments.first().filename
             referencedMessage.embeds.isNotEmpty() -> "Click to see embed"
             else -> "Original message"
         }
 
-        DiscordMarkdownText(
-            content = replyContent,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (isHovered) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-            modifier = Modifier.weight(1f, fill = false),
-            maxLines = 1
-        )
+        if (replyContent == null && imageAttachment != null) {
+            val imageUrl = imageAttachment.url ?: imageAttachment.proxy_url
+            if (imageUrl != null) {
+                AsyncImage(
+                    model = imageUrl,
+                    contentDescription = imageAttachment.filename,
+                    modifier = Modifier.size(18.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)),
+                    filterQuality = FilterQuality.Medium,
+                    showPlaceholder = false
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+            Text(
+                text = imageAttachment.filename,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isHovered) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+        } else {
+            DiscordMarkdownText(
+                content = replyContent ?: "Original message",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isHovered) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                modifier = Modifier.weight(1f, fill = false),
+                maxLines = 1
+            )
+        }
     }
 }
 

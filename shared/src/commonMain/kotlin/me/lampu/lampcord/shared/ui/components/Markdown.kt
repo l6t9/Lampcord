@@ -244,6 +244,7 @@ fun DiscordMarkdownText(
     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
     var contextMenuUrl by remember { mutableStateOf<String?>(null) }
     var contextMenuOffset by remember { mutableStateOf(IntOffset.Zero) }
+    var contextMenuEmoji by remember { mutableStateOf<Pair<String, String>?>(null) } // label to copyValue
     val textContent: @Composable () -> Unit = {
         Box {
             Text(
@@ -306,8 +307,17 @@ fun DiscordMarkdownText(
                                         .firstOrNull()
                                         ?.item
                                 }
+                                val emojiAtOffset = offset?.let {
+                                    annotatedString.getStringAnnotations("EMOJI", it, it).firstOrNull()?.item
+                                }
+                                val unicodeEmojiAtOffset = offset?.let {
+                                    annotatedString.getStringAnnotations("UNICODE_EMOJI", it, it).firstOrNull()?.item
+                                }
+                                val spoilerAtOffset = offset?.let {
+                                    annotatedString.getStringAnnotations("SPOILER", it, it).firstOrNull()?.item
+                                }
 
-                                if (url == null && mentionsAtOffset == null) return@awaitEachGesture
+                                if (url == null && mentionsAtOffset == null && emojiAtOffset == null && unicodeEmojiAtOffset == null && spoilerAtOffset == null) return@awaitEachGesture
 
                                 if (url != null) pressed.consume()
                                 var isSlopExceeded = false
@@ -347,6 +357,21 @@ fun DiscordMarkdownText(
                                             else if (mentionId != null) {
                                                 profileStore.showProfile(mentionId, navigationStore.selectedGuild?.id)
                                                 pressed.consume()
+                                            } else if (emojiAtOffset != null) {
+                                                val parts = emojiAtOffset.split(":")
+                                                val id = parts.getOrNull(0).orEmpty()
+                                                val animated = parts.getOrNull(1) == "a"
+                                                val name = parts.getOrNull(2) ?: "emoji"
+                                                contextMenuEmoji = ":$name:" to "<${if (animated) "a" else ""}:$name:$id>"
+                                                contextMenuOffset = IntOffset(pressed.position.x.roundToInt(), pressed.position.y.roundToInt())
+                                                pressed.consume()
+                                            } else if (unicodeEmojiAtOffset != null) {
+                                                contextMenuEmoji = unicodeEmojiAtOffset to unicodeEmojiAtOffset
+                                                contextMenuOffset = IntOffset(pressed.position.x.roundToInt(), pressed.position.y.roundToInt())
+                                                pressed.consume()
+                                            } else if (spoilerAtOffset != null) {
+                                                spoilerAtOffset.toIntOrNull()?.let { revealedSpoilers = revealedSpoilers + it }
+                                                pressed.consume()
                                             }
                                         }
                                     }
@@ -361,11 +386,34 @@ fun DiscordMarkdownText(
                                         ?.item
                                     if (url != null) {
                                         openLink(url)
-                                    } else {
-                                        annotatedString.getStringAnnotations("MENTION", offset, offset)
-                                            .firstOrNull()
-                                            ?.item
-                                            ?.let { profileStore.showProfile(it, navigationStore.selectedGuild?.id) }
+                                        return@detectTapGestures
+                                    }
+                                    val mention = annotatedString.getStringAnnotations("MENTION", offset, offset)
+                                        .firstOrNull()
+                                        ?.item
+                                    if (mention != null) {
+                                        profileStore.showProfile(mention, navigationStore.selectedGuild?.id)
+                                        return@detectTapGestures
+                                    }
+                                    val spoiler = annotatedString.getStringAnnotations("SPOILER", offset, offset).firstOrNull()?.item
+                                    if (spoiler != null) {
+                                        spoiler.toIntOrNull()?.let { revealedSpoilers = revealedSpoilers + it }
+                                        return@detectTapGestures
+                                    }
+                                    val customEmoji = annotatedString.getStringAnnotations("EMOJI", offset, offset).firstOrNull()?.item
+                                    if (customEmoji != null) {
+                                        val parts = customEmoji.split(":")
+                                        val id = parts.getOrNull(0).orEmpty()
+                                        val animated = parts.getOrNull(1) == "a"
+                                        val name = parts.getOrNull(2) ?: "emoji"
+                                        contextMenuEmoji = ":$name:" to "<${if (animated) "a" else ""}:$name:$id>"
+                                        contextMenuOffset = IntOffset(position.x.roundToInt(), position.y.roundToInt())
+                                        return@detectTapGestures
+                                    }
+                                    val unicode = annotatedString.getStringAnnotations("UNICODE_EMOJI", offset, offset).firstOrNull()?.item
+                                    if (unicode != null) {
+                                        contextMenuEmoji = unicode to unicode
+                                        contextMenuOffset = IntOffset(position.x.roundToInt(), position.y.roundToInt())
                                     }
                                 }
                             )
@@ -454,9 +502,55 @@ fun DiscordMarkdownText(
                     }
                 }
             }
+
+            if (contextMenuEmoji != null && getPlatformName() == "android") {
+                val (label, value) = contextMenuEmoji ?: return@Box
+                AlertDialog(
+                    onDismissRequest = { contextMenuEmoji = null },
+                    title = { Text("Emoji") },
+                    text = { Text(label) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            setClipboardText(value)
+                            showToast("Copied emoji")
+                            contextMenuEmoji = null
+                        }) { Text("Copy") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { contextMenuEmoji = null }) { Text("Close") }
+                    }
+                )
+            } else if (contextMenuEmoji != null) Popup(
+                alignment = Alignment.TopStart,
+                offset = contextMenuOffset,
+                onDismissRequest = { contextMenuEmoji = null },
+                properties = PopupProperties(focusable = true)
+            ) {
+                Surface(
+                    modifier = Modifier.width(180.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                    tonalElevation = 4.dp
+                ) {
+                    androidx.compose.foundation.layout.Column {
+                        contextMenuEmoji?.let { (label, value) ->
+                            DropdownMenuItem(
+                                modifier = Modifier.handCursor(),
+                                text = { Text("Copy $label") },
+                                onClick = {
+                                    setClipboardText(value)
+                                    showToast("Copied emoji")
+                                    contextMenuEmoji = null
+                                }
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
-    textContent()
+    androidx.compose.foundation.text.selection.SelectionContainer {
+        textContent()
+    }
 }
 
 private fun AnnotatedString.Builder.appendDiscordMarkdown(
@@ -550,8 +644,10 @@ private fun AnnotatedString.Builder.appendDiscordMarkdown(
                         linkInteractionListener = { onSpoilerClick(index) }
                     )
                     withStyle(style = SpanStyle(color = Color.Transparent, background = Color.DarkGray)) {
+                        pushStringAnnotation("SPOILER", index.toString())
                         pushLink(link)
                         appendPlain(spoilerText)
+                        pop()
                         pop()
                     }
                 }

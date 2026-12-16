@@ -53,6 +53,7 @@ class Settings(private val settings: KmpSettings) {
     var animateStickers by preferenceEnum("animate_stickers", StickerAnimation.ALWAYS)
     var panelType by preferenceEnum("panel_type", PanelType.OVERLAPPING)
     var reduceMotion by preferenceBoolean("reduce_motion", false)
+    var hapticFeedback by preferenceBoolean("haptic_feedback", true)
     var marqueeText by preferenceBoolean("marquee_text", false)
 
     val marqueeEnabled: Boolean get() = marqueeText && !reduceMotion

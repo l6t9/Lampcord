@@ -121,6 +121,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
+import me.lampu.lampcord.shared.utils.performIfEnabled
 
 private data class BottomNavItem(val key: String, val screen: Screen)
 
@@ -1293,7 +1294,7 @@ private fun MobileBaseplateContentRoot(
                         onBack = { showFloatingAddServer = false },
                         onJoined = { joined ->
                             guildStore.joinCompleted(joined)
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            haptic.performIfEnabled(HapticFeedbackType.LongPress)
                             showFloatingAddServer = false
                         }
                     )
@@ -1818,11 +1819,11 @@ private fun BoxScope.ChannelListYouBar(
                     onDragEnd = {
                         val threshold = 72f
                         if (swipeTotal > threshold) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            haptic.performIfEnabled(HapticFeedbackType.LongPress)
                             navigationStore.selectHome()
                             navigator.navigate(Screen.Chat)
                         } else if (swipeTotal < -threshold) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            haptic.performIfEnabled(HapticFeedbackType.LongPress)
                             navigator.navigate(Screen.Chat)
                             if (panelState.currentValue != DiscordPanelValue.Start) {
                                 panelState.openStart()
@@ -1903,7 +1904,7 @@ private fun BoxScope.ChannelListYouBar(
                         indication = null,
                         onClick = { navigator.navigate(Screen.You) },
                         onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            haptic.performIfEnabled(HapticFeedbackType.LongPress)
                             onLongPressProfile()
                         }
                     )

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.lampu.lampcord.shared.ui.icons.Icon
 import me.lampu.lampcord.shared.ui.kit.handCursor
+import me.lampu.lampcord.shared.utils.performIfEnabled
 
 /**
  * Groups context actions the way Metrolist builds its menus: one connected
@@ -206,7 +207,7 @@ internal fun ContextMenuSheetContent(
                             .fillMaxWidth()
                             .clip(shape)
                             .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                haptic.performIfEnabled(HapticFeedbackType.LongPress)
                                 onDismiss()
                                 item.onClick()
                             },

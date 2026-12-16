@@ -490,6 +490,12 @@ class NavigationStore(
         }
 
         isFriendsSelected = false
+
+        // Refresh latest messages when reopening a channel with cached history so
+        // missed gateway events don't leave the view stale until manual switching.
+        if (hasMessages) {
+            refreshChannelMessages(channel)
+        }
         if (channel.guild_id == null) {
             isFavoritesSelected = false
             // Load user-installed + DM channel command indexes for app command discovery.

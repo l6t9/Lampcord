@@ -914,6 +914,19 @@ class GatewayManager(
         sendSubscriptionFrames(frames)
     }
 
+    fun selectChannel(guildId: String, channelId: String) {
+        val frames = me.lampu.lampcord.shared.utils.platformSynchronized(subscriptionsLock) {
+            subscriptions.selectedGuild = guildId
+            subscriptions.selectedChannel = channelId
+            subscriptions.subscribeToGuild(guildId)
+            if (subscriptions.membersVisible) {
+                subscriptions.subscribeChannel(guildId, channelId, listOf(listOf(0, 99)))
+            }
+            subscriptions.flush()
+        }
+        sendSubscriptionFrames(frames)
+    }
+
     fun sendLazyRequest(guildId: String, channelId: String, listId: String, ranges: List<List<Int>>, isThread: Boolean = false) {
         val frames = me.lampu.lampcord.shared.utils.platformSynchronized(subscriptionsLock) {
             subscriptions.selectedGuild = guildId
