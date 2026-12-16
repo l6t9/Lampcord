@@ -21,8 +21,6 @@
 
 > [!WARNING]
 > **Lampcord is in beta.** It is still in development and may not be ready for day-to-day use.
->
-> Lampcord is a third-party open-source client and is **not** affiliated with, endorsed by, or sponsored by Discord Inc. Using a third-party client may violate Discord's Terms of Service. Use it at your own risk.
 
 ## <img src="assets/readme/icons/features.svg" width="32" height="32" align="absmiddle" alt="" /> Features
 
