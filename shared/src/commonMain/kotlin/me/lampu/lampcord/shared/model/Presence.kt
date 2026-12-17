@@ -53,8 +53,8 @@ data class PresenceUpdate(
 @Serializable
 data class Activity(
     val id: String? = null,
-    val name: String,
-    val type: Int,
+    val name: String = "",
+    val type: Int = 0,
     val url: String? = null,
     @Serializable(with = NullableLongSerializer::class)
     val created_at: Long? = null,

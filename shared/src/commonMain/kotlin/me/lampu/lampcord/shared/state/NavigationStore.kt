@@ -48,6 +48,7 @@ class NavigationStore(
     private val finderStore: FinderStore,
     private val notifier: MessageNotifier?,
     private val scope: CoroutineScope,
+    private val gatewayManager: me.lampu.lampcord.shared.gateway.GatewayManager? = null,
     val onChannelSelected: () -> Unit = {}
 ) {
     val backInterceptor = BackInterceptor()
@@ -490,6 +491,10 @@ class NavigationStore(
         }
 
         isFriendsSelected = false
+
+        channel.guild_id?.let { gid ->
+            gatewayManager?.selectChannel(gid, channel.id)
+        }
 
         // Refresh latest messages when reopening a channel with cached history so
         // missed gateway events don't leave the view stale until manual switching.

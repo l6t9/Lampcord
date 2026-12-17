@@ -158,7 +158,8 @@ val storeModule = module {
             channelApi = get(), guildApi = get(), messageApi = get(), userApi = get(),
             guildStore = get(), memberListStore = get(), messageStore = get(), userStore = get(),
             readStateStore = get(), profileStore = get(), commandStore = get(), selectionStore = get(),
-            finderStore = get(), notifier = getOrNull<MessageNotifier>(), scope = get()
+            finderStore = get(), notifier = getOrNull<MessageNotifier>(), scope = get(),
+            gatewayManager = get()
         )
     }
     single { NotificationStore(scope = get()) }

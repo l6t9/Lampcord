@@ -346,10 +346,27 @@ class AutocompleteStore(
         }
 
         if (isSearch) {
+            if (type == AutocompleteType.EMOJI && results.isEmpty()) {
+                searchAutocompleteType = null
+                searchAutocompleteQuery = ""
+                searchAutocompleteStart = -1
+                searchAutocompleteItems.clear()
+                searchAutocompleteSelectedIndex = 0
+                return
+            }
             searchAutocompleteItems.clear()
             searchAutocompleteItems.addAll(results)
             searchAutocompleteSelectedIndex = 0
         } else {
+            if (type == AutocompleteType.EMOJI && results.isEmpty()) {
+                autocompleteType = null
+                autocompleteQuery = ""
+                autocompleteStart = -1
+                autocompleteItems.clear()
+                autocompleteSelectedIndex = 0
+                commandAppFilter = null
+                return
+            }
             autocompleteItems.clear()
             autocompleteItems.addAll(results)
             autocompleteSelectedIndex = 0

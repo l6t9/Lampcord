@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -155,14 +156,28 @@ fun AutocompletePicker(
             ) {
                 itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
                     val isSelected = index == selectedIndex
+                    val underlineColor = MaterialTheme.colorScheme.primary
                     Surface(
                         onClick = { onItemSelected(item) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+                        color = Color.Transparent
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .drawBehind {
+                                    if (isSelected) {
+                                        val stroke = 2.dp.toPx()
+                                        val y = size.height
+                                        drawLine(
+                                            color = underlineColor,
+                                            start = androidx.compose.ui.geometry.Offset(0f, y),
+                                            end = androidx.compose.ui.geometry.Offset(size.width, y),
+                                            strokeWidth = stroke
+                                        )
+                                    }
+                                },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val avatarSize = if (type == AutocompleteType.EMOJI) 32.dp else 28.dp

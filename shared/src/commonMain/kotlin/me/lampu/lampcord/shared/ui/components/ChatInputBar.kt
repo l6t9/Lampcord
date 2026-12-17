@@ -697,7 +697,7 @@ fun ChatInputBar(
                                     currentText.substring(trackedStart + 1, cursor),
                                     trackedStart
                                 )
-                            lastWord.length >= 2 && lastWord.startsWith(':') ->
+                            lastWord.length >= 3 && lastWord.startsWith(':') && lastWord[1].isLetter() ->
                                 Triple(AutocompleteType.EMOJI, lastWord.substring(1), lastWordStart)
                             lastWord.startsWith('@') && commandCtx == null ->
                                 Triple(AutocompleteType.MENTION, lastWord.substring(1), lastWordStart)
@@ -876,6 +876,7 @@ fun ChatInputBar(
         lastHandledSelection = TextRange.Zero
         textFieldState.clearText()
         clearMentions()
+        autocompleteStore.clear()
         messageStore.resetTypingEmission(channel.id)
     }
 

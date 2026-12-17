@@ -64,6 +64,28 @@ class GatewayHandler(
             navigationStore.isConnecting = false
             messageStore.handleConnected()
 
+            // Parse presences/sessions from raw JSON so a schema mismatch elsewhere
+            // in READY doesn't leave everyone offline.
+            try {
+                val merged = data.jsonObject["merged_presences"]?.let {
+                    runCatching { json.decodeFromJsonElement<me.lampu.lampcord.shared.model.MergedPresences>(it) }.getOrNull()
+                }
+                val sessions = data.jsonObject["sessions"]?.let {
+                    runCatching { json.decodeFromJsonElement<List<me.lampu.lampcord.shared.model.Session>>(it) }.getOrNull()
+                }
+                if (merged != null || sessions != null) {
+                    val partialReady = me.lampu.lampcord.shared.model.ReadyPayload(
+                        v = data.jsonObject["v"]?.jsonPrimitive?.content?.toIntOrNull() ?: 9,
+                        merged_presences = merged,
+                        sessions = sessions
+                    )
+                    presenceStore.handleReady(partialReady)
+                    sessions?.let { s -> user?.id?.let { presenceStore.handleSessions(it, s) } }
+                }
+            } catch (e: Exception) {
+                Logging.w("GatewayHandler", "Failed to parse READY presences", e)
+            }
+
             try {
                 val ready = json.decodeFromJsonElement<ReadyPayload>(data)
                 
