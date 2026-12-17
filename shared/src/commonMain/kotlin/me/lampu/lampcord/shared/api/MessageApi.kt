@@ -22,11 +22,14 @@ import io.ktor.http.encodeURLQueryComponent
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -44,6 +47,13 @@ import kotlin.random.Random
 private val RETRY_AFTER_REGEX = Regex("\"retry_after\"\\s*:\\s*([0-9.]+)")
 
 class MessageApi(private val rest: RestClient) {
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+        coerceInputValues = true
+        isLenient = true
+    }
 
     private fun newNonce(): String = Snowflake.nextId()
 
@@ -417,13 +427,28 @@ class MessageApi(private val rest: RestClient) {
                     parameter("limit", limit.coerceIn(1, 100))
                     if (before != null) parameter("before", before)
                 }
-                if (response.status.isSuccess()) response.body<List<Message>>() else null
+                if (!response.status.isSuccess()) return@retryTransient null
+                decodeMessagesPage(response.bodyAsText())
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logging.e("Messages", "Error fetching messages: ${e.message}")
             null
         }
+    }
+
+    private fun decodeMessagesPage(body: String): List<Message> {
+        val arr = runCatching { json.parseToJsonElement(body).jsonArray }.getOrElse {
+            Logging.e("Messages", "Messages response was not an array: ${it.message}")
+            return emptyList()
+        }
+        val out = ArrayList<Message>(arr.size)
+        arr.forEachIndexed { index, element ->
+            runCatching { json.decodeFromJsonElement<Message>(element) }
+                .onSuccess { out.add(it) }
+                .onFailure { Logging.w("Messages", "Skipping unparseable message at index $index: ${it.message}") }
+        }
+        return out
     }
 
     suspend fun getMessagesAround(channelId: String, messageId: String, limit: Int = 50): List<Message> {
@@ -434,7 +459,8 @@ class MessageApi(private val rest: RestClient) {
                     parameter("around", messageId)
                     parameter("limit", limit.coerceIn(1, 100))
                 }
-                if (response.status.isSuccess()) response.body<List<Message>>() else null
+                if (!response.status.isSuccess()) return@retryTransient null
+                decodeMessagesPage(response.bodyAsText())
             } ?: emptyList()
         } catch (e: Exception) {
             if (e is CancellationException) throw e

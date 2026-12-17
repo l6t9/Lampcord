@@ -72,6 +72,14 @@ import me.lampu.lampcord.shared.utils.showToast
 import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.ui.kit.handCursor
 
+private data class EmojiMenuData(
+    val label: String,
+    val code: String,
+    val imageUrl: String? = null,
+    val isAnimated: Boolean = false,
+    val favoriteKey: String? = null
+)
+
 @Composable
 fun DiscordMarkdownText(
     content: String,
@@ -244,7 +252,8 @@ fun DiscordMarkdownText(
     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
     var contextMenuUrl by remember { mutableStateOf<String?>(null) }
     var contextMenuOffset by remember { mutableStateOf(IntOffset.Zero) }
-    var contextMenuEmoji by remember { mutableStateOf<Pair<String, String>?>(null) } // label to copyValue
+    var contextMenuEmoji by remember { mutableStateOf<EmojiMenuData?>(null) }
+    var cloneEmojiUrl by remember { mutableStateOf<String?>(null) }
     val textContent: @Composable () -> Unit = {
         Box {
             Text(
@@ -362,11 +371,17 @@ fun DiscordMarkdownText(
                                                 val id = parts.getOrNull(0).orEmpty()
                                                 val animated = parts.getOrNull(1) == "a"
                                                 val name = parts.getOrNull(2) ?: "emoji"
-                                                contextMenuEmoji = ":$name:" to "<${if (animated) "a" else ""}:$name:$id>"
+                                                contextMenuEmoji = EmojiMenuData(
+                                                    label = ":$name:",
+                                                    code = "<${if (animated) "a" else ""}:$name:$id>",
+                                                    imageUrl = customEmojiCdnUrl(id, animated, size = 256),
+                                                    isAnimated = animated,
+                                                    favoriteKey = "${if (animated) "a:" else ""}$name:$id"
+                                                )
                                                 contextMenuOffset = IntOffset(pressed.position.x.roundToInt(), pressed.position.y.roundToInt())
                                                 pressed.consume()
                                             } else if (unicodeEmojiAtOffset != null) {
-                                                contextMenuEmoji = unicodeEmojiAtOffset to unicodeEmojiAtOffset
+                                                contextMenuEmoji = EmojiMenuData(label = unicodeEmojiAtOffset, code = unicodeEmojiAtOffset, favoriteKey = unicodeEmojiAtOffset)
                                                 contextMenuOffset = IntOffset(pressed.position.x.roundToInt(), pressed.position.y.roundToInt())
                                                 pressed.consume()
                                             } else if (spoilerAtOffset != null) {
@@ -406,13 +421,19 @@ fun DiscordMarkdownText(
                                         val id = parts.getOrNull(0).orEmpty()
                                         val animated = parts.getOrNull(1) == "a"
                                         val name = parts.getOrNull(2) ?: "emoji"
-                                        contextMenuEmoji = ":$name:" to "<${if (animated) "a" else ""}:$name:$id>"
+                                        contextMenuEmoji = EmojiMenuData(
+                                            label = ":$name:",
+                                            code = "<${if (animated) "a" else ""}:$name:$id>",
+                                            imageUrl = customEmojiCdnUrl(id, animated, size = 256),
+                                            isAnimated = animated,
+                                            favoriteKey = "${if (animated) "a:" else ""}$name:$id"
+                                        )
                                         contextMenuOffset = IntOffset(position.x.roundToInt(), position.y.roundToInt())
                                         return@detectTapGestures
                                     }
                                     val unicode = annotatedString.getStringAnnotations("UNICODE_EMOJI", offset, offset).firstOrNull()?.item
                                     if (unicode != null) {
-                                        contextMenuEmoji = unicode to unicode
+                                        contextMenuEmoji = EmojiMenuData(label = unicode, code = unicode, favoriteKey = unicode)
                                         contextMenuOffset = IntOffset(position.x.roundToInt(), position.y.roundToInt())
                                     }
                                 }
@@ -504,17 +525,17 @@ fun DiscordMarkdownText(
             }
 
             if (contextMenuEmoji != null && getPlatformName() == "android") {
-                val (label, value) = contextMenuEmoji ?: return@Box
+                val emoji = contextMenuEmoji ?: return@Box
                 AlertDialog(
                     onDismissRequest = { contextMenuEmoji = null },
                     title = { Text("Emoji") },
-                    text = { Text(label) },
+                    text = { Text(emoji.label) },
                     confirmButton = {
                         TextButton(onClick = {
-                            setClipboardText(value)
-                            showToast("Copied emoji")
+                            setClipboardText(emoji.code)
+                            showToast("Copied to clipboard")
                             contextMenuEmoji = null
-                        }) { Text("Copy") }
+                        }) { Text("Copy Emoji Code") }
                     },
                     dismissButton = {
                         TextButton(onClick = { contextMenuEmoji = null }) { Text("Close") }
@@ -527,27 +548,71 @@ fun DiscordMarkdownText(
                 properties = PopupProperties(focusable = true)
             ) {
                 Surface(
-                    modifier = Modifier.width(180.dp),
+                    modifier = Modifier.width(200.dp),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                     tonalElevation = 4.dp
                 ) {
                     androidx.compose.foundation.layout.Column {
-                        contextMenuEmoji?.let { (label, value) ->
+                        contextMenuEmoji?.let { emoji ->
+                            val uriHandler = LocalUriHandler.current
+                            val imageUrl = emoji.imageUrl
+                            if (imageUrl != null) {
+                                DropdownMenuItem(
+                                    modifier = Modifier.handCursor(),
+                                    text = { Text("Copy Link") },
+                                    onClick = {
+                                        setClipboardText(imageUrl)
+                                        showToast("Copied to clipboard")
+                                        contextMenuEmoji = null
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    modifier = Modifier.handCursor(),
+                                    text = { Text("View Image") },
+                                    onClick = {
+                                        val img = me.lampu.lampcord.shared.model.EmbedImage(url = imageUrl, proxy_url = imageUrl)
+                                        navigationStore.openAttachmentViewer(listOf(img))
+                                        contextMenuEmoji = null
+                                    }
+                                )
+                            }
                             DropdownMenuItem(
                                 modifier = Modifier.handCursor(),
-                                text = { Text("Copy $label") },
+                                text = { Text("Copy Emoji Code") },
                                 onClick = {
-                                    setClipboardText(value)
-                                    showToast("Copied emoji")
+                                    setClipboardText(emoji.code)
+                                    showToast("Copied to clipboard")
                                     contextMenuEmoji = null
                                 }
                             )
+                            if (imageUrl != null) {
+                                DropdownMenuItem(
+                                    modifier = Modifier.handCursor(),
+                                    text = { Text("Save Image") },
+                                    onClick = {
+                                        uriHandler.openUri(imageUrl)
+                                        contextMenuEmoji = null
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    modifier = Modifier.handCursor(),
+                                    text = { Text("Clone to other server") },
+                                    onClick = {
+                                        cloneEmojiUrl = imageUrl
+                                        contextMenuEmoji = null
+                                    }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
+    cloneEmojiUrl?.let { url ->
+        CloneToServerModal(imageUrl = url, defaultName = "emoji", onDismiss = { cloneEmojiUrl = null })
+    }
+
     androidx.compose.foundation.text.selection.SelectionContainer {
         textContent()
     }
