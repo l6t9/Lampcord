@@ -622,6 +622,14 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.notificationsEnabled = value
         }
 
+    private var _backgroundGatewayEnabled by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.backgroundGatewayEnabled)
+    var backgroundGatewayEnabled: Boolean
+        get() = _backgroundGatewayEnabled
+        set(value) {
+            _backgroundGatewayEnabled = value
+            me.lampu.lampcord.shared.settings.Settings.shared.backgroundGatewayEnabled = value
+        }
+
     private var _showMessagePreview by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.showMessagePreview)
     var showMessagePreview: Boolean
         get() = _showMessagePreview

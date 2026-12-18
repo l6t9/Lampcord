@@ -129,6 +129,8 @@ LAMPCORD_EXTRA_STRINGS: dict[str, str] = {
 
     "lampcord_settings_enable_notifications": "Enable Notifications",
     "lampcord_settings_enable_notifications_desc": "Show notifications in your system tray when Lampcord is in the background.",
+    "lampcord_settings_background_gateway": "Background Gateway",
+    "lampcord_settings_background_gateway_desc": "Keep the gateway connection running in the background so notifications work without FCM. Uses more battery.",
     "lampcord_settings_show_message_preview": "Show Message Preview",
     "lampcord_settings_show_message_preview_desc": "Include message content in notifications.",
     "lampcord_settings_message_sound": "Message Sound",

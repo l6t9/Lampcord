@@ -9,6 +9,8 @@ import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.ui.components.settings.*
 import me.lampu.lampcord.shared.generated.resources.Res
 import me.lampu.lampcord.shared.generated.resources.form_label_mobile_notifications_inapp_label
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_background_gateway
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_background_gateway_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_enable_notifications
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_enable_notifications_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_incoming_call_sound
@@ -48,6 +50,12 @@ fun NotificationsSettingsContent(settingsStore: SettingsStore = koinInject()) {
                     description = stringResource(Res.string.lampcord_settings_enable_notifications_desc),
                     checked = settingsStore.notificationsEnabled,
                     onCheckedChange = { settingsStore.notificationsEnabled = it }
+                ),
+                switchSettingsItem(
+                    title = stringResource(Res.string.lampcord_settings_background_gateway),
+                    description = stringResource(Res.string.lampcord_settings_background_gateway_desc),
+                    checked = settingsStore.backgroundGatewayEnabled,
+                    onCheckedChange = { settingsStore.backgroundGatewayEnabled = it }
                 ),
                 switchSettingsItem(
                     title = stringResource(Res.string.lampcord_settings_show_message_preview),
