@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,6 +36,9 @@ import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.model.previewText
 import me.lampu.lampcord.shared.state.ChannelNavigator
 import me.lampu.lampcord.shared.state.NotificationStore
+import me.lampu.lampcord.shared.state.SessionManager
+import me.lampu.lampcord.shared.state.TokenStore
+import me.lampu.lampcord.shared.state.UserStore
 import org.koin.compose.koinInject
 import me.lampu.lampcord.shared.ui.kit.clickableCursor
 
@@ -42,9 +46,13 @@ import me.lampu.lampcord.shared.ui.kit.clickableCursor
 fun InAppNotificationHost(
     modifier: Modifier = Modifier,
     notificationStore: NotificationStore = koinInject(),
-    channelNavigator: ChannelNavigator = koinInject()
+    channelNavigator: ChannelNavigator = koinInject(),
+    sessionManager: SessionManager = koinInject(),
+    userStore: UserStore = koinInject(),
+    tokenStore: TokenStore = koinInject()
 ) {
     val toasts by notificationStore.toasts.collectAsState()
+    val currentUser by userStore.currentUser.collectAsState()
 
     Column(
         modifier = modifier
@@ -56,6 +64,15 @@ fun InAppNotificationHost(
     ) {
         toasts.forEach { toast ->
             val data = toast.data
+            val targetAccountId = data.receivingUserId
+            val isOtherAccount = !targetAccountId.isNullOrBlank() &&
+                currentUser?.id != null &&
+                targetAccountId != currentUser?.id
+            val targetAccountLabel = if (isOtherAccount) {
+                data.receivingAccountName ?: tokenStore.findAccount(targetAccountId)?.displayName
+            } else {
+                null
+            }
             AnimatedVisibility(
                 visible = true,
                 enter = if (Settings.shared.reduceMotion) EnterTransition.None else slideInVertically { -it } + fadeIn(),
@@ -77,7 +94,13 @@ fun InAppNotificationHost(
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .clickableCursor {
                             notificationStore.dismiss(toast.id)
-                            channelNavigator.navigateToChannel(data.message.channel_id, data.message.guild_id)
+                            if (isOtherAccount && targetAccountId != null) {
+                                if (sessionManager.switchAccountById(targetAccountId)) {
+                                    channelNavigator.navigateToChannel(data.message.channel_id, data.message.guild_id)
+                                }
+                            } else {
+                                channelNavigator.navigateToChannel(data.message.channel_id, data.message.guild_id)
+                            }
                         }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -92,18 +115,40 @@ fun InAppNotificationHost(
                         showPlaceholder = false
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        val title = buildString {
-                            append(data.authorDisplayName)
-                            data.channelLabel?.let { append("  ·  $it") }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val title = buildString {
+                                append(data.authorDisplayName)
+                                data.channelLabel?.let { append("  ·  $it") }
+                            }
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (!targetAccountLabel.isNullOrBlank()) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = targetAccountLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                         }
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
                         Text(
                             text = if (Settings.shared.showMessagePreview) preview else "New message",
                             style = MaterialTheme.typography.bodyMedium,

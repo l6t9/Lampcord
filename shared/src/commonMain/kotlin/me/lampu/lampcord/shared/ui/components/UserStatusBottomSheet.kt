@@ -33,19 +33,21 @@ import me.lampu.lampcord.shared.ui.kit.clickableCursor
 @Composable
 fun UserStatusBottomSheet(
     onDismiss: () -> Unit,
-    onSwitchAccount: (SavedAccount) -> Unit,
+    onSwitchAccount: (AccountSummary, NotificationStore.BackgroundAccountUnread?) -> Unit,
+    onOpenProfile: (() -> Unit)? = null,
     onSetCustomStatus: () -> Unit,
     onAddAccount: () -> Unit,
     userApi: UserApi = koinInject(),
     userStore: UserStore = koinInject(),
     tokenStore: TokenStore = koinInject(),
     presenceStore: PresenceStore = koinInject(),
-    settingsStore: SettingsStore = koinInject()
+    settingsStore: SettingsStore = koinInject(),
+    notificationStore: NotificationStore = koinInject()
 ) {
     val currentUser by userStore.currentUser.collectAsState()
     val accounts = tokenStore.getAccounts()
-    
-    var showAccountSwitcher by remember { mutableStateOf(false) }
+    val backgroundUnreads by notificationStore.backgroundUnreads.collectAsState()
+    val hasMultipleAccounts = accounts.size > 1
 
     DiscordBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -54,7 +56,144 @@ fun UserStatusBottomSheet(
                 .padding(bottom = 24.dp)
                 .animateContentSize()
         ) {
-            if (!showAccountSwitcher) {
+            if (hasMultipleAccounts) {
+                // Multi-account mode: list every account vertically right away for one-tap switching.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    accounts.forEachIndexed { index, account ->
+                        val isSelected = account.userId == currentUser?.id
+                        val unread = if (isSelected) null else backgroundUnreads[account.userId]
+                        val isFirst = index == 0
+                        val isLast = index == accounts.lastIndex
+                        val shape = RoundedCornerShape(
+                            topStart = if (isFirst) 24.dp else 8.dp,
+                            topEnd = if (isFirst) 24.dp else 8.dp,
+                            bottomStart = if (isLast) 24.dp else 8.dp,
+                            bottomEnd = if (isLast) 24.dp else 8.dp
+                        )
+                        AccountSwitcherItem(
+                            account = account,
+                            isSelected = isSelected,
+                            unread = unread,
+                            shape = shape,
+                            status = if (isSelected) {
+                                presenceStore.getUserStatus(
+                                    account.userId,
+                                    account.userId,
+                                    settingsStore.userSettings?.status
+                                )
+                            } else null,
+                            subtitleOverride = if (isSelected) {
+                                settingsStore.userSettings?.custom_status?.text?.takeIf { it.isNotBlank() }
+                            } else null,
+                            onClick = {
+                                if (isSelected) {
+                                    onDismiss()
+                                    onOpenProfile?.invoke()
+                                } else {
+                                    onSwitchAccount(account, unread)
+                                    onDismiss()
+                                }
+                            }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                // Compact status strip so online/idle/dnd/invisible stay 1 tap away.
+                val currentStatus = currentUser?.let { u ->
+                    presenceStore.getUserStatus(u.id, u.id, settingsStore.userSettings?.status)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "online" to "Online",
+                        "idle" to "Idle",
+                        "dnd" to "DND",
+                        "invisible" to "Invisible"
+                    ).forEach { (statusKey, label) ->
+                        val active = currentStatus == statusKey
+                        Surface(
+                            onClick = {
+                                settingsStore.updateUserSettings(UserSettings.Partial(status = statusKey))
+                                onDismiss()
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (active) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            border = if (active) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)) else null
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                StatusIndicator(status = statusKey, size = 14.dp, borderWidth = 0.dp)
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                SheetActionGroup(
+                    buildList {
+                        if (onOpenProfile != null) {
+                            add(
+                                SheetAction(
+                                    label = "Profile & Settings",
+                                    icon = { Icon(Icons.Filled.Person(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    onClick = {
+                                        onDismiss()
+                                        onOpenProfile()
+                                    }
+                                )
+                            )
+                        }
+                        add(
+                            SheetAction(
+                                label = "Set Custom Status",
+                                icon = { Icon(Icons.Rounded.Mood(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                onClick = {
+                                    onSetCustomStatus()
+                                    onDismiss()
+                                }
+                            )
+                        )
+                        add(
+                            SheetAction(
+                                label = "Add Account",
+                                icon = { Icon(Icons.Filled.Add(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                onClick = {
+                                    onAddAccount()
+                                    onDismiss()
+                                }
+                            )
+                        )
+                    }
+                )
+            } else {
                 currentUser?.let { user ->
                     val currentStatus = presenceStore.getUserStatus(user.id, user.id, settingsStore.userSettings?.status)
                     
@@ -157,79 +296,15 @@ fun UserStatusBottomSheet(
                             }
                         ),
                         SheetAction(
-                            label = "Switch Account",
+                            label = "Add Account",
                             icon = { Icon(Icons.Rounded.SwitchAccount(), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                            onClick = { showAccountSwitcher = true },
-                            trailingContent = if (accounts.size > 1) {
-                                {
-                                    Text(
-                                        text = "${accounts.size}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier
-                                            .background(MaterialTheme.colorScheme.primary, CircleShape)
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
-                            } else null
+                            onClick = {
+                                onAddAccount()
+                                onDismiss()
+                            }
                         )
                     )
                 )
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = { showAccountSwitcher = false }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack(), null)
-                    }
-                    Text(
-                        text = "Switch Account",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
-                }
-                
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .heightIn(max = 400.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    accounts.forEach { account ->
-                        val isSelected = account.user.id == currentUser?.id
-                        AccountSwitcherItem(
-                            account = account,
-                            isSelected = isSelected,
-                            onClick = {
-                                if (!isSelected) {
-                                    onSwitchAccount(account)
-                                    onDismiss()
-                                }
-                            }
-                        )
-                    }
-                    
-                    Spacer(Modifier.height(8.dp))
-                    
-                    Button(
-                        onClick = {
-                            onAddAccount()
-                            onDismiss()
-                        },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
-                    ) {
-                        Icon(Icons.Filled.Add(), null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Text("Add Account")
-                    }
-                }
             }
         }
     }
@@ -237,26 +312,39 @@ fun UserStatusBottomSheet(
 
 @Composable
 fun AccountSwitcherItem(
-    account: SavedAccount,
+    account: AccountSummary,
     isSelected: Boolean,
+    unread: NotificationStore.BackgroundAccountUnread? = null,
+    shape: RoundedCornerShape = RoundedCornerShape(28.dp),
+    status: String? = null,
+    subtitleOverride: String? = null,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(28.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+        shape = shape,
+        color = when {
+            isSelected -> MaterialTheme.colorScheme.surfaceContainerHighest
+            unread != null -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        border = when {
+            isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            unread != null -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+            else -> null
+        }
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AvatarWithDecoration(
                 avatarUrl = CdnUrls.getUserAvatarUrl(account.user.id, account.user.avatar, 128),
                 decorationData = account.user.avatar_decoration_data,
                 size = 40.dp,
+                status = status,
                 animated = true,
                 forceAnimate = true
             )
@@ -265,19 +353,33 @@ fun AccountSwitcherItem(
             
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = account.user.global_name ?: account.user.username ?: "Unknown User",
+                    text = account.displayName,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = account.user.username ?: "",
+                    text = when {
+                        unread != null -> "${unread.latestAuthor}: ${unread.latestPreview}"
+                        !subtitleOverride.isNullOrBlank() -> subtitleOverride
+                        else -> account.user.username ?: ""
+                    },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (unread != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            if (unread != null && unread.count > 0) {
+                Badge(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                    modifier = Modifier.padding(end = if (isSelected) 8.dp else 0.dp)
+                ) {
+                    Text(if (unread.count > 99) "99+" else unread.count.toString())
+                }
             }
             
             if (isSelected) {

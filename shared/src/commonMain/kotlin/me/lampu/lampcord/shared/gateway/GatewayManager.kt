@@ -155,6 +155,17 @@ class GatewayManager(
     var sessionId: String? = null
     private var resumeGatewayUrl: String? = null
     private var connectionToken: String? = null
+    private var cachedGatewayUrl: String? = null
+
+    private data class CachedGatewaySession(
+        val sessionId: String,
+        val lastSequence: Int,
+        val resumeGatewayUrl: String?,
+        val savedAtMs: Long
+    )
+
+    private val cachedSessionsLock = me.lampu.lampcord.shared.utils.PlatformLock()
+    private val cachedSessions = LinkedHashMap<String, CachedGatewaySession>()
 
     private val qosState = QosState()
     private val qosLock = me.lampu.lampcord.shared.utils.PlatformLock()
@@ -195,17 +206,65 @@ class GatewayManager(
         return urls
     }
 
+    fun suspendSessionForSwitch() {
+        val token = connectionToken?.trim()
+        val currentSessionId = sessionId
+        val currentSeq = lastSequence
+        if (!token.isNullOrEmpty() && !currentSessionId.isNullOrBlank() && currentSeq != null) {
+            me.lampu.lampcord.shared.utils.platformSynchronized(cachedSessionsLock) {
+                cachedSessions.remove(token)
+                cachedSessions[token] = CachedGatewaySession(
+                    sessionId = currentSessionId,
+                    lastSequence = currentSeq,
+                    resumeGatewayUrl = resumeGatewayUrl,
+                    savedAtMs = getCurrentTimeMillis()
+                )
+                while (cachedSessions.size > 5) {
+                    val oldest = cachedSessions.keys.firstOrNull() ?: break
+                    cachedSessions.remove(oldest)
+                }
+            }
+        }
+        Logging.i("Gateway", "Disconnecting: account switch (session preserved)")
+        destroy()
+        me.lampu.lampcord.shared.utils.platformSynchronized(subscriptionsLock) { subscriptions.reset() }
+        clearSession()
+        connectionToken = null
+    }
+
+    fun forgetCachedSession(token: String) {
+        val clean = token.trim()
+        if (clean.isEmpty()) return
+        me.lampu.lampcord.shared.utils.platformSynchronized(cachedSessionsLock) {
+            cachedSessions.remove(clean)
+        }
+    }
+
     fun connect(token: String) {
-        if (connectionToken != token) {
-            clearSession()
-            connectionToken = token
+        val cleanToken = token.trim()
+        if (connectionToken != cleanToken) {
+            val restored = me.lampu.lampcord.shared.utils.platformSynchronized(cachedSessionsLock) {
+                cachedSessions.remove(cleanToken)
+            }
+            if (restored != null && getCurrentTimeMillis() - restored.savedAtMs <= MAX_RESUME_AGE_MS) {
+                sessionId = restored.sessionId
+                lastSequence = restored.lastSequence
+                resumeGatewayUrl = restored.resumeGatewayUrl
+                lastHeartbeatAckAt = restored.savedAtMs
+                Logging.i("Gateway", "Restored cached session ${restored.sessionId} for fast RESUME")
+            } else {
+                clearSession()
+                lastHeartbeatAckAt = 0L
+            }
+            connectionToken = cleanToken
         }
         destroy()
         Logging.i("Gateway", "Connecting to Discord Gateway...")
         connectionJob = scope.launch {
             clearQueues()
             try {
-                val gatewayUrl = authApi.getGatewayUrl() ?: "wss://gateway.discord.gg"
+                val gatewayUrl = cachedGatewayUrl
+                    ?: (authApi.getGatewayUrl()?.also { cachedGatewayUrl = it } ?: "wss://gateway.discord.gg")
                 val defaultUrl = gatewayUrl.removeSuffix("/") + "/?v=9&encoding=json"
 
                 val userAgent = when (val platform = getPlatformName()) {
@@ -257,9 +316,11 @@ class GatewayManager(
                                 try {
                                     val frame = incoming.receive()
                                     if (frame is Frame.Text) {
-                                        val payload = decodePayload(frame.readText())
+                                        val payload = decodePayload(frame.readText()).also {
+                                            it.authToken = cleanToken
+                                        }
                                         lastSequence = payload.s ?: lastSequence
-                                        handlePayload(payload, token)
+                                        handlePayload(payload, cleanToken)
                                         if (payload.op == OP_DISPATCH) _events.emit(payload)
                                     }
                                 } catch (e: CancellationException) {
@@ -370,6 +431,9 @@ class GatewayManager(
     fun close() {
         destroy()
         clearSubscriptions()
+        me.lampu.lampcord.shared.utils.platformSynchronized(cachedSessionsLock) {
+            cachedSessions.clear()
+        }
         scope.cancel()
     }
 

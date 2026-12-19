@@ -87,6 +87,7 @@ class NavigationStore(
     }
 
     var lastSelectedGuild: me.lampu.lampcord.shared.model.Guild? by mutableStateOf(null)
+    var pendingOpenServerList: Boolean by mutableStateOf(false)
 
     var selectedGuild: me.lampu.lampcord.shared.model.Guild?
         get() = selectionStore.selectedGuild

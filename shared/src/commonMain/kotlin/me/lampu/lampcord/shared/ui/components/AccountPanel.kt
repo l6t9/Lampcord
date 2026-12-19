@@ -455,8 +455,8 @@ fun AccountPanel(
                         tokenStore = sessionManager.tokenStore,
                         userStore = userStore,
                         onAccountSelected = { account ->
-                            if (account.user.id != user.id) {
-                                sessionManager.switchAccount(account.token)
+                            if (account.userId != user.id) {
+                                sessionManager.switchAccountById(account.userId)
                             }
                             showAccountPicker = false
                         },

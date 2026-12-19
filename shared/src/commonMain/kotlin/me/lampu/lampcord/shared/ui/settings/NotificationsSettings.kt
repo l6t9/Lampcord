@@ -5,10 +5,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import me.lampu.lampcord.shared.state.SessionManager
 import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.ui.components.settings.*
 import me.lampu.lampcord.shared.generated.resources.Res
 import me.lampu.lampcord.shared.generated.resources.form_label_mobile_notifications_inapp_label
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_background_account_notifications
+import me.lampu.lampcord.shared.generated.resources.lampcord_settings_background_account_notifications_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_enable_notifications
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_enable_notifications_desc
 import me.lampu.lampcord.shared.generated.resources.lampcord_settings_incoming_call_sound
@@ -27,18 +30,25 @@ import org.koin.compose.koinInject
 @Composable
 fun NotificationsSettings(
     onBack: () -> Unit,
-    settingsStore: SettingsStore = koinInject()
+    settingsStore: SettingsStore = koinInject(),
+    sessionManager: SessionManager = koinInject()
 ) {
     SettingsSubScreen(
         title = stringResource(Res.string.notifications),
         onNavigateBack = onBack
     ) {
-        NotificationsSettingsContent(settingsStore = settingsStore)
+        NotificationsSettingsContent(
+            settingsStore = settingsStore,
+            sessionManager = sessionManager
+        )
     }
 }
 
 @Composable
-fun NotificationsSettingsContent(settingsStore: SettingsStore = koinInject()) {
+fun NotificationsSettingsContent(
+    settingsStore: SettingsStore = koinInject(),
+    sessionManager: SessionManager = koinInject()
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Material3SettingsGroup(
             title = stringResource(Res.string.notifications),
@@ -48,6 +58,15 @@ fun NotificationsSettingsContent(settingsStore: SettingsStore = koinInject()) {
                     description = stringResource(Res.string.lampcord_settings_enable_notifications_desc),
                     checked = settingsStore.notificationsEnabled,
                     onCheckedChange = { settingsStore.notificationsEnabled = it }
+                ),
+                switchSettingsItem(
+                    title = stringResource(Res.string.lampcord_settings_background_account_notifications),
+                    description = stringResource(Res.string.lampcord_settings_background_account_notifications_desc),
+                    checked = settingsStore.backgroundAccountNotifications,
+                    onCheckedChange = { enabled ->
+                        settingsStore.backgroundAccountNotifications = enabled
+                        sessionManager.syncPushRegistrations()
+                    }
                 ),
                 switchSettingsItem(
                     title = stringResource(Res.string.lampcord_settings_show_message_preview),

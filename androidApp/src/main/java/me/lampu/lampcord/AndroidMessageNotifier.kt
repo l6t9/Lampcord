@@ -18,6 +18,7 @@ import me.lampu.lampcord.shared.notifications.isDirectMessageChannel
 import me.lampu.lampcord.shared.model.previewText
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.state.NotificationStore
+import me.lampu.lampcord.shared.state.TokenStore
 import me.lampu.lampcord.shared.state.UserStore
 import me.lampu.lampcord.shared.utils.Logging
 
@@ -25,22 +26,50 @@ class AndroidMessageNotifier(
     private val context: Context,
     private val notificationStore: NotificationStore,
     private val userStore: UserStore,
+    private val tokenStore: TokenStore,
+    private val activeAccountIdProvider: () -> String? = { userStore.currentUser.value?.id },
     private val scope: CoroutineScope
 ) : MessageNotifier {
 
     override val isInForeground: Boolean
         get() = AppLifecycleTracker.isInForeground
 
+    private fun resolveActiveAccountId(): String? =
+        userStore.currentUser.value?.id ?: activeAccountIdProvider()
+
+    private fun isBackgroundAccount(data: IncomingNotificationData): Boolean {
+        val receivingId = data.receivingUserId?.takeIf { it.isNotBlank() } ?: return false
+        val activeId = resolveActiveAccountId() ?: return false
+        return receivingId != activeId
+    }
+
+    private fun allowQuickActions(accountId: String?): Boolean {
+        val activeId = resolveActiveAccountId() ?: return false
+        return if (!accountId.isNullOrBlank()) {
+            accountId == activeId
+        } else {
+            tokenStore.getAccounts().size <= 1
+        }
+    }
+
     override fun showMessageNotification(data: IncomingNotificationData) {
+        val backgroundAccount = isBackgroundAccount(data)
+        if (backgroundAccount) {
+            notificationStore.recordBackgroundNotification(data, previewText(data))
+        }
 
         if (data.pushType == NotificationPushType.CALL_RING) {
-            IncomingCallNotifier.notifyIncomingCall(context, data.message.channel_id)
-            if (AppLifecycleTracker.isInForeground) return
+            if (!backgroundAccount) {
+                IncomingCallNotifier.notifyIncomingCall(context, data.message.channel_id)
+                if (AppLifecycleTracker.isInForeground) return
+            }
         }
 
         if (AppLifecycleTracker.isInForeground) {
             if (Settings.shared.showInAppNotifications) notificationStore.show(data)
-            return
+            // Keep active-account pushes in-app while foregrounded, but still surface
+            // background-account pushes in the Android shade so they are not missed.
+            if (!backgroundAccount) return
         }
         if (!Settings.shared.notificationsEnabled) return
 
@@ -48,16 +77,20 @@ class AndroidMessageNotifier(
     }
 
     override fun dismissChannelNotifications(channelId: String) {
-        NotificationHelper.dismissChannel(context, channelId)
-        notificationStore.dismissChannel(channelId)
+        dismissChannelNotifications(channelId, accountId = resolveActiveAccountId())
+    }
+
+    override fun dismissChannelNotifications(channelId: String, accountId: String?) {
+        NotificationHelper.dismissChannel(context, channelId, accountId)
+        notificationStore.dismissChannel(channelId, accountId)
     }
 
     override fun dismissAllNotifications() {
         NotificationHelper.dismissAll(context)
     }
 
-    fun refreshChannelNotification(channelId: String) {
-        scope.launch { refreshFromCache(channelId) }
+    fun refreshChannelNotification(channelId: String, accountId: String? = null) {
+        scope.launch { refreshFromCache(channelId, accountId) }
     }
 
     private suspend fun postSystemNotification(data: IncomingNotificationData) {
@@ -75,7 +108,11 @@ class AndroidMessageNotifier(
         NotificationHelper.ensureMessageChannels(context)
 
         val channelId = data.message.channel_id
-        if (!NotificationMessageCache.markMessageSeen(data.message.id)) return
+        val accountId = data.receivingUserId
+        val backgroundAccount = isBackgroundAccount(data)
+        val accountName = data.receivingAccountName
+            ?: accountId?.let { tokenStore.findAccount(it)?.displayName }
+        if (!NotificationMessageCache.markMessageSeen(data.message.id, accountId)) return
         val avatar = NotificationHelper.loadAvatar(data.authorAvatarUrl)
         val timestamp = parseTimestamp(data.message.timestamp)
 
@@ -88,28 +125,33 @@ class AndroidMessageNotifier(
                 text = previewText(data),
                 timestamp = timestamp,
                 isFromSelf = false
-            )
+            ),
+            accountId = accountId
         )
         NotificationMessageCache.setMeta(
             channelId,
             ChannelNotificationMeta(
+                channelId = channelId,
                 guildId = data.message.guild_id,
                 conversationTitle = data.channelLabel,
                 conversationName = conversationName,
                 isDirectMessage = isDirectMessageChannel(data.channel?.type, data.message.guild_id),
-                lastMessageId = data.message.id
-            )
+                lastMessageId = data.message.id,
+                accountId = accountId,
+                accountName = if (backgroundAccount || tokenStore.getAccounts().size > 1) accountName else null
+            ),
+            accountId = accountId
         )
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !backgroundAccount) {
             NotificationHelper.publishConversationShortcut(
-                context, channelId, data.message.guild_id, conversationName, avatar
+                context, channelId, data.message.guild_id, conversationName, avatar, accountId
             )
         }
 
-        val notification = buildMessagingNotification(data, avatar, timestamp)
+        val notification = buildMessagingNotification(data, avatar, timestamp, backgroundAccount)
         try {
-            manager.notify(NotificationHelper.notificationIdFor(channelId), notification)
+            manager.notify(NotificationHelper.notificationIdFor(channelId, accountId), notification)
         } catch (e: SecurityException) {
             Logging.w(TAG, "Not allowed to post a notification for $channelId", e)
             return
@@ -118,48 +160,46 @@ class AndroidMessageNotifier(
         NotificationHelper.updateGroupSummary(context)
     }
 
-    private suspend fun refreshFromCache(channelId: String) {
+    private suspend fun refreshFromCache(channelId: String, accountId: String? = null) {
         try {
-            refreshFromCacheInternal(channelId)
+            refreshFromCacheInternal(channelId, accountId)
         } catch (e: Exception) {
             Logging.e(TAG, "Unable to refresh the notification for $channelId", e)
         }
     }
 
-    private suspend fun refreshFromCacheInternal(channelId: String) {
+    private suspend fun refreshFromCacheInternal(channelId: String, accountId: String? = null) {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
-        val meta = NotificationMessageCache.getMeta(channelId) ?: return
-        val messages = NotificationMessageCache.getMessages(channelId)
+        val meta = NotificationMessageCache.getMeta(channelId, accountId) ?: return
+        val messages = NotificationMessageCache.getMessages(channelId, accountId)
         if (messages.isEmpty()) return
 
         val last = messages.last()
         val avatar = NotificationHelper.loadAvatar(last.authorAvatarUrl)
-        val selfUser = userStore.currentUser.value
-        val selfPerson = Person.Builder()
-            .setName(selfUser?.global_name ?: selfUser?.username ?: "You")
-            .setKey("me")
-            .build()
-
         val channelForNotice = NotificationHelper.conversationChannelId(
-            context, channelId, meta.conversationName, meta.isDirectMessage
+            context, channelId, meta.conversationName, meta.isDirectMessage, accountId
         )
 
+        val quickActions = allowQuickActions(accountId)
         val builder = baseBuilder(context, channelForNotice, meta, messages, avatar)
-
             .setOnlyAlertOnce(true)
             .setSilent(true)
-            .setContentIntent(NotificationHelper.buildContentIntent(context, channelId, meta.guildId))
-            .setDeleteIntent(NotificationHelper.buildDeleteIntent(context, channelId))
-            .addAction(NotificationHelper.buildReplyAction(context, channelId, meta.guildId))
-            .addAction(NotificationHelper.buildMarkReadAction(context, channelId, meta.guildId, meta.lastMessageId))
+            .setContentIntent(NotificationHelper.buildContentIntent(context, channelId, meta.guildId, accountId))
+            .setDeleteIntent(NotificationHelper.buildDeleteIntent(context, channelId, accountId))
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (quickActions) {
+            builder
+                .addAction(NotificationHelper.buildReplyAction(context, channelId, meta.guildId, accountId))
+                .addAction(NotificationHelper.buildMarkReadAction(context, channelId, meta.guildId, meta.lastMessageId, accountId))
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && quickActions) {
             val bubbleIcon = avatar?.let(IconCompat::createWithBitmap)
                 ?: IconCompat.createWithResource(context, R.drawable.ic_stat_notify)
             builder.setBubbleMetadata(
                 NotificationCompat.BubbleMetadata.Builder(
-                    NotificationHelper.buildBubbleIntent(context, channelId, meta.guildId),
+                    NotificationHelper.buildBubbleIntent(context, channelId, meta.guildId, accountId),
                     bubbleIcon
                 )
                     .setDesiredHeight(600)
@@ -167,7 +207,7 @@ class AndroidMessageNotifier(
                     .setSuppressNotification(false)
                     .build()
             )
-            builder.setShortcutId(NotificationHelper.shortcutIdFor(channelId))
+            builder.setShortcutId(NotificationHelper.shortcutIdFor(channelId, accountId))
             builder.addPerson(NotificationHelper.buildPerson(last.authorName, avatar, key = last.authorAvatarUrl))
             if (meta.conversationTitle == null) {
                 builder.setLocusId(LocusIdCompat(channelId))
@@ -175,7 +215,7 @@ class AndroidMessageNotifier(
         }
 
         try {
-            manager.notify(NotificationHelper.notificationIdFor(channelId), builder.build())
+            manager.notify(NotificationHelper.notificationIdFor(channelId, accountId), builder.build())
         } catch (e: SecurityException) {
             Logging.w(TAG, "Not allowed to refresh the notification for $channelId", e)
         }
@@ -201,18 +241,26 @@ class AndroidMessageNotifier(
     private fun buildMessagingNotification(
         data: IncomingNotificationData,
         avatar: android.graphics.Bitmap?,
-        timestamp: Long
+        timestamp: Long,
+        backgroundAccount: Boolean
     ): Notification {
         val channelId = data.message.channel_id
-        val meta = NotificationMessageCache.getMeta(channelId)
+        val accountId = data.receivingUserId
+        val meta = NotificationMessageCache.getMeta(channelId, accountId)
         val conversationName = meta?.conversationName ?: conversationName(data)
         val isDirectMessage = meta?.isDirectMessage
             ?: isDirectMessageChannel(data.channel?.type, data.message.guild_id)
-        val channelForNotice = NotificationHelper.conversationChannelId(
-            context, channelId, conversationName, isDirectMessage
-        )
+        val channelForNotice = if (backgroundAccount) {
+            NotificationHelper.ensureMessageChannels(context)
+            NotificationHelper.messageChannelId(isDirectMessage)
+        } else {
+            NotificationHelper.conversationChannelId(
+                context, channelId, conversationName, isDirectMessage, accountId
+            )
+        }
 
-        val messages = NotificationMessageCache.getMessages(channelId)
+        val messages = NotificationMessageCache.getMessages(channelId, accountId)
+        val quickActions = !backgroundAccount && allowQuickActions(accountId)
         val builder = baseBuilder(
             context,
             channelForNotice,
@@ -221,19 +269,22 @@ class AndroidMessageNotifier(
             avatar,
             sortKey = timestamp
         )
-
             .setOnlyAlertOnce(messages.size > 1)
-            .setContentIntent(NotificationHelper.buildContentIntent(context, channelId, data.message.guild_id))
-            .setDeleteIntent(NotificationHelper.buildDeleteIntent(context, channelId))
-            .addAction(NotificationHelper.buildReplyAction(context, channelId, data.message.guild_id))
-            .addAction(NotificationHelper.buildMarkReadAction(context, channelId, data.message.guild_id, data.message.id))
+            .setContentIntent(NotificationHelper.buildContentIntent(context, channelId, data.message.guild_id, accountId))
+            .setDeleteIntent(NotificationHelper.buildDeleteIntent(context, channelId, accountId))
+
+        if (quickActions) {
+            builder
+                .addAction(NotificationHelper.buildReplyAction(context, channelId, data.message.guild_id, accountId))
+                .addAction(NotificationHelper.buildMarkReadAction(context, channelId, data.message.guild_id, data.message.id, accountId))
+        }
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O && Settings.shared.notificationSound) {
             builder.setDefaults(Notification.DEFAULT_SOUND)
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            applyBubble(builder, data, avatar, channelId)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && quickActions) {
+            applyBubble(builder, data, avatar, channelId, accountId)
         }
 
         return builder.build()
@@ -248,9 +299,13 @@ class AndroidMessageNotifier(
         sortKey: Long = messages.lastOrNull()?.timestamp ?: System.currentTimeMillis()
     ): NotificationCompat.Builder {
         val selfUser = userStore.currentUser.value
+        val selfName = meta?.accountName?.takeIf { it.isNotBlank() }
+            ?: selfUser?.global_name
+            ?: selfUser?.username
+            ?: "You"
         val selfPerson = Person.Builder()
-            .setName(selfUser?.global_name ?: selfUser?.username ?: "You")
-            .setKey("me")
+            .setName(selfName)
+            .setKey(meta?.accountId ?: "me")
             .build()
 
         val conversationTitle = meta?.conversationTitle
@@ -281,14 +336,18 @@ class AndroidMessageNotifier(
             .setShowWhen(true)
             .setWhen(sortKey)
             .setNumber(messages.size)
-            .apply { if (avatar != null) setLargeIcon(avatar) }
+            .apply {
+                if (avatar != null) setLargeIcon(avatar)
+                meta?.accountName?.takeIf { it.isNotBlank() }?.let { setSubText(it) }
+            }
     }
 
     private fun applyBubble(
         builder: NotificationCompat.Builder,
         data: IncomingNotificationData,
         avatar: android.graphics.Bitmap?,
-        channelId: String
+        channelId: String,
+        accountId: String?
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
 
@@ -296,7 +355,7 @@ class AndroidMessageNotifier(
             ?: IconCompat.createWithResource(context, R.drawable.ic_stat_notify)
         builder.setBubbleMetadata(
             NotificationCompat.BubbleMetadata.Builder(
-                NotificationHelper.buildBubbleIntent(context, channelId, data.message.guild_id),
+                NotificationHelper.buildBubbleIntent(context, channelId, data.message.guild_id, accountId),
                 icon
             )
                 .setDesiredHeight(600)
@@ -304,7 +363,7 @@ class AndroidMessageNotifier(
                 .setSuppressNotification(false)
                 .build()
         )
-        builder.setShortcutId(NotificationHelper.shortcutIdFor(channelId))
+        builder.setShortcutId(NotificationHelper.shortcutIdFor(channelId, accountId))
         builder.addPerson(
             NotificationHelper.buildPerson(data.authorDisplayName, avatar, key = data.message.author?.id)
         )

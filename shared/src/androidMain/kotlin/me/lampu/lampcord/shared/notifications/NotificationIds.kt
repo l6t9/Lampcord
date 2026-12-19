@@ -12,7 +12,11 @@ object NotificationIds {
 
     const val GROUP_SUMMARY = -1
 
-    fun forMessage(channelId: String): Int = MESSAGE_BASE or (channelId.hashCode() and MESSAGE_MASK)
+    fun scopeKey(channelId: String, accountId: String? = null): String =
+        if (accountId.isNullOrBlank()) channelId else "$accountId:$channelId"
+
+    fun forMessage(channelId: String, accountId: String? = null): Int =
+        MESSAGE_BASE or (scopeKey(channelId, accountId).hashCode() and MESSAGE_MASK)
 }
 
 object PendingIntentRequest {
@@ -25,16 +29,16 @@ object PendingIntentRequest {
     private const val DELETE = 0x5
     private const val INCOMING_CALL = 0x6
 
-    fun content(channelId: String): Int = of(channelId, CONTENT)
-    fun bubble(channelId: String): Int = of(channelId, BUBBLE)
-    fun reply(channelId: String): Int = of(channelId, REPLY)
-    fun markRead(channelId: String): Int = of(channelId, MARK_READ)
-    fun delete(channelId: String): Int = of(channelId, DELETE)
+    fun content(channelId: String, accountId: String? = null): Int = of(channelId, accountId, CONTENT)
+    fun bubble(channelId: String, accountId: String? = null): Int = of(channelId, accountId, BUBBLE)
+    fun reply(channelId: String, accountId: String? = null): Int = of(channelId, accountId, REPLY)
+    fun markRead(channelId: String, accountId: String? = null): Int = of(channelId, accountId, MARK_READ)
+    fun delete(channelId: String, accountId: String? = null): Int = of(channelId, accountId, DELETE)
 
     val incomingCall: Int = INCOMING_CALL
 
-    private fun of(channelId: String, purpose: Int): Int =
-        (channelId.hashCode() and CHANNEL_MASK) or purpose
+    private fun of(channelId: String, accountId: String?, purpose: Int): Int =
+        (NotificationIds.scopeKey(channelId, accountId).hashCode() and CHANNEL_MASK) or purpose
 }
 
 fun isDirectMessageChannel(channelType: Int?, guildId: String?): Boolean =

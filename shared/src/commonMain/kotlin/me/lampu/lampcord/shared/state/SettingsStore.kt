@@ -622,6 +622,14 @@ class SettingsStore(
             me.lampu.lampcord.shared.settings.Settings.shared.notificationsEnabled = value
         }
 
+    private var _backgroundAccountNotifications by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.backgroundAccountNotifications)
+    var backgroundAccountNotifications: Boolean
+        get() = _backgroundAccountNotifications
+        set(value) {
+            _backgroundAccountNotifications = value
+            me.lampu.lampcord.shared.settings.Settings.shared.backgroundAccountNotifications = value
+        }
+
     private var _showMessagePreview by mutableStateOf(me.lampu.lampcord.shared.settings.Settings.shared.showMessagePreview)
     var showMessagePreview: Boolean
         get() = _showMessagePreview

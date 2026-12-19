@@ -248,6 +248,7 @@ fun LoginScreen(
             val user = sessionManager.authApi.getCurrentUser(tokenValue)
             if (user != null) {
                 tokenStore.addAccount(tokenValue, user)
+                sessionManager.syncPushRegistrations()
                 onLoginSuccess()
                 true
             } else {

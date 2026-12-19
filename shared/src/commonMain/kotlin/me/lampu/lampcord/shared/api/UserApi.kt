@@ -478,11 +478,12 @@ class UserApi(private val rest: RestClient) {
         }
     }
 
-    suspend fun registerPushToken(token: String): Boolean {
-        if (rest.token == null || token.isBlank()) return false
+    suspend fun registerPushToken(token: String, authToken: String? = null): Boolean {
+        val effectiveAuth = authToken?.takeIf { it.isNotBlank() } ?: rest.token
+        if (effectiveAuth.isNullOrBlank() || token.isBlank()) return false
         return try {
             val response = rest.httpClient.post("${rest.apiBase}/users/@me/devices") {
-                standardHeaders(rest)
+                standardHeaders(rest, authTokenOverride = effectiveAuth)
                 contentType(ContentType.Application.Json)
                 setBody(buildJsonObject {
                     put("provider", "gcm")
@@ -500,13 +501,61 @@ class UserApi(private val rest: RestClient) {
         }
     }
 
+    suspend fun getPushSyncToken(authToken: String): String? {
+        if (authToken.isBlank()) return null
+        return try {
+            val response = rest.httpClient.get("${rest.apiBase}/users/@me/devices/sync-token") {
+                standardHeaders(rest, authTokenOverride = authToken)
+            }
+            if (!response.status.isSuccess()) {
+                Logging.e("FCM", "Discord rejected push sync-token request: ${response.status}")
+                return null
+            }
+            val body = response.bodyAsText()
+            val obj = rest.json.parseToJsonElement(body).jsonObject
+            obj["token"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("FCM", "Error fetching push sync token: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun syncPushTokens(
+        fcmToken: String,
+        activeAuthToken: String,
+        pushSyncTokens: List<String>
+    ): Boolean {
+        val cleanSyncTokens = pushSyncTokens.map(String::trim).filter(String::isNotEmpty).distinct()
+        if (fcmToken.isBlank() || activeAuthToken.isBlank() || cleanSyncTokens.isEmpty()) return false
+        return try {
+            val response = rest.httpClient.put("${rest.apiBase}/users/@me/devices/sync") {
+                standardHeaders(rest, authTokenOverride = activeAuthToken)
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject {
+                    put("provider", "gcm")
+                    put("token", fcmToken)
+                    putJsonArray("push_sync_tokens") {
+                        cleanSyncTokens.forEach { add(it) }
+                    }
+                })
+            }
+            response.status.isSuccess().also { success ->
+                if (success) Logging.i("FCM", "Synced push token across ${cleanSyncTokens.size} accounts")
+                else Logging.e("FCM", "Discord rejected push sync (${response.status}): ${response.bodyAsText()}")
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logging.e("FCM", "Error syncing push tokens: ${e.message}")
+            false
+        }
+    }
+
     suspend fun unregisterPushToken(token: String, authToken: String): Boolean {
         if (authToken.isBlank() || token.isBlank()) return false
         return try {
             val response = rest.httpClient.delete("${rest.apiBase}/users/@me/devices") {
-                standardHeaders(rest)
-                // The session may already be cleared by the time this request runs.
-                header(HttpHeaders.Authorization, authToken)
+                standardHeaders(rest, authTokenOverride = authToken)
                 contentType(ContentType.Application.Json)
                 setBody(buildJsonObject {
                     put("provider", "gcm")
