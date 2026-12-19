@@ -110,4 +110,34 @@ class DiscordPushPayloadTest {
 
         assertEquals("Nyx", notification?.authorDisplayName)
     }
+
+    @Test
+    fun parsesReceivingUserIdForMultiAccountRouting() {
+        val notification = mapOf(
+            "type" to "MESSAGE_CREATE",
+            "message_id" to "123",
+            "channel_id" to "456",
+            "user_id" to "10",
+            "user_username" to "Nyx",
+            "receiving_user_id" to "999888777",
+            "message_content" to "ping"
+        ).toIncomingNotificationData()
+
+        assertEquals("999888777", notification?.receivingUserId)
+    }
+
+    @Test
+    fun treatsUnsetOrBlankReceivingUserIdAsNull() {
+        val unset = mapOf(
+            "type" to "MESSAGE_CREATE",
+            "message_id" to "123",
+            "channel_id" to "456",
+            "user_id" to "10",
+            "receiving_user_id" to "-1"
+        ).toIncomingNotificationData()
+        assertNull(unset?.receivingUserId)
+
+        assertEquals("999888777", mapOf("receiving_user_id" to "999888777").ackReceivingUserId())
+        assertNull(mapOf("receiving_user_id" to "-1").ackReceivingUserId())
+    }
 }

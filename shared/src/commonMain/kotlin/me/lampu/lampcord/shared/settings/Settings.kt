@@ -102,6 +102,7 @@ class Settings(private val settings: KmpSettings) {
     var messageLoggerIgnoreSelf by preferenceBoolean("message_logger_ignore_self", false)
 
     var notificationsEnabled by preferenceBoolean("notifications_enabled", true)
+    var backgroundAccountNotifications by preferenceBoolean("background_account_notifications", true)
     var showMessagePreview by preferenceBoolean("show_message_preview", true)
     var showInAppNotifications by preferenceBoolean("show_in_app_notifications", true)
     var notificationSound by preferenceBoolean("notification_sound", true)

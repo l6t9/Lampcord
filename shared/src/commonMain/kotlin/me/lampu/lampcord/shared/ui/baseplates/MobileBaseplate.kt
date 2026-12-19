@@ -207,8 +207,16 @@ private fun MobileBaseplateContentRoot(
     val gatewayManager: me.lampu.lampcord.shared.gateway.GatewayManager = koinInject()
     val guildStore: GuildStore = koinInject()
     val readStateStore: ReadStateStore = koinInject()
+    val notificationStore: NotificationStore = koinInject()
+    val tokenStore: TokenStore = koinInject()
+    val channelNavigator: ChannelNavigator = koinInject()
     val allUsers by userStore.users.collectAsState()
     val currentUser by userStore.currentUser.collectAsState()
+    val backgroundUnreads by notificationStore.backgroundUnreads.collectAsState()
+    val backgroundUnreadCount = backgroundUnreads
+        .filterKeys { it != currentUser?.id }
+        .values
+        .sumOf { it.count }
 
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -255,8 +263,11 @@ private fun MobileBaseplateContentRoot(
         navigator.navigate(settingsReturnRoute)
     }
 
-    val panelState = rememberDiscordPanelsState()
-    var lastPanelValue by remember { mutableStateOf(DiscordPanelValue.Center) }
+    val initialPanel = remember {
+        if (navigationStore.pendingOpenServerList) DiscordPanelValue.Start else DiscordPanelValue.Center
+    }
+    val panelState = rememberDiscordPanelsState(initialValue = initialPanel)
+    var lastPanelValue by remember { mutableStateOf(initialPanel) }
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val routeIndexMap = remember {
@@ -402,6 +413,18 @@ private fun MobileBaseplateContentRoot(
                 navigationStore.isMentionsSelected = false
             }
             else -> {}
+        }
+    }
+
+    LaunchedEffect(navigationStore.pendingOpenServerList) {
+        if (navigationStore.pendingOpenServerList) {
+            navigationStore.pendingOpenServerList = false
+            panelBeforeRoute = DiscordPanelValue.Start
+            lastPanelValue = DiscordPanelValue.Start
+            if (navigationState.topLevelRoute != Screen.Chat) {
+                navigator.navigate(Screen.Chat)
+            }
+            panelState.snapTo(DiscordPanelValue.Start)
         }
     }
 
@@ -895,7 +918,13 @@ private fun MobileBaseplateContentRoot(
                                 },
                                 showNotifications = !settingsStore.showNavMentions,
                                 onOpenNotifications = { navigator.navigate(Screen.Mentions) },
-                                onOpenProfile = { navigator.navigate(Screen.You) },
+                                onOpenProfile = {
+                                    if (tokenStore.getAccounts().size > 1) {
+                                        showUserStatusSheet = true
+                                    } else {
+                                        navigator.navigate(Screen.You)
+                                    }
+                                },
                                 onLongPressProfile = { showUserStatusSheet = true },
                                 scrollBehavior = topBarScrollBehavior
                             )
@@ -928,6 +957,14 @@ private fun MobileBaseplateContentRoot(
                                     haptic = haptic,
                                     panelState = panelState,
                                     dmMentionCount = dmMentionCount,
+                                    backgroundUnreadCount = backgroundUnreadCount,
+                                    onOpenProfile = {
+                                        if (tokenStore.getAccounts().size > 1) {
+                                            showUserStatusSheet = true
+                                        } else {
+                                            navigator.navigate(Screen.You)
+                                        }
+                                    },
                                     onLongPressProfile = { showUserStatusSheet = true }
                                 )
                             }
@@ -1075,28 +1112,46 @@ private fun MobileBaseplateContentRoot(
                         "search" -> navigator.navigate(Screen.GlobalSearch)
                         "mentions" -> navigator.navigate(Screen.Mentions)
                         "you" -> {
-                            if (suppressYouNavClick) suppressYouNavClick = false
-                            else navigator.navigate(Screen.You)
+                            if (suppressYouNavClick) {
+                                suppressYouNavClick = false
+                            } else if (tokenStore.getAccounts().size > 1) {
+                                showUserStatusSheet = true
+                            } else {
+                                navigator.navigate(Screen.You)
+                            }
                         }
                     }
                 }
                 val navIcon: @Composable (BottomNavItem, Boolean) -> Unit = { item, selected ->
                     if (item.key == "you") {
                         val me = currentUser
-                        if (me != null) {
-                            AvatarWithDecoration(
-                                avatarUrl = CdnUrls.getUserAvatarUrl(me.id, me.avatar, 64),
-                                decorationData = if (Settings.shared.showAvatarDecorations) me.avatar_decoration_data else null,
-                                size = 24.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.AccountCircle(),
-                                contentDescription = item.key,
-                                tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(24.dp)
-                            )
+                        BadgedBox(
+                            badge = {
+                                if (backgroundUnreadCount > 0) {
+                                    Badge(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = MaterialTheme.colorScheme.onError
+                                    ) {
+                                        Text(if (backgroundUnreadCount > 99) "99+" else backgroundUnreadCount.toString())
+                                    }
+                                }
+                            }
+                        ) {
+                            if (me != null) {
+                                AvatarWithDecoration(
+                                    avatarUrl = CdnUrls.getUserAvatarUrl(me.id, me.avatar, 64),
+                                    decorationData = if (Settings.shared.showAvatarDecorations) me.avatar_decoration_data else null,
+                                    size = 24.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.AccountCircle(),
+                                    contentDescription = item.key,
+                                    tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
                     } else {
                         val showAsServersTab = item.key == "home" && settingsStore.showNavDm
@@ -1535,9 +1590,16 @@ private fun MobileBaseplateContentRoot(
     if (showUserStatusSheet) {
         UserStatusBottomSheet(
             onDismiss = { showUserStatusSheet = false },
-            onSwitchAccount = { account ->
-                sessionManager.switchAccount(account.token)
+            onSwitchAccount = { account, unread ->
+                if (sessionManager.switchAccountById(account.userId)) {
+                    if (unread != null) {
+                        channelNavigator.navigateToChannel(unread.latestChannelId, unread.latestGuildId)
+                    } else {
+                        navigationStore.pendingOpenServerList = true
+                    }
+                }
             },
+            onOpenProfile = { navigator.navigate(Screen.You) },
             onSetCustomStatus = { showCustomStatusDialog = true },
             onAddAccount = { showAddAccountDialog = true }
         )
@@ -1801,6 +1863,8 @@ private fun BoxScope.ChannelListYouBar(
     haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
     panelState: DiscordPanelsState,
     dmMentionCount: Int,
+    backgroundUnreadCount: Int,
+    onOpenProfile: () -> Unit,
     onLongPressProfile: () -> Unit
 ) {
     var swipeTotal by remember { mutableFloatStateOf(0f) }
@@ -1902,7 +1966,7 @@ private fun BoxScope.ChannelListYouBar(
                     .combinedClickable(
                         interactionSource = youBarInteractionSource,
                         indication = null,
-                        onClick = { navigator.navigate(Screen.You) },
+                        onClick = onOpenProfile,
                         onLongClick = {
                             haptic.performIfEnabled(HapticFeedbackType.LongPress)
                             onLongPressProfile()
@@ -1935,6 +1999,15 @@ private fun BoxScope.ChannelListYouBar(
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (backgroundUnreadCount > 0) {
+                            Spacer(Modifier.width(6.dp))
+                            Badge(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            ) {
+                                Text(if (backgroundUnreadCount > 99) "99+" else backgroundUnreadCount.toString())
+                            }
+                        }
                     }
                     val rawStatus = presenceStore.getUserStatus(
                         user?.id ?: "",

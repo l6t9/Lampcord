@@ -31,6 +31,7 @@ fun MainScreen(
     userStore: UserStore = koinInject(),
     guildStore: GuildStore = koinInject(),
     tokenStore: TokenStore = koinInject(),
+    sessionManager: SessionManager = koinInject(),
     onExitApp: () -> Unit = {}
 ) {
     val currentUser by userStore.currentUser.collectAsState()
@@ -40,7 +41,7 @@ fun MainScreen(
         mutableStateOf(
             if (Settings.shared.onboardingCompleted) {
                 false
-            } else if (Settings.shared.discordToken.isNotBlank() || tokenStore.getAccounts().isNotEmpty()) {
+            } else if (sessionManager.hasActiveSession() || tokenStore.hasAccounts()) {
                 // Existing user/install migration: don't show onboarding
                 Settings.shared.onboardingCompleted = true
                 false
@@ -110,7 +111,7 @@ fun MainScreen(
                             onExitApp = onExitApp
                         )
                     }
-                    isConnecting || Settings.shared.discordToken.isNotBlank() -> {
+                    isConnecting || sessionManager.hasActiveSession() -> {
                         Box(
                             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
                             contentAlignment = Alignment.Center

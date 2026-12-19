@@ -18,13 +18,18 @@ data class IncomingNotificationData(
     val channelLabel: String?,
     val isDm: Boolean,
     val isMention: Boolean,
-    val pushType: NotificationPushType = NotificationPushType.MESSAGE_CREATE
+    val pushType: NotificationPushType = NotificationPushType.MESSAGE_CREATE,
+    val receivingUserId: String? = null,
+    val receivingAccountName: String? = null
 )
 
 interface MessageNotifier {
     val isInForeground: Boolean
     fun showMessageNotification(data: IncomingNotificationData)
     fun dismissChannelNotifications(channelId: String)
+    fun dismissChannelNotifications(channelId: String, accountId: String?) {
+        dismissChannelNotifications(channelId)
+    }
 
     fun dismissAllNotifications() {}
 }

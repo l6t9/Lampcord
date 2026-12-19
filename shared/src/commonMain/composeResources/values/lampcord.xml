@@ -215,4 +215,6 @@
     <string name="lampcord_appearance_download">Download</string>
     <string name="lampcord_appearance_remove">Remove</string>
     <string name="lampcord_appearance_retry">Retry</string>
+    <string name="lampcord_settings_background_account_notifications">Background account notifications</string>
+    <string name="lampcord_settings_background_account_notifications_desc">Receive push notifications for your other signed-in accounts.</string>
 </resources>

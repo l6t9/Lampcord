@@ -118,7 +118,7 @@ data class DiscordApiError(val code: Int? = null, val message: String? = null)
 fun RestClient.discordError(body: String): DiscordApiError? =
     runCatching { json.decodeFromString<DiscordApiError>(body) }.getOrNull()
 
-fun HttpRequestBuilder.standardHeaders(rest: RestClient) {
+fun HttpRequestBuilder.standardHeaders(rest: RestClient, authTokenOverride: String? = null) {
     val platform = getPlatformName()
     val isMobile = platform == "android" || platform == "ios"
 
@@ -136,7 +136,7 @@ fun HttpRequestBuilder.standardHeaders(rest: RestClient) {
     header("Accept-Language", "en-US,en;q=0.9")
     header("X-Super-Properties", rest.getSuperProperties())
     header("X-Discord-Locale", "en-US")
-    rest.token?.let { header(HttpHeaders.Authorization, it) }
+    (authTokenOverride ?: rest.token)?.let { header(HttpHeaders.Authorization, it) }
 }
 
 fun HttpRequestBuilder.loginHeaders(rest: RestClient, fingerprint: String? = null) {

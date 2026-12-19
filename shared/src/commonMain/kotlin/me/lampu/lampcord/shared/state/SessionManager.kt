@@ -44,7 +44,15 @@ class SessionManager(
     val updateManager: UpdateManager,
     val themeStore: ThemeStore,
     val pushTokenRegistrar: PushTokenRegistrar? = null,
-    private val notifier: MessageNotifier? = null
+    private val notifier: MessageNotifier? = null,
+    private val notificationStore: NotificationStore? = null,
+    private val selectionStore: SelectionStore? = null,
+    private val profileStore: ProfileStore? = null,
+    private val searchStore: SearchStore? = null,
+    private val autocompleteStore: AutocompleteStore? = null,
+    private val mentionsStore: MentionsStore? = null,
+    private val appErrorStore: AppErrorStore? = null,
+    private val settingsStore: SettingsStore? = null
 ) {
     private val scope = CoroutineScope(
         SupervisorJob() +
@@ -65,11 +73,14 @@ class SessionManager(
 
             gatewayManager.events.collect { payload ->
                 try {
+                    val currentToken = Settings.shared.discordToken.trim()
                     if (payload.op == -1 && payload.t == "AUTH_FAILED") {
-                        val currentToken = Settings.shared.discordToken.trim()
                         if (payload.authToken == null || payload.authToken == currentToken) {
                             logout(currentToken)
                         }
+                    } else if (payload.authToken != null && payload.authToken != currentToken) {
+                        // Drop stale gateway events emitted by a previous account's WebSocket.
+                        return@collect
                     } else {
                         withContext(Dispatchers.Default) {
                             gatewayHandler.handleGatewayEvent(payload)
@@ -99,35 +110,59 @@ class SessionManager(
         if (savedToken.isNotBlank()) connect(savedToken)
     }
 
-    fun connect(token: String) {
+    fun hasActiveSession(): Boolean = Settings.shared.discordToken.isNotBlank()
+
+    fun activeAccountId(): String? =
+        userStore.currentUser.value?.id ?: tokenStore.userIdForToken(Settings.shared.discordToken)
+
+    fun connect(token: String, restoreCachedUserId: String? = null) {
         authApi.setToken(token)
         Settings.shared.discordToken = token
         loginFingerprint = null
+        val targetUserId = restoreCachedUserId ?: tokenStore.userIdForToken(token)
+        targetUserId?.let { notificationStore?.clearBackgroundAccount(it) }
         if (RustCoreMode.enabled) {
             Logging.i("SessionManager", "RustCoreMode enabled; skipping Kotlin gateway connect")
             navigationStore.isConnecting = false
             return
         }
-        navigationStore.isConnecting = true
+        val restored = targetUserId?.let { gatewayHandler.restoreCachedReady(it) } == true
+        if (!restored) {
+            navigationStore.isConnecting = true
+        }
         gatewayManager.connect(token)
-        pushTokenRegistrar?.register()
+        syncPushRegistrations()
     }
 
-    fun disconnect() {
+    fun disconnect(
+        unregisterPush: Boolean = true,
+        clearNotifications: Boolean = true,
+        preserveGatewaySession: Boolean = false
+    ) {
+        val currentToken = Settings.shared.discordToken.trim()
         // Must run before the session token is cleared so the DELETE carries valid auth.
-        pushTokenRegistrar?.unregister()
-        notifier?.dismissAllNotifications()
+        if (unregisterPush && currentToken.isNotEmpty()) {
+            pushTokenRegistrar?.unregister(currentToken)
+        }
+        if (clearNotifications) {
+            notifier?.dismissAllNotifications()
+        }
         voiceStore.disconnectFromVoice()
-        gatewayManager.disconnect()
+        if (preserveGatewaySession) {
+            gatewayManager.suspendSessionForSwitch()
+        } else {
+            gatewayManager.disconnect()
+        }
         navigationStore.isConnected = false
         navigationStore.isConnecting = false
         authApi.setToken(null)
         Settings.shared.discordToken = ""
-        clearAllStores()
+        clearAllStores(resetGatewaySession = !preserveGatewaySession)
     }
 
     fun shutdown() {
-        disconnect()
+        disconnect(unregisterPush = false)
+        gatewayHandler.clearAllCachedReady()
         gatewayManager.close()
         voiceGatewayManager.close()
         updateManager.close()
@@ -138,29 +173,95 @@ class SessionManager(
 
     fun signOut() {
         val token = Settings.shared.discordToken.trim()
-        disconnect()
+        val userId = activeAccountId()
+        disconnect(unregisterPush = true, clearNotifications = true)
+        userId?.let {
+            notificationStore?.clearBackgroundAccount(it)
+            gatewayHandler.clearCachedReady(it)
+        }
         if (token.isNotEmpty()) {
+            gatewayManager.forgetCachedSession(token)
             tokenStore.removeAccount(token)
             scope.launch { authApi.logoutRemote(token) }
         }
+        syncPushRegistrations()
     }
 
-    fun switchAccount(token: String) {
-        disconnect()
-        connect(token)
+    fun switchAccountById(userId: String): Boolean {
+        val token = tokenStore.tokenForUser(userId) ?: return false
+        val currentToken = Settings.shared.discordToken.trim()
+        if (currentToken == token.trim() && (navigationStore.isConnected || navigationStore.isConnecting)) {
+            notificationStore?.clearBackgroundAccount(userId)
+            return true
+        }
+        switchAccount(token, targetUserId = userId)
+        notificationStore?.clearBackgroundAccount(userId)
+        return true
+    }
+
+    internal fun switchAccount(token: String, targetUserId: String? = null) {
+        val keepBackgroundPush = Settings.shared.backgroundAccountNotifications
+        disconnect(
+            unregisterPush = !keepBackgroundPush,
+            clearNotifications = !keepBackgroundPush,
+            preserveGatewaySession = true
+        )
+        connect(token, restoreCachedUserId = targetUserId)
+    }
+
+    fun syncPushRegistrations(fcmToken: String? = null) {
+        val registrar = pushTokenRegistrar ?: return
+        val activeToken = Settings.shared.discordToken.trim()
+        val savedTokens = tokenStore.allTokens()
+        if (activeToken.isEmpty() && savedTokens.isEmpty()) return
+
+        if (Settings.shared.backgroundAccountNotifications) {
+            val all = buildList {
+                if (activeToken.isNotEmpty()) add(activeToken)
+                addAll(savedTokens)
+            }.distinct()
+            if (all.isNotEmpty()) registrar.registerAll(all, fcmToken)
+        } else {
+            if (activeToken.isNotEmpty()) {
+                registrar.register(activeToken, fcmToken)
+            }
+            val backgroundTokens = savedTokens.filter { it != activeToken }
+            if (backgroundTokens.isNotEmpty()) {
+                registrar.unregisterAll(backgroundTokens)
+            }
+            notificationStore?.clearAllBackgroundAccounts()
+        }
+    }
+
+    fun onPushTokenRefreshed(fcmToken: String) {
+        if (fcmToken.isBlank()) return
+        if (!hasActiveSession() && !tokenStore.hasAccounts()) return
+        syncPushRegistrations(fcmToken)
     }
 
     fun logout(token: String) {
         val cleanToken = token.trim()
+        val userId = tokenStore.userIdForToken(cleanToken)
+        if (cleanToken.isNotEmpty()) {
+            pushTokenRegistrar?.unregister(cleanToken)
+            gatewayManager.forgetCachedSession(cleanToken)
+        }
         tokenStore.removeAccount(cleanToken)
+        userId?.let {
+            notificationStore?.clearBackgroundAccount(it)
+            gatewayHandler.clearCachedReady(it)
+        }
         if (Settings.shared.discordToken.trim() == cleanToken) {
-            disconnect()
+            disconnect(unregisterPush = false)
         }
     }
 
-    private fun clearAllStores() {
-        gatewayManager.clearSubscriptions()
+    private fun clearAllStores(resetGatewaySession: Boolean = true) {
+        if (resetGatewaySession) {
+            gatewayManager.clearSubscriptions()
+        }
         navigationStore.clear()
+        selectionStore?.clear()
         entityStore.clear()
         readStateStore.clear()
         userGuildSettingsStore.clear()
@@ -173,6 +274,12 @@ class SessionManager(
         typingStore.clear()
         commandStore.clear()
         voiceStore.clear()
+        profileStore?.clear()
+        searchStore?.clear()
+        autocompleteStore?.clear()
+        mentionsStore?.clear()
+        appErrorStore?.clear()
+        settingsStore?.userSettings = null
     }
 
     private suspend fun loginFlowFingerprint(): String {

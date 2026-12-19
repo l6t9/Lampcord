@@ -185,7 +185,15 @@ val storeModule = module {
             typingStore = get(), commandStore = get(), voiceStore = get(),
             updateManager = get(), themeStore = get(),
             pushTokenRegistrar = getOrNull<PushTokenRegistrar>(),
-            notifier = getOrNull<MessageNotifier>()
+            notifier = getOrNull<MessageNotifier>(),
+            notificationStore = get(),
+            selectionStore = get(),
+            profileStore = get(),
+            searchStore = get(),
+            autocompleteStore = get(),
+            mentionsStore = get(),
+            appErrorStore = get(),
+            settingsStore = get()
         )
     }
 

@@ -79,6 +79,13 @@
         </activity>
 
         <activity
+            android:name=".NotificationTapActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name=".BubbleActivity"
             android:exported="false"
             android:allowEmbedded="true"

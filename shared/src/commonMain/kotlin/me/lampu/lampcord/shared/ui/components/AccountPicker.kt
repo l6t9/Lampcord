@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import me.lampu.lampcord.shared.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,20 +36,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import me.lampu.lampcord.shared.state.SavedAccount
+import me.lampu.lampcord.shared.state.AccountSummary
+import me.lampu.lampcord.shared.state.NotificationStore
 import me.lampu.lampcord.shared.state.TokenStore
 import me.lampu.lampcord.shared.state.UserStore
 import me.lampu.lampcord.shared.ui.icons.Icons
+import org.koin.compose.koinInject
 
 @Composable
 fun AccountPicker(
     tokenStore: TokenStore,
     userStore: UserStore,
-    onAccountSelected: (SavedAccount) -> Unit,
-    onAddAccount: () -> Unit
+    onAccountSelected: (AccountSummary) -> Unit,
+    onAddAccount: () -> Unit,
+    notificationStore: NotificationStore = koinInject()
 ) {
     val accounts = tokenStore.getAccounts()
     val currentUser by userStore.currentUser.collectAsState()
+    val backgroundUnreads by notificationStore.backgroundUnreads.collectAsState()
 
     Surface(
         modifier = Modifier.width(360.dp).wrapContentHeight(),
@@ -82,10 +87,11 @@ fun AccountPicker(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 accounts.forEach { account ->
-                    val isSelected = account.user.id == currentUser?.id
+                    val isSelected = account.userId == currentUser?.id
                     AccountItem(
                         account = account,
                         isSelected = isSelected,
+                        unread = if (isSelected) null else backgroundUnreads[account.userId],
                         onClick = { onAccountSelected(account) }
                     )
                 }
@@ -108,8 +114,9 @@ fun AccountPicker(
 
 @Composable
 private fun AccountItem(
-    account: SavedAccount,
+    account: AccountSummary,
     isSelected: Boolean,
+    unread: NotificationStore.BackgroundAccountUnread?,
     onClick: () -> Unit
 ) {
     Surface(
@@ -143,21 +150,35 @@ private fun AccountItem(
             
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = account.user.global_name ?: account.user.username ?: "Unknown User",
+                    text = account.displayName,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = account.user.username ?: "",
+                    text = if (unread != null) {
+                        "${unread.latestAuthor}: ${unread.latestPreview}"
+                    } else {
+                        account.user.username ?: ""
+                    },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (unread != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            
+
+            if (unread != null && unread.count > 0) {
+                Badge(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                    modifier = Modifier.padding(end = 8.dp)
+                ) {
+                    Text(if (unread.count > 99) "99+" else unread.count.toString())
+                }
+            }
+
             RadioButton(
                 selected = isSelected,
                 onClick = null

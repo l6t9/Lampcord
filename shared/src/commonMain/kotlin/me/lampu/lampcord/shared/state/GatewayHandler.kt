@@ -26,6 +26,60 @@ class GatewayHandler(
     private val memberListStore: MemberListStore,
     private val voiceStore: VoiceStore
 ) {
+    private data class CachedReadySnapshot(
+        val user: User,
+        val userJson: JsonObject?,
+        val ready: ReadyPayload,
+        val rawData: JsonObject,
+        val userSettings: UserSettings?,
+        val guildOrder: List<String>
+    )
+
+    private val readyCacheLock = me.lampu.lampcord.shared.utils.PlatformLock()
+    private val cachedReadyByUserId = LinkedHashMap<String, CachedReadySnapshot>()
+
+    fun restoreCachedReady(userId: String): Boolean {
+        val snapshot = me.lampu.lampcord.shared.utils.platformSynchronized(readyCacheLock) {
+            cachedReadyByUserId[userId]
+        } ?: return false
+
+        return try {
+            userStore.setCurrentUser(snapshot.user, snapshot.userJson)
+            snapshot.userSettings?.let { settings ->
+                settingsStore.userSettings = settings
+                settingsStore.applyDiscordAppearance(settings.theme)
+            }
+            applyReadyPayload(
+                user = snapshot.user,
+                ready = snapshot.ready,
+                rawData = snapshot.rawData,
+                guildOrder = snapshot.guildOrder,
+                fromCache = true
+            )
+            // Show the cached account immediately while the gateway RESUMEs in the background.
+            navigationStore.isConnected = true
+            navigationStore.isConnecting = true
+            Logging.i("GatewayHandler", "Restored cached READY snapshot for ${snapshot.user.id}")
+            true
+        } catch (e: Exception) {
+            Logging.w("GatewayHandler", "Failed to restore cached READY snapshot", e)
+            false
+        }
+    }
+
+    fun clearCachedReady(userId: String) {
+        if (userId.isBlank()) return
+        me.lampu.lampcord.shared.utils.platformSynchronized(readyCacheLock) {
+            cachedReadyByUserId.remove(userId)
+        }
+    }
+
+    fun clearAllCachedReady() {
+        me.lampu.lampcord.shared.utils.platformSynchronized(readyCacheLock) {
+            cachedReadyByUserId.clear()
+        }
+    }
+
     fun handleGatewayEvent(payload: GatewayPayload) {
         if (RustCoreMode.enabled) {
             Logging.d("GatewayHandler", "RustCoreMode enabled; ignoring Kotlin gateway event ${payload.t}")
@@ -45,12 +99,14 @@ class GatewayHandler(
 
     private fun handleReady(payload: GatewayPayload) {
         payload.d?.let { data ->
+            val rawData = data.jsonObject
+            val userJson = rawData["user"]?.jsonObject
             val user = try {
-                data.jsonObject["user"]?.let { json.decodeFromJsonElement<User>(it) }
+                rawData["user"]?.let { json.decodeFromJsonElement<User>(it) }
             } catch (e: Exception) { null }
 
             user?.let { u ->
-                userStore.setCurrentUser(u, data.jsonObject["user"]?.jsonObject)
+                userStore.setCurrentUser(u, userJson)
                 val token = Settings.shared.discordToken
                 if (token.isNotBlank()) {
                     tokenStore.addAccount(token, u)
@@ -67,15 +123,15 @@ class GatewayHandler(
             // Parse presences/sessions from raw JSON so a schema mismatch elsewhere
             // in READY doesn't leave everyone offline.
             try {
-                val merged = data.jsonObject["merged_presences"]?.let {
+                val merged = rawData["merged_presences"]?.let {
                     runCatching { json.decodeFromJsonElement<me.lampu.lampcord.shared.model.MergedPresences>(it) }.getOrNull()
                 }
-                val sessions = data.jsonObject["sessions"]?.let {
+                val sessions = rawData["sessions"]?.let {
                     runCatching { json.decodeFromJsonElement<List<me.lampu.lampcord.shared.model.Session>>(it) }.getOrNull()
                 }
                 if (merged != null || sessions != null) {
                     val partialReady = me.lampu.lampcord.shared.model.ReadyPayload(
-                        v = data.jsonObject["v"]?.jsonPrimitive?.content?.toIntOrNull() ?: 9,
+                        v = rawData["v"]?.jsonPrimitive?.content?.toIntOrNull() ?: 9,
                         merged_presences = merged,
                         sessions = sessions
                     )
@@ -104,9 +160,7 @@ class GatewayHandler(
                         guild_positions = protoFolders.positions.map { kotlinx.serialization.json.JsonPrimitive(it) }
                     )
                 }
-                
-                userGuildSettingsStore.handleReady(ready)
-                
+
                 val settings = settingsStore.userSettings
                 val guildOrder = protoFolders?.positions?.takeIf { it.isNotEmpty() }
                     ?: settings?.guild_folders?.flatMap { folder ->
@@ -114,49 +168,90 @@ class GatewayHandler(
                     }?.takeIf { it.isNotEmpty() }
                     ?: settings?.guild_positions?.mapNotNull { it.jsonPrimitive.contentOrNull ?: it.toString() }
                     ?: emptyList()
-                
-                guildStore.setGuilds(ready.guilds, guildOrder)
-                guildStore.setPrivateChannels(ready.private_channels)
 
-                ready.merged_members?.forEachIndexed { index, members ->
-                    val guild = ready.guilds.getOrNull(index) ?: return@forEachIndexed
-                    val membersJson = data.jsonObject["merged_members"]?.jsonArray?.getOrNull(index)?.jsonArray
-                    val pairs = ArrayList<Pair<String, Member>>(members.size)
-                    val raws = ArrayList<JsonObject?>(members.size)
-                    members.forEachIndexed { memberIndex, member ->
-                        val userId = member.userId() ?: return@forEachIndexed
-                        pairs.add(userId to member)
-                        raws.add(membersJson?.getOrNull(memberIndex)?.jsonObject)
+                applyReadyPayload(
+                    user = user,
+                    ready = ready,
+                    rawData = rawData,
+                    guildOrder = guildOrder,
+                    fromCache = false
+                )
+
+                if (user != null) {
+                    me.lampu.lampcord.shared.utils.platformSynchronized(readyCacheLock) {
+                        cachedReadyByUserId.remove(user.id)
+                        cachedReadyByUserId[user.id] = CachedReadySnapshot(
+                            user = user,
+                            userJson = userJson,
+                            ready = ready,
+                            rawData = rawData,
+                            userSettings = settings,
+                            guildOrder = guildOrder
+                        )
+                        while (cachedReadyByUserId.size > 5) {
+                            val oldest = cachedReadyByUserId.keys.firstOrNull() ?: break
+                            cachedReadyByUserId.remove(oldest)
+                        }
                     }
-                    userStore.cacheMembers(guild.id, pairs, raws)
                 }
-
-                ready.users?.let { users ->
-                    val usersJson = data.jsonObject["users"]?.jsonArray
-                    userStore.handleUserUpdates(
-                        users.mapIndexed { index, user -> user to usersJson?.getOrNull(index)?.jsonObject }
-                    )
-                }
-
-                presenceStore.handleReady(ready)
-                ready.sessions?.let { sessions ->
-                    user?.id?.let { presenceStore.handleSessions(it, sessions) }
-                }
-
-                readStateStore.handleReady(ready)
-                experimentStore.handleReady(ready.experiments)
-                ready.relationships?.let { relationshipStore.handleReady(it) }
-
-                voiceStore.handleReady(data.jsonObject)
-
-                if (navigationStore.selectedGuild == null && navigationStore.selectedChannel == null && !navigationStore.isFriendsSelected) {
-                    navigationStore.restoreLastState { gatewayManager.sendSubscription(it) }
-                }
-
-                memberListStore.resubscribe()
             } catch (e: Exception) {
                 Logging.e("GatewayHandler", "Error processing READY payload", e)
             }
+        }
+    }
+
+    private fun applyReadyPayload(
+        user: User?,
+        ready: ReadyPayload,
+        rawData: JsonObject,
+        guildOrder: List<String>,
+        fromCache: Boolean
+    ) {
+        userGuildSettingsStore.handleReady(ready)
+        guildStore.setGuilds(ready.guilds, guildOrder)
+        guildStore.setPrivateChannels(ready.private_channels)
+
+        ready.merged_members?.forEachIndexed { index, members ->
+            val guild = ready.guilds.getOrNull(index) ?: return@forEachIndexed
+            val membersJson = rawData["merged_members"]?.jsonArray?.getOrNull(index)?.jsonArray
+            val pairs = ArrayList<Pair<String, Member>>(members.size)
+            val raws = ArrayList<JsonObject?>(members.size)
+            members.forEachIndexed { memberIndex, member ->
+                val userId = member.userId() ?: return@forEachIndexed
+                pairs.add(userId to member)
+                raws.add(membersJson?.getOrNull(memberIndex)?.jsonObject)
+            }
+            userStore.cacheMembers(guild.id, pairs, raws)
+        }
+
+        ready.users?.let { users ->
+            val usersJson = rawData["users"]?.jsonArray
+            userStore.handleUserUpdates(
+                users.mapIndexed { index, u -> u to usersJson?.getOrNull(index)?.jsonObject }
+            )
+        }
+
+        presenceStore.handleReady(ready)
+        ready.sessions?.let { sessions ->
+            user?.id?.let { presenceStore.handleSessions(it, sessions) }
+        }
+
+        readStateStore.handleReady(ready)
+        experimentStore.handleReady(ready.experiments)
+        ready.relationships?.let { relationshipStore.handleReady(it) }
+
+        if (!fromCache) {
+            voiceStore.handleReady(rawData)
+        }
+
+        if (navigationStore.selectedGuild == null && navigationStore.selectedChannel == null && !navigationStore.isFriendsSelected) {
+            navigationStore.restoreLastState {
+                if (!fromCache) gatewayManager.sendSubscription(it)
+            }
+        }
+
+        if (!fromCache) {
+            memberListStore.resubscribe()
         }
     }
 }

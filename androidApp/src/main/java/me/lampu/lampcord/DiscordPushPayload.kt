@@ -26,6 +26,7 @@ private object PushKeys {
     const val USER_GLOBAL_NAME = "user_global_name"
     const val USER_DISCRIMINATOR = "user_discriminator"
     const val USER_AVATAR = "user_avatar"
+    const val RECEIVING_USER_ID = "receiving_user_id"
     const val TITLE = "title"
 }
 
@@ -45,6 +46,9 @@ internal fun Map<String, String>.ackChannelIds(): List<String> =
         .getOrElse { emptyList() }
         .mapNotNull { id -> id.trim().toLongOrNull()?.takeIf { it != -1L }?.toString() }
 
+internal fun Map<String, String>.ackReceivingUserId(): String? =
+    longOrNull(PushKeys.RECEIVING_USER_ID)
+
 internal fun Map<String, String>.isCallRingEnd(): Boolean = this[PushKeys.TYPE] == CALL_RING_END
 
 internal fun Map<String, String>.toIncomingNotificationData(): IncomingNotificationData? {
@@ -62,6 +66,7 @@ internal fun Map<String, String>.toIncomingNotificationData(): IncomingNotificat
         this[PushKeys.MESSAGE_ID]?.takeUnless { it.isBlank() } ?: return null
     }
     val userId = longOrNull(PushKeys.USER_ID) ?: UNSET
+    val receivingUserId = longOrNull(PushKeys.RECEIVING_USER_ID)
     val guildId = longOrNull(PushKeys.GUILD_ID)
     val username = this[PushKeys.USER_GLOBAL_NAME]?.takeUnless { it.isBlank() }
         ?: this[PushKeys.USER_USERNAME]?.takeUnless { it.isBlank() }
@@ -107,6 +112,7 @@ internal fun Map<String, String>.toIncomingNotificationData(): IncomingNotificat
         isDm = guildId == null,
 
         isMention = true,
-        pushType = pushType
+        pushType = pushType,
+        receivingUserId = receivingUserId
     )
 }

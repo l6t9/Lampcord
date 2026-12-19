@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.lampu.lampcord.shared.settings.Settings
 import me.lampu.lampcord.shared.settings.ThemeMode
-import me.lampu.lampcord.shared.state.SavedAccount
+import me.lampu.lampcord.shared.state.AccountSummary
 import me.lampu.lampcord.shared.state.SessionManager
 import me.lampu.lampcord.shared.state.SettingsStore
 import me.lampu.lampcord.shared.state.TokenStore
@@ -87,14 +87,14 @@ fun OnboardingScreen(
     val steps = remember { OnboardingStep.entries }
     var stepIndex by remember { mutableIntStateOf(0) }
     var showAddAccountLogin by remember { mutableStateOf(false) }
-    var selectedAccountToken by remember { mutableStateOf<String?>(null) }
-    var pendingLoginAccountToken by remember { mutableStateOf<String?>(null) }
+    var selectedAccountId by remember { mutableStateOf<String?>(null) }
+    var pendingLoginAccountId by remember { mutableStateOf<String?>(null) }
 
     fun complete() {
-        val tokenToLogin = pendingLoginAccountToken
+        val accountIdToLogin = pendingLoginAccountId
         Settings.shared.onboardingCompleted = true
-        if (!tokenToLogin.isNullOrBlank()) {
-            sessionManager.switchAccount(tokenToLogin)
+        if (!accountIdToLogin.isNullOrBlank()) {
+            sessionManager.switchAccountById(accountIdToLogin)
         }
         onCompleted()
     }
@@ -105,10 +105,10 @@ fun OnboardingScreen(
 
     fun continueFromAccounts() {
         val accounts = tokenStore.getAccounts()
-        pendingLoginAccountToken = if (accounts.isEmpty()) {
+        pendingLoginAccountId = if (accounts.isEmpty()) {
             null
         } else {
-            (accounts.firstOrNull { it.token == selectedAccountToken } ?: accounts.first()).token
+            (accounts.firstOrNull { it.userId == selectedAccountId } ?: accounts.first()).userId
         }
         next()
     }
@@ -284,8 +284,8 @@ fun OnboardingScreen(
                                         OnboardingStep.Basics -> BasicsPageContent(settingsStore)
                                         OnboardingStep.Accounts -> AccountsPageContent(
                                             tokenStore = tokenStore,
-                                            selectedAccountToken = selectedAccountToken,
-                                            onSelectAccount = { account -> selectedAccountToken = account.token },
+                                            selectedAccountId = selectedAccountId,
+                                            onSelectAccount = { account -> selectedAccountId = account.userId },
                                             onAddAccount = { showAddAccountLogin = true }
                                         )
                                         OnboardingStep.Finish -> FinishPageContent()
@@ -490,17 +490,17 @@ private fun BasicsPageContent(settingsStore: SettingsStore) {
 @Composable
 private fun AccountsPageContent(
     tokenStore: TokenStore,
-    selectedAccountToken: String?,
-    onSelectAccount: (SavedAccount) -> Unit,
+    selectedAccountId: String?,
+    onSelectAccount: (AccountSummary) -> Unit,
     onAddAccount: () -> Unit
 ) {
     val accounts = tokenStore.getAccounts()
-    val effectiveSelectedToken = selectedAccountToken?.takeIf { token -> accounts.any { it.token == token } }
-        ?: accounts.firstOrNull()?.token
+    val effectiveSelectedId = selectedAccountId?.takeIf { id -> accounts.any { it.userId == id } }
+        ?: accounts.firstOrNull()?.userId
 
-    LaunchedEffect(accounts, selectedAccountToken) {
-        if (accounts.isNotEmpty() && effectiveSelectedToken != null && selectedAccountToken != effectiveSelectedToken) {
-            accounts.firstOrNull { it.token == effectiveSelectedToken }?.let(onSelectAccount)
+    LaunchedEffect(accounts, selectedAccountId) {
+        if (accounts.isNotEmpty() && effectiveSelectedId != null && selectedAccountId != effectiveSelectedId) {
+            accounts.firstOrNull { it.userId == effectiveSelectedId }?.let(onSelectAccount)
         }
     }
 
@@ -545,7 +545,7 @@ private fun AccountsPageContent(
             accounts.forEach { account ->
                 AccountSwitcherItem(
                     account = account,
-                    isSelected = account.token == effectiveSelectedToken,
+                    isSelected = account.userId == effectiveSelectedId,
                     onClick = { onSelectAccount(account) }
                 )
             }

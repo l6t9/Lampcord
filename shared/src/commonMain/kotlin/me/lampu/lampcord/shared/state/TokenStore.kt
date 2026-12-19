@@ -13,6 +13,15 @@ data class SavedAccount(
     val user: User
 )
 
+data class AccountSummary(
+    val user: User
+) {
+    val userId: String get() = user.id
+    val displayName: String get() = user.global_name?.takeUnless { it.isBlank() }
+        ?: user.username?.takeUnless { it.isBlank() }
+        ?: "Unknown User"
+}
+
 class TokenStore(private val json: Json) {
     private var accounts = mutableStateListOf<SavedAccount>()
 
@@ -41,7 +50,24 @@ class TokenStore(private val json: Json) {
         }
     }
 
-    fun getAccounts(): List<SavedAccount> = accounts
+    fun getAccounts(): List<AccountSummary> = accounts.map { AccountSummary(it.user) }
+
+    fun hasAccounts(): Boolean = accounts.isNotEmpty()
+
+    fun findAccount(userId: String): AccountSummary? =
+        accounts.firstOrNull { it.user.id == userId }?.let { AccountSummary(it.user) }
+
+    internal fun tokenForUser(userId: String): String? =
+        accounts.firstOrNull { it.user.id == userId }?.token?.takeIf { it.isNotBlank() }
+
+    internal fun userIdForToken(token: String): String? {
+        val clean = token.trim()
+        if (clean.isEmpty()) return null
+        return accounts.firstOrNull { it.token.trim() == clean }?.user?.id
+    }
+
+    internal fun allTokens(): List<String> =
+        accounts.mapNotNull { it.token.trim().takeIf { token -> token.isNotEmpty() } }.distinct()
 
     fun addAccount(token: String, user: User) {
         val existingIndex = accounts.indexOfFirst { it.user.id == user.id }
